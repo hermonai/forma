@@ -11,7 +11,7 @@
 //!
 //! The resize zones are as wide as Windows' own resize border at the window's scale
 //! ([`resize_border_px`]), corners win where they overlap the edges ([`resize_hit`]). An app that
-//! answers the system's hit test itself (SolidCraft's `apps/solidcraft/src/native_frame.rs`) uses
+//! answers the system's hit test itself (FORMA's `apps/forma-studio/src/native_frame.rs`) uses
 //! them there for the top edge (the system's own frame is kept on the left, right and bottom), so
 //! the OS shows its resize cursors and resizes from the first frame; elsewhere egui zones above
 //! everything else start an OS resize ([`resize_zones`]). The web build has neither.
@@ -44,12 +44,12 @@ use egui::{
     Color32, CursorIcon, Id, LayerId, Order, PointerButton, Pos2, Rect, ResizeDirection, Sense, Stroke, Ui, ViewportBuilder, ViewportCommand, pos2,
     vec2,
 };
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 pub mod caption;
 pub mod native_menu;
 
-/// Associate a native pop-out with the SolidCraft viewport that opened it.
+/// Associate a native pop-out with the FORMA viewport that opened it.
 pub fn popout_viewport(builder: ViewportBuilder, owner: egui::ViewportId) -> ViewportBuilder {
     builder.with_native_owner(owner)
 }
@@ -551,7 +551,7 @@ pub fn reapply_cursor_on_return(ctx: &egui::Context, raw: &egui::RawInput) {
 
 /// The tooltip of caption button `c`, in the current language; `max` says the window is maximized.
 fn caption_tip(c: Caption, max: bool) -> &'static str {
-    solidcraft_ui_text::tr_by_id(match c {
+    forma_ui_text::tr_by_id(match c {
         Caption::Minimize => "ui.window_minimize",
         Caption::Maximize if max => "ui.window_restore",
         Caption::Maximize => "ui.window_maximize",
@@ -727,7 +727,7 @@ struct SystemCaption;
 
 impl egui::Plugin for SystemCaption {
     fn debug_name(&self) -> &'static str {
-        "solidcraft_system_caption"
+        "forma_system_caption"
     }
 
     // Raw input, before the pass: what the system kept for itself goes in as the input the UI
@@ -1024,7 +1024,7 @@ mod tests {
     fn caption_tooltips_come_from_the_catalog_and_follow_the_window_state() {
         crate::test_support::install_catalog();
         let tips = |max| CAPTIONS.map(|c| caption_tip(c, max));
-        assert_eq!(tips(false), ["Minimize", "Maximize", "Close"], "SolidCraft's English tooltips are unchanged");
+        assert_eq!(tips(false), ["Minimize", "Maximize", "Close"], "FORMA's English tooltips are unchanged");
         assert_eq!(tips(true), ["Minimize", "Restore", "Close"]);
     }
 

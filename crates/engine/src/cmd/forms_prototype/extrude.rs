@@ -3,7 +3,7 @@
 use super::pipe::{Wording, authoring, install, pick_source, sculpted};
 use super::*;
 use crate::doc::forms::{Generator, Pipe};
-use solidcraft_feature_forms::pipe_network::PipeSettings;
+use forma_feature_forms::pipe_network::PipeSettings;
 
 const WORDING: Wording = Wording { tool: "Form Extrude", made: "an extrusion", noun: "profile", source: "profile", purpose: "extrusion" };
 
@@ -42,7 +42,7 @@ mod tests {
     use super::*;
     use crate::doc::forms::Definition;
     use cad_geom::det::DetMath;
-    use solidcraft_kernel::api::Vec3;
+    use forma_kernel::api::Vec3;
 
     /// A rectangle `width` by 30 mm from the origin of the XY plane in the sketch "Plate", its
     /// width driven by the parameter `width`, 40 mm.
@@ -52,7 +52,7 @@ mod tests {
         let r = s.execute("sketch.rectangle.two_point", &json!({"p0":[0,0],"p1":[38,29]})).unwrap();
         let lines: Vec<String> = r["curves"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_owned()).collect();
         let active = s.doc.sketch(s.active_sketch.unwrap()).unwrap();
-        let solidcraft_sketch::CurveKind::Line { a, .. } = active.curves[0].kind else { panic!("line") };
+        let forma_sketch::CurveKind::Line { a, .. } = active.curves[0].kind else { panic!("line") };
         let start = active.points[a].id.clone();
         s.execute("sketch.constraint.coincident", &json!({"a":start,"b":"origin"})).unwrap();
         s.execute("sketch.dimension", &json!({"entities":[lines[0]],"value":"width"})).unwrap();
@@ -206,7 +206,7 @@ mod tests {
                 .sketch
                 .curves
                 .iter()
-                .filter(|curve| matches!(curve.kind, solidcraft_sketch::CurveKind::Line { .. }))
+                .filter(|curve| matches!(curve.kind, forma_sketch::CurveKind::Line { .. }))
                 .map(|curve| curve.id.clone())
                 .collect()
         };
@@ -508,7 +508,7 @@ mod tests {
         // The rim passes through 48 points within 0.001 mm of the sketch's own exact pieces.
         let pieces = s.model.state().sketches.iter().find(|solved| solved.feature == sketch).unwrap().sketch.exact_segs(0).unwrap();
         let off = worst(rim(&s, 48).into_iter().map(|[x, y]| {
-            let p = solidcraft_kernel::api::Vec2::new(x, y);
+            let p = forma_kernel::api::Vec2::new(x, y);
             pieces.iter().map(|piece| piece.distance_to(p)).fold(f64::MAX, f64::min)
         }));
         assert!(off < 0.00101, "{off}");

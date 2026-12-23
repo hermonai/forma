@@ -660,16 +660,16 @@ pub enum ThreadHand {
 }
 
 /// A series of the thread catalogue, by its key (`iso_metric_coarse`, `unc`): an item of the
-/// thread service's catalogue (`solidcraft_kernel::threads::ThreadItem`). Its schema is the
-/// service's own list ([`solidcraft_kernel::threads::items`]): every item's key, in the
+/// thread service's catalogue (`forma_kernel::threads::ThreadItem`). Its schema is the
+/// service's own list ([`forma_kernel::threads::items`]): every item's key, in the
 /// catalogue's order, under the catalogue's name for it, the last a custom thread off the
 /// standards' lists.
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(transparent)]
-pub struct ThreadSeries(pub solidcraft_kernel::threads::ThreadItem);
+pub struct ThreadSeries(pub forma_kernel::threads::ThreadItem);
 
-impl From<solidcraft_kernel::threads::ThreadItem> for ThreadSeries {
-    fn from(item: solidcraft_kernel::threads::ThreadItem) -> Self {
+impl From<forma_kernel::threads::ThreadItem> for ThreadSeries {
+    fn from(item: forma_kernel::threads::ThreadItem) -> Self {
         ThreadSeries(item)
     }
 }
@@ -680,7 +680,7 @@ impl JsonSchema for ThreadSeries {
     }
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         // Each item as its key, as a design saves it, and the catalogue's name for it.
-        let items: Vec<Value> = solidcraft_kernel::threads::items()
+        let items: Vec<Value> = forma_kernel::threads::items()
             .into_iter()
             .filter_map(|i| Some(json!({"type": "string", "const": serde_json::to_value(i.item).ok()?, "description": format!("{}.", i.name)})))
             .collect();
@@ -691,9 +691,9 @@ impl JsonSchema for ThreadSeries {
     }
 }
 
-impl From<&solidcraft_doc::ThreadInfo> for ModelThread {
-    fn from(t: &solidcraft_doc::ThreadInfo) -> Self {
-        use solidcraft_doc::thread_forms::ThreadHand as Hand;
+impl From<&forma_doc::ThreadInfo> for ModelThread {
+    fn from(t: &forma_doc::ThreadInfo) -> Self {
+        use forma_doc::thread_forms::ThreadHand as Hand;
         ModelThread {
             feature: t.feature,
             body: t.body.clone(),
@@ -986,11 +986,11 @@ pub struct DocumentInspectResult {
 pub struct TimelineFolder {
     /// The folder id, as `timeline.inspect {group}` takes it.
     #[schemars(with = "u64")]
-    pub id: solidcraft_doc::ids::ObjectId,
+    pub id: forma_doc::ids::ObjectId,
     pub name: String,
     /// The parent folder id, or `null` at the top level.
     #[schemars(with = "Option<u64>")]
-    pub parent: Option<solidcraft_doc::ids::ObjectId>,
+    pub parent: Option<forma_doc::ids::ObjectId>,
     /// The feature ids directly in this folder.
     pub features: Vec<u64>,
     /// The joint ids directly in this folder.
@@ -1050,8 +1050,8 @@ pub struct ErrorCodeReply {
     pub class: String,
 }
 
-impl From<&solidcraft_kernel::ErrorCode> for ErrorCodeReply {
-    fn from(c: &solidcraft_kernel::ErrorCode) -> Self {
+impl From<&forma_kernel::ErrorCode> for ErrorCodeReply {
+    fn from(c: &forma_kernel::ErrorCode) -> Self {
         ErrorCodeReply { call: c.call.clone(), kind: c.kind, operation: c.operation.clone(), class: c.class.clone() }
     }
 }
@@ -1268,11 +1268,11 @@ pub enum SketchStatus {
     Failed,
 }
 
-impl From<solidcraft_sketch::SolveStatus> for SketchStatus {
-    fn from(s: solidcraft_sketch::SolveStatus) -> Self {
+impl From<forma_sketch::SolveStatus> for SketchStatus {
+    fn from(s: forma_sketch::SolveStatus) -> Self {
         match s {
-            solidcraft_sketch::SolveStatus::Solved => SketchStatus::Solved,
-            solidcraft_sketch::SolveStatus::Failed => SketchStatus::Failed,
+            forma_sketch::SolveStatus::Solved => SketchStatus::Solved,
+            forma_sketch::SolveStatus::Failed => SketchStatus::Failed,
         }
     }
 }
@@ -1326,8 +1326,8 @@ pub struct DocInfoResult {
     pub disk: Option<DiskStamp>,
     /// This open design's id, as `document.revision` gives it.
     pub document_id: String,
-    /// The SolidCraft version that answers this, from its running build. A plug-in records it with
-    /// what it writes, to say which SolidCraft made it.
+    /// The FORMA version that answers this, from its running build. A plug-in records it with
+    /// what it writes, to say which FORMA made it.
     pub version: String,
     /// In the warn parameter-check mode: what the call's parameters got wrong.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1832,7 +1832,7 @@ pub struct MaterialAssignParams {
     pub material: Option<String>,
     /// A library material entry's id (`library.entry.list`), in place of `material`: it is copied
     /// into the design with a receipt (`library.entry.status`) and assigned in the same undo step.
-    /// One of SolidCraft's old built-in materials (Steel, ...) is named, not copied.
+    /// One of FORMA's old built-in materials (Steel, ...) is named, not copied.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry: Option<String>,
 }

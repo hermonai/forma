@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use solidcraft_geom::Vec3Geom as _;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::{Body, EdgeCurveKind};
+use forma_geom::Vec3Geom as _;
+use forma_kernel::api::Vec3;
+use forma_kernel::{Body, EdgeCurveKind};
 
 use super::{BuiltWeld, Picked, Result, TOUCH, curved, dot, vsub};
 use crate::weld::WeldSettings;
@@ -111,7 +111,7 @@ pub fn curved_joint_roots(settings: &WeldSettings, parts: &[(&str, &Body)]) -> O
 
 /// How the curved builder ends the bead along each of those `roots`.
 #[doc(hidden)]
-pub fn curved_joint_ends(settings: &WeldSettings, parts: &[(&str, &Body)], roots: &[Root]) -> Vec<solidcraft_weld_curved::Ends> {
+pub fn curved_joint_ends(settings: &WeldSettings, parts: &[(&str, &Body)], roots: &[Root]) -> Vec<forma_weld_curved::Ends> {
     let parents: Vec<&Body> = parts.iter().map(|p| p.1).collect();
     curved::ends_of(&parents, roots, curved::end_of(settings))
 }
@@ -234,7 +234,7 @@ pub(super) fn contact_edges(line: &[Picked], parts: &[(&str, &Body)], all_around
     let picks: Vec<_> = line.iter().filter(|p| p.edge).collect();
     let mut seeds: Vec<_> = if picks.len() >= 8 {
         let workers = crate::weld_contact::contact_workers();
-        solidcraft_kernel::map_on_threads(&picks, workers, |p| candidate(p.part, p.index, None))
+        forma_kernel::map_on_threads(&picks, workers, |p| candidate(p.part, p.index, None))
             .into_iter()
             .zip(picks)
             .map(|(result, p)| result.unwrap_or_else(|| candidate(p.part, p.index, None)))
@@ -263,7 +263,7 @@ pub(super) fn contact_edges(line: &[Picked], parts: &[(&str, &Body)], all_around
                 // box section's top also sits on the rounded edges beside it (item 18, the frame's
                 // north arc on its rounded edge).
                 let seats: Vec<Picked> =
-                    solidcraft_kernel::tangent_face_chain_of_faces(parts.get(below.part)?.1, &[below.index], solidcraft_geom::TANGENT_CHAIN)
+                    forma_kernel::tangent_face_chain_of_faces(parts.get(below.part)?.1, &[below.index], forma_geom::TANGENT_CHAIN)
                         .unwrap_or_else(|_| vec![below.index])
                         .into_iter()
                         .map(|index| Picked { index, ..*below })
@@ -403,7 +403,7 @@ pub(super) fn joint_runs(parents: &[&Body], edges: &[ContactEdge]) -> Vec<JointR
     let mut used: Vec<ContactEdge> = Vec::new();
     let mut out = Vec::new();
     let groups: Vec<_> = edges.chunk_by(|a, b| a.part == b.part).collect();
-    let read = solidcraft_kernel::map_on_threads(&groups, crate::weld_contact::contact_workers(), |group| contact_roots(parents, group, true));
+    let read = forma_kernel::map_on_threads(&groups, crate::weld_contact::contact_workers(), |group| contact_roots(parents, group, true));
     for (group, read) in groups.into_iter().zip(read) {
         let owner = group[0].part;
         let (runs, _) = read.unwrap_or_else(|| contact_roots(parents, group, true));

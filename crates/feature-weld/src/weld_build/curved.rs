@@ -1,5 +1,5 @@
 //! A fillet along contact edges (cope cuts, round
-//! tubes, joints of several parts), built by the curved bead builder (`solidcraft-weld-curved`).
+//! tubes, joints of several parts), built by the curved bead builder (`forma-weld-curved`).
 //! It takes the joints [`chosen`] gives it. Each root of the joint is a bead of its own; the beads as sewn are
 //! shown at once, and then cut off at the other parts. A root the builder cannot do is left out
 //! and named with the reason, never built in triangles.
@@ -7,11 +7,11 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, PoisonError};
 
-use solidcraft_geom::Vec3Geom as _;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::bead::End;
-use solidcraft_kernel::{Body, EdgeCurveKind, KernelError, map_on_threads};
-use solidcraft_weld_curved::{Cover, Ends, Finish, HOLLOW_LEFT, Joint, Refusal, Sewn, Size, fillet_sewn_ended};
+use forma_geom::Vec3Geom as _;
+use forma_kernel::api::Vec3;
+use forma_kernel::bead::End;
+use forma_kernel::{Body, EdgeCurveKind, KernelError, map_on_threads};
+use forma_weld_curved::{Cover, Ends, Finish, HOLLOW_LEFT, Joint, Refusal, Sewn, Size, fillet_sewn_ended};
 
 use super::contact::{JointRun, ModelSnapshot, WeldTask, contact_edges, joint_runs, snapshot};
 use super::{BuiltWeld, Picked, Result, TOUCH, WeldNotice, fillet_face, fillet_in_passes, fillet_runs_closed, fillet_size, picked, wants_passes};
@@ -160,7 +160,7 @@ fn read_joint(s: &WeldSettings, parts: &[(&str, &Body)], picks: &[WeldPick]) -> 
     let parents: Vec<&Body> = parts.iter().map(|p| p.1).collect();
     let roots = roots_of(&parents, &edges);
     if std::env::var_os("PG_FRAME_TRACE").is_some() {
-        solidcraft_geom::note!(
+        forma_geom::note!(
             "WAIT   in that: {} edges found in {found:.3} s, {} roots read from them in {:.3} s",
             edges.len(),
             roots.len(),
@@ -345,7 +345,7 @@ pub(super) fn build(s: &WeldSettings, parts: &[(&str, &Body)], joint: &Arc<Joint
     if std::env::var_os("PG_FRAME_TRACE").is_some() {
         let all = started.elapsed().as_secs_f64();
         let each = || cut.iter().flatten().flatten().map(|bead| bead.stats.trim);
-        solidcraft_geom::note!(
+        forma_geom::note!(
             "WAIT   in that: cut in {all:.3} s; {:.3} s of cuts on all threads together, the slowest {:.3} s",
             each().sum::<f64>(),
             each().fold(0.0, f64::max)
@@ -375,7 +375,7 @@ pub(super) fn build(s: &WeldSettings, parts: &[(&str, &Body)], joint: &Arc<Joint
     let joining = web_time::Instant::now();
     let bodies = joined(bodies);
     if std::env::var_os("PG_FRAME_TRACE").is_some() {
-        solidcraft_geom::note!("WAIT   in that: joined into {} bodies in {:.3} s", bodies.len(), joining.elapsed().as_secs_f64());
+        forma_geom::note!("WAIT   in that: joined into {} bodies in {:.3} s", bodies.len(), joining.elapsed().as_secs_f64());
     }
     let mut notices = refusals(&joint.roots);
     if bodies.is_empty() {
@@ -454,10 +454,8 @@ pub(super) fn joined(bodies: Vec<Body>) -> Vec<Body> {
             return None;
         }
         // boxes that meet without the beads touching come back as lumps of their own
-        let lumps = solidcraft_kernel::union_all(&pieces.iter().collect::<Vec<_>>())
-            .ok()
-            .and_then(|whole| whole.lumps().ok())
-            .filter(|lumps| !lumps.is_empty());
+        let lumps =
+            forma_kernel::union_all(&pieces.iter().collect::<Vec<_>>()).ok().and_then(|whole| whole.lumps().ok()).filter(|lumps| !lumps.is_empty());
         if lumps.as_ref().is_some_and(|l| l.len() == 1) {
             return lumps;
         }
@@ -465,11 +463,7 @@ pub(super) fn joined(bodies: Vec<Body>) -> Vec<Body> {
         let left = one_by_one(lumps.as_deref().unwrap_or(pieces));
         if std::env::var_os("PG_FRAME_TRACE").is_some() {
             let at_once = lumps.as_ref().map_or("failed".to_owned(), |l| format!("{} lumps", l.len()));
-            solidcraft_geom::note!(
-                "WAIT   in that: {} beads whose boxes meet: united at once {at_once}, one by one {} bodies",
-                pieces.len(),
-                left.len()
-            );
+            forma_geom::note!("WAIT   in that: {} beads whose boxes meet: united at once {at_once}, one by one {} bodies", pieces.len(), left.len());
         }
         Some(left)
     });
@@ -498,7 +492,7 @@ pub(super) fn one_by_one(pieces: &[Body]) -> Vec<Body> {
                 if apart {
                     return None;
                 }
-                let whole = solidcraft_kernel::boolean(&out[j], &out[i], solidcraft_kernel::BoolOp::Union).ok().flatten()?;
+                let whole = forma_kernel::boolean(&out[j], &out[i], forma_kernel::BoolOp::Union).ok().flatten()?;
                 (whole.lumps().ok()?.len() == 1).then_some((j, whole))
             });
             if let Some((j, whole)) = into {

@@ -4,14 +4,14 @@
 //! in four and `surface.tspline.merge` makes squares that form a rectangle one. They split grid
 //! squares in four. The edits change the saved T-spline through `timeline.edit`, so they share its
 //! write, its refresh and its refusal of a result that does not build. The T-spline maths is
-//! solidcore's; the saved form and its edits are `solidcraft_doc::tspline_surface`.
+//! solidcore's; the saved form and its edits are `forma_doc::tspline_surface`.
 
+use forma_doc::forms::Placement;
+use forma_doc::tspline_surface::{DEGREES, Definition, MAX_POINTS, MAX_SIZE, MAX_SPANS};
+use forma_doc::{FeatureKind, PlaneRef};
+use forma_geom::prelude::*;
+use forma_kernel::api::{Vec2, Vec3};
 use serde_json::{Value, json};
-use solidcraft_doc::forms::Placement;
-use solidcraft_doc::tspline_surface::{DEGREES, Definition, MAX_POINTS, MAX_SIZE, MAX_SPANS};
-use solidcraft_doc::{FeatureKind, PlaneRef};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::{Vec2, Vec3};
 
 use super::CommandSpec;
 use super::features::{add_feature, plane_param};
@@ -91,7 +91,7 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
     // An explicit plane (a picked face's) is in world coordinates already; an origin or
     // construction plane is the active component's, placed where that component is shown.
     let frame = if matches!(plane, PlaneRef::Custom { .. }) { 0 } else { s.active_component };
-    let pl = solidcraft_doc::occurrence_mirror::world_plane(&s.doc, Some(&st), &plane, frame).map_err(|e| bad(cmd, e.to_string()))?;
+    let pl = forma_doc::occurrence_mirror::world_plane(&s.doc, Some(&st), &plane, frame).map_err(|e| bad(cmd, e.to_string()))?;
     // The grid's corner on the plane: its origin, or half the size back along x and y.
     let corner = if q.centred.unwrap_or(true) { pl.to_world(Vec2::new(-q.size[0] / 2.0, -q.size[1] / 2.0)) } else { pl.origin };
     let placement = Placement { origin: corner, axes: [pl.x, pl.y, pl.normal()] };
@@ -101,15 +101,15 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The T-spline Surface `p` names, its id and definition, and the map from world coordinates
 /// into the frame of the component that holds it.
-fn tspline_feature(s: &Session, p: &Value, cmd: &str) -> Result<(u64, String, Definition, solidcraft_doc::Mat)> {
+fn tspline_feature(s: &Session, p: &Value, cmd: &str) -> Result<(u64, String, Definition, forma_doc::Mat)> {
     let id = super::edit::feature_id(s, p.get("feature"), cmd)?;
     let (name, definition, frame) = tspline_in_world(s, id, cmd)?;
-    let to_frame = solidcraft_doc::mat_inverse(&frame).ok_or_else(|| bad(cmd, "the feature's component is placed by a transform with no inverse"))?;
+    let to_frame = forma_doc::mat_inverse(&frame).ok_or_else(|| bad(cmd, "the feature's component is placed by a transform with no inverse"))?;
     Ok((id, name, definition, to_frame))
 }
 
 /// Feature `id`'s name and T-spline, and where the component that holds it is placed in the world.
-fn tspline_in_world(s: &Session, id: u64, cmd: &str) -> Result<(String, Definition, solidcraft_doc::Mat)> {
+fn tspline_in_world(s: &Session, id: u64, cmd: &str) -> Result<(String, Definition, forma_doc::Mat)> {
     let f = s.doc.feature(id).ok_or_else(|| bad(cmd, "`feature`: no such feature"))?;
     let FeatureKind::SurfaceTspline { definition } = &f.kind else {
         return Err(bad(cmd, format!("`feature`: {} is not a T-spline Surface", f.name)));
@@ -117,7 +117,7 @@ fn tspline_in_world(s: &Session, id: u64, cmd: &str) -> Result<(String, Definiti
     let frame = if f.component == s.active_component {
         s.active_component_frame()
     } else {
-        s.occurrence_placement(&s.doc.first_path(f.component)).map_or(solidcraft_doc::IDENTITY, |o| o.world)
+        s.occurrence_placement(&s.doc.first_path(f.component)).map_or(forma_doc::IDENTITY, |o| o.world)
     };
     Ok((f.name.clone(), (**definition).clone(), frame))
 }
@@ -127,7 +127,7 @@ pub fn net(s: &Session, id: u64) -> Result<TsplineNet> {
     let cmd = "surface.tspline.net";
     let (_, definition, frame) = tspline_in_world(s, id, cmd)?;
     let world = |p: Vec3| -> [f64; 3] {
-        let w = solidcraft_doc::apply_point(&frame, p);
+        let w = forma_doc::apply_point(&frame, p);
         [w.x, w.y, w.z]
     };
     let lines = definition.net_lines().map_err(|e| bad(cmd, e.to_string()))?;
@@ -170,8 +170,7 @@ fn move_points(s: &mut Session, p: &Value) -> Result<Value> {
     let placed = definition.placed_points();
     let mut picked: Vec<usize> = Vec::with_capacity(q.points.len());
     for at in &q.points {
-        let k =
-            definition.nearest_point(solidcraft_doc::apply_point(&to_frame, at.0)).ok_or_else(|| bad(cmd, "the T-spline has no control points"))?;
+        let k = definition.nearest_point(forma_doc::apply_point(&to_frame, at.0)).ok_or_else(|| bad(cmd, "the T-spline has no control points"))?;
         if picked.contains(&k) {
             return Err(bad(cmd, format!("two picks reach the same control point (number {k}): pick each point once")));
         }
@@ -179,7 +178,7 @@ fn move_points(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let moves: Vec<(usize, Vec3)> = match (&q.by, &q.to) {
         (Some(by), None) => {
-            let v = solidcraft_doc::apply_vector(&to_frame, by.0);
+            let v = forma_doc::apply_vector(&to_frame, by.0);
             picked.iter().map(|&k| (k, v)).collect()
         }
         (None, Some(to)) => {
@@ -189,7 +188,7 @@ fn move_points(s: &mut Session, p: &Value) -> Result<Value> {
             let mut out = Vec::with_capacity(to.len());
             for (&k, target) in picked.iter().zip(to) {
                 let from = placed.get(k).copied().ok_or_else(|| bad(cmd, "a picked control point is missing"))?;
-                out.push((k, solidcraft_doc::apply_point(&to_frame, target.0) - from));
+                out.push((k, forma_doc::apply_point(&to_frame, target.0) - from));
             }
             out
         }

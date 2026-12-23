@@ -17,13 +17,13 @@ use crate::ui_kit::{Container, Item, Menu, MenuAnchor, Surface};
 use egui::{Pos2, Rect};
 #[cfg(test)]
 use egui::{Vec2, pos2, vec2};
-use serde::Serialize;
-use serde_json::{Value, json};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::{
+use forma_engine::geom::prelude::*;
+use forma_engine::{
     Sel,
     doc::{FeatureKind, ModelBody},
 };
+use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::SolveApp;
 pub use crate::context_menu_selection::delete;
@@ -69,7 +69,7 @@ pub enum Target {
     },
     /// A browser group of items, under the design (`scope` `c0`) or a placement (`o:<path>`).
     Group {
-        id: solidcraft_engine::doc::ids::ObjectId,
+        id: forma_engine::doc::ids::ObjectId,
         scope: String,
     },
     /// The Origin folder.
@@ -164,11 +164,11 @@ pub enum Target {
     },
     /// A canvas (reference image).
     Canvas {
-        id: solidcraft_engine::doc::ids::ObjectId,
+        id: forma_engine::doc::ids::ObjectId,
     },
     /// A point cloud.
     PointCloud {
-        id: solidcraft_engine::doc::ids::ObjectId,
+        id: forma_engine::doc::ids::ObjectId,
     },
     /// A plane of the Section Analysis in the browser's Analysis folder (its id).
     Section {
@@ -217,7 +217,7 @@ pub enum Target {
     },
     /// A note's callout in the view (#1631).
     Note {
-        id: solidcraft_engine::doc::ids::ObjectId,
+        id: forma_engine::doc::ids::ObjectId,
     },
     /// A frame's or datum's box on the model (RFC 0025).
     Annotation {
@@ -260,7 +260,7 @@ fn collision_menu(app: &SolveApp, target: serde_json::Value) -> Item {
 }
 
 pub(crate) fn cmd(app: &SolveApp, id: &str, label: &str) -> Item {
-    let info = solidcraft_engine::find_command(id).map(|c| c.info(&app.session));
+    let info = forma_engine::find_command(id).map(|c| c.info(&app.session));
     let shortcut = match id {
         "edit.undo" | "edit.redo" => crate::keymap::keys(app, id).iter().map(|key| crate::ui_kit::chord_label(key)).collect::<Vec<_>>().join(", "),
         _ => crate::keymap::display_for(app, id).unwrap_or_default(),
@@ -268,9 +268,9 @@ pub(crate) fn cmd(app: &SolveApp, id: &str, label: &str) -> Item {
     Item {
         id: id.into(),
         label: if info.as_ref().is_some_and(|info| info.label == label) {
-            solidcraft_ui_text::tr_command(id, label)
+            forma_ui_text::tr_command(id, label)
         } else {
-            solidcraft_ui_text::tr_label(label)
+            forma_ui_text::tr_label(label)
         }
         .into(),
         shortcut,
@@ -286,8 +286,7 @@ pub(crate) fn cmd(app: &SolveApp, id: &str, label: &str) -> Item {
 
 /// Apply the engine's check for the argument represented by this row.
 pub(crate) fn checked_choice(app: &SolveApp, mut item: Item, current: &Value) -> Item {
-    item.checked =
-        item.params.as_ref().and_then(|params| solidcraft_engine::cmd::state::command_choice_checked(&app.session, &item.id, params, current));
+    item.checked = item.params.as_ref().and_then(|params| forma_engine::cmd::state::command_choice_checked(&app.session, &item.id, params, current));
     item
 }
 
@@ -344,7 +343,7 @@ pub struct MenuState {
     /// Its measurement while it runs beside the window (#5203).
     pub props_measuring: Option<crate::design_properties::Measuring>,
     /// The selection the Properties window last looked at: it follows a new one.
-    pub props_follows: Option<Vec<solidcraft_engine::Sel>>,
+    pub props_follows: Option<Vec<forma_engine::Sel>>,
     /// What the Properties window measured (command, params, title) and the design it measured:
     /// the design changing measures it again.
     pub props_of: Option<crate::design_properties::Asked>,
@@ -365,7 +364,7 @@ pub struct MenuState {
     pub axis: Option<String>,
     /// The model line under the cursor when the sheet's menu opened: its view and the body that
     /// drew it, which Hide in This View leaves out of that view (#22107).
-    pub drawing_line: Option<(u64, solidcraft_engine::drawing_view::Shown)>,
+    pub drawing_line: Option<(u64, forma_engine::drawing_view::Shown)>,
     /// The parts list under the cursor when the sheet's menu opened. A table is not one of the
     /// selection's objects, so the menu is the list's, and Renumber numbers that list (#22861).
     pub(crate) parts_list: Option<u64>,
@@ -407,9 +406,9 @@ pub enum RenameWhat {
     Bodies(Vec<String>),
     Feature(u64),
     Component(u64),
-    Group(solidcraft_engine::doc::ids::ObjectId),
-    TimelineGroup(solidcraft_engine::doc::ids::ObjectId),
-    Canvas(solidcraft_engine::doc::ids::ObjectId),
+    Group(forma_engine::doc::ids::ObjectId),
+    TimelineGroup(forma_engine::doc::ids::ObjectId),
+    Canvas(forma_engine::doc::ids::ObjectId),
     View(String),
     /// A named selection, by name (#18716).
     Selection(String),
@@ -426,7 +425,7 @@ pub struct Rename {
     /// Edited in the browser row itself, not in the floating box.
     pub(crate) inline: bool,
     pub(crate) inline_id: Option<egui::Id>,
-    /// The design it was begun in ([`solidcraft_engine::Session::uid`]): once another design is
+    /// The design it was begun in ([`forma_engine::Session::uid`]): once another design is
     /// shown the rename is given up, as the same id there names something else.
     pub(crate) session: u64,
 }
@@ -622,7 +621,7 @@ pub(crate) fn body_feature(app: &SolveApp, body: &str) -> Option<u64> {
 /// Remove Tube ("Remove N Tubes") when every one of `bodies` is a member of one Frame Member; off
 /// while any of them is locked (`frame.remove_member` doesn't look at locks).
 fn remove_tube_item(app: &SolveApp, bodies: &[String]) -> Option<Item> {
-    if bodies.len() > solidcraft_engine::doc::frame::MAX_MEMBERS {
+    if bodies.len() > forma_engine::doc::frame::MAX_MEMBERS {
         return None;
     }
     let id = body_feature(app, bodies.first()?)?;
@@ -633,7 +632,7 @@ fn remove_tube_item(app: &SolveApp, bodies: &[String]) -> Option<Item> {
     let members = bodies
         .iter()
         .map(|b| {
-            let line = solidcraft_engine::doc::frame::member_of_body(&app.session.doc, &st, f, b).ok()??;
+            let line = forma_engine::doc::frame::member_of_body(&app.session.doc, &st, f, b).ok()??;
             (body_feature(app, b)? == id).then(|| json!({ "feature": id, "line": line }))
         })
         .collect::<Option<Vec<_>>>()?;
@@ -1000,7 +999,7 @@ pub fn items(app: &SolveApp, target: &Target) -> Vec<Item> {
                 item
             })
             .collect(),
-        Target::DragScope => solidcraft_engine::schema::drag_scope::DragScope::ALL
+        Target::DragScope => forma_engine::schema::drag_scope::DragScope::ALL
             .into_iter()
             .map(|scope| {
                 let current = json!(app.ui.drag_scope.name());
@@ -1098,7 +1097,7 @@ pub fn items(app: &SolveApp, target: &Target) -> Vec<Item> {
     // Anything of the model selected: it can be kept as a named selection (#18716).
     if crate::browser::selection_savable(app, target) {
         v.push(Item::sep());
-        v.push(cmd(app, "named_selection.save", solidcraft_ui_text::tr("cmd.named_selection_save")).with(json!({})));
+        v.push(cmd(app, "named_selection.save", forma_ui_text::tr("cmd.named_selection_save")).with(json!({})));
     }
     each_item(&mut v, &mut |item: &mut Item| {
         if item.id != "ui.appearance" {
@@ -1170,17 +1169,15 @@ fn picked_face_feature(app: &SolveApp) -> Option<u64> {
 
 /// The feature that made face `index` of this placed body.
 pub(crate) fn face_feature(app: &SolveApp, body: &ModelBody, index: usize) -> Option<u64> {
-    face_feature_named(app, body, index, &solidcraft_engine::doc::naming::face_names(body))
+    face_feature_named(app, body, index, &forma_engine::doc::naming::face_names(body))
 }
 
 /// [`face_feature`] with the face names of `body` already in hand.
 pub(crate) fn face_feature_named(app: &SolveApp, body: &ModelBody, index: usize, names: &[String]) -> Option<u64> {
     let name = names.get(index)?;
-    let id = solidcraft_engine::doc::persistent_name::made_by(name)?;
+    let id = forma_engine::doc::persistent_name::made_by(name)?;
     let owner = app.session.doc.feature(body.feature)?;
-    if matches!(owner.kind, solidcraft_engine::doc::FeatureKind::Import { .. } | solidcraft_engine::doc::FeatureKind::MeshImport { .. })
-        && id != owner.id
-    {
+    if matches!(owner.kind, forma_engine::doc::FeatureKind::Import { .. } | forma_engine::doc::FeatureKind::MeshImport { .. }) && id != owner.id {
         return None;
     }
     let doc = &app.session.doc;
@@ -1190,7 +1187,7 @@ pub(crate) fn face_feature_named(app: &SolveApp, body: &ModelBody, index: usize,
 /// Whether a transfer moves `body` out of `component`: its faces keep the names the features
 /// there gave them (Create Components from Bodies moves a body, not its features). A transfer
 /// that did not run leaves the body in `component`, which the caller accepts anyway.
-fn moved_from(doc: &solidcraft_engine::doc::Document, body: &str, component: u64) -> bool {
+fn moved_from(doc: &forma_engine::doc::Document, body: &str, component: u64) -> bool {
     doc.features
         .iter()
         .any(|f| matches!(&f.kind, FeatureKind::BodyTransfer { bodies, from, .. } if *from == component && bodies.iter().any(|b| b == body)))
@@ -1296,7 +1293,7 @@ fn tool(app: &SolveApp, id: &str, label: &str, enabled: bool) -> Item {
 /// The sheet's menu in the Drawing workspace, laid out as a sketch's: what the selection takes
 /// (Edit, Delete), the tools, then Undo and Redo.
 fn drawing_items(app: &SolveApp) -> Vec<Item> {
-    use solidcraft_engine::doc::ids::encode;
+    use forma_engine::doc::ids::encode;
     let mut v = Vec::new();
     let drawing = app.session.drawing("drawing.inspect").ok();
     // On a parts list the menu is the list's: Renumber numbers it, and the selection's rows stay out.
@@ -1381,7 +1378,7 @@ pub(crate) const TITLE_LOGO_REMOVE: &str = "ui.drawingTitleLogoRemove";
 /// The title block text cell under screen point `at` on the sheet shown: its sheet, its name and
 /// whether it shows a logo.
 fn title_cell_under(app: &SolveApp, at: Pos2) -> Option<(u64, String, bool)> {
-    use solidcraft_engine::geom::title_block::CellKind;
+    use forma_engine::geom::title_block::CellKind;
     let (sheet, point) = crate::drawing_sheet_page::paper_under(app, at)?;
     let drawing = app.session.drawing("drawing.inspect").ok()?;
     let cell = crate::drawing_workspace::title_cell_at(drawing, sheet, point)?;
@@ -1412,7 +1409,7 @@ pub(crate) const COPY_TO_SHEET: &str = "drawing.view.copy_to_sheet";
 /// up with its parent is placed apart when it moves, and a copy takes the views lined up with it
 /// along. The sheet a view is on is off for a move.
 fn to_sheet_rows(app: &SolveApp, view: u64, copy: bool) -> Vec<Item> {
-    use solidcraft_engine::doc::ids::encode;
+    use forma_engine::doc::ids::encode;
     let Ok(drawing) = app.session.drawing("drawing.inspect") else { return Vec::new() };
     let Some(on) = drawing.view(view).map(|record| record.sheet) else { return Vec::new() };
     let here = tr!(app, "ui.drawing_view_to_sheet.here").to_string();
@@ -1439,7 +1436,7 @@ pub(crate) fn to_sheet(app: &mut SolveApp, id: &str, p: Value) {
         Ok(out) => out,
         Err(error) => return app.set_status(error, true),
     };
-    let sheet = out["sheet"].as_str().and_then(solidcraft_engine::doc::ids::decode);
+    let sheet = out["sheet"].as_str().and_then(forma_engine::doc::ids::decode);
     let name = app
         .session
         .drawing("drawing.inspect")
@@ -1802,9 +1799,9 @@ fn construction_feature(app: &SolveApp, name: &str) -> Option<u64> {
             f.name == name
                 && matches!(
                     f.kind,
-                    solidcraft_engine::doc::FeatureKind::ConstructionPlane { .. }
-                        | solidcraft_engine::doc::FeatureKind::ConstructionAxis { .. }
-                        | solidcraft_engine::doc::FeatureKind::ConstructionPoint { .. }
+                    forma_engine::doc::FeatureKind::ConstructionPlane { .. }
+                        | forma_engine::doc::FeatureKind::ConstructionAxis { .. }
+                        | forma_engine::doc::FeatureKind::ConstructionPoint { .. }
                 )
         })
         .map(|f| f.id)
@@ -1948,8 +1945,8 @@ fn sketch_items(app: &SolveApp, id: u64, in_viewport: bool) -> Vec<Item> {
         .selection
         .iter()
         .filter_map(|sel| match sel {
-            solidcraft_engine::Sel::Feature { id }
-                if app.session.doc.feature(*id).is_some_and(|f| matches!(f.kind, solidcraft_engine::doc::FeatureKind::Sketch { .. })) =>
+            forma_engine::Sel::Feature { id }
+                if app.session.doc.feature(*id).is_some_and(|f| matches!(f.kind, forma_engine::doc::FeatureKind::Sketch { .. })) =>
             {
                 Some(id.to_string())
             }
@@ -2039,7 +2036,7 @@ fn used_by_item(app: &SolveApp, sketch: u64) -> Item {
 fn sketch_color_item(app: &SolveApp, id: u64, one: impl Fn(Item) -> Item) -> Item {
     let own = app.session.doc.sketch_color(id);
     let mut menu = one(cmd(app, "sketch.set_color", "Sketch Color"));
-    menu.children = solidcraft_engine::doc::component_color::PALETTE
+    menu.children = forma_engine::doc::component_color::PALETTE
         .iter()
         .map(|&color| {
             let [r, g, b] = color;
@@ -2079,7 +2076,7 @@ fn plane_items(app: &SolveApp, id: u64) -> Vec<Item> {
     // Delete takes every selected feature when this one is among them, as a sketch's menu does.
     let targets = crate::timeline::menu_targets(app, id);
     let mut items = Vec::new();
-    if matches!(f.kind, solidcraft_engine::doc::FeatureKind::ConstructionPlane { .. }) {
+    if matches!(f.kind, forma_engine::doc::FeatureKind::ConstructionPlane { .. }) {
         items.push(cmd(app, "sketch.create", "Create Sketch").with(json!({ "plane": f.name })));
         items.push(section_view_item(&f.name));
         items.push(Item::sep());
@@ -2138,7 +2135,7 @@ fn origin_point_items(app: &SolveApp, name: &str) -> Vec<Item> {
 /// An assembly joint: edit, drive, suppress, delete.
 fn joint_items(app: &SolveApp, id: u64) -> Vec<Item> {
     let Some(j) = app.session.doc.assembly.joints.iter().find(|j| j.id == id) else { return Vec::new() };
-    let rigid = j.kind == solidcraft_engine::doc::joints::JointKind::Rigid;
+    let rigid = j.kind == forma_engine::doc::joints::JointKind::Rigid;
     // Delete and Show/Hide act on every joint picked in the browser (this one among them).
     let mut joints = app.tree.picked_joints.clone();
     if !joints.contains(&id) {
@@ -2369,8 +2366,8 @@ fn set_as_item(app: &SolveApp) -> Item {
     let cam = app.cam.in_frame(app.session.doc.view_frame);
     // Midway between two faces, a Set as is refused, so its item is off too.
     let set = |face: &str, label: &str| {
-        let which = if face == "front" { solidcraft_viewport::FrameFace::Front } else { solidcraft_viewport::FrameFace::Top };
-        let ok = solidcraft_viewport::ViewFrame::set_from_view(&cam, which).is_some();
+        let which = if face == "front" { forma_viewport::FrameFace::Front } else { forma_viewport::FrameFace::Top };
+        let ok = forma_viewport::ViewFrame::set_from_view(&cam, which).is_some();
         act("view.frame", label, "camera").with(json!({"set": face, "camera": cam.captured()})).on(ok)
     };
     let mut set_as = act("ui.setAs", tr!(app, "ui.set_as"), "camera");
@@ -2491,10 +2488,10 @@ fn component_items(app: &SolveApp, id: u64, occurrence: Option<u64>) -> Vec<Item
             turn_up_axis(oid, movable),
             // Capture Position also saves the joints' values, and Revert Position puts them back.
             cmd(app, "component.capture_position", "Capture Position")
-                .on(moved || joints.iter().any(|j| j.kind != solidcraft_engine::doc::joints::JointKind::Rigid)),
+                .on(moved || joints.iter().any(|j| j.kind != forma_engine::doc::joints::JointKind::Rigid)),
             cmd(app, "component.revert_position", "Revert Position").on(moved
                 || app.session.uncaptured_joint_count() > 0
-                || joints.iter().any(|j| j.captured.is_some() && j.kind != solidcraft_engine::doc::joints::JointKind::Rigid)),
+                || joints.iter().any(|j| j.captured.is_some() && j.kind != forma_engine::doc::joints::JointKind::Rigid)),
         ];
         // An imported assembly moves as one until its rigid group is released.
         if app.session.contents_held(id) {
@@ -2742,7 +2739,7 @@ fn group_items(app: &SolveApp, sketch: u64, group: &str, editing: bool) -> Vec<I
 }
 
 /// The links (projections, not text) owning the selected sketch entities.
-fn selected_links(sk: &solidcraft_engine::sketch::Sketch, ents: &[String]) -> Vec<String> {
+fn selected_links(sk: &forma_engine::sketch::Sketch, ents: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for e in ents {
         let link = sk
@@ -2751,7 +2748,7 @@ fn selected_links(sk: &solidcraft_engine::sketch::Sketch, ents: &[String]) -> Ve
             .find(|c| c.id == *e)
             .and_then(|c| c.link.clone())
             .or_else(|| sk.points.iter().find(|p| p.id == *e).and_then(|p| p.link.clone()));
-        if let Some(link) = link.filter(|l| sk.link(l).is_some_and(|l| l.kind != solidcraft_engine::sketch::LinkKind::Text))
+        if let Some(link) = link.filter(|l| sk.link(l).is_some_and(|l| l.kind != forma_engine::sketch::LinkKind::Text))
             && !out.contains(&link)
         {
             out.push(link);
@@ -2770,10 +2767,9 @@ fn explode_text(app: &SolveApp) -> Option<Item> {
 /// Break Link (#10417): projected geometry among the selection (a model edge or vertex, another
 /// sketch's curve) becomes normal sketch geometry, which Trim, drags and dimensions change like
 /// any other. Messages already send people here ("use Break Link on it"); text has Explode Text.
-fn break_link(app: &SolveApp, sk: &solidcraft_engine::sketch::Sketch, ents: &[String]) -> Option<Item> {
-    let projected = |link: Option<&String>| {
-        link.and_then(|l| sk.link(l)).is_some_and(|l| !matches!(l.source, solidcraft_engine::sketch::LinkSource::Text { .. }))
-    };
+fn break_link(app: &SolveApp, sk: &forma_engine::sketch::Sketch, ents: &[String]) -> Option<Item> {
+    let projected =
+        |link: Option<&String>| link.and_then(|l| sk.link(l)).is_some_and(|l| !matches!(l.source, forma_engine::sketch::LinkSource::Text { .. }));
     let linked: Vec<&str> = ents
         .iter()
         .filter_map(|id| match sk.curves.iter().find(|c| &c.id == id) {
@@ -2796,7 +2792,7 @@ fn alignment_items(selection: &[Sel]) -> Vec<Item> {
 /// Sketch entity items: construction, fix, delete, dimension and the constraints the selection
 /// can take.
 fn sketch_entity_items(app: &SolveApp) -> Vec<Item> {
-    use solidcraft_engine::sketch::{ConstraintKind, CurveKind};
+    use forma_engine::sketch::{ConstraintKind, CurveKind};
     let Some(sid) = app.session.active_sketch else { return Vec::new() };
     let st = crate::open_meshing::session_world(&app.session);
     let Some(ss) = st.sketch(sid) else { return Vec::new() };
@@ -2864,9 +2860,9 @@ fn sketch_entity_items(app: &SolveApp) -> Vec<Item> {
                             || c.link.as_deref().and_then(|k| ss.sketch.link(k)).is_some_and(|k| {
                                 matches!(
                                     k.source,
-                                    solidcraft_engine::sketch::LinkSource::Axis { .. }
-                                        | solidcraft_engine::sketch::LinkSource::ConstructionAxis { .. }
-                                        | solidcraft_engine::sketch::LinkSource::SketchAxis { .. }
+                                    forma_engine::sketch::LinkSource::Axis { .. }
+                                        | forma_engine::sketch::LinkSource::ConstructionAxis { .. }
+                                        | forma_engine::sketch::LinkSource::SketchAxis { .. }
                                 )
                             }))
                 })
@@ -2961,7 +2957,7 @@ fn sketch_entity_items(app: &SolveApp) -> Vec<Item> {
             ss.sketch
                 .curve_index(id)
                 .and_then(|i| ss.sketch.curves.get(i))
-                .is_some_and(|c| matches!(c.kind, solidcraft_engine::sketch::CurveKind::Line { .. }))
+                .is_some_and(|c| matches!(c.kind, forma_engine::sketch::CurveKind::Line { .. }))
         })
         .cloned()
         .collect();
@@ -3141,7 +3137,7 @@ fn sketch_entity_items(app: &SolveApp) -> Vec<Item> {
             act("ui.verticalConstraint", "Vertical Constraint", "c_hv").with(json!({"points": points, "mode": "vertical", "if_redundant": "refuse"})),
         );
     }
-    let mut c: Vec<Item> = solidcraft_engine::command_specs()
+    let mut c: Vec<Item> = forma_engine::command_specs()
         .into_iter()
         .filter(|spec| spec.tab == "SKETCH" && spec.panel == "CONSTRAINTS" && spec.id != "sketch.constraint.fix")
         // Two points, or a point and a line, have their own Horizontal and Vertical rows (`align`).
@@ -3151,7 +3147,7 @@ fn sketch_entity_items(app: &SolveApp) -> Vec<Item> {
         })
         .filter(|spec| spec.selection.is_some() && spec.disabled_refusal(&app.session).is_none())
         .filter_map(|spec| {
-            solidcraft_engine::sketch_selection::params_for(spec.id, &app.session, &geometry).map(|params| cmd(app, spec.id, spec.label).with(params))
+            forma_engine::sketch_selection::params_for(spec.id, &app.session, &geometry).map(|params| cmd(app, spec.id, spec.label).with(params))
         })
         .collect();
     c.extend(align);
@@ -3489,7 +3485,7 @@ fn construction_visibility_item(app: &SolveApp, id: u64, name: &str) -> Item {
 /// some hidden, all are hidden.
 /// A clicked folder takes precedence, and toggles its own visibility without changing its items.
 pub fn toggle_visibility(app: &mut SolveApp) {
-    use solidcraft_engine::doc::FeatureKind;
+    use forma_engine::doc::FeatureKind;
     if crate::browser::toggle_picked_folder(app) {
         return;
     }
@@ -3672,7 +3668,7 @@ pub(crate) fn commit_rename(app: &mut SolveApp, r: &Rename) -> Result<(), String
             let c = *c;
             let doc = &app.session.doc;
             let taken = |n: &str| doc.components.iter().any(|k| k.id != c && k.name == n);
-            let name = if taken(&name) { solidcraft_engine::doc::copy_name(&name, taken) } else { name };
+            let name = if taken(&name) { forma_engine::doc::copy_name(&name, taken) } else { name };
             app.run("component.rename", json!({ "component": c, "name": name })).map(|_| ())
         }
         RenameWhat::Group(g) => app.run("browser.rename_group", json!({ "group": g, "name": name })).map(|_| ()),
@@ -4069,7 +4065,7 @@ pub fn check_target(app: &SolveApp, target: &Target) -> Result<(), String> {
         Target::Timeline { feature: id } => feature(*id),
         Target::OriginPlane { name } => crate::prefs::OriginPlaneNames::PLANES.contains(&name.as_str()),
         Target::OriginAxis { name } => ["X", "Y", "Z"].contains(&name.as_str()),
-        Target::OriginPoint { name } => name == "O" || solidcraft_engine::origins::item(name).is_some_and(|(_, item)| item == "O"),
+        Target::OriginPoint { name } => name == "O" || forma_engine::origins::item(name).is_some_and(|(_, item)| item == "O"),
         Target::Component { id } => component(*id),
         Target::Occurrence { path } => app.session.occurrence_placement(path).is_ok(),
         // The scope is the row it is under: the component's own, or one of its placements.
@@ -4088,7 +4084,7 @@ pub fn check_target(app: &SolveApp, target: &Target) -> Result<(), String> {
         Target::Joint { id } => doc.assembly.joints.iter().any(|j| j.id == *id),
         Target::JointOrigin { name } => doc.assembly.origins.iter().any(|o| o.name == *name),
         Target::Link { index } => *index < doc.assembly.links.len(),
-        Target::ToolbarCommand { id } => solidcraft_engine::find_command(id).is_some(),
+        Target::ToolbarCommand { id } => forma_engine::find_command(id).is_some(),
         Target::NamedView { name } => {
             doc.named_views.iter().any(|v| v.name == *name) || crate::browser::STANDARD_VIEWS.iter().any(|(label, _)| label == name)
         }
@@ -4361,14 +4357,14 @@ pub fn finish_rename(app: &mut SolveApp, text: Option<&str>, commit: bool) -> Re
     Ok(())
 }
 
-/// How the workspace menu shows one of SolidCraft's workspaces ([`Target::Workspace`]): the slug of
+/// How the workspace menu shows one of FORMA's workspaces ([`Target::Workspace`]): the slug of
 /// its handle (`workspace:menu:<slug>`), the message ids of its description and of its tab list,
 /// and its accent ramp (`None`: the main accent).
 struct WorkspaceStyle {
     slug: &'static str,
     description: &'static str,
     tabs: &'static str,
-    ramp: Option<solidcraft_theme::AccentRamp>,
+    ramp: Option<forma_theme::AccentRamp>,
 }
 
 fn workspace_style(item: &Item) -> Option<WorkspaceStyle> {
@@ -4382,7 +4378,7 @@ fn workspace_style(item: &Item) -> Option<WorkspaceStyle> {
     }
     let (slug, description, tabs, ramp) = match item.label.as_str() {
         "Design" => ("design", "ui.workspace_design_description", "ui.workspace_design_tabs", None),
-        "Render" => ("render", "ui.workspace_render_description", "ui.workspace_render_tabs", Some(solidcraft_theme::AccentRamp::Render)),
+        "Render" => ("render", "ui.workspace_render_description", "ui.workspace_render_tabs", Some(forma_theme::AccentRamp::Render)),
         "Drawing" => ("drawing", "ui.workspace_drawing_description", "ui.workspace_drawing_tabs", None),
         _ => return None,
     };
@@ -4397,17 +4393,9 @@ fn workspace_rows(list: Vec<Item>) -> Vec<Item> {
         let Some(style) = workspace_style(&item) else { return item };
         item.aliases.push(format!("workspace:menu:{}", style.slug));
         // Translate each tab even when this composed message falls back to English.
-        let tabs = solidcraft_ui_text::tr_by_id(style.tabs)
-            .split('·')
-            .map(|label| solidcraft_ui_text::tr_label(label.trim()))
-            .collect::<Vec<_>>()
-            .join(" · ");
+        let tabs = forma_ui_text::tr_by_id(style.tabs).split('·').map(|label| forma_ui_text::tr_label(label.trim())).collect::<Vec<_>>().join(" · ");
         let badge = (item.shortcut == "current").then(|| tr!("ui.workspace_current").to_string());
-        item.detail(crate::ui_kit::ItemDetail {
-            lines: vec![solidcraft_ui_text::tr_by_id(style.description).to_string(), tabs],
-            badge,
-            ramp: style.ramp,
-        })
+        item.detail(crate::ui_kit::ItemDetail { lines: vec![forma_ui_text::tr_by_id(style.description).to_string(), tabs], badge, ramp: style.ramp })
     }));
     rows
 }
@@ -4610,7 +4598,7 @@ mod tests {
     /// dimension, as the menu item does.
     #[test]
     fn toggle_diameter_from_a_shortcut_acts_on_the_selected_dimension() {
-        use solidcraft_engine::sketch::ConstraintKind;
+        use forma_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
@@ -4641,7 +4629,7 @@ mod tests {
     /// both ways; a line's length does not.
     #[test]
     fn a_circle_dimension_menu_toggles_radius_and_diameter() {
-        use solidcraft_engine::sketch::ConstraintKind;
+        use forma_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
@@ -4706,7 +4694,7 @@ mod tests {
     /// distance between two ordinary lines does not.
     #[test]
     fn a_distance_from_a_construction_line_offers_the_diameter_toggle() {
-        use solidcraft_engine::sketch::ConstraintKind;
+        use forma_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
@@ -5012,7 +5000,7 @@ mod tests {
     #[test]
     fn selection_filter_from_command_search_offers_its_modes_not_a_missing_mode_error() {
         // #11505: command search started select.filter with no parameters, which could only fail.
-        use solidcraft_engine::PickMode;
+        use forma_engine::PickMode;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.status = None;
@@ -5066,7 +5054,7 @@ mod tests {
         };
         assert_eq!(current(&h), ["Faces & edges"]);
         h.call("ui.menuPick", json!({"item":"Parts"}));
-        assert_eq!(h.app.ui.pick_mode, solidcraft_engine::PickMode::Parts);
+        assert_eq!(h.app.ui.pick_mode, forma_engine::PickMode::Parts);
         assert!(h.app.viewport.context_menu.is_none());
         h.call("ui.start", json!({"command":"select.mode"}));
         assert_eq!(current(&h), ["Parts"]);
@@ -5083,7 +5071,7 @@ mod tests {
     #[test]
     fn line_offset_context_menu_breaks_association_and_allows_trim() {
         use cad_values::Vec2;
-        use solidcraft_engine::sketch::Shape;
+        use forma_engine::sketch::Shape;
 
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
@@ -5216,7 +5204,7 @@ mod tests {
             let sk = &state.sketch(sid).unwrap().sketch;
             // Its fit points, not their tangent handles (#6502).
             match &sk.curves[sk.curve_index(id).unwrap()].kind {
-                solidcraft_engine::sketch::CurveKind::Spline { pts, .. } => pts.len(),
+                forma_engine::sketch::CurveKind::Spline { pts, .. } => pts.len(),
                 kind => kind.point_ids().len(),
             }
         };
@@ -5279,7 +5267,7 @@ mod tests {
             let state = h.app.session.world_state().unwrap();
             let sk = &state.sketch(sid).unwrap().sketch;
             // Its fit points, not their tangent handles (#6502), which go with a removed point.
-            let solidcraft_engine::sketch::CurveKind::Spline { pts, .. } = &sk.curves[sk.curve_index(&fit).unwrap()].kind else { panic!("a spline") };
+            let forma_engine::sketch::CurveKind::Spline { pts, .. } = &sk.curves[sk.curve_index(&fit).unwrap()].kind else { panic!("a spline") };
             pts.iter().map(|i| sk.point(*i).unwrap()).collect::<Vec<_>>()
         };
         h.call("ui.view", json!({"view":"top"}));
@@ -5426,7 +5414,7 @@ mod tests {
         assert!(h.app.cam.back().dist(flat.plane_normal.unwrap()) < 2e-6);
         assert_eq!((h.app.cam.distance, h.app.cam.fov), (before.distance, before.fov));
         assert!(h.app.viewport.context_menu.is_none());
-        assert_eq!(solidcraft_ui_text::Locale::for_language("ja").label("Normal to Selection"), "選択アイテムに垂直");
+        assert_eq!(forma_ui_text::Locale::for_language("ja").label("Normal to Selection"), "選択アイテムに垂直");
         // Ctrl+8 and the context menu share Look At, including its repeat-to-flip behavior.
         h.step(&json!({"key":"8","cmd":true})).unwrap();
         h.frames(90);
@@ -5652,7 +5640,7 @@ mod tests {
     }
 
     /// #20011: in the browser, Firefox takes a Shift+right-click for itself: it opens its own
-    /// menu and never offers the page its context menu event, which no page can stop. SolidCraft
+    /// menu and never offers the page its context menu event, which no page can stop. FORMA
     /// must open no menu of its own under the browser's, and the user is told what to do.
     #[test]
     fn a_right_click_the_browser_took_opens_no_menu() {
@@ -5671,7 +5659,7 @@ mod tests {
         assert!(status.contains("browser"), "the user is told why: {status:?}");
     }
 
-    /// #21229: on Windows, `pointerup` opens SolidCraft's menu before the browser confirms whether
+    /// #21229: on Windows, `pointerup` opens FORMA's menu before the browser confirms whether
     /// `contextmenu` was swallowed. When post-release confirmation reports `Taken`, the next frame
     /// closes the menu, restores any auto-picked selection, and tells the user why.
     #[test]
@@ -5724,7 +5712,7 @@ mod tests {
 
     #[test]
     fn disabled_radial_menu_does_not_capture_right_button_hold() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         let ctx = crate::fonts::test_context();
         let point = pos2(600.0, 400.0);
         app.viewport.mouse = Some(point);
@@ -6408,7 +6396,7 @@ mod workspace_menu_tests {
             })
             .collect();
         assert_eq!(titles.len(), 1, "workspace titles must never be drawn twice");
-        assert_eq!(titles[0].galley.job.sections[0].format.font_id, egui::FontId::proportional(solidcraft_theme::Tokens::get().font_label));
+        assert_eq!(titles[0].galley.job.sections[0].format.font_id, egui::FontId::proportional(forma_theme::Tokens::get().font_label));
     }
 
     #[test]
@@ -6554,12 +6542,12 @@ mod workspace_menu_tests {
         assert_eq!(faces, ["Front", "Top"]);
         // Looking straight at a face Set as is on; midway between two faces (Home is one) it is off.
         let mut face = h.app.cam;
-        face.set_view(solidcraft_viewport::StandardView::Front);
+        face.set_view(forma_viewport::StandardView::Front);
         h.app.cam = face;
         let rows = items(&h.app, &Target::ViewGizmo);
         let set_as = rows.iter().find(|i| i.label == "Set as").expect("a Set as row");
         assert!(set_as.children.iter().all(|c| c.enabled), "on at a face");
-        h.app.cam = solidcraft_viewport::Camera::default();
+        h.app.cam = forma_viewport::Camera::default();
         let rows = items(&h.app, &Target::ViewGizmo);
         let set_as = rows.iter().find(|i| i.label == "Set as").expect("a Set as row");
         assert!(set_as.children.iter().all(|c| !c.enabled), "off midway between faces");
@@ -6567,7 +6555,7 @@ mod workspace_menu_tests {
 
     #[test]
     fn body_menu_shows_repair_part_when_import_warns_needs_repair() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-ui-repair-menu-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-ui-repair-menu-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("block.step");
         std::fs::write(&path, include_str!("../../../tests/step-regressions/block_edge_off_its_face.step")).unwrap();
@@ -6590,7 +6578,7 @@ mod workspace_menu_tests {
         assert_eq!(crate::refused_part::needs_repair_among(&h.app.session.model, &st, ["Clean"]), None);
         // When placement fails (`session_world` returns an empty state), root bodies still fall back to `model.state()`.
         assert_eq!(
-            crate::refused_part::needs_repair_among(&h.app.session.model, &solidcraft_engine::doc::ModelState::default(), ["Bloco"]),
+            crate::refused_part::needs_repair_among(&h.app.session.model, &forma_engine::doc::ModelState::default(), ["Bloco"]),
             Some("Bloco".to_string())
         );
 
@@ -6626,7 +6614,7 @@ mod workspace_menu_tests {
     #[test]
     fn set_as_from_a_camera_in_another_frame_sets_the_face_on_screen() {
         use cad_values::Vec3;
-        use solidcraft_viewport::{Camera, StandardView};
+        use forma_viewport::{Camera, StandardView};
         let mut h = crate::scenario::Harness::new();
         h.call("engine.execute", json!({"command": "solid.box", "params": {"length": 20, "width": 10, "height": 5}}));
         let mut right = Camera::default();
@@ -6655,7 +6643,7 @@ mod workspace_menu_tests {
     /// never guess.
     #[test]
     fn selected_circle_or_arc_toggles_unique_radial_dimension() {
-        use solidcraft_engine::sketch::ConstraintKind;
+        use forma_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
@@ -6732,7 +6720,7 @@ mod workspace_menu_tests {
             .replace("#403=ORIENTED_EDGE('',*,*,#332,.F.);", "")
             .replace("#441=ORIENTED_EDGE('',*,*,#332,.T.);", "")
             .replace(",#441,", ",");
-        let dir = std::env::temp_dir().join(format!("solidcraft-ui-partial-repair-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-ui-partial-repair-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("block_two_gaps.step");
         std::fs::write(&path, step).unwrap();

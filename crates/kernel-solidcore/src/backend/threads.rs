@@ -1,12 +1,12 @@
 //! solidcore's thread catalogue ([`Threads`]): each the solidcore-ops call that gives it; its values
 //! and refusals are the record's already.
 
+use forma_kernel_api::threads::Threads;
 use solidcore_ops::threads;
 use solidcore_record::threads::{
     CatalogueItem, CatalogueThread, ClassLimits, CustomProfile, DefaultDrill, FitRule, TapDrill, ThreadClass, ThreadGroove, ThreadItem,
     ThreadRefusal, ThreadSide,
 };
-use solidcraft_kernel_api::threads::Threads;
 
 use super::Solidcore;
 

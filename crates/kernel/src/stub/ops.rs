@@ -4,11 +4,11 @@
 //! builds. An operation refuses with the words "this build has no geometry kernel"; a read that
 //! cannot refuse answers a value no caller takes for an answer ([`super::unanswered`]).
 
-use solidcraft_kernel_api::body_values::Penetration;
-use solidcraft_kernel_api::history::History;
-use solidcraft_kernel_api::op_values::{Boundary, Frame, LoftEndFrame, LoftPoint, LoftShape, LoftShown, RadiusSpline, SpaceLoftSection, Taper};
-use solidcraft_kernel_api::record::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel_api::{BoolOp, ChamferSide, Continuity, DomeShape, DraftCorner, FilletTurn, Mesh, RailFit, TrimKeep};
+use forma_kernel_api::body_values::Penetration;
+use forma_kernel_api::history::History;
+use forma_kernel_api::op_values::{Boundary, Frame, LoftEndFrame, LoftPoint, LoftShape, LoftShown, RadiusSpline, SpaceLoftSection, Taper};
+use forma_kernel_api::record::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
+use forma_kernel_api::{BoolOp, ChamferSide, Continuity, DomeShape, DraftCorner, FilletTurn, Mesh, RailFit, TrimKeep};
 
 use super::body::{Body, SplitTool, refused};
 use super::unanswered;
@@ -365,7 +365,7 @@ pub fn split_faces_where_crossed(_body: &Body, _faces: &[usize], _tool: &SplitTo
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn swept_volume(_b: &Body, _motion: &solidcraft_kernel_api::sweep::SolidMotion) -> Result<Body> {
+pub fn swept_volume(_b: &Body, _motion: &forma_kernel_api::sweep::SolidMotion) -> Result<Body> {
     refused("swept volume")
 }
 
@@ -828,7 +828,7 @@ pub fn require_unfolded_screw_section(_plane: &Plane, _region: &Region2, _axis_o
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn iso_curves(_body: &Body, _face: usize, _at: Vec3, _along_u: bool) -> Result<Vec<(solidcraft_kernel_api::record::brep::Curve, [f64; 2])>> {
+pub fn iso_curves(_body: &Body, _face: usize, _at: Vec3, _along_u: bool) -> Result<Vec<(forma_kernel_api::record::brep::Curve, [f64; 2])>> {
     refused("iso curves")
 }
 
@@ -839,7 +839,7 @@ pub const HELIX_CURVE_MAX_TURNS: f64 = 124.0;
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn helix_curve(_placement: &cad_geom::helix::HelixPlacement) -> Result<(solidcraft_kernel_api::record::brep::Curve, [f64; 2])> {
+pub fn helix_curve(_placement: &cad_geom::helix::HelixPlacement) -> Result<(forma_kernel_api::record::brep::Curve, [f64; 2])> {
     refused("helix curve")
 }
 
@@ -1054,7 +1054,7 @@ pub fn along_path(_path: &[PathSeg], _t: f64) -> Result<(Vec3, Vec3)> {
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn curve_path(_c: &solidcraft_kernel_api::record::brep::Curve, _: [f64; 2]) -> Result<Vec<PathSeg>> {
+pub fn curve_path(_c: &forma_kernel_api::record::brep::Curve, _: [f64; 2]) -> Result<Vec<PathSeg>> {
     refused("curve path")
 }
 
@@ -1076,12 +1076,7 @@ pub fn edge_path(_body: &Body, _edge: usize) -> Result<Vec<PathSeg>> {
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn face_section_along(
-    _body: &Body,
-    _face: usize,
-    _at: Vec3,
-    _along: Vec3,
-) -> Result<Vec<(solidcraft_kernel_api::record::brep::Curve, [f64; 2])>> {
+pub fn face_section_along(_body: &Body, _face: usize, _at: Vec3, _along: Vec3) -> Result<Vec<(forma_kernel_api::record::brep::Curve, [f64; 2])>> {
     refused("face section along")
 }
 
@@ -1097,7 +1092,7 @@ pub fn project_onto_face(
     _plane: &Plane,
     _segs: &[Seg2],
     _direction: Vec3,
-) -> Result<Vec<(solidcraft_kernel_api::record::brep::Curve, [f64; 2])>> {
+) -> Result<Vec<(forma_kernel_api::record::brep::Curve, [f64; 2])>> {
     refused("project onto face")
 }
 
@@ -1107,7 +1102,7 @@ pub fn project_onto_face(
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn projection_folds(_curve: &solidcraft_kernel_api::record::brep::Curve, _interval: [f64; 2], _direction: Vec3) -> Result<Vec<f64>> {
+pub fn projection_folds(_curve: &forma_kernel_api::record::brep::Curve, _interval: [f64; 2], _direction: Vec3) -> Result<Vec<f64>> {
     refused("projection folds")
 }
 
@@ -1228,7 +1223,7 @@ pub fn has_sweep_end_cap_at(_body: &Body, _plane: &Plane, _positive: bool) -> bo
 
 /// The largest length or distance a build takes, and where a primitive starts its circles:
 /// kernel-api's in every build.
-pub use solidcraft_kernel_api::op_values::{BUILD_PARAMETER_LIMIT, SEAM_ANGLE};
+pub use forma_kernel_api::op_values::{BUILD_PARAMETER_LIMIT, SEAM_ANGLE};
 
 /// Where a thread on `cyl`, the cylinder `b` has at `p`, starts on the frame it was built on.
 ///
@@ -1248,8 +1243,8 @@ pub fn sweep_face_count(_b: &Body) -> usize {
 /// Revolve to a plane: how far a profile revolves before the plane stops it, under the solidcore
 /// build's names.
 pub mod revolve_plane {
-    pub use solidcraft_kernel_api::op_values::{Extremum, Fallback, SweepToPlane};
-    use solidcraft_kernel_api::record::{Plane, Region2, Vec2, Vec3};
+    pub use forma_kernel_api::op_values::{Extremum, Fallback, SweepToPlane};
+    use forma_kernel_api::record::{Plane, Region2, Vec2, Vec3};
 
     use super::unanswered;
 
@@ -1543,7 +1538,7 @@ pub fn shell(_b: &Body, _open: &[Vec3], _thickness: f64) -> Result<Body> {
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn iso_grid(_body: &Body, _face: usize, _count: usize, _chord: f64) -> Result<Vec<solidcraft_kernel_api::op_values::IsoLine>> {
+pub fn iso_grid(_body: &Body, _face: usize, _count: usize, _chord: f64) -> Result<Vec<forma_kernel_api::op_values::IsoLine>> {
     refused("iso grid")
 }
 
@@ -1558,7 +1553,7 @@ pub fn meeting_edges(
     _b: &Body,
     _b_face: Option<&[usize]>,
     _chord: f64,
-) -> Result<Vec<solidcraft_kernel_api::op_values::MeetingEdge>> {
+) -> Result<Vec<forma_kernel_api::op_values::MeetingEdge>> {
     refused("meeting edges")
 }
 
@@ -1567,14 +1562,14 @@ pub fn meeting_edges(
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn ruled_surface_with(_body: &Body, _at: &[Vec3], _r: &solidcraft_kernel_api::op_values::Ruled, _handles: &[Option<Vec<Vec3>>]) -> Result<Body> {
+pub fn ruled_surface_with(_body: &Body, _at: &[Vec3], _r: &forma_kernel_api::op_values::Ruled, _handles: &[Option<Vec<Vec3>>]) -> Result<Body> {
     refused("ruled surface with")
 }
 
 /// How far an extension goes, over the stub's body.
-pub type ExtendLimit<'a> = solidcraft_kernel_api::op_values::ExtendLimit<'a, Body>;
+pub type ExtendLimit<'a> = forma_kernel_api::op_values::ExtendLimit<'a, Body>;
 /// What an extension of a surface does, over the stub's body.
-pub type ExtendOptions<'a> = solidcraft_kernel_api::op_values::ExtendOptions<'a, Body>;
+pub type ExtendOptions<'a> = forma_kernel_api::op_values::ExtendOptions<'a, Body>;
 
 /// The faces at `at` extended past their edges as `opts` says.
 ///
@@ -1608,8 +1603,8 @@ pub fn extend_surface_growing_target(_body: &Body, _at: &[Vec3], _opts: &ExtendO
 pub fn untrim(
     _body: &Body,
     _face: usize,
-    _holes: solidcraft_kernel_api::op_values::UntrimHoles,
-    _outer: impl Into<solidcraft_kernel_api::op_values::UntrimOuter>,
+    _holes: forma_kernel_api::op_values::UntrimHoles,
+    _outer: impl Into<forma_kernel_api::op_values::UntrimOuter>,
     _in_place: bool,
 ) -> Result<Body> {
     refused("untrim")
@@ -1622,11 +1617,11 @@ pub fn untrim(
 pub fn offset_on_face(
     _body: &Body,
     _face: usize,
-    _from: solidcraft_kernel_api::op_values::OffsetFrom<'_>,
+    _from: forma_kernel_api::op_values::OffsetFrom<'_>,
     _distance: f64,
     _toward: Vec3,
     _tolerance: f64,
-) -> Result<solidcraft_kernel_api::op_values::FaceOffset> {
+) -> Result<forma_kernel_api::op_values::FaceOffset> {
     refused("offset on face")
 }
 
@@ -1637,18 +1632,18 @@ pub fn offset_on_face(
 pub fn offset_on_face_to(
     _body: &Body,
     _face: usize,
-    _from: solidcraft_kernel_api::op_values::OffsetFrom<'_>,
+    _from: forma_kernel_api::op_values::OffsetFrom<'_>,
     _distance: f64,
     _toward: Vec3,
     _tolerance: f64,
     _flip: bool,
-) -> Result<solidcraft_kernel_api::op_values::FaceOffset> {
+) -> Result<forma_kernel_api::op_values::FaceOffset> {
     refused("offset on face")
 }
 
 /// Where a loft end's arrows point: unanswered in the stub build.
 #[must_use]
-pub fn loft_end_arrows(_given: &solidcraft_kernel_api::op_values::LoftArrowsGiven) -> Option<(Vec3, Option<Vec3>)> {
+pub fn loft_end_arrows(_given: &forma_kernel_api::op_values::LoftArrowsGiven) -> Option<(Vec3, Option<Vec3>)> {
     unanswered("loft_end_arrows", None)
 }
 
@@ -1965,8 +1960,8 @@ pub fn loft_sheet_space_with_rails_legacy_sides(
 /// A loft blend's sections read off bodies, as solidcore's adapter's `loft_blend` module names
 /// them.
 pub mod loft_blend {
-    use solidcraft_kernel_api::op_values::Frame;
-    use solidcraft_kernel_api::record::Vec3;
+    use forma_kernel_api::op_values::Frame;
+    use forma_kernel_api::record::Vec3;
 
     use super::super::body::{Body, refused};
     use crate::Result;
@@ -1992,7 +1987,7 @@ pub mod loft_blend {
 }
 
 /// What a search for the largest blend size that fits found, over the stub build's body.
-pub type FitSearch = solidcraft_kernel_api::op_values::FitSearch<Body, crate::KernelError>;
+pub type FitSearch = forma_kernel_api::op_values::FitSearch<Body, crate::KernelError>;
 
 /// `chamfer_max`, with what the search found when nothing builds.
 ///
@@ -2020,7 +2015,7 @@ pub fn open_stretches_among(
     _gap: [f64; 2],
     _air: [f64; 3],
     _tol: f64,
-) -> Result<Vec<solidcraft_kernel_api::op_values::OpenStretch>> {
+) -> Result<Vec<forma_kernel_api::op_values::OpenStretch>> {
     refused("open stretches among")
 }
 
@@ -2033,8 +2028,8 @@ pub fn fill_channel(
     _left: &[Seg2],
     _right: &[Seg2],
     _depth_normal: Option<Vec2>,
-    _options: &solidcraft_kernel_api::op_values::FillOptions,
-) -> Result<std::result::Result<solidcraft_kernel_api::op_values::ChannelFill, solidcraft_kernel_api::op_values::FillRefusal>> {
+    _options: &forma_kernel_api::op_values::FillOptions,
+) -> Result<std::result::Result<forma_kernel_api::op_values::ChannelFill, forma_kernel_api::op_values::FillRefusal>> {
     refused("channel fill")
 }
 
@@ -2048,7 +2043,7 @@ pub fn bridge_walls(
     _right: &Seg2,
     _up: Vec2,
     _below: f64,
-) -> Result<std::result::Result<solidcraft_kernel_api::op_values::BridgedWalls, solidcraft_kernel_api::op_values::FillRefusal>> {
+) -> Result<std::result::Result<forma_kernel_api::op_values::BridgedWalls, forma_kernel_api::op_values::FillRefusal>> {
     refused("bridge walls")
 }
 
@@ -2057,7 +2052,7 @@ pub fn bridge_walls(
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn draft_corners(_region: &Region2, _distance: f64, _taper: f64) -> Result<Vec<solidcraft_kernel_api::op_values::CornerReport>> {
+pub fn draft_corners(_region: &Region2, _distance: f64, _taper: f64) -> Result<Vec<forma_kernel_api::op_values::CornerReport>> {
     refused("draft corners")
 }
 
@@ -2068,8 +2063,8 @@ pub fn draft_corners(_region: &Region2, _distance: f64, _taper: f64) -> Result<V
 pub fn fair_faces(
     _body: &Body,
     _faces: &[usize],
-    _opts: &solidcraft_kernel_api::op_values::FairOptions,
-) -> Result<(Body, solidcraft_kernel_api::op_values::FairReport)> {
+    _opts: &forma_kernel_api::op_values::FairOptions,
+) -> Result<(Body, forma_kernel_api::op_values::FairReport)> {
     refused("fair faces")
 }
 
@@ -2077,7 +2072,7 @@ pub fn fair_faces(
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn patch_edges_across(_bodies: &[&Body], _at: &[Vec3], _spec: &solidcraft_kernel_api::op_values::PatchSpec) -> Result<Body> {
+pub fn patch_edges_across(_bodies: &[&Body], _at: &[Vec3], _spec: &forma_kernel_api::op_values::PatchSpec) -> Result<Body> {
     refused("patch edges across")
 }
 
@@ -2088,16 +2083,16 @@ pub fn patch_edges_across(_bodies: &[&Body], _at: &[Vec3], _spec: &solidcraft_ke
 pub fn patch_edges_report(
     _body: &Body,
     _at: &[Vec3],
-    _spec: &solidcraft_kernel_api::op_values::PatchSpec,
-) -> Result<(Body, solidcraft_kernel_api::op_values::PatchReport)> {
+    _spec: &forma_kernel_api::op_values::PatchSpec,
+) -> Result<(Body, forma_kernel_api::op_values::PatchReport)> {
     refused("patch edges report")
 }
 
 /// Where a curve of a boundary surface comes from, over the stub build's body.
-pub type CurveSource<'a> = solidcraft_kernel_api::op_values::CurveSource<'a, Body>;
+pub type CurveSource<'a> = forma_kernel_api::op_values::CurveSource<'a, Body>;
 
 /// A curve of a boundary surface, over the stub build's body.
-pub type BoundaryCurve<'a> = solidcraft_kernel_api::op_values::BoundaryCurve<'a, Body>;
+pub type BoundaryCurve<'a> = forma_kernel_api::op_values::BoundaryCurve<'a, Body>;
 
 /// A surface through the curves `u` one way and `v` the other.
 ///
@@ -2144,10 +2139,7 @@ impl RunningOn {
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn repair(
-    _body: &Body,
-    _opts: &solidcraft_kernel_api::op_values::RepairOptions,
-) -> Result<(Body, solidcraft_kernel_api::op_values::RepairReport)> {
+pub fn repair(_body: &Body, _opts: &forma_kernel_api::op_values::RepairOptions) -> Result<(Body, forma_kernel_api::op_values::RepairReport)> {
     refused("repair")
 }
 
@@ -2155,7 +2147,7 @@ pub fn repair(
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn sew(_faces: &[solidcraft_kernel_api::op_values::FaceSpec]) -> Result<Body> {
+pub fn sew(_faces: &[forma_kernel_api::op_values::FaceSpec]) -> Result<Body> {
     refused("sew")
 }
 
@@ -2163,7 +2155,7 @@ pub fn sew(_faces: &[solidcraft_kernel_api::op_values::FaceSpec]) -> Result<Body
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn sew_touching(_faces: &[solidcraft_kernel_api::op_values::FaceSpec]) -> Result<Body> {
+pub fn sew_touching(_faces: &[forma_kernel_api::op_values::FaceSpec]) -> Result<Body> {
     refused("sew touching")
 }
 
@@ -2171,12 +2163,12 @@ pub fn sew_touching(_faces: &[solidcraft_kernel_api::op_values::FaceSpec]) -> Re
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn sew_touching_traced(_faces: &[solidcraft_kernel_api::op_values::FaceSpec]) -> Result<(Body, Option<Vec<usize>>)> {
+pub fn sew_touching_traced(_faces: &[forma_kernel_api::op_values::FaceSpec]) -> Result<(Body, Option<Vec<usize>>)> {
     refused("sew touching")
 }
 
 /// A Delete Face that may delete more than the pick, over the stub build's body.
-pub type Grown = solidcraft_kernel_api::op_values::Grown<Body>;
+pub type Grown = forma_kernel_api::op_values::Grown<Body>;
 
 /// [`delete_faces`], and where it refuses, the pick grown by the first rule whose larger
 /// selection heals.
@@ -2199,7 +2191,7 @@ pub fn face_set_tool(_body: &Body, _faces: &[usize]) -> std::result::Result<crat
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn certified_prism_section(_body: &Body, _plane: &Plane) -> Result<Option<solidcraft_kernel_api::op_values::PrismSection>> {
+pub fn certified_prism_section(_body: &Body, _plane: &Plane) -> Result<Option<forma_kernel_api::op_values::PrismSection>> {
     refused("certified prism section")
 }
 
@@ -2224,7 +2216,7 @@ pub fn chain_closes(_body: &Body, _chain: &[(usize, bool)]) -> bool {
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn solid_from_faces(_solid: &solidcraft_kernel_api::faces::Solid) -> Result<Body> {
+pub fn solid_from_faces(_solid: &forma_kernel_api::faces::Solid) -> Result<Body> {
     refused("solid from faces")
 }
 
@@ -2272,7 +2264,7 @@ pub fn morph_surface(
     _base_face: usize,
     _control: &Body,
     _control_face: usize,
-    _options: &solidcraft_kernel_api::op_values::MorphOptions,
+    _options: &forma_kernel_api::op_values::MorphOptions,
 ) -> Result<Body> {
     refused("morph")
 }
@@ -2292,7 +2284,7 @@ pub fn with_same_surface(_b: &Body, chosen: &[usize]) -> Vec<usize> {
 /// Unanswered in the stub build (`super::unanswered`): `false`, as for two faces of different
 /// kinds, since comparing their spline nets is the kernel's.
 #[must_use]
-pub fn same_face_record_surface(_a: &solidcraft_kernel_api::record::brep::Face, _b: &solidcraft_kernel_api::record::brep::Face, _tol: f64) -> bool {
+pub fn same_face_record_surface(_a: &forma_kernel_api::record::brep::Face, _b: &forma_kernel_api::record::brep::Face, _tol: f64) -> bool {
     unanswered("same_face_record_surface", false)
 }
 
@@ -2301,7 +2293,7 @@ pub fn same_face_record_surface(_a: &solidcraft_kernel_api::record::brep::Face, 
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn straight_direction(_faces: &[(&Body, usize)]) -> Result<solidcraft_kernel_api::op_values::Straight> {
+pub fn straight_direction(_faces: &[(&Body, usize)]) -> Result<forma_kernel_api::op_values::Straight> {
     refused("straight direction")
 }
 
@@ -2322,7 +2314,7 @@ pub fn face_boundaries(_body: &Body, _face: usize) -> Result<Vec<Vec<crate::Boun
 }
 
 /// A tensor spline surface as an open sheet on a fitted chart, and the distance sampled between
-/// them. The solidcore build takes solidcraft-geom's `NurbsSurface`; the stub reads no surface, so
+/// them. The solidcore build takes forma-geom's `NurbsSurface`; the stub reads no surface, so
 /// it takes any, and the router names no spline crate.
 ///
 /// # Errors
@@ -2341,7 +2333,7 @@ pub fn fitted_nurbs_region_sheet<S: ?Sized>(_surface: &S, _boundaries: &[Vec<[f6
 }
 
 /// A tensor spline surface as an open sheet on its own chart. The solidcore build takes
-/// solidcraft-geom's `NurbsSurface`; the stub reads no surface, so it takes any.
+/// forma-geom's `NurbsSurface`; the stub reads no surface, so it takes any.
 ///
 /// # Errors
 /// Always, in the stub build.
@@ -2368,7 +2360,7 @@ pub fn nurbs_region_sheet_with_planar_support<S: ?Sized>(_surface: &S, _boundari
 }
 
 /// What an extrude To Next found ([`extrude_to_next`]), over the stub's body.
-pub type ToNextEnd = solidcraft_kernel_api::op_values::ToNextEnd<Body>;
+pub type ToNextEnd = forma_kernel_api::op_values::ToNextEnd<Body>;
 
 /// A solid extrude To Next: the straight prism `prism`, run along `along` past every body, cut
 /// where each part of it first meets the material of `bodies`.
@@ -2383,7 +2375,7 @@ pub fn extrude_to_next(_prism: &Body, _bodies: &[&Body], _along: Vec3) -> Result
 ///
 /// # Errors
 /// Always, in the stub build.
-pub fn chamfer_end(_body: &Body, _end: &solidcraft_kernel_api::EndChamfer) -> Result<Body> {
+pub fn chamfer_end(_body: &Body, _end: &forma_kernel_api::EndChamfer) -> Result<Body> {
     refused("an end chamfer")
 }
 

@@ -8,10 +8,10 @@
 
 use crate::dialogs::tool_body::ToolBody;
 use crate::tool_form::{Control, Field};
+use forma_engine::Sel;
+use forma_engine::doc::joints::{self, Constraint, RefShape};
+use forma_engine::doc::{Document, expr};
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::joints::{self, Constraint, RefShape};
-use solidcraft_engine::doc::{Document, expr};
 
 use crate::SolveApp;
 use crate::dialogs::{Dialog, Kind};
@@ -162,7 +162,7 @@ pub(crate) fn shape(s: &SnapPt) -> RefShape {
 
 /// A rule's name in the user's language.
 pub(crate) fn label(c: Constraint) -> &'static str {
-    solidcraft_ui_text::tr(match c {
+    forma_ui_text::tr(match c {
         Constraint::Mate => msg!("constrain.rule_mate"),
         Constraint::Flush => msg!("constrain.rule_flush"),
         Constraint::Distance => msg!("constrain.rule_distance"),
@@ -212,7 +212,7 @@ fn picks(app: &SolveApp, inputs: &[SelInput]) -> Option<[(Sel, SnapPt); 2]> {
     let pick = |i: usize| -> Option<(Sel, SnapPt)> {
         let input = inputs.get(i)?;
         let sel = input.items.first()?.clone();
-        let from_centre = input.from_face.iter().any(|(x, kind, _)| x == &sel && *kind == solidcraft_engine::snap::SnapKind::Centre);
+        let from_centre = input.from_face.iter().any(|(x, kind, _)| x == &sel && *kind == forma_engine::snap::SnapKind::Centre);
         let snap = if from_centre { snap_in(app, input, &sel)? } else { picked_snap(app, &sel)? };
         Some((sel, snap))
     };
@@ -488,7 +488,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, f: &mut ConstrainForm,
         Err(message) => {
             let waiting = ["constrain.pick_hint", "constrain.center_hint", "constrain.center_part_hint"]
                 .into_iter()
-                .any(|id| message == solidcraft_ui_text::tr_by_id(id));
+                .any(|id| message == forma_ui_text::tr_by_id(id));
             host.show([if waiting { Field::hint("waiting", &message) } else { Field::error_status("problem", &message) }]);
         }
     }
@@ -510,9 +510,9 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, f: &mut ConstrainForm,
                     &format!("constraint_{id}_actions"),
                     Control::Actions {
                         buttons: vec![
-                            (&targets[0], solidcraft_ui_text::tr_label("Edit"), true, &mut edit),
-                            (&targets[1], solidcraft_ui_text::tr_label(if suppressed { "Unsuppress" } else { "Suppress" }), true, &mut toggle),
-                            (&targets[2], solidcraft_ui_text::tr_label("Delete"), true, &mut delete),
+                            (&targets[0], forma_ui_text::tr_label("Edit"), true, &mut edit),
+                            (&targets[1], forma_ui_text::tr_label(if suppressed { "Unsuppress" } else { "Suppress" }), true, &mut toggle),
+                            (&targets[2], forma_ui_text::tr_label("Delete"), true, &mut delete),
                         ],
                     },
                 ),
@@ -605,7 +605,7 @@ fn ordinary_command(app: &SolveApp, f: &ConstrainForm, inputs: &[SelInput], refs
 /// The Center mode builds two joint origins. The wall pair and optional part pair share
 /// the same format and validation; a plane or axis on its own uses the ordinary snap.
 fn center_command(app: &SolveApp, f: &ConstrainForm, inputs: &[SelInput]) -> Result<(RuleCommand, (u64, u64)), String> {
-    let text = |id: &str| solidcraft_ui_text::tr_by_id(id).to_string();
+    let text = |id: &str| forma_ui_text::tr_by_id(id).to_string();
     if let Some(id) = editing(f, inputs)
         && let Some(j) = app.session.doc.assembly.joints.iter().find(|j| j.id == id)
     {

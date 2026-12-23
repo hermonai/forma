@@ -3,9 +3,9 @@
 //! of a point or the regions points pick; and Mutual Trim: two surfaces cut by each other, each
 //! keeping its picked side, extended to meet first when one stops short of the other.
 
+use forma_geom::prelude::*;
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_record::{Plane, Seg2, Vec3};
-use solidcraft_geom::prelude::*;
 
 use crate::body::Body;
 use crate::splitface::{SplitTool, ToolSide};
@@ -15,7 +15,7 @@ use crate::{KernelError, Result};
 /// Most points one trim picks with.
 const MAX_PICKS: usize = 10_000;
 
-pub use solidcraft_kernel_api::TrimKeep;
+pub use forma_kernel_api::TrimKeep;
 
 /// `keep` picks something, with finite points, and not too many.
 fn check_keep(keep: &TrimKeep<'_>) -> Result<()> {
@@ -66,8 +66,8 @@ fn sheet_trim(body: &Body, sheet: &Body, keep: TrimKeep) -> Result<Option<Body>>
         let points: Vec<[f64; 3]> = keep.points().iter().map(|p| [p.x, p.y, p.z]).collect();
         let result = match target.trim_sheet(&tool, &points) {
             Ok(result) => result,
-            Err(solidcraft_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut)) => return Ok(None),
-            Err(solidcraft_smlib::Error::Refused(solidcore_ops::Error::Unsupported(why))) if why == solidcore_ops::trim::SHEET_PICK_ON_A_CUT => {
+            Err(forma_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut)) => return Ok(None),
+            Err(forma_smlib::Error::Refused(solidcore_ops::Error::Unsupported(why))) if why == solidcore_ops::trim::SHEET_PICK_ON_A_CUT => {
                 return Err(pick_on_the_cut());
             }
             Err(e) => return Err(crate::smlib_error("trim sheet", e)),
@@ -88,7 +88,7 @@ fn sheet_trim(body: &Body, sheet: &Body, keep: TrimKeep) -> Result<Option<Body>>
 /// [`Body::is_surface`] cannot tell from a solid) splits into open regions the same way, so the
 /// caller decides that `body` is a surface.
 pub fn split_sheet_where_it_cuts(body: &Body, sheet: &Body) -> Result<Option<Vec<Body>>> {
-    let _span = solidcraft_profile::span("kernel", "split_sheet_where_it_cuts");
+    let _span = forma_profile::span("kernel", "split_sheet_where_it_cuts");
     body.require_brep("split")?;
     sheet.require_brep("a split tool")?;
     if std::ptr::eq(body, sheet) {
@@ -102,7 +102,7 @@ pub fn split_sheet_where_it_cuts(body: &Body, sheet: &Body) -> Result<Option<Vec
         let tool = crate::native::smlib_body(sheet)?;
         let parts = match target.split_sheet(&tool) {
             Ok(parts) => parts,
-            Err(solidcraft_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut)) => return Ok(None),
+            Err(forma_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut)) => return Ok(None),
             Err(e) => return Err(crate::smlib_error("split sheet", e)),
         };
         let counts = crate::record::counts(&[body]);
@@ -250,7 +250,7 @@ fn cut_regions(x: &Body, split: &Body, tool: &SplitTool) -> Result<(Vec<usize>, 
 /// [`trim_keep`]'s.
 pub fn stop_at_bodies(walls: &Body, bodies: &[&Body], starts: &[Vec3], along: Vec3) -> Result<(Body, bool)> {
     const NAME: &str = "the imprint of the bodies in the walls' way";
-    let _span = solidcraft_profile::span("kernel", "stop_at_bodies");
+    let _span = forma_profile::span("kernel", "stop_at_bodies");
     walls.require_brep("trim")?;
     check_keep(&TrimKeep::Regions(starts))?;
     let no_form = || KernelError::Failed(format!("{NAME}: a body has no solidcore form"));
@@ -282,7 +282,7 @@ pub fn stop_at_bodies(walls: &Body, bodies: &[&Body], starts: &[Vec3], along: Ve
 /// past a side of it, is refused. The history is over `[long]`, as [`stop_at_bodies`]'s.
 pub(crate) fn stop_extension(long: &Body, original: &Body, inside: &[Vec3], target: &Body) -> Result<Body> {
     const NAME: &str = "the imprint of the body the surface extends up to";
-    let _span = solidcraft_profile::span("kernel", "stop_extension");
+    let _span = forma_profile::span("kernel", "stop_extension");
     if target.is_mesh() {
         return Err(KernelError::Invalid("not supported yet: extending a surface up to a mesh body (pick a solid or surface body)".into()));
     }
@@ -306,7 +306,7 @@ pub(crate) fn stop_extension(long: &Body, original: &Body, inside: &[Vec3], targ
 /// mesh body, lies apart from the extension, or is met from in front nowhere.
 pub(crate) fn faces_met_first(long: &Body, original: &Body, inside: &[Vec3], target: &Body) -> Result<Vec<(usize, Vec<Vec3>)>> {
     const NAME: &str = "the faces of the body the extension first meets";
-    let _span = solidcraft_profile::span("kernel", "faces_met_first");
+    let _span = forma_profile::span("kernel", "faces_met_first");
     if target.is_mesh() || crate::apart(long, target)? {
         return Ok(Vec::new());
     }
@@ -319,7 +319,7 @@ pub(crate) fn faces_met_first(long: &Body, original: &Body, inside: &[Vec3], tar
 }
 
 /// What an extrude To Next found ([`extrude_to_next`]), over solidcore's body: kernel-api's value.
-pub type ToNextEnd = solidcraft_kernel_api::op_values::ToNextEnd<Body>;
+pub type ToNextEnd = forma_kernel_api::op_values::ToNextEnd<Body>;
 
 /// A solid extrude To Next, as solidcore-ops does it ([`solidcore_ops::stop::extrude_to_next`]):
 /// the straight prism `prism`, run along `along` from its start cap past every body, cut where
@@ -330,7 +330,7 @@ pub type ToNextEnd = solidcraft_kernel_api::op_values::ToNextEnd<Body>;
 pub fn extrude_to_next(prism: &Body, bodies: &[&Body], along: Vec3) -> Result<ToNextEnd> {
     const NAME: &str = "the extrude To Next";
     use solidcore_ops::stop::{NextFace, ToNext};
-    let _span = solidcraft_profile::span("kernel", "extrude_to_next");
+    let _span = forma_profile::span("kernel", "extrude_to_next");
     prism.require_brep("extrude To Next")?;
     let no_form = || KernelError::Failed(format!("{NAME}: a body has no solidcore form"));
     let form = prism.ops_body().ok_or_else(no_form)?;
@@ -374,7 +374,7 @@ pub fn extrude_to_next(prism: &Body, bodies: &[&Body], along: Vec3) -> Result<To
 
 /// A solidcore-ops stop run under this call's cancellation, its errors as this crate's.
 fn stopped<T>(name: &str, stop: impl FnOnce() -> solidcore_ops::Result<T>) -> Result<T> {
-    match solidcraft_smlib::stop::token() {
+    match forma_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, stop),
         None => stop(),
     }
@@ -429,9 +429,9 @@ pub fn trim_dropped_keep(body: &Body, plane: &Plane, curves: &[Vec<Seg2>], keep:
 pub(crate) fn trim_dropped_curves(
     name: &str,
     body: &Body,
-    chains: &[Vec<solidcraft_smlib::sweeps::Curve>],
+    chains: &[Vec<forma_smlib::sweeps::Curve>],
     points: &[Vec3],
-    refusal: fn(solidcraft_smlib::Error) -> KernelError,
+    refusal: fn(forma_smlib::Error) -> KernelError,
 ) -> Result<Body> {
     let points: Vec<[f64; 3]> = points.iter().map(|p| [p.x, p.y, p.z]).collect();
     crate::guard(name, || {
@@ -447,14 +447,14 @@ pub(crate) fn trim_dropped_curves(
 /// A dropped-curve trim's refusal in the user's words: curves that divide no face, and what
 /// solidcore refuses with a reason of its own (a curve that lands on no face, a point to keep
 /// on a cut line); anything else as SMLib's failure.
-fn dropped_refusal(e: solidcraft_smlib::Error) -> KernelError {
+fn dropped_refusal(e: forma_smlib::Error) -> KernelError {
     use solidcore_ops::Error as Ops;
     match e {
-        solidcraft_smlib::Error::Refused(Ops::CurveDoesNotCut) => KernelError::Invalid(
+        forma_smlib::Error::Refused(Ops::CurveDoesNotCut) => KernelError::Invalid(
             "a sketch curve, projected along the surface's normal, doesn't divide the surface: each curve must close, reach the surface's edges or end on another curve"
                 .into(),
         ),
-        solidcraft_smlib::Error::Refused(Ops::Unsupported(why)) => KernelError::Invalid(why.to_string()),
+        forma_smlib::Error::Refused(Ops::Unsupported(why)) => KernelError::Invalid(why.to_string()),
         e => crate::smlib_error("SMLib trim", e),
     }
 }
@@ -2116,7 +2116,7 @@ mod tests {
     fn bilinear(c: [[f64; 3]; 4]) -> Body {
         let points: Vec<Vec3> = c.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
         let knots = [vec![0.0, 0.0, 1.0, 1.0], vec![0.0, 0.0, 1.0, 1.0]];
-        crate::nurbs_sheet(&solidcraft_geom::bspline::NurbsSurface::new([1, 1], knots, &points, &[1.0; 4]).unwrap()).unwrap()
+        crate::nurbs_sheet(&forma_geom::bspline::NurbsSurface::new([1, 1], knots, &points, &[1.0; 4]).unwrap()).unwrap()
     }
 
     /// Mutual trim of F1 (y 0…120, keeping x < 25) and W (keeping below the sheet).
@@ -2157,7 +2157,7 @@ mod tests {
             }
         }
         let knots = [vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0]];
-        let sheet = crate::nurbs_sheet(&solidcraft_geom::bspline::NurbsSurface::new([3, 2], knots, &points, &[1.0; 12]).unwrap()).unwrap();
+        let sheet = crate::nurbs_sheet(&forma_geom::bspline::NurbsSurface::new([3, 2], knots, &points, &[1.0; 12]).unwrap()).unwrap();
         let (_, tw) = f1_and_wall(&sheet, &wall_at(25.0, -10.0, 130.0, -30.0, 30.0)).unwrap();
         assert!(rel(area(&tw), 5743.75) < 1e-6, "{}", area(&tw));
     }
@@ -2222,7 +2222,7 @@ mod tests {
             .flat_map(|y| [(0.0, 0.0), (100.0 / 3.0, 10.0), (200.0 / 3.0, -10.0), (100.0, 0.0)].map(|(x, z)| Vec3::new(x, *y, z)))
             .collect();
         let knots = [vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], vec![0.0, 0.0, 1.0, 1.0]];
-        let net = solidcraft_geom::bspline::NurbsSurface::new([3, 1], knots, &points, &[1.0; 8]).unwrap();
+        let net = forma_geom::bspline::NurbsSurface::new([3, 1], knots, &points, &[1.0; 8]).unwrap();
         let outer = vec![[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
         let hole = vec![[0.45, 0.45], [0.45, 0.55], [0.55, 0.55], [0.55, 0.45]];
         let trimmed = crate::nurbs_region_sheet(&net, &[outer, hole]).unwrap();
@@ -2253,7 +2253,7 @@ mod tests {
         let points: Vec<Vec3> =
             bottom.iter().map(|(x, y)| Vec3::new(*x, *y, 0.0)).chain(bottom.iter().map(|(x, y)| Vec3::new(0.5 * x, 0.5 * y, 10.0))).collect();
         let knots = [vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], vec![0.0, 0.0, 1.0, 1.0]];
-        let cone = crate::nurbs_sheet(&solidcraft_geom::bspline::NurbsSurface::new([3, 1], knots, &points, &[1.0; 8]).unwrap()).unwrap();
+        let cone = crate::nurbs_sheet(&forma_geom::bspline::NurbsSurface::new([3, 1], knots, &points, &[1.0; 8]).unwrap()).unwrap();
         let wall = wall_at(0.0, -10.0, 10.0, -5.0, 40.0);
         let e = trim(&wall, &SplitTool::Face { body: &cone, face: 0 }, Vec3::new(0.0, 5.0, 30.0)).unwrap_err().to_string();
         let at = "can't be continued past that edge: continued straight on, it would fold back on itself ";
@@ -2300,7 +2300,7 @@ mod tests {
         let points: Vec<Vec3> =
             bottom.iter().map(|(x, y)| Vec3::new(*x, *y, 0.0)).chain(bottom.iter().map(|(x, y)| Vec3::new(0.5 * x, 0.5 * y, 10.0))).collect();
         let knots = [vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], vec![0.0, 0.0, 1.0, 1.0]];
-        let cone = crate::nurbs_sheet(&solidcraft_geom::bspline::NurbsSurface::new([3, 1], knots, &points, &[1.0; 8]).unwrap()).unwrap();
+        let cone = crate::nurbs_sheet(&forma_geom::bspline::NurbsSurface::new([3, 1], knots, &points, &[1.0; 8]).unwrap()).unwrap();
         let wall = wall_at(0.0, -10.0, 10.0, -5.0, 40.0);
         let e = mutual_trim(&wall, &cone, TrimKeep::Side(Vec3::new(0.0, 5.0, 30.0)), TrimKeep::Side(Vec3::new(5.0, 1.0, 5.0)), false)
             .unwrap_err()

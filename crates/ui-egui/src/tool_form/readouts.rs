@@ -1,6 +1,6 @@
 //! Copyable, optionally selectable results in a compact table (with a narrow two-line fallback).
 use crate::ui_kit;
-use solidcraft_ui_intent::form::Readout;
+use forma_ui_intent::form::Readout;
 
 fn show_stacked(ui: &mut egui::Ui, namespace: &str, rows: &[Readout], chosen: &mut Option<usize>, hovered: &mut Option<usize>) {
     for (i, entry) in rows.iter().enumerate() {
@@ -13,13 +13,13 @@ fn show_stacked(ui: &mut egui::Ui, namespace: &str, rows: &[Readout], chosen: &m
             }
         } else if *copy {
             ui.horizontal_top(|ui| {
-                let size = solidcraft_theme::Tokens::get().form_close_size;
+                let size = forma_theme::Tokens::get().form_close_size;
                 let width = (ui.available_width() - size - ui.spacing().item_spacing.x).max(0.0);
                 ui.allocate_ui_with_layout(egui::vec2(width, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                     ui_kit::text(ui, name, ui_kit::Text::Report(&format!("{key}_name"), false));
                 });
                 let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
-                let button = ui.push_id(key, |ui| ui_kit::icon_button_at(ui, rect, "copy", solidcraft_ui_text::tr_label("Copy"))).inner;
+                let button = ui.push_id(key, |ui| ui_kit::icon_button_at(ui, rect, "copy", forma_ui_text::tr_label("Copy"))).inner;
                 crate::scenario::publish_target(&format!("{namespace}:copy:{key}"), button.rect);
                 if button.clicked() {
                     ui.ctx().copy_text(copy_text.clone());
@@ -53,8 +53,8 @@ pub(super) fn show(
 ) {
     let primary_width = rows.iter().map(|entry| ui_kit::ContentWidth::label(ui, &entry.value)).fold(ui_kit::row_height(), f32::max);
     let mut columns = vec![
-        ui_kit::Column::new(solidcraft_ui_text::tr_label("Name"), 1.0).flex(),
-        ui_kit::Column::new(solidcraft_ui_text::tr_label("Value"), 2.0).flex().min_content_width(primary_width),
+        ui_kit::Column::new(forma_ui_text::tr_label("Name"), 1.0).flex(),
+        ui_kit::Column::new(forma_ui_text::tr_label("Value"), 2.0).flex().min_content_width(primary_width),
     ];
     if let Some(label) = secondary_label {
         let secondary_width = rows
@@ -90,7 +90,7 @@ pub(super) fn show(
                 }
                 row.cell(|ui| {
                     if *copy {
-                        let button = ui.push_id(key, |ui| ui_kit::StageBar::icon_action(ui, "copy", solidcraft_ui_text::tr_label("Copy"))).inner;
+                        let button = ui.push_id(key, |ui| ui_kit::StageBar::icon_action(ui, "copy", forma_ui_text::tr_label("Copy"))).inner;
                         crate::scenario::publish_target(&format!("{namespace}:copy:{key}"), button.rect);
                         if button.clicked() {
                             ui.ctx().copy_text(copy_text.clone());

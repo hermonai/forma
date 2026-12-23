@@ -17,11 +17,11 @@ fn refused(s: &mut Session, p: Value) -> String {
 }
 
 fn volume(s: &Session, name: &str) -> f64 {
-    solidcraft_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume
+    forma_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume
 }
 
 fn area(s: &Session, name: &str) -> f64 {
-    solidcraft_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().area
+    forma_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().area
 }
 
 fn face_count(s: &Session, name: &str) -> usize {
@@ -220,7 +220,7 @@ fn a_shared_edge_is_held_by_both_faces_or_refused() {
     assert!(r["edges"].as_array().unwrap().iter().any(|e| e["kind"] == "inner"), "{r}");
 }
 
-/// solidcraft#32569's review: with `continuity: g0` the rebuild still reports each edge's largest
+/// forma#32569's review: with `continuity: g0` the rebuild still reports each edge's largest
 /// normal angle after it. The stitched lofts are one vertical sheet, tangent across the shared
 /// edge (both faces stand on the one wave). Both rebuilt to 4 x 4 cubic spans: each refit is fitted
 /// to samples whose x and y do not depend on z, on the same knots along the wave, so both faces
@@ -418,7 +418,7 @@ fn hostile_rebuild_parameters_are_refused_and_change_nothing() {
     assert_eq!(s.doc.features.len(), features);
 }
 
-/// solidcraft#32946's review: a bare tolerance is a length in the design's unit, as the
+/// forma#32946's review: a bare tolerance is a length in the design's unit, as the
 /// contract says. In an inch design, 0.01 is 0.254 mm (and the wall, held exactly by 8 spans, is
 /// rebuilt within it), and a bare 5 is 127 mm, past the 100 mm limit, refused.
 #[test]
@@ -435,7 +435,7 @@ fn a_bare_tolerance_is_in_the_design_s_unit() {
     assert!((mm - 0.254).abs() <= 1e-12, "{r}");
 }
 
-/// solidcraft#32569's review: a rebuild's report, its certified bound with it, is kept with the
+/// forma#32569's review: a rebuild's report, its certified bound with it, is kept with the
 /// saved model. The lens's wall rebuilt to 8 spans, the design written with its saved model and
 /// opened again from it: nothing is evaluated (so nothing is proved again), and the rebuild's
 /// report is the one the rebuild made, bound for bound.
@@ -447,9 +447,9 @@ fn a_rebuild_s_report_is_kept_with_the_saved_model() {
     let id = r["feature"].as_u64().unwrap();
     let made = s.model.result(id).and_then(|res| res.state.net_edit_report(id)).cloned().expect("the rebuild's report");
     let saved = s.model.saved(&s.doc).unwrap();
-    let bytes = solidcraft_io::write_design_container_with_cache(&s.doc, solidcraft_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
-    let (doc, cache) = solidcraft_io::read_design_with_model(&bytes).unwrap();
-    let reopened = solidcraft_doc::Model::adopt(&doc, &cache.expect("the saved model")).unwrap();
+    let bytes = forma_io::write_design_container_with_cache(&s.doc, forma_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
+    let (doc, cache) = forma_io::read_design_with_model(&bytes).unwrap();
+    let reopened = forma_doc::Model::adopt(&doc, &cache.expect("the saved model")).unwrap();
     assert_eq!(reopened.last_recomputed, 0, "nothing evaluated on open");
     let kept = reopened.result(id).and_then(|res| res.state.net_edit_report(id)).cloned();
     assert_eq!(kept, Some(made));
@@ -480,7 +480,7 @@ fn a_rebuild_replays_with_its_face_names() {
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(count(&mut s, "Lens", LENS_WALL), (11, 2));
     assert_eq!(names(&mut s, "Lens"), named);
-    let mut cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut cold = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(count(&mut cold, "Lens", LENS_WALL), (11, 2));
     assert!((volume(&cold, "Lens") - 4880.0).abs() <= 1e-6);
     assert_eq!(names(&mut cold, "Lens"), named);
@@ -505,7 +505,7 @@ fn a_face_of_a_moved_component_is_rebuilt_where_it_is_shown() {
         if root {
             run(&mut s, "component.activate", json!({"component": "root"}));
         }
-        let at = solidcraft_doc::apply_point(&frame, Vec3::new(LENS_WALL[0], LENS_WALL[1], LENS_WALL[2]));
+        let at = forma_doc::apply_point(&frame, Vec3::new(LENS_WALL[0], LENS_WALL[1], LENS_WALL[2]));
         let shown = [at.x, at.y, at.z];
         let r = run(&mut s, "surface.rebuild", json!({"faces": [shown], "degree": {"u": 3, "v": 1}, "spans": {"u": 8, "v": 1}, "tolerance": 1e-6}));
         assert_eq!(r["body"], json!("Lens"), "root active {root}: {r}");
@@ -515,7 +515,7 @@ fn a_face_of_a_moved_component_is_rebuilt_where_it_is_shown() {
         assert_eq!(count(&mut s, "Lens", shown), (13, 2), "root active {root}");
         run(&mut s, "edit.redo", json!({}));
         assert_eq!(count(&mut s, "Lens", shown), (11, 2), "root active {root}");
-        let mut cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut cold = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert_eq!(count(&mut cold, "Lens", shown), (11, 2), "root active {root}");
         assert!((volume(&cold, "Lens") - 4880.0).abs() <= 1e-6);
     }
@@ -546,13 +546,13 @@ fn a_point_on_a_curved_face_picks_its_body_not_a_nearer_mesh() {
     let (on, out, sag) = {
         let world = s.world_state().unwrap();
         let b = world.body("Lens").unwrap();
-        let wall = solidcraft_doc::appearance::one_face_at(b, Vec3::new(LENS_WALL[0], LENS_WALL[1], LENS_WALL[2])).unwrap();
+        let wall = forma_doc::appearance::one_face_at(b, Vec3::new(LENS_WALL[0], LENS_WALL[1], LENS_WALL[2])).unwrap();
         let q = [63.0, 6.0, 10.0];
         let c = b.body.closest_to_point(&[wall], &[], q).unwrap().unwrap();
         let on = Vec3::new(c.to[0], c.to[1], c.to[2]);
         let n = [q[0] - c.to[0], q[1] - c.to[1], q[2] - c.to[2]];
         let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
-        let (sag, _) = solidcraft_doc::appearance::nearest_face(b, on).unwrap();
+        let (sag, _) = forma_doc::appearance::nearest_face(b, on).unwrap();
         (on, [n[0] / len, n[1] / len, n[2] / len], sag)
     };
     assert!(sag > 1e-5, "the point lies off the wall's display triangles: {sag}");
@@ -561,7 +561,7 @@ fn a_point_on_a_curved_face_picks_its_body_not_a_nearer_mesh() {
     run(&mut s, "solid.move", json!({"bodies": ["Shadow"], "translate": [out[0] * shift, out[1] * shift, out[2] * shift]}));
     {
         let world = s.world_state().unwrap();
-        let mesh = |name: &str| solidcraft_doc::appearance::nearest_face(world.body(name).unwrap(), on).unwrap().0;
+        let mesh = |name: &str| forma_doc::appearance::nearest_face(world.body(name).unwrap(), on).unwrap().0;
         assert!(mesh("Shadow") < mesh("Lens"), "the copy's mesh is the nearer: {} against {}", mesh("Shadow"), mesh("Lens"));
     }
     let r = run(
@@ -763,7 +763,7 @@ fn a_sheet_from_a_net_is_redefined_in_place_where_it_is_shown() {
     let turn = json!({"occurrence": "Part:1", "space": "world", "translate": [10, 0, 0], "axis": [0, 0, 1], "angle": "30 deg"});
     run(&mut s, "occurrence.move", turn);
     run(&mut s, "component.activate", json!({"component": "Part"}));
-    let shown = |s: &Session| solidcraft_kernel::measure(&s.world_state().unwrap().body("Square").unwrap().body).unwrap().bbox;
+    let shown = |s: &Session| forma_kernel::measure(&s.world_state().unwrap().body("Square").unwrap().body).unwrap().bbox;
     let near = |a: Vec3, b: Vec3| (a.x - b.x).abs() <= 1e-6 && (a.y - b.y).abs() <= 1e-6 && (a.z - b.z).abs() <= 1e-6;
     let moved = shown(&s);
     assert!(!near(moved.min, Vec3::new(0.0, 0.0, 0.0)), "the component is moved: {moved:?}");

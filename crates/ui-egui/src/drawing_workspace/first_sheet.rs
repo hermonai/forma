@@ -1,11 +1,11 @@
 //! Drawing's entry choices before a sheet is open (D19).
 
 use egui::{Rect, RichText, Sense, Stroke, pos2, vec2};
+use forma_engine::doc::drawing::template;
+use forma_engine::geom::cell::Projection;
+use forma_engine::geom::drawing_sheet::{DrawingBorderProfile, Orientation, PaperSize, Sheet, SheetSize};
+use forma_theme::Tokens;
 use serde_json::{Value, json};
-use solidcraft_engine::doc::drawing::template;
-use solidcraft_engine::geom::cell::Projection;
-use solidcraft_engine::geom::drawing_sheet::{DrawingBorderProfile, Orientation, PaperSize, Sheet, SheetSize};
-use solidcraft_theme::Tokens;
 
 use crate::SolveApp;
 use crate::ui_kit::{self, BackingTooltipExt as _, Container, Surface, type_face::RichTextExt as _};
@@ -20,7 +20,7 @@ pub(super) struct BlankSheet {
 
 impl BlankSheet {
     fn new(app: &SolveApp) -> Self {
-        let size = if solidcraft_engine::doc::drawing::template::is_assembly(&app.session.doc) { PaperSize::A2 } else { PaperSize::A3 };
+        let size = if forma_engine::doc::drawing::template::is_assembly(&app.session.doc) { PaperSize::A2 } else { PaperSize::A3 };
         Self {
             paper: PaperChoice::new(Sheet { size: SheetSize::Standard(size), orientation: Orientation::Landscape }),
             name: String::new(),
@@ -36,7 +36,7 @@ enum Choice {
 }
 
 fn tr(key: &str) -> &str {
-    solidcraft_ui_text::tr_by_id(key)
+    forma_ui_text::tr_by_id(key)
 }
 
 fn can_create(app: &SolveApp) -> bool {

@@ -2,8 +2,8 @@
 //! it), built by solidcore-ops (`solidcore_ops::swept_volume`): the interface's motion handed to
 //! it, its refusals made the kernel's own error.
 
+use forma_kernel_api::sweep::SolidMotion;
 use solidcore_ops::swept_volume::Motion;
-use solidcraft_kernel_api::sweep::SolidMotion;
 
 use crate::body::Body;
 use crate::{KernelError, Result};

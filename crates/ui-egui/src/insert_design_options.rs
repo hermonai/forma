@@ -1,8 +1,8 @@
 //! The saved configurations offered by interactive Insert Design and Change Configuration.
 //! Reading runs on the file worker; the form chooses parameters for the existing commands.
 
+use forma_engine::doc::config::ConfigTable;
 use serde_json::json;
-use solidcraft_engine::doc::config::ConfigTable;
 
 use crate::ui_kit::BackingTooltipExt as _;
 use crate::{SolveApp, file_load, ui_kit};
@@ -19,11 +19,11 @@ pub(crate) struct Ask {
 /// supplies the file worker's path scope and one-request network permission.
 pub(crate) fn read(path: &str, design: Option<&str>) -> Result<ConfigTable, String> {
     let result = (|| {
-        let bytes = solidcraft_engine::io::vfs::read_design_path(path, design, solidcraft_engine::io::limits::max_design_bytes())
-            .map_err(|error| solidcraft_engine::io::limits::explain(solidcraft_engine::io::limits::Kind::Design, error).to_string())?;
-        solidcraft_engine::io::read_design(&bytes).map(|doc| doc.configs).map_err(|error| error.to_string())
+        let bytes = forma_engine::io::vfs::read_design_path(path, design, forma_engine::io::limits::max_design_bytes())
+            .map_err(|error| forma_engine::io::limits::explain(forma_engine::io::limits::Kind::Design, error).to_string())?;
+        forma_engine::io::read_design(&bytes).map(|doc| doc.configs).map_err(|error| error.to_string())
     })();
-    result.map_err(|reason| solidcraft_ui_text::format("insert_design.configuration_read_failed", &[("reason", &reason)]))
+    result.map_err(|reason| forma_ui_text::format("insert_design.configuration_read_failed", &[("reason", &reason)]))
 }
 
 pub(crate) fn offer(app: &mut SolveApp, request: file_load::Request, rows: ConfigTable) {

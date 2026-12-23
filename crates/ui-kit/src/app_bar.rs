@@ -8,7 +8,7 @@
 
 use crate::BackingTooltipExt as _;
 use egui::{Align2, FontId, Painter, Pos2, Rect, Sense, Stroke, pos2, vec2};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 /// Cubic ease-out from an origin to its target, with elapsed time `dt`. Invalid timing snaps;
 /// invalid positions produce a finite fallback. Double precision keeps hostile deltas finite.
@@ -304,7 +304,7 @@ pub fn edit_palette(t: Tokens) -> EditPalette {
     let foreground = t.app_bar_text.to_opaque();
     let mut amount = 0.32;
     for _ in 0..8 {
-        if solidcraft_theme::contrast_ratio(card.lerp_to_gamma(foreground, amount), foreground) >= 4.5 {
+        if forma_theme::contrast_ratio(card.lerp_to_gamma(foreground, amount), foreground) >= 4.5 {
             break;
         }
         amount *= 0.9;
@@ -452,12 +452,11 @@ const VIEW_LABEL_MAX: f32 = 180.0;
 const RENAME_MIN: f32 = 90.0;
 /// Where the Report a bug text starts, from the button's left edge.
 pub const REPORT_TEXT_X: f32 = crate::app_bar_layout::application::CONTENT_PADDING + PILL_ICON_SIZE + crate::app_bar_layout::application::GAP;
-/// The fills of the bar's pills. They are the services' own colours (Ko-fi coral, Discord
-/// blurple), the same in every theme; both take white ink.
+/// The fills of the bar's pills. Both community actions use a quiet blue background with white ink.
 pub mod brand {
     use egui::Color32;
-    pub const KOFI: Color32 = Color32::from_rgb(0xFF, 0x5E, 0x5B);
-    pub const DISCORD: Color32 = Color32::from_rgb(0x58, 0x65, 0xF2);
+    pub const KOFI: Color32 = Color32::from_rgb(0x28, 0x64, 0x90);
+    pub const DISCORD: Color32 = Color32::from_rgb(0x19, 0x36, 0x4C);
 }
 /// The pills' height, and the least width at which the bar gives the first pill its label.
 /// The × inside a pill.
@@ -993,8 +992,8 @@ fn pill(ui: &mut egui::Ui, bar: Rect, rect: Rect, p: &Pill, h: &Handles, actions
     let veil = ui.ctx().animate_bool_with_time(ui.scope_id().with(("sc_pill_veil", p.id)), hot_x, 0.1);
     let id = if p.id == "kofi" { "donate" } else { p.id };
     paint_item(ui, rect, Control::Pill { data: *p, lift, veil, focused: x_resp.has_focus() }, &main_resp, item_opacity(ui.ctx(), id), id);
-    solidcraft_ui_registry::publish_target(&handle(h.pill, p.id), main);
-    solidcraft_ui_registry::publish_target(&format!("{}{}:hide", h.pill, p.id), x_rect);
+    forma_ui_registry::publish_target(&handle(h.pill, p.id), main);
+    forma_ui_registry::publish_target(&format!("{}{}:hide", h.pill, p.id), x_rect);
     if main_resp.on_hover_cursor(egui::CursorIcon::PointingHand).backing_on_hover_text(p.tip).clicked() {
         actions.push(BarAction::Pill { id: p.id.to_string() });
     }
@@ -1011,7 +1010,7 @@ fn icon_button(ui: &mut egui::Ui, bar: Rect, at: f32, b: &BarButton, _compact: b
     let resp = ui.interact(br, ui.scope_id().with(("ab", b.id)), if b.id == "overflow" { Sense::click() } else { Sense::click_and_drag() });
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, b.enabled, b.tip));
     for prefix in handles.button {
-        solidcraft_ui_registry::publish_target(&handle(prefix, b.id), br);
+        forma_ui_registry::publish_target(&handle(prefix, b.id), br);
     }
     paint_item(
         ui,
@@ -1122,10 +1121,10 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
         let home_response = ui.interact(home, ui.scope_id().with("appbar_home"), Sense::click_and_drag());
         home_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, idle, data.home.tip));
         for name in h.home {
-            solidcraft_ui_registry::publish_handle(name, home.center());
+            forma_ui_registry::publish_handle(name, home.center());
         }
         for name in h.home_rect {
-            solidcraft_ui_registry::publish_rect(name, home);
+            forma_ui_registry::publish_rect(name, home);
         }
         paint_item(
             ui,
@@ -1143,10 +1142,10 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
     let file = rect(geometry.file, ITEM_HEIGHT);
     let clicked = visible("file") && text_button(ui, file, (data.file, data.file), data.file_open, idle, "file").1;
     for name in h.file {
-        solidcraft_ui_registry::publish_handle(name, file.center());
+        forma_ui_registry::publish_handle(name, file.center());
     }
     for name in h.file_rect {
-        solidcraft_ui_registry::publish_rect(name, file);
+        forma_ui_registry::publish_rect(name, file);
     }
     if clicked {
         actions.push(BarAction::File { rect: file });
@@ -1166,7 +1165,7 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
     let report_label = geometry.report_labeled;
     let search = geometry.search.map(|span| rect(span, ITEM_HEIGHT));
     if let Some(search) = search {
-        solidcraft_ui_registry::publish_target(h.search, search);
+        forma_ui_registry::publish_target(h.search, search);
     }
     let help = r.left() + geometry.help;
     if visible("help") && icon_button(ui, r, help, &data.help, compact, h) {
@@ -1181,7 +1180,7 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
     if visible("report") {
         let response = ui.interact(report, ui.scope_id().with("sc_report_button"), Sense::click_and_drag());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), data.report.label));
-        solidcraft_ui_registry::publish_target(h.report, report);
+        forma_ui_registry::publish_target(h.report, report);
         paint_item(
             ui,
             report,
@@ -1220,8 +1219,8 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
             item_opacity(ui.ctx(), "settings"),
             "settings",
         );
-        solidcraft_ui_registry::publish_rect(h.settings, gear);
-        solidcraft_ui_registry::publish_handle(h.settings, gear.center());
+        forma_ui_registry::publish_rect(h.settings, gear);
+        forma_ui_registry::publish_handle(h.settings, gear.center());
         if gresp.backing_on_hover_text(data.settings.tip).clicked() {
             actions.push(BarAction::Button { id: data.settings.id.to_string() });
         }
@@ -1234,8 +1233,8 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
         let vresp = ui.interact(vrect, ui.scope_id().with("sc_version_link"), Sense::click_and_drag());
         let vresp = vresp.on_hover_cursor(egui::CursorIcon::PointingHand).backing_on_hover_text(v.url);
         paint_item(ui, vrect, Control::Version(v.text), &vresp, item_opacity(ui.ctx(), "version"), "version");
-        solidcraft_ui_registry::publish_handle(h.version, vrect.center());
-        solidcraft_ui_registry::publish_rect(h.version, vrect);
+        forma_ui_registry::publish_handle(h.version, vrect.center());
+        forma_ui_registry::publish_rect(h.version, vrect);
         if vresp.clicked() {
             actions.push(BarAction::Version);
         }
@@ -1243,11 +1242,11 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
     let overflow_button =
         placed.overflow_button.map(|(x, w)| Rect::from_center_size(pos2(r.left() + x + w / 2.0, r.center().y), vec2(w, ITEM_HEIGHT)));
     if let Some(button) = overflow_button {
-        let more = solidcraft_ui_text::tr_by_id("ui.app_bar_more");
+        let more = forma_ui_text::tr_by_id("ui.app_bar_more");
         let b = BarButton { id: "overflow", icon: "chevron", tip: more, enabled: true, narrow: false, wide_only: false };
         // Stable names independent of a host's handle prefixes.
         for handle in ["titlebar:overflow", "appbar:overflow"] {
-            solidcraft_ui_registry::publish_target(handle, button);
+            forma_ui_registry::publish_target(handle, button);
         }
         if icon_button(ui, r, button.center().x, &b, false, h) {
             let pass = ui.ctx().cumulative_pass_nr();
@@ -1279,7 +1278,7 @@ pub fn show_with_offers(ui: &mut egui::Ui, data: &AppBar, bar: Rect, content: Re
             _ => None,
         };
         if let Some(group) = group {
-            solidcraft_ui_registry::publish_rect(&handle(h.separator, group), Rect::from_center_size(br.center(), vec2(1.0, 16.0)));
+            forma_ui_registry::publish_rect(&handle(h.separator, group), Rect::from_center_size(br.center(), vec2(1.0, 16.0)));
         }
     }
     let mut edit_items = Vec::new();
@@ -1546,12 +1545,12 @@ pub enum TabBadge {
     NotCovered,
     /// A record does not verify.
     Invalid,
-    /// A newer SolidCraft's record format.
+    /// A newer FORMA's record format.
     Unsupported,
 }
 
 impl TabBadge {
-    fn ink(self, t: &solidcraft_theme::Tokens) -> egui::Color32 {
+    fn ink(self, t: &forma_theme::Tokens) -> egui::Color32 {
         match self {
             Self::Verified => t.agent_ok,
             Self::Signed => t.app_bar_text.gamma_multiply(0.75),
@@ -1863,7 +1862,7 @@ fn rename_field(ui: &mut egui::Ui, rect: Rect, rename: &mut TabRename, handles: 
     if rename.text.chars().count() > rename.max {
         *rename.text = rename.text.chars().take(rename.max).collect();
     }
-    solidcraft_ui_registry::publish_target(handles.rename, rect);
+    forma_ui_registry::publish_target(handles.rename, rect);
     let was_focused = *rename.focused;
     if !*rename.focused {
         // The whole name selected, so typing replaces it.
@@ -1986,7 +1985,7 @@ fn clear_layout_data<'a>(strip: &'a TabStrip<'_>) -> Option<&'a crate::view_layo
 }
 
 pub(crate) fn layout_name<'a>(strip: &'a TabStrip<'_>) -> &'a str {
-    strip.layout_menu.iter().find(|row| row.id == strip.layout_current).map_or("", |row| solidcraft_ui_text::tr_label(&row.label))
+    strip.layout_menu.iter().find(|row| row.id == strip.layout_current).map_or("", |row| forma_ui_text::tr_label(&row.label))
 }
 
 /// What a pill takes before its views: border, padding, the unsaved dot, the name and its separator.
@@ -2030,7 +2029,7 @@ fn collapse_button(ui: &mut egui::Ui, strip: &TabStrip, rect: Rect, collapsed: b
     let resp = ui.interact(rect, ui.scope_id().with("view_collapse"), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     ui.ctx().accesskit_node_builder(resp.id, |node| node.set_expanded(!collapsed));
-    solidcraft_ui_registry::publish_target(strip.handles.view_collapse, rect);
+    forma_ui_registry::publish_target(strip.handles.view_collapse, rect);
     let hot = resp.hovered() || resp.has_focus();
     if hot {
         ui.painter().rect_filled(rect, VIEW_RADIUS, t.app_bar_hover_button);
@@ -2069,7 +2068,7 @@ fn collapse_stage(widths: [f32; 4], available: f32) -> CollapseStage {
 }
 
 fn window_badge(view: &ViewTab<'_>) -> String {
-    view.window_number.map_or_else(|| solidcraft_ui_text::tr_by_id("multi_window.window_mark").to_owned(), |number| number.to_string())
+    view.window_number.map_or_else(|| forma_ui_text::tr_by_id("multi_window.window_mark").to_owned(), |number| number.to_string())
 }
 
 fn remote_name_hidden(view: &ViewTab<'_>, stage: CollapseStage) -> bool {
@@ -2347,7 +2346,7 @@ fn plus_button(ui: &mut egui::Ui, strip: &TabStrip, rect: Rect, icon: f32, pen: 
     let t = Tokens::get();
     let resp = ui.interact(rect, ui.scope_id().with("view_plus"), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, strip.view_text.new_view));
-    solidcraft_ui_registry::publish_target(strip.handles.view_new, rect);
+    forma_ui_registry::publish_target(strip.handles.view_new, rect);
     let hot = resp.hovered() || resp.has_focus();
     if hot {
         ui.painter().rect_filled(rect, VIEW_RADIUS, t.app_bar_hover_button);
@@ -2373,7 +2372,7 @@ fn close_design_button(ui: &mut egui::Ui, strip: &TabStrip, tab: &DocTab, g: &Ge
     let name = format!("{} {}", strip.view_text.close_design, tab.name);
     let resp = ui.interact(rect, ui.scope_id().with("view_close_design"), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.as_str()));
-    solidcraft_ui_registry::publish_target(&format!("{}{}", strip.handles.close, g.index), rect);
+    forma_ui_registry::publish_target(&format!("{}{}", strip.handles.close, g.index), rect);
     let hot = resp.hovered() || resp.has_focus();
     if hot {
         ui.painter().rect_filled(rect, 4u8, t.app_bar_hover_strong);
@@ -2388,7 +2387,7 @@ fn more_button(ui: &mut egui::Ui, strip: &TabStrip, rect: Rect, hidden: usize, p
     let label = more_label(strip, hidden);
     let resp = ui.interact(rect, ui.scope_id().with("view_more"), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.as_str()));
-    solidcraft_ui_registry::publish_target(strip.handles.view_more, rect);
+    forma_ui_registry::publish_target(strip.handles.view_more, rect);
     let open = pen.popup.is_some_and(|(which, ..)| which == Popup::More);
     if resp.hovered() || resp.has_focus() || open || strip.clear_view_tabs {
         ui.painter().rect_filled(rect, VIEW_RADIUS, t.app_bar_hover);
@@ -2456,14 +2455,14 @@ fn draw_view(ui: &mut egui::Ui, strip: &TabStrip, k: usize, view: &ViewTab, vr: 
     if !detached && pen.rename.as_ref().is_none_or(|(i, _)| *i != k) && resp.hovered() {
         ui.ctx().set_cursor_icon(drag_cursor(resp.is_pointer_button_down_on()));
     }
-    solidcraft_ui_registry::publish_target(&format!("{}{k}", h.view), vr);
+    forma_ui_registry::publish_target(&format!("{}{k}", h.view), vr);
     resp.widget_info(|| {
         let name = if detached {
-            format!("{} — {}", view.name, solidcraft_ui_text::tr_by_id("multi_window.window_mark")).into()
+            format!("{} — {}", view.name, forma_ui_text::tr_by_id("multi_window.window_mark")).into()
         } else {
             std::borrow::Cow::Borrowed(view.name)
         };
-        let name = if view.sketch_mode { solidcraft_ui_text::format("sketch_mode.announcement", &[("view", &name)]).into() } else { name };
+        let name = if view.sketch_mode { forma_ui_text::format("sketch_mode.announcement", &[("view", &name)]).into() } else { name };
         egui::WidgetInfo::selected(egui::Role::Tab, true, view.active, name)
     });
     if !detached && pen.drag.is_none() && !pen.rename.as_ref().is_some_and(|(index, _)| *index == k) {
@@ -2526,7 +2525,7 @@ fn draw_view(ui: &mut egui::Ui, strip: &TabStrip, k: usize, view: &ViewTab, vr: 
         let dot_width = if view.state == ViewState::SourceChanged { 14.0 } else { 0.0 };
         let rect = Rect::from_center_size(pos2(label_x + label_w + dot_width + 10.0, vr.center().y), vec2(13.0, 13.0));
         paint_view_glyph(&painter, rect, crate::icons::window_icon(false), ink);
-        solidcraft_ui_registry::publish_target(&format!("{}{k}:window", h.view), rect);
+        forma_ui_registry::publish_target(&format!("{}{k}:window", h.view), rect);
     }
     if view.active || view.sketch_mode {
         let underline = Rect::from_min_max(pos2(vr.left() + 7.0, vr.bottom() - 2.0), pos2(vr.right() - 7.0, vr.bottom()));
@@ -2537,7 +2536,7 @@ fn draw_view(ui: &mut egui::Ui, strip: &TabStrip, k: usize, view: &ViewTab, vr: 
         let xresp = ui.interact(xr, ui.scope_id().with(("doc_view_close", k)), Sense::click());
         let name = format!("{} {}", strip.view_text.close_view, view.name);
         xresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.as_str()));
-        solidcraft_ui_registry::publish_target(&format!("{}{k}", h.view_close), xr);
+        forma_ui_registry::publish_target(&format!("{}{k}", h.view_close), xr);
         let hot = xresp.hovered() || xresp.has_focus();
         if hot {
             painter.rect_filled(xr, 4u8, t.app_bar_hover_button);
@@ -2593,10 +2592,10 @@ fn view_look(view: &ViewTab<'_>) -> ViewLook {
 
 fn view_status<'a>(view: &ViewTab<'a>) -> &'a str {
     match view_look(view) {
-        ViewLook::Ground => solidcraft_ui_text::tr_by_id("view_tab.showing"),
-        ViewLook::Card => solidcraft_ui_text::tr_by_id("view_tab.on_screen"),
-        ViewLook::Hidden => solidcraft_ui_text::tr_by_id("view_tab.hidden"),
-        ViewLook::Elsewhere => view.window_name.unwrap_or(solidcraft_ui_text::tr_by_id("multi_window.window_mark")),
+        ViewLook::Ground => forma_ui_text::tr_by_id("view_tab.showing"),
+        ViewLook::Card => forma_ui_text::tr_by_id("view_tab.on_screen"),
+        ViewLook::Hidden => forma_ui_text::tr_by_id("view_tab.hidden"),
+        ViewLook::Elsewhere => view.window_name.unwrap_or(forma_ui_text::tr_by_id("multi_window.window_mark")),
     }
 }
 
@@ -2693,13 +2692,13 @@ fn draw_clear_view(
     let main = if show_action && !compact { Rect::from_min_max(rect.min, pos2(action.left(), rect.bottom())) } else { rect };
     let response = ui.interact(main, view_id, Sense::click_and_drag());
     let title = if remote {
-        solidcraft_ui_text::format("view_tab.elsewhere", &[("view", view.name), ("window", view_status(view))])
+        forma_ui_text::format("view_tab.elsewhere", &[("view", view.name), ("window", view_status(view))])
     } else {
         format!("{}, {}", view.name, view_status(view))
     };
-    let title = if view.sketch_mode { solidcraft_ui_text::format("sketch_mode.announcement", &[("view", &title)]) } else { title };
+    let title = if view.sketch_mode { forma_ui_text::format("sketch_mode.announcement", &[("view", &title)]) } else { title };
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, view.active, title.as_str()));
-    solidcraft_ui_registry::publish_target(&format!("{}{k}", strip.handles.view), rect);
+    forma_ui_registry::publish_target(&format!("{}{k}", strip.handles.view), rect);
     if let Some(window) = view.to_window {
         let target = rect.intersect(ui.clip_rect());
         if target.is_positive() {
@@ -2767,7 +2766,7 @@ fn draw_clear_view(
             let mark = Rect::from_min_size(pos2(after, rect.center().y - 5.5), vec2(11.0, 11.0));
             let badge_ink = t.app_bar_text.gamma_multiply(opacity);
             paint_view_glyph(&painter, mark, crate::icons::window_icon(false), badge_ink);
-            solidcraft_ui_registry::publish_target(&format!("{}{k}:window", strip.handles.view), mark);
+            forma_ui_registry::publish_target(&format!("{}{k}:window", strip.handles.view), mark);
             painter.text(pos2(mark.right() + 4.0, rect.center().y), Align2::LEFT_CENTER, badge, crate::type_face::semibold(t.font_small), badge_ink);
         }
     }
@@ -2778,13 +2777,13 @@ fn draw_clear_view(
     if show_action {
         let action_response = ui.interact(action, button_id, Sense::click());
         let label = if remote {
-            solidcraft_ui_text::format("view_tab.bring_back", &[("view", view.name)])
+            forma_ui_text::format("view_tab.bring_back", &[("view", view.name)])
         } else {
             format!("{} {}", strip.view_text.close_view, view.name)
         };
         action_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.as_str()));
         let action_handle = if remote { format!("{}{k}:return", strip.handles.view) } else { format!("{}{k}", strip.handles.view_close) };
-        solidcraft_ui_registry::publish_target(&action_handle, action);
+        forma_ui_registry::publish_target(&action_handle, action);
         if action_response.hovered() || action_response.has_focus() {
             painter.rect_filled(action, 4, t.app_bar_hover_button);
         }
@@ -2988,7 +2987,7 @@ fn layout_button(ui: &mut egui::Ui, strip: &TabStrip, rect: Rect, pen: &mut Pen)
     let t = Tokens::get();
     let resp = ui.interact(rect, ui.scope_id().with("view_layout"), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, strip.layout_tip));
-    solidcraft_ui_registry::publish_target("view:layout", rect);
+    forma_ui_registry::publish_target("view:layout", rect);
     let open = pen.popup.is_some_and(|(which, ..)| which == Popup::Layout);
     let hot = resp.hovered() || resp.has_focus() || open;
     if hot {
@@ -3013,17 +3012,17 @@ fn clear_layout_button(ui: &mut egui::Ui, strip: &TabStrip, rect: Rect, pen: &mu
     let open = pen.popup.is_some_and(|(which, ..)| which == Popup::Layout);
     let name = layout_name(strip);
     let args = [("layout", name)];
-    let label = solidcraft_ui_text::format("view_layout.button_a11y", &args);
+    let label = forma_ui_text::format("view_layout.button_a11y", &args);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     ui.ctx().accesskit_node_builder(response.id, |node| node.set_expanded(open));
-    solidcraft_ui_registry::publish_target("view:layout", rect);
+    forma_ui_registry::publish_target("view:layout", rect);
     let painter = ui.painter();
     if response.has_focus() || response.hovered() || open {
         painter.rect_filled(rect, CLEAR_VIEW_RADIUS, if open { t.app_bar_hover_strong } else { t.app_bar_hover_button });
     }
     let glyph = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
     paint_layout_glyph(painter, glyph, "layout.grid", t.app_bar_text);
-    if response.backing_on_hover_text(solidcraft_ui_text::format("view_layout.button", &args)).clicked() {
+    if response.backing_on_hover_text(forma_ui_text::format("view_layout.button", &args)).clicked() {
         toggle(ui.ctx(), &mut pen.popup, Popup::Layout, pos2(rect.right(), pen.below), rect);
     }
 }
@@ -3111,7 +3110,7 @@ fn draw_switcher(ui: &mut egui::Ui, strip: &TabStrip, tab: &DocTab, pr: Rect, g:
         let resp = ui.interact(btn, ui.scope_id().with("view_switcher"), Sense::click());
         let name = format!("{}: {}. {}", tab.name, view.name, strip.view_text.switch_view);
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.as_str()));
-        solidcraft_ui_registry::publish_target(strip.handles.switcher, btn);
+        forma_ui_registry::publish_target(strip.handles.switcher, btn);
         let open = pen.popup.is_some_and(|(which, ..)| which == Popup::Switcher);
         painter.rect_filled(btn, VIEW_RADIUS, if resp.hovered() || open { t.app_bar_hover_strong } else { t.app_bar_hover });
         if resp.has_focus() {
@@ -3189,7 +3188,7 @@ fn view_popups(ui: &mut egui::Ui, strip: &TabStrip, pen: &mut Pen) {
             if strip.clear_view_tabs
                 && let Some(tab) = strip.tabs.get(strip.selected)
             {
-                items.push(crate::Item::heading(&solidcraft_ui_text::tr_by_id("view_tab.views_in").replace("{design}", tab.name)));
+                items.push(crate::Item::heading(&forma_ui_text::tr_by_id("view_tab.views_in").replace("{design}", tab.name)));
             }
             items.extend(view_items(strip, views, &format!("{}:row:", h.view_more), strip.clear_view_tabs));
             items
@@ -3511,7 +3510,7 @@ pub fn tabs_with_view_drop_zones(ui: &mut egui::Ui, strip: &mut TabStrip, r: Rec
         if n > 1 && !(active && strip.rename.is_some()) && resp.hovered() && !over_close {
             ui.ctx().set_cursor_icon(drag_cursor(resp.is_pointer_button_down_on()));
         }
-        solidcraft_ui_registry::publish_target(&format!("{}{i}", h.tab), hit);
+        forma_ui_registry::publish_target(&format!("{}{i}", h.tab), hit);
         // Dragging a tab along the strip moves it. A double click renames the tab (the first
         // click selected it), or maximizes the window as the bar's empty space does.
         if resp.drag_started_by(egui::PointerButton::Primary) {
@@ -3639,7 +3638,7 @@ pub fn tabs_with_view_drop_zones(ui: &mut egui::Ui, strip: &mut TabStrip, r: Rec
             // ×
             let show_close = active || resp.hovered() || ui.rect_contains_pointer(tr);
             let xresp = ui.interact(xr, ui.scope_id().with(("doc_close", i)), if show_close { Sense::click() } else { Sense::hover() });
-            solidcraft_ui_registry::publish_target(&format!("{}{i}", h.close), xr);
+            forma_ui_registry::publish_target(&format!("{}{i}", h.close), xr);
             if show_close && (xresp.hovered() || xresp.has_focus()) {
                 ui.painter().rect_filled(xr, t.radius_sm.saturating_sub(1), t.app_bar_hover_strong);
             }
@@ -3694,7 +3693,7 @@ pub fn tabs_with_view_drop_zones(ui: &mut egui::Ui, strip: &mut TabStrip, r: Rec
         for y in [mark.top(), mark.bottom()] {
             painter.circle_filled(pos2(x, y), 3.5, t.accent);
         }
-        solidcraft_ui_registry::publish_handle(h.file_drop, mark.center());
+        forma_ui_registry::publish_handle(h.file_drop, mark.center());
     }
     ui.ctx().data_mut(|d| d.insert_temp(strip.id.with("file_drop"), zone));
     // In the order they happened: a later choice this frame (the list's, the menu's) wins.
@@ -3706,7 +3705,7 @@ pub fn tabs_with_view_drop_zones(ui: &mut egui::Ui, strip: &mut TabStrip, r: Rec
     if !strip.pop_out && shown < n {
         let mr = Rect::from_center_size(pos2(x + 12.0, r.center().y), vec2(20.0, 22.0));
         let mresp = ui.interact(mr, ui.scope_id().with("doc_more"), Sense::click());
-        solidcraft_ui_registry::publish_handle(h.more, mr.center());
+        forma_ui_registry::publish_handle(h.more, mr.center());
         if mresp.hovered() {
             ui.painter().rect_filled(mr, t.radius_sm, t.app_bar_hover_button);
         }
@@ -3776,7 +3775,7 @@ pub fn tabs_with_view_drop_zones(ui: &mut egui::Ui, strip: &mut TabStrip, r: Rec
         "plus",
         if presp.hovered() { 1.0 } else { 0.55 },
     );
-    solidcraft_ui_registry::publish_handle(h.new, pr.center());
+    forma_ui_registry::publish_handle(h.new, pr.center());
     if presp.backing_on_hover_text(strip.new_tip).clicked() {
         actions.push(TabAction::New);
     }
@@ -3813,7 +3812,7 @@ fn overflow_items(data: &AppBar, ids: &[String], anchor: f32) -> Vec<OverflowIte
                 }
                 "settings" => {
                     button = Some(data.settings);
-                    row.label = solidcraft_ui_text::tr_by_id("ui.preferences").to_string();
+                    row.label = forma_ui_text::tr_by_id("ui.preferences").to_string();
                     row.action = BarAction::Button { id: data.settings.id.to_string() };
                 }
                 "help" => {
@@ -3840,7 +3839,7 @@ fn overflow_items(data: &AppBar, ids: &[String], anchor: f32) -> Vec<OverflowIte
                             "redo" => "ui.redo",
                             _ => "",
                         };
-                        row.label = if key.is_empty() { i.tip.to_string() } else { solidcraft_ui_text::tr_by_id(key).to_string() };
+                        row.label = if key.is_empty() { i.tip.to_string() } else { forma_ui_text::tr_by_id(key).to_string() };
                         row.action = BarAction::Button { id: i.id.to_string() };
                     }
                     if let Some(p) = id.strip_prefix("pill:").and_then(|i| i.parse::<usize>().ok()).and_then(|i| data.pills.get(i)) {
@@ -3993,8 +3992,8 @@ pub fn switcher(ui: &mut egui::Ui, data: &Switcher, ws: Rect) -> SwitcherClick {
         crate::ribbon::dropdown_arrow(&painter, arrow, t.text_dim);
     }
     let picked = wresp.backing_on_hover_text(data.tip).clicked();
-    solidcraft_ui_registry::publish_rect(data.handle_rect, ws);
-    solidcraft_ui_registry::publish_target(data.handle_target, ws);
+    forma_ui_registry::publish_rect(data.handle_rect, ws);
+    forma_ui_registry::publish_target(data.handle_target, ws);
     SwitcherClick { picked, options }
 }
 

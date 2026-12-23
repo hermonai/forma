@@ -16,9 +16,9 @@ use std::collections::{HashMap, HashSet, VecDeque, hash_map::Entry};
 
 use cad_geom::det::DetMath;
 
+use forma_geom::prelude::*;
+use forma_kernel::api::record::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
 
 use crate::linalg::{self, Mat};
 use crate::model::{CEILING_CONSTRAINTS, Result, Sketch, SketchError, in_range3};
@@ -1129,7 +1129,7 @@ impl Sketch {
             };
         }
         if let Some(w) = ids.linked(id) {
-            use solidcraft_kernel::api::record::brep::Curve;
+            use forma_kernel::api::record::brep::Curve;
             let v = |q: [f64; 3]| Vec3::new(q[0], q[1], q[2]);
             return match w.exact.as_slice() {
                 [c] => match &c.curve {

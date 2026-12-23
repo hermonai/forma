@@ -5,8 +5,8 @@
 //! SMLib's sweep along the lines between them ([`sweep_path_with`]).
 
 use cad_geom::det::DetMath;
+use forma_geom::prelude::*;
 use solidcore_record::{Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_geom::prelude::*;
 
 use crate::body::Body;
 use crate::numbered::NumberedLoop;
@@ -19,10 +19,10 @@ const CORNER: f64 = 0.35;
 /// Samples per profile segment where a closed sweep checks that its last section lands on its first.
 const SEG_SAMPLES: usize = 12;
 
-pub use solidcraft_kernel_api::{RailFit, SweepOrientation};
+pub use forma_kernel_api::{RailFit, SweepOrientation};
 
 /// The sweep options (orientation, twist, end scale, guide rails): kernel-api's
-/// [`solidcraft_kernel_api::SweepOptions`], with its limits and [`SweepOptions::check`], under the
+/// [`forma_kernel_api::SweepOptions`], with its limits and [`SweepOptions::check`], under the
 /// name the adapter's sweeps have always taken.
 ///
 /// `rails` are guide rails, as polylines from the end nearest the profile. Each station of the
@@ -33,7 +33,7 @@ pub use solidcraft_kernel_api::{RailFit, SweepOrientation};
 /// with the first rail, turns with the line between them and scales (stretches) with their
 /// distance apart. Rails decide the profile's turn and size, so they take the default
 /// orientation, no twist and scale 1, and a path without sharp corners.
-pub use solidcraft_kernel_api::SweepOptions;
+pub use forma_kernel_api::SweepOptions;
 
 /// A linear map of world vectors (columns) plus the station it is centred at.
 #[derive(Clone, Copy)]
@@ -190,7 +190,7 @@ pub(crate) fn controlled_stations(
     };
     let f0 = *f.first().ok_or_else(bad)?;
     // Twist and scale act about the path where it leaves the profile (its start tangent): the
-    // same axis whatever plane the profile was drawn on (solidcraft#12337). Where the profile is
+    // same axis whatever plane the profile was drawn on (forma#12337). Where the profile is
     // square to the path this is its normal, pointing the way the path leaves it.
     let axis = t0.normalized().ok_or_else(|| KernelError::Invalid("sweep frame".into()))?;
     if ctl.orientation == SweepOrientation::Parallel {
@@ -329,7 +329,7 @@ fn railed_stations(pts: &[Vec3], tangents: &[Vec3], mitre: &[Option<(Vec3, f64)>
 /// The refusal for a rail that does not meet the plane of station `i`: where the rail ends
 /// between the planes of stations `i - 1` and `i`, how far along the path (in mm) it stops short
 /// of the path's end and how much of the path it covers, never rounded up to the whole path
-/// (solidcraft#33928); otherwise the share of the path whose planes it did reach.
+/// (forma#33928); otherwise the share of the path whose planes it did reach.
 fn rail_falls_short(rail: &[Vec3], pts: &[Vec3], tangents: &[Vec3], i: usize) -> KernelError {
     let end = rail.last().copied().unwrap_or_default();
     let (total, ends_between, reached) =
@@ -368,13 +368,13 @@ pub(crate) fn rail_frame(along: Vec3, across: Vec3, along_to: Vec3, across_to: V
 /// Sweep a planar region along a 3D polyline path. The profile keeps its relation to the path
 /// (it need not touch it); the path should start near the profile.
 pub fn sweep_path(plane: &Plane, region: &Region2, path: &[Vec3]) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "sweep_path");
+    let _span = forma_profile::span("kernel", "sweep_path");
     sweep_path_with(plane, region, path, &SweepOptions::default())
 }
 
 /// [`sweep_path`] with sweep options: orientation, twist and end scale.
 pub fn sweep_path_with(plane: &Plane, region: &Region2, path: &[Vec3], ctl: &SweepOptions) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "sweep_path_with");
+    let _span = forma_profile::span("kernel", "sweep_path_with");
     ctl.check()?;
     smlib_sweep_points(plane, region, &crate::PointPath::polyline(path.to_vec()), ctl)
 }
@@ -395,7 +395,7 @@ pub(crate) fn smlib_sweep_points(plane: &Plane, region: &Region2, path: &crate::
 #[cfg(test)]
 mod tests {
     use cad_geom::det::DetMath;
-    use solidcraft_geom::prelude::*;
+    use forma_geom::prelude::*;
     use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
     use solidcore_record::{Loop2, Plane, Region2, Vec2, Vec3};
@@ -549,7 +549,7 @@ mod tests {
     }
 
     /// The twist turns the profile about the path, whichever plane it was drawn on
-    /// (solidcraft#12337): a line along Y swept 40 along X with a quarter turn is the same
+    /// (forma#12337): a line along Y swept 40 along X with a quarter turn is the same
     /// helicoid strip drawn on the XY plane (the path's plane) as on the YZ plane (square to the
     /// path): its far end stands along Z, and its area is the strip's,
     /// 40 ∫₀²⁰ √(1 + (kr)²) dr with k = (π/2)/40, which is 875.9.

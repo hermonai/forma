@@ -6,8 +6,8 @@
 //! a spline's points are evenly spaced along it however its fit or control points are spread.
 //! The curve itself is left as it is. Curves of 3D sketches and model edges are not divided yet.
 
+use forma_sketch::{ConstraintKind, CurveKind, Sketch, point_along};
 use serde_json::Value;
-use solidcraft_sketch::{ConstraintKind, CurveKind, Sketch, point_along};
 
 use super::sketch::{add_c, edit};
 use super::{CommandSpec, in_sketch};

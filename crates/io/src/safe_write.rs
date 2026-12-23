@@ -94,11 +94,11 @@ pub fn cancelled_error() -> std::io::Error {
 
 /// The watch over this thread's work asked it to stop.
 pub(crate) fn cancelled() -> bool {
-    solidcraft_kernel::watch::current().is_some_and(|w| w.cancelled())
+    forma_kernel::watch::current().is_some_and(|w| w.cancelled())
 }
 
 /// Write `bytes` to a new file at `path` and flush it, a piece at a time: a watched write
-/// ([`solidcraft_kernel::watch`]) reports how far it is (`report`) and stops when cancelled. A write
+/// ([`forma_kernel::watch`]) reports how far it is (`report`) and stops when cancelled. A write
 /// that fails or is cancelled removes the file it made; a name it could not create (`create_new`
 /// refuses anything already there) is left as it is.
 /// `like`: the permissions of the file it will replace. The new file takes them before a byte is
@@ -145,7 +145,7 @@ enum Destination {
 
 /// Both destinations report progress. Only a new file can be discarded on Cancel.
 fn write_chunks(f: &mut fs::File, bytes: &[u8], report: bool, destination: Destination) -> std::io::Result<()> {
-    let watch = solidcraft_kernel::watch::current();
+    let watch = forma_kernel::watch::current();
     let mut done = 0usize;
     bytes.chunks(CHUNK).try_for_each(|chunk| {
         if matches!(destination, Destination::NewFile) && watch.as_ref().is_some_and(|w| w.cancelled()) {
@@ -1111,14 +1111,14 @@ mod tests {
     /// A new, empty folder of its own for one test (nothing in it is removed).
     fn fresh_dir(tag: &str) -> PathBuf {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let d = std::env::temp_dir().join(format!("solidcraft-safe-write-{tag}-{}-{nanos}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("forma-safe-write-{tag}-{}-{nanos}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
         d
     }
 
     /// The time of a save with its backup, the backup linked against the backup copied (links
     /// refused, as before hard links were used), taking turns. The file saved is
-    /// `SOLIDCRAFT_SAVE_BENCH_FILE` (a design), in a new folder in `SOLIDCRAFT_SAVE_BENCH_DIR`
+    /// `FORMA_SAVE_BENCH_FILE` (a design), in a new folder in `FORMA_SAVE_BENCH_DIR`
     /// (on the drive to measure; else the temporary folder). Run with `--ignored --nocapture`.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
@@ -1223,15 +1223,22 @@ mod tests {
     #[test]
     #[ignore = "manual save measurement"]
     fn save_time_with_the_backup_linked_or_copied() {
-        let Some(file) = std::env::var_os("SOLIDCRAFT_SAVE_BENCH_FILE") else { return };
+        let Some(file) = std::env::var_os("FORMA_SAVE_BENCH_FILE").or_else(|| std::env::var_os("SOLIDCRAFT_SAVE_BENCH_FILE")) else { return };
         let bytes = fs::read(file).unwrap();
-        let base = std::env::var_os("SOLIDCRAFT_SAVE_BENCH_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let base = std::env::var_os("FORMA_SAVE_BENCH_DIR")
+            .or_else(|| std::env::var_os("SOLIDCRAFT_SAVE_BENCH_DIR"))
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let d = base.join(format!("save-bench-{}-{nanos}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
         let p = d.join("design.solidcraft");
         write_atomic(&p, &bytes, true).unwrap();
-        let rounds: usize = std::env::var("SOLIDCRAFT_SAVE_BENCH_ROUNDS").ok().and_then(|n| n.parse().ok()).unwrap_or(11);
+        let rounds: usize = std::env::var("FORMA_SAVE_BENCH_ROUNDS")
+            .or_else(|_| std::env::var("SOLIDCRAFT_SAVE_BENCH_ROUNDS"))
+            .ok()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(11);
         let mut times = [Vec::new(), Vec::new()];
         for round in 0..2 * rounds {
             let refused = round % 2 == 1;
@@ -1659,7 +1666,7 @@ mod tests {
         let p = d.join("render.exr");
         let watch = watched(usize::MAX);
         watch.cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
-        let result = solidcraft_kernel::watch::watching(watch, || create_atomic(&p, &vec![5u8; 2 * CHUNK]));
+        let result = forma_kernel::watch::watching(watch, || create_atomic(&p, &vec![5u8; 2 * CHUNK]));
         assert_eq!(result.map_err(|e| e.kind()), Err(std::io::ErrorKind::Interrupted));
         assert!(!p.exists(), "nothing has the name");
         assert!(stale_temps(&p).is_empty(), "no temporary file is left");
@@ -1667,7 +1674,7 @@ mod tests {
     }
 
     fn dir(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("solidcraft-safe-write-{tag}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("forma-safe-write-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
@@ -1681,7 +1688,7 @@ mod tests {
         cancelled: std::sync::atomic::AtomicBool,
     }
 
-    impl solidcraft_kernel::watch::Watch for TestWatch {
+    impl forma_kernel::watch::Watch for TestWatch {
         fn cancelled(&self) -> bool {
             self.cancelled.load(std::sync::atomic::Ordering::Relaxed)
         }
@@ -1711,7 +1718,7 @@ mod tests {
         let big = vec![7u8; 3 * CHUNK + 5];
         // Written to the end: each piece reported, the last the whole file.
         let watch = watched(usize::MAX);
-        solidcraft_kernel::watch::watching(watch.clone(), || write_atomic(&path, &big, true)).unwrap();
+        forma_kernel::watch::watching(watch.clone(), || write_atomic(&path, &big, true)).unwrap();
         let reported = watch.reported.lock().unwrap().clone();
         assert_eq!(reported.len(), 4, "{reported:?}");
         assert_eq!(reported.last(), Some(&("writing", big.len(), big.len())));
@@ -1720,7 +1727,7 @@ mod tests {
         // Cancelled after the first piece: refused as cancelled, nothing replaced.
         let watch = watched(1);
         let newer = vec![9u8; 3 * CHUNK];
-        let e = solidcraft_kernel::watch::watching(watch.clone(), || write_atomic(&path, &newer, true)).unwrap_err();
+        let e = forma_kernel::watch::watching(watch.clone(), || write_atomic(&path, &newer, true)).unwrap_err();
         assert_eq!(e.kind(), std::io::ErrorKind::Interrupted);
         assert_eq!(watch.reported.lock().unwrap().len(), 1, "stopped at the next piece");
         assert_eq!(fs::read(&path).unwrap(), big, "the file is as it was");
@@ -1728,7 +1735,7 @@ mod tests {
         assert!(stale_temps(&path).is_empty(), "no temporary file left");
         // A new file (nothing to back up) cancelled is never created.
         let fresh = d.join("New.solidcraft");
-        let e = solidcraft_kernel::watch::watching(watched(1), || write_atomic(&fresh, &newer, true)).unwrap_err();
+        let e = forma_kernel::watch::watching(watched(1), || write_atomic(&fresh, &newer, true)).unwrap_err();
         assert_eq!(e.kind(), std::io::ErrorKind::Interrupted);
         assert!(!fresh.exists() && stale_temps(&fresh).is_empty());
         let _ = fs::remove_dir_all(&d);
@@ -1748,7 +1755,7 @@ mod tests {
             // The watch asks to stop exactly when the temp file's last piece is reported: after
             // its write and before the backup is linked or copied.
             let bytes = b"new file";
-            let e = solidcraft_kernel::watch::watching(watched(bytes.len()), || write_atomic(&path, bytes, true)).unwrap_err();
+            let e = forma_kernel::watch::watching(watched(bytes.len()), || write_atomic(&path, bytes, true)).unwrap_err();
             assert_eq!(e.kind(), std::io::ErrorKind::Interrupted);
             assert_eq!(fs::read(&path).unwrap(), b"backed up", "the target is as it was, refused {refused}");
             assert_eq!(fs::read(backup_path(&path)).unwrap(), b"old", "and the backup was not refreshed, refused {refused}");
@@ -2181,7 +2188,7 @@ mod tests {
         watch.cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
 
         SIMULATE_PORTAL.with(|p| p.set(true));
-        let result = solidcraft_kernel::watch::watching(watch, || write_atomic(&path, b"replacement", false));
+        let result = forma_kernel::watch::watching(watch, || write_atomic(&path, b"replacement", false));
         SIMULATE_PORTAL.with(|p| p.set(false));
 
         assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::Interrupted);
@@ -2198,7 +2205,7 @@ mod tests {
         let watch = watched(CHUNK);
 
         SIMULATE_PORTAL.with(|p| p.set(true));
-        let result = solidcraft_kernel::watch::watching(watch.clone(), || write_atomic(&path, &bytes, false));
+        let result = forma_kernel::watch::watching(watch.clone(), || write_atomic(&path, &bytes, false));
         SIMULATE_PORTAL.with(|p| p.set(false));
 
         result.unwrap();
@@ -2307,7 +2314,7 @@ mod rename_retry_tests {
     #[test]
     fn native_windows_rename_preserves_old_bytes_until_a_reader_releases_delete_sharing() {
         use std::os::windows::fs::OpenOptionsExt;
-        let directory = std::env::temp_dir().join(format!("solidcraft-rename-reader-release-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("forma-rename-reader-release-{}", std::process::id()));
         fs::create_dir(&directory).unwrap();
         let old = directory.join("image.png");
         let pending = directory.join("completed.tmp");
@@ -2343,7 +2350,7 @@ mod rename_retry_tests {
     #[test]
     fn a_reader_holding_the_target_for_a_while_delays_the_replace_without_failing_it() {
         use std::os::windows::fs::OpenOptionsExt;
-        let directory = std::env::temp_dir().join(format!("solidcraft-rename-slow-reader-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("forma-rename-slow-reader-{}", std::process::id()));
         let _ = fs::remove_dir_all(&directory);
         fs::create_dir(&directory).unwrap();
         let path = directory.join("library.json");
@@ -2365,7 +2372,7 @@ mod rename_retry_tests {
     #[cfg(windows)]
     #[test]
     fn a_read_only_target_fails_at_once_and_says_so() {
-        let directory = std::env::temp_dir().join(format!("solidcraft-rename-read-only-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("forma-rename-read-only-{}", std::process::id()));
         let _ = fs::remove_dir_all(&directory);
         fs::create_dir(&directory).unwrap();
         let path = directory.join("render.png");
@@ -2393,7 +2400,7 @@ mod rename_retry_tests {
     fn a_refused_save_of_a_read_only_design_keeps_its_backup() {
         for refused in [false, true] {
             super::tests::LINKS_REFUSED.with(|r| r.set(refused));
-            let d = std::env::temp_dir().join(format!("solidcraft-read-only-bak-{refused}-{}", std::process::id()));
+            let d = std::env::temp_dir().join(format!("forma-read-only-bak-{refused}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&d);
             fs::create_dir(&d).unwrap();
             let p = d.join("plate.sc");
@@ -2421,7 +2428,7 @@ mod rename_retry_tests {
     #[test]
     fn persistent_native_lock_is_an_error_without_destroying_or_bypassing_the_target() {
         use std::os::windows::fs::OpenOptionsExt;
-        let directory = std::env::temp_dir().join(format!("solidcraft-rename-persistent-reader-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("forma-rename-persistent-reader-{}", std::process::id()));
         fs::create_dir(&directory).unwrap();
         let path = directory.join("image.exr");
         fs::write(&path, b"old whole raw master").unwrap();
@@ -2443,7 +2450,7 @@ mod rename_retry_tests {
     #[test]
     fn atomic_writers_refuse_a_read_only_folder() {
         let dir = |tag: &str| {
-            let d = std::env::temp_dir().join(format!("solidcraft-safe-write-{tag}-{}", std::process::id()));
+            let d = std::env::temp_dir().join(format!("forma-safe-write-{tag}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&d);
             fs::create_dir_all(&d).unwrap();
             d

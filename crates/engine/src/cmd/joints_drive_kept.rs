@@ -17,8 +17,8 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
 
+use forma_doc::{Document, Mat, ModelState};
 use serde_json::Value;
-use solidcraft_doc::{Document, Mat, ModelState};
 
 use crate::{PendingMoveRecord, Result, Session};
 

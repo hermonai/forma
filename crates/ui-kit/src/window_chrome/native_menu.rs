@@ -58,13 +58,13 @@ pub struct EditLabels {
 /// The app menu's About entry for an app named `title`, in the current language.
 #[cfg(any(target_os = "macos", test))]
 fn about_label(title: &str) -> String {
-    solidcraft_ui_text::format("ui.window_about", &[("title", title)])
+    forma_ui_text::format("ui.window_about", &[("title", title)])
 }
 
 /// The app menu's Hide entry for an app named `title`, in the current language.
 #[cfg(any(target_os = "macos", test))]
 fn hide_label(title: &str) -> String {
-    solidcraft_ui_text::format("ui.window_hide", &[("title", title)])
+    forma_ui_text::format("ui.window_hide", &[("title", title)])
 }
 
 /// An entry the system provides and runs itself.

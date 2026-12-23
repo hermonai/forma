@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -32,7 +32,7 @@ fn secondary_alignment_script_replays_persistent_axis_and_planar_references() {
     assert_eq!(t.doc.assembly.joints[0].a.snap, s.doc.assembly.joints[0].a.snap);
     let st = s.model.state();
     let a = s.doc.find_component("A").unwrap();
-    let face = solidcraft_doc::joints::face_name_at(&s.doc, &st, a, cad_values::Vec3::new(20.0, 10.0, 5.0), false).unwrap();
+    let face = forma_doc::joints::face_name_at(&s.doc, &st, a, cad_values::Vec3::new(20.0, 10.0, 5.0), false).unwrap();
     run(&mut s, "joint.edit", json!({"joint":"Aligned","a_alignment":{"face":face,"reverse":true}}));
     let t = replay(&script(&mut s));
     assert_eq!(t.doc.assembly.joints[0].a.snap, s.doc.assembly.joints[0].a.snap);
@@ -63,7 +63,7 @@ fn volume(s: &mut Session) -> f64 {
     run(s, "inspect.measure", json!({}))["total"]["volume_mm3"].as_f64().unwrap_or(f64::NAN)
 }
 
-fn params(s: &Session) -> Vec<solidcraft_doc::Param> {
+fn params(s: &Session) -> Vec<forma_doc::Param> {
     let mut v = s.doc.params.clone();
     v.sort_by(|a, b| a.name.cmp(&b.name));
     v
@@ -263,7 +263,7 @@ fn units_materials_and_rules_come_back() {
 /// at a look with an unknown label.
 #[test]
 fn a_materials_surface_response_look_name_and_card_come_back() {
-    use solidcraft_doc::pbr_appearance::PbrParameters;
+    use forma_doc::pbr_appearance::PbrParameters;
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Cube"}));
     run(
@@ -289,7 +289,7 @@ fn a_materials_surface_response_look_name_and_card_come_back() {
         assert_eq!(a.name, b.name);
         assert_eq!(a.density, b.density, "{}", a.name);
         assert_eq!(a.physical_card, b.physical_card, "{}", a.name);
-        let values = |m: &solidcraft_doc::UserMaterial| m.appearance.as_ref().map(|l| (l.color, l.opacity, l.pbr));
+        let values = |m: &forma_doc::UserMaterial| m.appearance.as_ref().map(|l| (l.color, l.opacity, l.pbr));
         assert_eq!(values(a), values(b), "{}", a.name);
     }
     assert_eq!(t.doc.materials, s.doc.materials);
@@ -417,7 +417,7 @@ fn configured(s: &mut Session) {
 }
 
 /// A table by what a replay keeps: row ids are new, everything else is the same.
-fn table(s: &Session) -> (Vec<solidcraft_doc::config::Column>, Vec<(String, Vec<String>)>, Vec<solidcraft_doc::config::ConfigRule>, Option<String>) {
+fn table(s: &Session) -> (Vec<forma_doc::config::Column>, Vec<(String, Vec<String>)>, Vec<forma_doc::config::ConfigRule>, Option<String>) {
     let t = &s.doc.configs;
     (t.columns.clone(), t.rows.iter().map(|r| (r.name.clone(), r.cells.clone())).collect(), t.rules.clone(), t.active.clone())
 }
@@ -468,25 +468,25 @@ fn what_no_step_makes_is_listed_as_left_out() {
     run(&mut s, "annotation.plane.add", json!({"on": {"view": "front"}}));
     run(&mut s, "body.collision", json!({"body": "Body1", "shape": "box"}));
     run(&mut s, "body.edge_lines", json!({"body": "Body1", "show": false}));
-    let mut camera = solidcraft_viewport::Camera::default();
-    camera.set_view(solidcraft_viewport::StandardView::Right);
+    let mut camera = forma_viewport::Camera::default();
+    camera.set_view(forma_viewport::StandardView::Right);
     run(&mut s, "view.frame", json!({"set": "front", "camera": camera}));
     run(&mut s, "gear.insert", json!({"module": 2, "teeth": 20}));
     // Stored data that no command here makes.
-    s.doc_mut().named_selections.push(solidcraft_doc::NamedSelection { name: "Top".into(), items: Vec::new(), generated: false });
+    s.doc_mut().named_selections.push(forma_doc::NamedSelection { name: "Top".into(), items: Vec::new(), generated: false });
     s.doc_mut().plane_extents.insert(1, [0.0, 0.0, 10.0, 10.0]);
     s.doc_mut().plugin_data.insert("acme.tool/state.json".into(), Vec::from(*b"{}").into());
-    s.doc_mut().bend_notes.push(solidcraft_doc::bend_notes::BendNote {
-        id: solidcraft_doc::ids::ObjectId::numbered(90),
+    s.doc_mut().bend_notes.push(forma_doc::bend_notes::BendNote {
+        id: forma_doc::ids::ObjectId::numbered(90),
         component: 0,
-        face: solidcraft_doc::model_ref::ModelFace { body: "Body1".into(), origin_feature: 1, name: "F1:+z".into(), path: Vec::new() },
+        face: forma_doc::model_ref::ModelFace { body: "Body1".into(), origin_feature: 1, name: "F1:+z".into(), path: Vec::new() },
         plane: None,
         at: None,
         hidden: false,
     });
     s.doc_mut().plugin_screens.insert(
         "acme.screen".into(),
-        solidcraft_doc::config::ConfigFaceTarget {
+        forma_doc::config::ConfigFaceTarget {
             body: "Body1".into(),
             origin_feature: 1,
             name: "F1:+z".into(),
@@ -532,7 +532,7 @@ fn a_column_for_a_text_parameter_leaves_the_table_out() {
     let mut s = Session::default();
     plate(&mut s);
     // The script does not create text parameters, so a replay would have no `Label` to configure.
-    s.doc_mut().text_params.push(solidcraft_doc::text_params::TextParam {
+    s.doc_mut().text_params.push(forma_doc::text_params::TextParam {
         name: "Label".into(),
         text: "Plate".into(),
         comment: String::new(),
@@ -712,7 +712,7 @@ fn a_form_replays_from_its_script_and_its_inspect_result() {
 fn the_script_is_written_to_a_file_that_replays() {
     let mut s = Session::default();
     plate(&mut s);
-    let dir = std::env::temp_dir().join(format!("solidcraft-script-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-script-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("repro.json");
     let r = run(&mut s, "timeline.export_script", json!({"path": path.to_string_lossy()}));
@@ -865,7 +865,7 @@ fn a_3d_sketch_with_dimensions_and_constraints_replays() {
     let mut t = replay(&script(&mut s));
     let sketch = |s: &Session| {
         s.doc.features.iter().find_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Sketch { sketch, .. } => Some(sketch.clone()),
+            forma_doc::FeatureKind::Sketch { sketch, .. } => Some(sketch.clone()),
             _ => None,
         })
     };
@@ -1134,7 +1134,7 @@ fn a_changed_standard_part_is_refused() {
 /// any component.
 #[test]
 fn a_linked_design_replays_and_copies() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-link-script-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-link-script-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let source = dir.join("part.solidcraft");
     let mut u = Session::default();
@@ -1207,7 +1207,7 @@ fn a_reordered_timeline_with_a_component_is_refused() {
 /// file's place so a replay from another folder reads the same file.
 #[test]
 fn a_linked_design_names_its_file_by_its_place() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-link-place-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-link-place-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let source = dir.join("part.solidcraft");
     let mut u = Session::default();
@@ -1237,7 +1237,7 @@ fn a_linked_design_names_its_file_by_its_place() {
 /// though its two components share a name.
 #[test]
 fn a_design_linked_twice_replays_each_links_configuration() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-script-link-rows-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-script-link-rows-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let source = dir.join("wheel.sc");
@@ -1266,7 +1266,7 @@ fn a_design_linked_twice_replays_each_links_configuration() {
 /// A link left with more parameters than one command takes still replays with all of them.
 #[test]
 fn a_link_with_more_than_64_parameters_replays_them_all() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-script-link-params-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-script-link-params-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let source = dir.join("block.sc");
@@ -1374,7 +1374,7 @@ fn items_renumbered_past_a_gap_keep_ownership_and_behaviour() {
     assert_ne!(s.doc.components.first().unwrap().id, t.doc.components.first().unwrap().id);
     same_rebuilt(&mut s, &mut t);
     for (x, y) in s.doc.features.iter().zip(t.doc.features.iter()) {
-        let owners = |f: &solidcraft_doc::Feature, s: &Session| s.doc.components.iter().position(|c| c.id == f.component);
+        let owners = |f: &forma_doc::Feature, s: &Session| s.doc.components.iter().position(|c| c.id == f.component);
         assert_eq!(owners(x, &s), owners(y, &t), "ownership of {}", x.name);
     }
 }
@@ -1395,11 +1395,10 @@ fn datum_paths_follow_their_place_and_nested_ones_refuse() {
     run(&mut s, "sketch.finish", json!({}));
     let holder = s.doc.occurrences.iter().find(|o| o.name == "Holder:1").unwrap().id;
     let sketch = s.doc.features.iter().find(|f| f.name == "Placed").unwrap().id;
-    let datum = |path: Vec<u64>| solidcraft_doc::PlaneRef::Datum {
-        datum: solidcraft_doc::construct::DatumRef { path, item: solidcraft_doc::construct::DatumItem::XY },
-    };
+    let datum =
+        |path: Vec<u64>| forma_doc::PlaneRef::Datum { datum: forma_doc::construct::DatumRef { path, item: forma_doc::construct::DatumItem::XY } };
     let place_on = |s: &mut Session, path: Vec<u64>| {
-        if let solidcraft_doc::FeatureKind::Sketch { plane, .. } = &mut s.doc_mut().feature_mut(sketch).unwrap().kind {
+        if let forma_doc::FeatureKind::Sketch { plane, .. } = &mut s.doc_mut().feature_mut(sketch).unwrap().kind {
             *plane = datum(path);
         }
     };
@@ -1605,7 +1604,7 @@ fn rule_lengths_keep_their_size_through_a_script_export_after_a_units_switch() {
     run(&mut s, "document.units", json!({"units": "in"}));
     assert_eq!(s.doc.plastic.rules[0].thickness, "0.1", "the rule text is still bare millimetres");
     let t = replay(&script(&mut s));
-    let mm = |t: &Session, text: &str| t.doc.eval(text, solidcraft_doc::expr::Kind::Length).unwrap_or(f64::NAN);
+    let mm = |t: &Session, text: &str| t.doc.eval(text, forma_doc::expr::Kind::Length).unwrap_or(f64::NAN);
     let (plastic, sheet) = (&t.doc.plastic.rules[0], &t.doc.sheet.rules[0]);
     assert!((mm(&t, &plastic.thickness) - 0.1).abs() < 1e-9, "plastic thickness {:?}", plastic.thickness);
     assert!((mm(&t, &sheet.thickness) - 0.05).abs() < 1e-9, "sheet thickness {:?}", sheet.thickness);

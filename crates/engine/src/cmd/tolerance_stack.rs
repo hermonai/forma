@@ -22,9 +22,9 @@
 use std::collections::BTreeMap;
 
 use cad_geom::det::DetMath;
+use forma_doc::drawing::dimension::Status;
+use forma_doc::expr::{Kind, Value as ParameterValue};
 use serde_json::Value;
-use solidcraft_doc::drawing::dimension::Status;
-use solidcraft_doc::expr::{Kind, Value as ParameterValue};
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -194,8 +194,8 @@ fn std_dev_from_half_band(half: f64, dist: ToleranceDistribution, sigma_level: f
 }
 
 fn drawing_nominal(s: &Session, sessions: &mut crate::drawing_view::ViewSessions<'_>, source: &DrawingDimensionReference, link: &str) -> Result<f64> {
-    let drawing_id = solidcraft_doc::ids::encode(source.drawing);
-    let dimension_id = solidcraft_doc::ids::encode(source.dimension);
+    let drawing_id = forma_doc::ids::encode(source.drawing);
+    let dimension_id = forma_doc::ids::encode(source.dimension);
     let link = format!("{link}: drawing `{drawing_id}`, dimension `{dimension_id}`");
     let drawing =
         s.doc.drawing(source.drawing).ok_or_else(|| bad(CMD, format!("{link}: drawing not found; restore it or relink this contributor")))?;

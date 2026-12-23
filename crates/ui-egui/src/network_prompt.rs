@@ -8,8 +8,8 @@
 //! Only these user actions ask. Commands run programmatically or by an agent never prompt: they
 //! get the engine's error, and `component.links` reports such a link's `found` as unknown.
 
+use forma_engine::io::vfs::{Remote, design_path_refusal};
 use serde_json::Value;
-use solidcraft_engine::io::vfs::{Remote, design_path_refusal};
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -22,10 +22,10 @@ pub enum Then {
     /// Open Linked Design: open this file.
     OpenLinked(String),
     /// Change Configuration: read the current source of this placement.
-    ChangeConfiguration { path: String, component: u64, occurrence: u64, tab: u64, document: std::sync::Arc<solidcraft_engine::doc::Document> },
+    ChangeConfiguration { path: String, component: u64, occurrence: u64, tab: u64, document: std::sync::Arc<forma_engine::doc::Document> },
     /// Reload from file: read this point cloud's file again (`pointcloud.reload`, off the window
     /// thread).
-    ReloadCloud(solidcraft_engine::doc::ids::ObjectId),
+    ReloadCloud(forma_engine::doc::ids::ObjectId),
 }
 
 /// A user action waiting for its network servers to be allowed.
@@ -109,7 +109,7 @@ pub(crate) fn open_linked(app: &mut SolveApp, link: &Value) {
 
 /// Reload from file on the Edit Point Cloud card: ask first when the cloud's file (`source`) is on
 /// a server not allowed yet. A path that is refused for good says so through the command's error.
-pub(crate) fn reload_cloud(app: &mut SolveApp, cloud: solidcraft_engine::doc::ids::ObjectId, source: &str) {
+pub(crate) fn reload_cloud(app: &mut SolveApp, cloud: forma_engine::doc::ids::ObjectId, source: &str) {
     let design = app.session.path.as_deref();
     if let Some(Remote::Network(host)) = design_path_refusal(source, design) {
         app.network_prompt = Some(NetworkPrompt { hosts: vec![host], then: Then::ReloadCloud(cloud), design: app.session.uid });
@@ -193,7 +193,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
         app.network_prompt = None;
         return;
     }
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = forma_ui_text::scope(&app.preferences.language);
     let hosts = prompt.hosts.iter().map(|h| format!("\\\\{h}")).collect::<Vec<_>>().join(", ");
     let detail = tr!("network.prompt_detail", host = &hosts);
     let (closed, action) = ui_kit::Confirm::new(egui::Id::unique("sc_network_prompt"), "status_warning", tr!("network.prompt_title"))
@@ -223,18 +223,18 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
+    use forma_engine::Session;
+    use forma_engine::doc::DesignLink;
+    use forma_engine::io::vfs::{allowing_hosts, file_calls};
     use serde_json::json;
-    use solidcraft_engine::Session;
-    use solidcraft_engine::doc::DesignLink;
-    use solidcraft_engine::io::vfs::{allowing_hosts, file_calls};
 
     #[test]
     fn blocked_hosts_matches_component_links_without_disk_io() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-net-prompt-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-net-prompt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
-        let mut src = solidcraft_engine_app::session();
+        let mut src = forma_engine_app::session();
         src.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         src.execute("file.save", &json!({"path": &part})).unwrap();
 

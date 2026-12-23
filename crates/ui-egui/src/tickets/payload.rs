@@ -49,7 +49,7 @@ impl Default for Ticks {
 }
 
 /// The operation that failed, as the command API took it: what a triager replays on the
-/// attached design (`solidcraft-cli run replay.json --in design.sc`).
+/// attached design (`forma run replay.json --in design.sc`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Failing {
     /// The command id (`solid.fillet`), when the failure came from one.
@@ -64,7 +64,7 @@ pub struct Failing {
     /// The stable code of the kernel call the failure was made from (`repro.failing.code`), by
     /// which the ticket server groups identical failures: present only when it was made from one.
     #[serde(default)]
-    pub failure_code: Option<solidcraft_engine::kernel::ErrorCode>,
+    pub failure_code: Option<forma_engine::kernel::ErrorCode>,
 }
 
 /// What the dialog collected, shown to the user before anything is sent.
@@ -97,15 +97,15 @@ pub struct Evidence {
     /// Pictures the person attached themselves (an annotated screenshot, a photo): each file's
     /// name and PNG or JPEG bytes, sent as they are, as screenshots.
     pub images: Vec<(String, Vec<u8>)>,
-    /// The failed operation rebuilt as a kernel rig case ([`solidcraft_engine::kernel_case`]):
+    /// The failed operation rebuilt as a kernel rig case ([`forma_engine::kernel_case`]):
     /// the geometry the failing operation took, not the design.
-    pub kernel_case: Option<solidcraft_engine::kernel_case::KernelCase>,
+    pub kernel_case: Option<forma_engine::kernel_case::KernelCase>,
 }
 
 /// The most pictures a report takes from the person.
 pub const MAX_IMAGES: usize = 5;
 /// The largest picture a report takes from the person: the same as the design it attaches.
-pub const MAX_IMAGE_BYTES: usize = solidcraft_engine::crash::MAX_DESIGN_BYTES;
+pub const MAX_IMAGE_BYTES: usize = forma_engine::crash::MAX_DESIGN_BYTES;
 
 /// The type of a picture a report takes, by its bytes rather than its name: PNG or JPEG only.
 pub fn image_type(bytes: &[u8]) -> Option<&'static str> {
@@ -252,13 +252,13 @@ pub fn build_via(form: &Form, ticks: Ticks, evidence: &Evidence, client: &str, v
     .collect();
     let now = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     // A ticked kernel case box is the person's "build a test case from this": the case (and the
-    // model, if it goes too) may be kept privately in SolidCraft's test set (`retain`), which the
+    // model, if it goes too) may be kept privately in FORMA's test set (`retain`), which the
     // box's note says. Nothing else the app sends is: the model alone reproduces this report only.
     // The public CC0 test case (`public_test_case`) is never chosen here: the report's page asks
     // it, and that page has the last word on both.
     let mut consent = json!({
         "kinds": kinds,
-        "at": solidcraft_engine::crash::utc(now),
+        "at": forma_engine::crash::utc(now),
         "client": client,
         "agreements": {"retain": ticks.kernel_case, "public_test_case": false},
     });
@@ -292,8 +292,8 @@ pub fn build_via(form: &Form, ticks: Ticks, evidence: &Evidence, client: &str, v
     if ticks.kernel_case
         && let Some(case) = &evidence.kernel_case
     {
-        let (solidcraft, solidcore) = commits(case);
-        let meta = json!({"name": case.name, "solidcraft": solidcraft, "solidcore": solidcore});
+        let (forma, solidcore) = commits(case);
+        let meta = json!({"name": case.name, "forma": forma, "solidcore": solidcore});
         match ticket.get_mut("repro").and_then(|r| r.get_mut("failing")) {
             Some(failing) => failing["kernel_case"] = meta,
             None => ticket["repro"]["failing"] = json!({"kernel_case": meta}),
@@ -341,11 +341,11 @@ pub fn build_via(form: &Form, ticks: Ticks, evidence: &Evidence, client: &str, v
     Outgoing { ticket, files, filed: None, form: 0 }
 }
 
-/// The SolidCraft and solidcore commits a kernel case ran on, as its entry names them.
-fn commits(case: &solidcraft_engine::kernel_case::KernelCase) -> (String, String) {
+/// The FORMA and solidcore commits a kernel case ran on, as its entry names them.
+fn commits(case: &forma_engine::kernel_case::KernelCase) -> (String, String) {
     let entry: Value = serde_json::from_slice(&case.entry).unwrap_or_default();
     let text = |k: &str| entry.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
-    (text("solidcraft"), text("solidcore"))
+    (text("forma"), text("solidcore"))
 }
 
 /// A size as people read it.

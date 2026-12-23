@@ -253,7 +253,7 @@ fn component_pattern(comps: usize, count: usize) -> Document {
             reference2: None,
             skip: Vec::new(),
             skip_members: Vec::new(),
-            alignment: solidcraft_sketch::PatternAlignment::Right,
+            alignment: forma_sketch::PatternAlignment::Right,
             alignment2: Default::default(),
             reversed: false,
             reversed2: false,
@@ -344,7 +344,7 @@ fn an_inactive_pattern_placement_does_not_count() {
                 reference2: None,
                 skip: Vec::new(),
                 skip_members: Vec::new(),
-                alignment: solidcraft_sketch::PatternAlignment::Right,
+                alignment: forma_sketch::PatternAlignment::Right,
                 alignment2: Default::default(),
                 reversed: false,
                 reversed2: false,
@@ -413,7 +413,7 @@ fn placing_many_looks_through_the_design_once() {
     assert!(before > 50 * after, "{before} against {after}");
 }
 
-/// `cargo test -p solidcraft-doc --lib occurrence_batch -- --ignored --nocapture`. The old path is
+/// `cargo test -p forma-doc --lib occurrence_batch -- --ignored --nocapture`. The old path is
 /// run up to 20 000 placements; its count for more is the sum it makes (one pass over the design
 /// for each placement).
 #[test]
@@ -453,7 +453,7 @@ fn placed_pattern(comps: usize, count: usize) -> Document {
         reference2: None,
         skip: Vec::new(),
         skip_members: Vec::new(),
-        alignment: solidcraft_sketch::PatternAlignment::Right,
+        alignment: forma_sketch::PatternAlignment::Right,
         alignment2: Default::default(),
         reversed: false,
         reversed2: false,

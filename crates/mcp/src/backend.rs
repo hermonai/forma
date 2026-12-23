@@ -3,11 +3,11 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod remote;
 
+use forma_engine::Session;
+use forma_engine::schema::ParamCheck;
+use forma_engine::view::Guides;
+use forma_viewport::StandardView;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::schema::ParamCheck;
-use solidcraft_engine::view::Guides;
-use solidcraft_viewport::StandardView;
 
 /// Structural inventory of a design's resource-visible items (bodies, sketches, features).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,12 +81,12 @@ pub trait Backend {
             if e.starts_with(NOT_RUNNING)
                 || e.starts_with(STILL_RUNNING)
                 || e.contains(REFUSED_UNRUN)
-                || e.starts_with(solidcraft_control::NOT_RUN)
+                || e.starts_with(forma_control::NOT_RUN)
                 || e.starts_with("cancelled:")
                 || e.starts_with("stopped:")
                 || e.starts_with("unknown method")
                 || e.starts_with("engine.batch unavailable")
-                || solidcraft_engine::panels::commands::structured_error(&e).is_some()
+                || forma_engine::panels::commands::structured_error(&e).is_some()
             {
                 BatchCallError::AppRefused(e)
             } else {
@@ -147,7 +147,7 @@ pub trait Backend {
     }
     /// Attach or clear a progress reporter for the active tool call (used by bridged waits such as
     /// `control.pending`). Default does nothing.
-    fn set_progress(&mut self, _progress: Option<solidcraft_mcp_server::ProgressReporter>) {}
+    fn set_progress(&mut self, _progress: Option<forma_mcp_server::ProgressReporter>) {}
     /// Attach or clear an out-of-band cancellation flag for the active tool call
     /// (`notifications/cancelled`). Default does nothing.
     fn set_cancel_flag(&mut self, _cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>) {}
@@ -157,9 +157,9 @@ pub trait Backend {
         None
     }
     /// The design as it is now, for a step's `delta`, worked out in the session itself
-    /// (`solidcraft_engine::step_delta`). `None`: the design is elsewhere (a bridged app), and
+    /// (`forma_engine::step_delta`). `None`: the design is elsewhere (a bridged app), and
     /// the delta reads it through the control channel instead.
-    fn step_state(&mut self) -> Option<std::sync::Arc<solidcraft_engine::step_delta::StepState>> {
+    fn step_state(&mut self) -> Option<std::sync::Arc<forma_engine::step_delta::StepState>> {
         None
     }
     /// Open a push subscription stream that delivers [`ChangeEvent`]s to `on_event` whenever the
@@ -192,7 +192,7 @@ pub trait Backend {
 /// How a tool error starts when a request is still running in the app after the wait: the
 /// request was not cancelled and its reply waits on the connection; the `pending` tool gets it.
 /// `batch` uses it to tell "still running" from "failed".
-pub(crate) use solidcraft_control::STILL_RUNNING;
+pub(crate) use forma_control::STILL_RUNNING;
 
 #[cfg(test)]
 pub(crate) use remote::Waits;
@@ -201,7 +201,7 @@ pub use remote::{Auto, Remote};
 
 /// How a tool error starts when no app listens at the bridged address. The agent reads it, and
 /// `batch` uses it to tell "never sent" from "sent, reply lost".
-pub(crate) const NOT_RUNNING: &str = "no SolidCraft app is listening at";
+pub(crate) const NOT_RUNNING: &str = "no FORMA app is listening at";
 
 pub(crate) const BODY_LABELS_NOT_ADVERTISED: &str = "screenshot: the connected app does not advertise body labels; update it and try again";
 
@@ -212,18 +212,18 @@ pub(crate) const PICTURE_SHOWN_NOT_ADVERTISED: &str = "screenshot: the connected
 pub(crate) const REFUSED_UNRUN: &str = "refused this call without running it";
 
 /// An in-process headless session (no window). Its pictures of the model (`ui.render`, which the
-/// `screenshot` tool uses) are drawn by the renderer the host installs ([`solidcraft_engine::capture`]):
-/// `solidcraft-cli mcp` draws them on a GPU (a software GPU driver where there is no GPU), with the
+/// `screenshot` tool uses) are drawn by the renderer the host installs ([`forma_engine::capture`]):
+/// `forma mcp` draws them on a GPU (a software GPU driver where there is no GPU), with the
 /// CPU rasterizer as the last resort.
 pub struct Headless {
     pub session: Session,
     /// Orientation for renders; the camera is refitted to the model every time.
     pub view: StandardView,
     /// Application layout persists across calls, outside Session/document undo.
-    pub panels: solidcraft_engine::panels::PanelResult<solidcraft_engine::panels::commands::InMemoryPanelBackend>,
+    pub panels: forma_engine::panels::PanelResult<forma_engine::panels::commands::InMemoryPanelBackend>,
     /// The design as the last step's `delta` left it ([`Backend::step_state`]): the next one
     /// measures only the bodies that are not the very same as there.
-    last_step: Option<std::sync::Arc<solidcraft_engine::step_delta::StepState>>,
+    last_step: Option<std::sync::Arc<forma_engine::step_delta::StepState>>,
 }
 
 impl Default for Headless {
@@ -234,7 +234,7 @@ impl Default for Headless {
 
 impl Headless {
     pub fn new(mut session: Session) -> Self {
-        match solidcraft_engine::render::job::CpuHost::for_platform() {
+        match forma_engine::render::job::CpuHost::for_platform() {
             Ok(host) => {
                 if let Err(e) = session.set_render_job_host(Some(host)) {
                     session.log.push(format!("image host unavailable: {e}"));
@@ -242,14 +242,14 @@ impl Headless {
             }
             Err(e) => session.log.push(format!("image host unavailable: {e}")),
         }
-        Headless { session, view: StandardView::Iso, panels: solidcraft_engine::panels::commands::InMemoryPanelBackend::empty(), last_step: None }
+        Headless { session, view: StandardView::Iso, panels: forma_engine::panels::commands::InMemoryPanelBackend::empty(), last_step: None }
     }
-    pub fn with_panels(mut self, panels: solidcraft_engine::panels::commands::InMemoryPanelBackend) -> Self {
+    pub fn with_panels(mut self, panels: forma_engine::panels::commands::InMemoryPanelBackend) -> Self {
         self.panels = Ok(panels);
         self
     }
     fn execute_command(&mut self, id: &str, params: &Value) -> Result<Value, String> {
-        use solidcraft_engine::panels::commands;
+        use forma_engine::panels::commands;
         if commands::is_command(id) {
             self.panels.as_mut().map_err(|reason| commands::error_text(reason.clone()))?.execute(id, params).map_err(commands::error_text)
         } else {
@@ -257,13 +257,13 @@ impl Headless {
         }
     }
     fn panel_sequence(&mut self, method: &str, p: &Value, steps: &[Value]) -> Result<Value, String> {
-        use solidcraft_engine::panels::{Rule, commands, error};
+        use forma_engine::panels::{Rule, commands, error};
         if steps.len() > 100_000 {
             return Err("script too long".into());
         }
         let rollback = p.get("rollback").and_then(Value::as_bool).unwrap_or(true);
         if method == "engine.batch"
-            && let Some(refusal) = solidcraft_engine::batch_preflight::check(steps, self.session.param_check, &[])
+            && let Some(refusal) = forma_engine::batch_preflight::check(steps, self.session.param_check, &[])
         {
             return Ok(refusal.reply(steps.len(), rollback));
         }
@@ -278,7 +278,7 @@ impl Headless {
             return self.panels.as_mut().map_err(|reason| commands::error_text(reason.clone()))?.batch(steps).map_err(commands::error_text);
         }
         // A batch that goes through names the features it leaves failing (#24349).
-        let failing_before = solidcraft_engine::batch_failing::Before::read(&self.session);
+        let failing_before = forma_engine::batch_failing::Before::read(&self.session);
         let mut results = Vec::new();
         for (i, step) in steps.iter().enumerate() {
             let result = step_command(step).ok_or_else(|| "missing command".to_string()).and_then(|id| self.execute_command(id, &call_params(step)?));
@@ -303,7 +303,7 @@ fn step_command(step: &Value) -> Option<&str> {
 /// A call's or step's `params` as its command takes them: none is an empty object, and text or a
 /// list is refused, as a script step's is.
 fn call_params(step: &Value) -> Result<Value, String> {
-    let params = solidcraft_engine::step_params(step).map_err(|e| e.to_string())?;
+    let params = forma_engine::step_params(step).map_err(|e| e.to_string())?;
     Ok(if params.is_null() { json!({}) } else { params })
 }
 
@@ -313,14 +313,14 @@ fn dim(p: &Value, k: &str, default: f64) -> u32 {
 
 impl Headless {
     fn call_at_current_level(&mut self, method: &str, p: Value) -> Result<Value, String> {
-        if matches!(method, "engine.execute" | "command") && step_command(&p).is_some_and(solidcraft_engine::panels::commands::is_command) {
+        if matches!(method, "engine.execute" | "command") && step_command(&p).is_some_and(forma_engine::panels::commands::is_command) {
             return self.execute_command(step_command(&p).unwrap_or_default(), &call_params(&p)?);
         }
         if matches!(method, "engine.script" | "engine.batch")
             && let Some(steps) = p
                 .as_array()
                 .or_else(|| p.get("commands").and_then(Value::as_array))
-                .filter(|steps| steps.iter().any(|step| step_command(step).is_some_and(solidcraft_engine::panels::commands::is_command)))
+                .filter(|steps| steps.iter().any(|step| step_command(step).is_some_and(forma_engine::panels::commands::is_command)))
         {
             return self.panel_sequence(method, &p, steps);
         }
@@ -335,18 +335,18 @@ impl Headless {
             "engine.commands" => s.execute("engine.commands", &json!({})).map_err(|e| e.to_string()),
             "document.inspect" => s.execute("document.inspect", &p).map_err(|e| e.to_string()),
             "document.revision" => s.execute("document.revision", &p).map_err(|e| e.to_string()),
-            "document.selection" => Ok(json!({"selection": solidcraft_engine::selection_context::selection_reply(s)})),
+            "document.selection" => Ok(json!({"selection": forma_engine::selection_context::selection_reply(s)})),
             "ui.help" if p.get("item").is_none_or(Value::is_null) => {
-                Ok(json!({"version": env!("CARGO_PKG_VERSION"), "commit": solidcraft_engine::io::source_commit()}))
+                Ok(json!({"version": env!("CARGO_PKG_VERSION"), "commit": forma_engine::io::source_commit()}))
             }
             "ui.view" => {
                 let v = str_p("view").unwrap_or("home");
                 match v {
                     // Fit keeps the orientation, also of a camera `view.apply` chose.
                     "fit" => {
-                        let b = solidcraft_engine::view::bounds(s).map_err(|e| e.to_string())?;
+                        let b = forma_engine::view::bounds(s).map_err(|e| e.to_string())?;
                         if let Some(c) = s.camera.as_mut() {
-                            c.fit(&solidcraft_engine::render::view_bounds(&b));
+                            c.fit(&forma_engine::render::view_bounds(&b));
                         }
                     }
                     _ => {
@@ -367,7 +367,7 @@ impl Headless {
                 let cam = match s.camera {
                     Some(cam) => cam,
                     None => {
-                        let mut cam = solidcraft_engine::view::home_camera(s).map_err(|e| e.to_string())?;
+                        let mut cam = forma_engine::view::home_camera(s).map_err(|e| e.to_string())?;
                         cam.set_view(self.view);
                         cam
                     }
@@ -375,25 +375,25 @@ impl Headless {
                 // The grid and the axes are drawn unless the request leaves them out.
                 let shown = |k: &str| p.get(k).and_then(Value::as_bool).unwrap_or(true);
                 let guides =
-                    Guides { grid: shown("grid"), axes: shown("axes"), viewport_height_px: h, ladder: solidcraft_engine::view::GridLadder::DEFAULT };
+                    Guides { grid: shown("grid"), axes: shown("axes"), viewport_height_px: h, ladder: forma_engine::view::GridLadder::DEFAULT };
                 let path = str_p("path").ok_or("missing `path`")?;
                 // A path outside the agent's folders is refused before anything is drawn.
-                solidcraft_engine::io::vfs::check(path).map_err(|e| format!("{path}: {e}"))?;
+                forma_engine::io::vfs::check(path).map_err(|e| format!("{path}: {e}"))?;
                 // Bodies this picture hides, isolates or fades: drawn from a copy, the design
                 // and its undo history stay as they are.
-                let shown = solidcraft_engine::view::picture_shown(s, &p).map_err(|e| e.to_string())?;
+                let shown = forma_engine::view::picture_shown(s, &p).map_err(|e| e.to_string())?;
                 let section = s.section.clone();
                 let s = shown.as_ref().unwrap_or(s);
-                let mut scene = solidcraft_engine::view::scene_with_guides(s, &cam, &section, guides).map_err(|e| e.to_string())?;
-                // Drawn on the GPU by the renderer the host installed (`solidcraft-cli mcp`).
-                use solidcraft_engine::capture;
+                let mut scene = forma_engine::view::scene_with_guides(s, &cam, &section, guides).map_err(|e| e.to_string())?;
+                // Drawn on the GPU by the renderer the host installed (`forma mcp`).
+                use forma_engine::capture;
                 let (png, labels) = if labels {
                     let (png, labels) = capture::png_with_body_labels(s, &mut scene, &cam, w, h, false)?;
                     (png, Some(labels))
                 } else {
                     (capture::png(&scene, &cam, w, h)?, None)
                 };
-                solidcraft_engine::io::vfs::write(path, &png.bytes).map_err(|e| format!("{path}: {e}"))?;
+                forma_engine::io::vfs::write(path, &png.bytes).map_err(|e| format!("{path}: {e}"))?;
                 let mut reply = json!({
                     "path": path,
                     "bytes": png.bytes.len(),
@@ -427,12 +427,12 @@ impl Headless {
                         && (s == self.session.document_id
                             || s == self.session.doc.name
                             // The same file however its path is spelled, as the desktop app finds a tab.
-                            || self.session.path.as_deref().is_some_and(|p| solidcraft_engine::io::vfs::same_file(p, s)))
+                            || self.session.path.as_deref().is_some_and(|p| forma_engine::io::vfs::same_file(p, s)))
                 }
                 _ => false,
             };
             if !matches_self {
-                return Err("targeting another design via `document` requires the SolidCraft desktop app with open tabs".into());
+                return Err("targeting another design via `document` requires the FORMA desktop app with open tabs".into());
             }
         }
         let own = self.session.param_check;
@@ -460,7 +460,7 @@ impl Backend for Headless {
         false
     }
     fn describe(&self) -> String {
-        "headless in-process SolidCraft session".into()
+        "headless in-process FORMA session".into()
     }
     fn design_path(&self) -> Option<String> {
         self.session.path.clone()
@@ -468,8 +468,8 @@ impl Backend for Headless {
     fn in_process(&self) -> bool {
         true
     }
-    fn step_state(&mut self) -> Option<std::sync::Arc<solidcraft_engine::step_delta::StepState>> {
-        let now = std::sync::Arc::new(solidcraft_engine::step_delta::StepState::take(&self.session, self.last_step.as_deref()));
+    fn step_state(&mut self) -> Option<std::sync::Arc<forma_engine::step_delta::StepState>> {
+        let now = std::sync::Arc::new(forma_engine::step_delta::StepState::take(&self.session, self.last_step.as_deref()));
         self.last_step = Some(now.clone());
         Some(now)
     }

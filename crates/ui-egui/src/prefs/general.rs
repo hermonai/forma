@@ -19,21 +19,21 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
                             ui_kit::dropdown_menu(
                                 ui,
                                 "pref_language",
-                                &if app.preferences.language == solidcraft_ui_text::SYSTEM {
+                                &if app.preferences.language == forma_ui_text::SYSTEM {
                                     tr!(app, "prefs.language_system").to_owned()
                                 } else {
-                                    solidcraft_ui_text::Locale::for_language(&app.preferences.language).display_name().into_owned()
+                                    forma_ui_text::Locale::for_language(&app.preferences.language).display_name().into_owned()
                                 },
                                 |ui| {
                                     if ui_kit::list_picker(
                                         ui,
-                                        solidcraft_ui_text::SYSTEM,
+                                        forma_ui_text::SYSTEM,
                                         tr!(app, "prefs.language_system"),
-                                        app.preferences.language == solidcraft_ui_text::SYSTEM,
+                                        app.preferences.language == forma_ui_text::SYSTEM,
                                     )
                                     .clicked()
                                     {
-                                        app.preferences.language = solidcraft_ui_text::SYSTEM.into();
+                                        app.preferences.language = forma_ui_text::SYSTEM.into();
                                     }
                                     for locale in crate::i18n::LOCALES {
                                         if ui_kit::list_picker(ui, locale.id, &locale.display_name(), app.preferences.language == locale.id).clicked()
@@ -55,8 +55,7 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
                     let selected = (if app.preferences.show_home_on_startup { tr!(app, "ui.home") } else { tr!(app, "ui.new_design") }).to_string();
                     let choice = ui_kit::dropdown_menu(ui, "pref_startup", &selected, |ui| {
                         for (home, key) in [(true, "ui.home"), (false, "ui.new_design")] {
-                            let response =
-                                ui_kit::list_picker(ui, key, solidcraft_ui_text::tr_by_id(key), app.preferences.show_home_on_startup == home);
+                            let response = ui_kit::list_picker(ui, key, forma_ui_text::tr_by_id(key), app.preferences.show_home_on_startup == home);
                             crate::scenario::publish_rect(if home { "prefs:startup_home" } else { "prefs:startup_design" }, response.rect);
                             if response.clicked() {
                                 app.preferences.show_home_on_startup = home;
@@ -72,14 +71,10 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
         ui_kit::settings_section(ui, "saving", tr!(app, "prefs.saving"), |ui| {
             let locked = app.policy.locks("reopen_designs");
             let reopen = crate::policy::row(ui, locked, |ui| {
-                ui_kit::checkbox(
-                    ui,
-                    tr!(app, "Reopen the designs that were open when SolidCraft was last closed"),
-                    &mut app.preferences.reopen_designs,
-                )
-                .backing_on_hover_text(tr!(app, "prefs.reopen_designs_tip"))
-                // Locked by a policy the checkbox is disabled: the help shows then too.
-                .backing_on_disabled_hover_text(tr!(app, "prefs.reopen_designs_tip"))
+                ui_kit::checkbox(ui, tr!(app, "Reopen the designs that were open when FORMA was last closed"), &mut app.preferences.reopen_designs)
+                    .backing_on_hover_text(tr!(app, "prefs.reopen_designs_tip"))
+                    // Locked by a policy the checkbox is disabled: the help shows then too.
+                    .backing_on_disabled_hover_text(tr!(app, "prefs.reopen_designs_tip"))
             });
             crate::scenario::publish_target("prefs:reopen_designs", reopen.rect);
             // Only the web app keeps designs in the browser (#10220).
@@ -99,7 +94,7 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
             }
             setting::save_prompt_one_at_a_time(app, ui).on_hover_text(tr!(app, "prefs.save_prompt_one_at_a_time_help"));
             ui_kit::settings_form(ui, labels, |ui| {
-                let shown = ui_kit::settings_row_help(ui, tr!(app, "ui.autosave_every"), solidcraft_ui_text::tr_label("0 turns it off"), |ui| {
+                let shown = ui_kit::settings_row_help(ui, tr!(app, "ui.autosave_every"), forma_ui_text::tr_label("0 turns it off"), |ui| {
                     let number = ui_kit::settings_number(ui, &mut app.autosave_minutes, 0.0..=120.0, 0.5);
                     number.widget_info(|| {
                         let mut info = egui::WidgetInfo::drag_value(ui.is_enabled(), app.autosave_minutes);
@@ -255,7 +250,7 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
 /// Preferences › General › Largest file to open (#4086): the STEP/import and design file limits,
 /// in MB. The browser keeps its limits, so there it is a note instead.
 fn file_size_rows(app: &mut SolveApp, ui: &mut egui::Ui, labels: f32) {
-    use solidcraft_engine::io::limits;
+    use forma_engine::io::limits;
     if !limits::ADJUSTABLE {
         ui.horizontal(|ui| {
             ui_kit::text(ui, tr!(app, "prefs.max_file_size"), ui_kit::Text::Inline);
@@ -384,10 +379,10 @@ fn saved_model_compression_row(app: &mut SolveApp, ui: &mut egui::Ui, labels: f3
 }
 
 /// The kernel the designs are built on (`Prefs::kernel`): solidcore, or another kernel this build
-/// has (`solidcraft_kernel::held_kernel::offered`). Shown only in a build with more than one, so
+/// has (`forma_kernel::held_kernel::offered`). Shown only in a build with more than one, so
 /// the builds we ship show no row. Choosing one switches the kernel and rebuilds the open designs ([`super::apply_kernel`]).
 fn kernel_section(app: &mut SolveApp, ui: &mut egui::Ui, labels: f32) {
-    let offered = solidcraft_engine::kernel::held_kernel::offered();
+    let offered = forma_engine::kernel::held_kernel::offered();
     if offered.is_empty() {
         return;
     }
@@ -397,13 +392,13 @@ fn kernel_section(app: &mut SolveApp, ui: &mut egui::Ui, labels: f32) {
             ui_kit::row(ui, tr!(app, "prefs.kernel_build_on"), |ui| {
                 ui_kit::settings_control_width(ui, t.space_24 * 11.0 + t.space_16, |ui| {
                     let chosen = super::kernel_shown(&app.preferences.kernel, &offered);
-                    let choice = ui_kit::dropdown_menu(ui, "pref_kernel", chosen.unwrap_or(solidcraft_engine::kernel::api::route::SOLIDCORE), |ui| {
+                    let choice = ui_kit::dropdown_menu(ui, "pref_kernel", chosen.unwrap_or(forma_engine::kernel::api::route::SOLIDCORE), |ui| {
                         for name in std::iter::once(None).chain(offered.iter().copied().map(Some)) {
-                            let label = name.unwrap_or(solidcraft_engine::kernel::api::route::SOLIDCORE);
+                            let label = name.unwrap_or(forma_engine::kernel::api::route::SOLIDCORE);
                             let response = ui_kit::list_picker(ui, label, label, chosen == name);
                             crate::scenario::publish_rect(&format!("prefs:kernel_{label}"), response.rect);
                             if response.clicked() {
-                                app.preferences.kernel = name.unwrap_or(solidcraft_engine::kernel::api::route::SOLIDCORE).to_owned();
+                                app.preferences.kernel = name.unwrap_or(forma_engine::kernel::api::route::SOLIDCORE).to_owned();
                                 ui.close();
                             }
                         }

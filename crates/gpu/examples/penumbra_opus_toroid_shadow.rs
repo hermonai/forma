@@ -2,16 +2,16 @@
 // Display only: drawing, colour and interaction maths that never reaches a design, so the
 // platform's libm is fine here (the workspace bans it elsewhere, #13866).
 #![allow(clippy::disallowed_methods)]
-use serde_json::{Value, json};
-use solidcraft_geom::{Aabb3, Mesh, MeshGeom, Vec3Geom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use forma_geom::{Aabb3, Mesh, MeshGeom, Vec3Geom};
+use forma_gpu::wavefront;
+use forma_kernel_api::Vec3;
+use forma_render::{
     ProductMesh, ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
     transmission::Transmission,
 };
-use solidcraft_viewport::surface::OpaqueSurface;
+use forma_viewport::surface::OpaqueSurface;
+use serde_json::{Value, json};
 use std::{error::Error, fs, path::Path, sync::Arc, time::Duration};
 fn h32(i: u32) -> u32 {
     let a = (i ^ (i >> 16)).wrapping_mul(0x7feb352d);
@@ -309,14 +309,14 @@ fn staged(body: &ProductMesh, axis: bool, light: [f64; 3]) -> ProductMesh {
     b
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let args: Vec<_> = std::env::args_os().collect();
     let out = Path::new(args.get(3).ok_or("output folder")?);
     fs::create_dir(out)?;
-    let mut s = solidcraft_engine::Session::new(solidcraft_io::read_design(&fs::read(&args[1])?)?);
+    let mut s = forma_engine::Session::new(forma_io::read_design(&fs::read(&args[1])?)?);
     let frozen = s.doc.to_json();
     let inv = s.execute("render.scene", &json!({}))?;
-    let geom = solidcraft_engine::product_scene::extract(&s)?;
+    let geom = forma_engine::product_scene::extract(&s)?;
     let rows = inv["bodies"].as_array().ok_or("inventory")?;
     let (i, row) = rows.iter().enumerate().find(|(_, r)| r["name"] == "Glass - smoked rounded toroid").ok_or("original toroid")?;
     assert_eq!(geom.meshes[i].mesh.triangles.len(), 5120);

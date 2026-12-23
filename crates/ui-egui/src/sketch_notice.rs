@@ -2,8 +2,8 @@
 use std::collections::BTreeMap;
 
 use egui::{Rect, Ui};
-use solidcraft_engine::SketchFinishEvent;
-use solidcraft_views::WindowId;
+use forma_engine::SketchFinishEvent;
+use forma_views::WindowId;
 
 use crate::ui_intent::{Act, Described, Intent, IntentSink, NodeId, NodeKind, Phase};
 use crate::ui_kit::toast::NoticeLifetime;
@@ -88,7 +88,7 @@ impl State {
         let NodeKind::Feed { entries } = &module.root.kind else { return false };
         let Some(node) = entries.iter().find(|n| n.id.as_str().strip_prefix("notices/") == Some(key.as_str())) else { return false };
         let id = ui.scope_id().with(("sketch_finish", document, window, notice.event.sequence));
-        let fit = |size| notice_band(free, size, obstacles, solidcraft_theme::Tokens::get().space_8);
+        let fit = |size| notice_band(free, size, obstacles, forma_theme::Tokens::get().space_8);
         let Some((shown, expired)) = crate::ui_kit::present::notices::sketch_finished(ui, node, id, free.width(), fit, &mut notice.lifetime) else {
             return false;
         };

@@ -6,9 +6,9 @@
 //! it by name, and along a path refuses one that comes back on itself.
 
 use cad_values::Vec3;
+use forma_doc::expr::Kind;
+use forma_doc::{BodyName, FeatureKind, SketchId, SolidSweepMotion};
 use serde_json::Value;
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{BodyName, FeatureKind, SketchId, SolidSweepMotion};
 
 use super::CommandSpec;
 use super::features::{
@@ -65,8 +65,8 @@ fn solid_sweep_body(s: &mut Session, p: &Value) -> Result<Value> {
         other => return Err(bad(cmd, format!("`motion` must be path, slide, turn or screw, not `{other}`"))),
     };
     let (mut path_sketch, mut path) = (None, Vec::new());
-    let mut axis = solidcraft_doc::dir_expr(Vec3::Z);
-    let mut origin = solidcraft_doc::point_expr(Vec3::ZERO);
+    let mut axis = forma_doc::dir_expr(Vec3::Z);
+    let mut origin = forma_doc::point_expr(Vec3::ZERO);
     let (mut distance, mut angle, mut pitch) = (None, None, None);
     match motion {
         SolidSweepMotion::Path => {

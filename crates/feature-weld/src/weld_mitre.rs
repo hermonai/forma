@@ -31,7 +31,7 @@
 
 use cad_geom::det::DetMath;
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::{Body, BoolOp, KernelError, boolean, loft_regions};
+use forma_kernel::{Body, BoolOp, KernelError, boolean, loft_regions};
 
 use crate::weld_groove::MARK_HEIGHT;
 
@@ -142,7 +142,7 @@ pub fn seam_of(a: &Body, fa: usize, skin: usize) -> Option<bool> {
 #[must_use]
 pub fn seam_round_bend(a: &Body, fa: usize, skin: usize) -> Option<bool> {
     let n = normal(a, fa)?;
-    let chain = solidcraft_kernel::tangent_face_chain_of_faces(a, &[skin], solidcraft_geom::TANGENT_CHAIN).ok()?;
+    let chain = forma_kernel::tangent_face_chain_of_faces(a, &[skin], forma_geom::TANGENT_CHAIN).ok()?;
     cut_edges(a, fa, n).into_iter().find(|e| e.lean.abs() > OBLIQUE && e.skin != skin && chain.contains(&e.skin)).map(|e| e.lean > 0.0)
 }
 
@@ -204,7 +204,7 @@ fn mitre_sections(
             if d.abs() > 1e-9 { d.total_cmp(&0.0) } else { length(y).total_cmp(&length(x)) }
         })
         .ok_or(MitreRefusal::NotMitre)?;
-    let skins = solidcraft_kernel::tangent_face_chain_of_faces(a, &[seed.skin], solidcraft_geom::TANGENT_CHAIN)?;
+    let skins = forma_kernel::tangent_face_chain_of_faces(a, &[seed.skin], forma_geom::TANGENT_CHAIN)?;
     let runs: Vec<Vec<[f64; 3]>> = edges.iter().filter(|e| e.skin == seed.skin || skins.contains(&e.skin)).map(|e| e.pts.clone()).collect();
     let m = scale(n, -1.0);
     let (along, pieces) = stations(&chained(runs)?, m, graded);

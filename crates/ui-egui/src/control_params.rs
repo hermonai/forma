@@ -407,14 +407,14 @@ pub(crate) struct Render {
     pub axes: Option<bool>,
     pub labels: Option<RenderLabels>,
     pub supersample: Option<u32>,
-    /// Bodies shown, hidden or faded in this picture only ([`solidcraft_engine::view::picture_shown`]).
+    /// Bodies shown, hidden or faded in this picture only ([`forma_engine::view::picture_shown`]).
     pub isolate: Option<Value>,
     pub hide: Option<Value>,
     pub opacity: Option<Value>,
 }
 
 impl Render {
-    /// The request's `isolate`, `hide` and `opacity`, as [`solidcraft_engine::view::picture_shown`] reads them.
+    /// The request's `isolate`, `hide` and `opacity`, as [`forma_engine::view::picture_shown`] reads them.
     pub fn shown(&self) -> Value {
         serde_json::json!({"isolate": self.isolate, "hide": self.hide, "opacity": self.opacity})
     }

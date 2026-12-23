@@ -80,16 +80,16 @@
 //! surface's bounds: a strip that leaves the surface has no point of them to stop at. See [`ExtendMode::Law`] and the
 //! notes at [`law_strip`].
 
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+use forma_smlib::trim::{Continuation, Measure};
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_ops::extend::{ExtendRefusal, PastCorner};
 use solidcore_ops::measure::Toward;
 use solidcore_ops::ruled_strip::{Reach, Refused, far_tolerance, ruling_angle};
 use solidcore_record::Vec3;
 use solidcore_record::brep::{self};
-use solidcraft_smlib::trim::{Continuation, Measure};
 
 use crate::body::Body;
 use crate::history::{Change, FaceOrigin, FaceProv};
@@ -116,7 +116,7 @@ const FIRST_REACH: f64 = 0.1;
 /// Samples along an edge that find the edge nearest a pick.
 const PICK_SAMPLES: usize = 32;
 
-pub use solidcraft_kernel_api::op_values::{ExtendMode, ExtendNote};
+pub use forma_kernel_api::op_values::{ExtendMode, ExtendNote};
 
 /// The largest law-extension angle (radians, either way) short of a right angle: at 90° the
 /// strip would stand along the surface's normal, no longer an extension of it
@@ -124,9 +124,9 @@ pub use solidcraft_kernel_api::op_values::{ExtendMode, ExtendNote};
 pub const LAW_ANGLE_LIMIT: f64 = solidcore_ops::ruled_strip::ANGLE_LIMIT;
 
 /// How far an extension goes, over solidcore's body.
-pub type ExtendLimit<'a> = solidcraft_kernel_api::op_values::ExtendLimit<'a, Body>;
+pub type ExtendLimit<'a> = forma_kernel_api::op_values::ExtendLimit<'a, Body>;
 /// What [`extend_surface`] does, over solidcore's body.
-pub type ExtendOptions<'a> = solidcraft_kernel_api::op_values::ExtendOptions<'a, Body>;
+pub type ExtendOptions<'a> = forma_kernel_api::op_values::ExtendOptions<'a, Body>;
 /// The boundary edges of `body` picked by points on them, extended as `opts` says. The result is
 /// a surface body whose history is over `[body]`: an extended face is the face it was (bounded
 /// differently) and its edges the edges they continue.
@@ -149,7 +149,7 @@ pub fn extend_surface_noted(body: &Body, at: &[Vec3], opts: &ExtendOptions) -> R
     Ok((out, notes))
 }
 
-pub use solidcraft_kernel_api::op_values::TANGENT_FOLLOWS_THE_SURFACE;
+pub use forma_kernel_api::op_values::TANGENT_FOLLOWS_THE_SURFACE;
 
 /// [`extend_surface`] up to a whole body (`opts.limit` [`ExtendLimit::UpToBody`]), with the target
 /// body's faces grown to meet it: where the target is smaller than the extension, so that the
@@ -569,7 +569,7 @@ fn has_corner(r: &brep::Brep, grow: &BTreeMap<usize, BTreeSet<usize>>) -> Result
 }
 
 /// How far each face `grow` names moves past its grown edges so that faces meeting at a corner
-/// end on one point of the side they share: solidcore's corner solve (solidcraft-smlib's
+/// end on one point of the side they share: solidcore's corner solve (forma-smlib's
 /// `extend_distances_at_corners`, solidcore's `trim_extend::corner`), the distance or farther
 /// for a trimmed face that moves on to meet its neighbour. By face; a face missing moves
 /// `distance`.
@@ -601,11 +601,11 @@ fn corner_distances(
     let moved = sb.extend_distances_at_corners(&points, reach, distance, how).map_err(|e| match e {
         // a face's surface too far for the distance: typed, as one face's is ([`one_face`]),
         // at the faces' edges together, naming no distance (the faces move on by their own)
-        solidcraft_smlib::Error::ExtendTooFar { why, .. } => Refusal::TooFar { at: None, distance, why, largest: None },
-        solidcraft_smlib::Error::Unported(why) => {
+        forma_smlib::Error::ExtendTooFar { why, .. } => Refusal::TooFar { at: None, distance, why, largest: None },
+        forma_smlib::Error::Unported(why) => {
             KernelError::Invalid(format!("the extended faces can't meet at their corner: {why} (not supported yet)")).into()
         }
-        solidcraft_smlib::Error::NotExact => KernelError::Invalid(format!(
+        forma_smlib::Error::NotExact => KernelError::Invalid(format!(
             "the extended faces can't be made to meet exactly at their corner {distance} mm out: a face's moved edge or its corner can't be found to the kernel's tolerance"
         ))
         .into(),
@@ -1476,7 +1476,7 @@ fn one_face(body: &Body, at: &[Vec3], distance: f64, mode: ExtendMode, measure: 
         let (next, note) = sheet.extend_sheet_measured([p.x, p.y, p.z], reach, distance, how, measure).map_err(|e| match e {
             // too far for the surface: the kernel's reason and the longest that works, kept
             // whole for a search for a length, worded where it is said ([`Refusal::error`])
-            solidcraft_smlib::Error::ExtendTooFar { largest, why } => Refusal::TooFar { at: Some(*p), distance, why, largest },
+            forma_smlib::Error::ExtendTooFar { largest, why } => Refusal::TooFar { at: Some(*p), distance, why, largest },
             e => Refusal::Other(one_face_error(e, *p, distance)),
         })?;
         sheet = next;
@@ -1499,9 +1499,9 @@ fn one_face(body: &Body, at: &[Vec3], distance: f64, mode: ExtendMode, measure: 
 }
 
 /// solidcore-ops' note on the extension of the edge picked at `at`, as the adapter says it.
-fn said(n: solidcraft_smlib::trim::ExtendNote, at: Vec3) -> Option<ExtendNote> {
+fn said(n: forma_smlib::trim::ExtendNote, at: Vec3) -> Option<ExtendNote> {
     match n {
-        solidcraft_smlib::trim::ExtendNote::MiddleOnly { uniform_up_to, why } => {
+        forma_smlib::trim::ExtendNote::MiddleOnly { uniform_up_to, why } => {
             Some(ExtendNote::MiddleOnly { at, uniform_up_to, why: offset_refusal(&why) })
         }
         // a note this adapter does not say yet
@@ -1523,25 +1523,23 @@ fn offset_refusal(why: &solidcore_ops::Error) -> String {
 
 /// SMLib's refusal `e` of the edge at `p` continued `distance`, other than too far for its
 /// surface ([`one_face`]), as this command says it.
-fn one_face_error(e: solidcraft_smlib::Error, p: Vec3, distance: f64) -> KernelError {
+fn one_face_error(e: forma_smlib::Error, p: Vec3, distance: f64) -> KernelError {
     match e {
-        solidcraft_smlib::Error::Unsupported => KernelError::Invalid("not supported yet: extending this edge".into()),
+        forma_smlib::Error::Unsupported => KernelError::Invalid("not supported yet: extending this edge".into()),
         // solidcore-ops' reason for a sheet it cannot extend yet (a trimmed edge whose trim
         // cannot grow, a sheet no route takes), kept rather than dropped
-        solidcraft_smlib::Error::Unported(why) => KernelError::Invalid(format!("not supported yet: extending this edge: {why}")),
-        solidcraft_smlib::Error::NotExact => KernelError::Invalid(format!(
+        forma_smlib::Error::Unported(why) => KernelError::Invalid(format!("not supported yet: extending this edge: {why}")),
+        forma_smlib::Error::NotExact => KernelError::Invalid(format!(
             "the surface cannot be extended exactly {distance} mm there: the extension would run past a pole of its surface, wrap round it, or not reach that length"
         )),
-        solidcraft_smlib::Error::NoMatch { .. } => KernelError::Invalid(format!("no edge at {p}")),
-        solidcraft_smlib::Error::NoEffect => KernelError::Invalid(format!(
+        forma_smlib::Error::NoMatch { .. } => KernelError::Invalid(format!("no edge at {p}")),
+        forma_smlib::Error::NoEffect => KernelError::Invalid(format!(
             "the extension distance {distance} mm is too short to move the edge: within the body's tolerance or below what the surface's side can carry"
         )),
         // the kernel's refusal of this edge at this distance, in its words (the surface is
         // singular there; an offset that folds or leaves the surface is too far, typed)
-        solidcraft_smlib::Error::Rejected { reason, .. } => {
-            KernelError::Invalid(format!("the edge at {p} cannot be extended {distance} mm: {reason}"))
-        }
-        solidcraft_smlib::Error::Argument => {
+        forma_smlib::Error::Rejected { reason, .. } => KernelError::Invalid(format!("the edge at {p} cannot be extended {distance} mm: {reason}")),
+        forma_smlib::Error::Argument => {
             KernelError::Invalid(format!("the edge at {p} cannot be extended: it is not an edge of its face's outer boundary"))
         }
         e => failed("extend", e),
@@ -1581,7 +1579,7 @@ impl From<Refusal> for KernelError {
 
 impl Refusal {
     /// The refusal as the command says it: a distance too far in one sentence for its reason,
-    /// naming the distance the kernel names as building ([`solidcraft_kernel_api::fit::built_fit_note`],
+    /// naming the distance the kernel names as building ([`forma_kernel_api::fit::built_fit_note`],
     /// read back by `named_fit`), any other as it is. A fold or a trim that runs past is said in
     /// the words it always was.
     fn error(self) -> KernelError {
@@ -1645,7 +1643,7 @@ fn reason(why: ExtendRefusal) -> &'static str {
 }
 
 /// The note naming the distance an extension refused as too far builds at, `largest`, where the
-/// kernel names one ([`solidcraft_kernel_api::fit::built_fit_note`]: read back by `named_fit`),
+/// kernel names one ([`forma_kernel_api::fit::built_fit_note`]: read back by `named_fit`),
 /// rounded down to the note's micrometre ([`NOTE_STEP`]): the kernel names the bound itself (a
 /// pole, a full turn) and refuses a distance past it, so a distance rounded up would be refused.
 fn fit_note(largest: Option<f64>) -> String {
@@ -1653,11 +1651,11 @@ fn fit_note(largest: Option<f64>) -> String {
         .filter(|l| l.is_finite())
         .map(|l| (l / NOTE_STEP).floor() * NOTE_STEP)
         .filter(|l| *l > 0.0)
-        .map(|l| format!("; {}", solidcraft_kernel_api::fit::built_fit_note("distance", l)))
+        .map(|l| format!("; {}", forma_kernel_api::fit::built_fit_note("distance", l)))
         .unwrap_or_default()
 }
 
-/// The step the note of a distance is printed to, in mm ([`solidcraft_kernel_api::fit::trimmed_mm`]:
+/// The step the note of a distance is printed to, in mm ([`forma_kernel_api::fit::trimmed_mm`]:
 /// six places).
 const NOTE_STEP: f64 = 1e-6;
 
@@ -1783,7 +1781,7 @@ fn halts(e: &KernelError) -> bool {
 
 /// Whether the work on this thread was stopped (cancelled, or its allowance spent).
 fn stopped() -> bool {
-    solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped()) || crate::watch::cancelled()
+    forma_smlib::stop::current().is_some_and(|s| s.is_stopped()) || crate::watch::cancelled()
 }
 
 /// The faces extended past the target and cut back where the target meets them ([`cut_back`]):
@@ -3105,9 +3103,9 @@ mod tests {
         ] {
             let named = Refusal::TooFar { at, distance: 866.0, why, largest: Some(47.12) }.error().to_string();
             assert!(named.contains("cannot be extended 866 mm") && named.contains(says), "{why:?}: {named}");
-            assert_eq!(solidcraft_kernel_api::fit::named_fit(&named), Some(47.12), "{named}");
+            assert_eq!(forma_kernel_api::fit::named_fit(&named), Some(47.12), "{named}");
             let unnamed = Refusal::TooFar { at, distance: 866.0, why, largest: None }.error().to_string();
-            assert!(unnamed.contains(says) && solidcraft_kernel_api::fit::named_fit(&unnamed).is_none(), "{unnamed}");
+            assert!(unnamed.contains(says) && forma_kernel_api::fit::named_fit(&unnamed).is_none(), "{unnamed}");
         }
         for (why, says) in [
             (ExtendRefusal::Folds, "cannot be extended 25 mm: the offset folds over itself"),
@@ -3135,7 +3133,7 @@ mod tests {
         use std::f64::consts::PI;
         for (bound, says) in [(15.0 * PI, "47.123889 mm"), (2.5 * PI, "7.853981 mm"), (10.0, "10 mm")] {
             let note = fit_note(Some(bound));
-            let named = solidcraft_kernel_api::fit::named_fit(&note).unwrap_or(f64::NAN);
+            let named = forma_kernel_api::fit::named_fit(&note).unwrap_or(f64::NAN);
             assert!(note.contains(says) && named <= bound && bound - named < 1e-6, "{bound}: {note}");
         }
         for nothing in [Some(4e-7), Some(0.0), Some(-1.0), Some(f64::NAN), Some(f64::INFINITY), None] {
@@ -3169,7 +3167,7 @@ mod tests {
     fn an_up_to_search_stops_where_its_work_is_stopped() {
         let other = KernelError::Invalid("the body it extends up to cuts the surface itself".into());
         let stopped = KernelError::Failed("the extension cancelled".into());
-        let stop = solidcraft_smlib::stop::Stop::new();
+        let stop = forma_smlib::stop::Stop::new();
         let mut calls = 0;
         let got = stop.within(|| {
             searched(20.0, 20.0, "target", |l| {
@@ -5306,7 +5304,7 @@ mod tests {
             }
         }
         let knots = [vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0], vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0]];
-        let surface = solidcraft_geom::bspline::NurbsSurface::new([2, 2], knots, &points, &[1.0; 9]).unwrap();
+        let surface = forma_geom::bspline::NurbsSurface::new([2, 2], knots, &points, &[1.0; 9]).unwrap();
         crate::nurbs_sheet(&surface).unwrap()
     }
 
@@ -5468,7 +5466,7 @@ mod tests {
         let corners = [[25.0, 0.0, -30.0], [25.0, 120.0, -30.0], [25.0, 0.0, 30.0], [25.0, 120.0, 30.0]];
         let points: Vec<Vec3> = corners.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
         let knots = [vec![0.0, 0.0, 1.0, 1.0], vec![0.0, 0.0, 1.0, 1.0]];
-        let wall = crate::nurbs_sheet(&solidcraft_geom::bspline::NurbsSurface::new([1, 1], knots, &points, &[1.0; 4]).unwrap()).unwrap();
+        let wall = crate::nurbs_sheet(&forma_geom::bspline::NurbsSurface::new([1, 1], knots, &points, &[1.0; 4]).unwrap()).unwrap();
         let tool = SplitTool::Face { body: &wall, face: 0 };
         let up = extend_surface(&strip, &[Vec3::new(10.0, 60.0, 0.0)], &with(ExtendMode::Natural, ExtendLimit::UpTo(&tool), true)).unwrap();
         assert!(rel(area(&up), 3500.0) < 1e-9, "{}", area(&up));

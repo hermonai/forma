@@ -1,7 +1,7 @@
 //! Bounded planar appearance borrowed from the established native path atlas.
 use super::{core::Device, invalid, scene_error};
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use forma_kernel_api::Vec3;
+use forma_render::{
     ProductScene,
     job::{CancelToken, JobOptions, Result, textures::RuntimeTextures},
 };

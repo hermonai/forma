@@ -15,16 +15,16 @@
 //! ruling's first end. Every combination is run; the failing ones say which frame trips.
 //!
 //! With `BALL_DUMP_DIR` set, each case writes its operands as SMLib reads them (`<case>-roll.smb`,
-//! `<case>-ball.smb`), for `solidcore/crates/solidcore/tests/ball_operands_from_solidcraft.rs`.
+//! `<case>-ball.smb`), for `solidcore/crates/solidcore/tests/ball_operands_from_forma.rs`.
 
 // The adapter's own tests and examples, written against the router's name for it.
-extern crate solidcraft_kernel_solidcore as solidcraft_kernel;
+extern crate forma_kernel_solidcore as forma_kernel;
 
 use std::f64::consts::PI;
 use std::path::Path;
 
+use forma_kernel::{Body, BoolOp, EdgeSpec, FaceSpec, SurfSpec, boolean, sew, sphere};
 use solidcore_record::Vec3;
-use solidcraft_kernel::{Body, BoolOp, EdgeSpec, FaceSpec, SurfSpec, boolean, sew, sphere};
 
 const OUTER: f64 = 50.0;
 const INNER: f64 = 48.0;

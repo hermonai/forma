@@ -1,11 +1,11 @@
 use cad_geom::det::DetMath;
-use solidcraft_geom::{MeshGeom, Vec3Geom};
+use forma_geom::{MeshGeom, Vec3Geom};
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::sync::Arc;
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -77,7 +77,7 @@ fn a_mirror_of_bodies_leaves_out_a_body_whose_feature_is_suppressed() {
         let note = format!("`{body}` is left out: the feature that makes it is suppressed");
         assert_eq!(result.warning.as_deref(), Some(note.as_str()));
         assert_eq!(copies(&s, id), kept, "{suppressed} suppressed");
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert_eq!(copies(&reopened, id), kept, "{suppressed} suppressed, reopened");
         run(&mut s, "timeline.suppress", json!({"feature": suppressed, "suppressed": false}));
         assert_eq!(copies(&s, id), both, "{suppressed} back");
@@ -140,7 +140,7 @@ fn mirrored_bodies_keep_face_appearances_after_rebuild_and_reopen() {
     fn check(s: &Session, body: &str, point: [f64; 3], color: [u8; 3], opacity: f64) {
         let state = s.model.state();
         let body = state.body(body).unwrap();
-        let face = solidcraft_doc::appearance::face_index_at(body, cad_values::Vec3::from(point)).unwrap();
+        let face = forma_doc::appearance::face_index_at(body, cad_values::Vec3::from(point)).unwrap();
         let colors = s.doc.authored_face_colors(body);
         let look = colors.iter().find(|(index, _)| *index == face).map(|(_, look)| look);
         assert_eq!(look.map(|l| (l.color, l.opacity)), Some((color, opacity)), "{} at {point:?}", body.name);
@@ -170,7 +170,7 @@ fn mirrored_bodies_keep_face_appearances_after_rebuild_and_reopen() {
     check(&s, &nested, [-5., -15., 10.], [255, 0, 0], 1.0);
     check(&s, &nested, [-5., -10., 5.], [0, 255, 0], 1.0);
     run(&mut s, "parameters.change", json!({"name":"height","expression":"20 mm"}));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     for session in [&s, &reopened] {
         check(session, "Red", [5., 15., 20.], [255, 0, 0], 1.0);
         check(session, "Blue", [25., 15., 20.], [0, 0, 255], 0.6);
@@ -190,7 +190,7 @@ fn a_mirrored_curved_face_keeps_its_appearance() {
     let copy = reply["created_bodies"][0].as_str().unwrap();
     let state = s.model.state();
     let body = state.body(copy).unwrap();
-    let face = solidcraft_doc::appearance::face_index_at(body, cad_values::Vec3::new(3., -10., 5.)).unwrap();
+    let face = forma_doc::appearance::face_index_at(body, cad_values::Vec3::new(3., -10., 5.)).unwrap();
     let colors = s.doc.authored_face_colors(body);
     assert_eq!(colors.len(), 1);
     assert_eq!(colors[0].0, face);
@@ -411,7 +411,7 @@ fn rectangular_hole_pattern_warns_for_copies_that_miss_and_clears_after_edit() {
     assert_eq!(reply["warning"], "3 of 3 cut copies remove no material");
     // The remaining copy lands in the existing through hole, so the plate stays intact.
     assert!(rel(volume(&mut s), before) < 1e-8);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check(&reopened);
     run(
         &mut s,
@@ -443,11 +443,8 @@ fn rectangular_cut_pattern_counts_only_target_contacts_and_keeps_landing_copies(
     assert_eq!(reply["warning"], "2 of 3 cut copies remove no material");
     let state = s.world_state().unwrap();
     let plate = &state.body("Plate").unwrap().body;
-    assert_eq!(plate.classify_point(cad_values::Vec3::new(30., 15., 5.)).unwrap(), solidcraft_kernel::PointClass::Outside);
-    assert_eq!(
-        state.body("Neighbor").unwrap().body.classify_point(cad_values::Vec3::new(50., 15., 5.)).unwrap(),
-        solidcraft_kernel::PointClass::Inside
-    );
+    assert_eq!(plate.classify_point(cad_values::Vec3::new(30., 15., 5.)).unwrap(), forma_kernel::PointClass::Outside);
+    assert_eq!(state.body("Neighbor").unwrap().body.classify_point(cad_values::Vec3::new(50., 15., 5.)).unwrap(), forma_kernel::PointClass::Inside);
     assert!(rel(volume(&mut s), 24000.0 - 2.0 * PI * 4.0 * 10.0) < 1e-3);
 }
 
@@ -473,8 +470,8 @@ fn feature_rectangular_center_flip_and_oblique_direction_keep_source_and_recompu
         for i in [0.0, 1.0, -1.0, 2.0] {
             for j in [0.0, 1.0] {
                 let p = Vec3::new(60.0 + sign * (15.0 * i + 12.0 * j), 60.0 + sign * 16.0 * j, 2.5);
-                assert_eq!(body.classify_point(p).unwrap(), solidcraft_kernel::PointClass::Outside, "hole at {p:?}");
-                assert_eq!(body.classify_point(p + Vec3::new(0.0, 2.0, 0.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
+                assert_eq!(body.classify_point(p).unwrap(), forma_kernel::PointClass::Outside, "hole at {p:?}");
+                assert_eq!(body.classify_point(p + Vec3::new(0.0, 2.0, 0.0)).unwrap(), forma_kernel::PointClass::Inside);
             }
         }
         assert!(rel(volume(&mut s), 120.0 * 120.0 * 5.0 - 8.0 * PI * 5.0) < 1e-5);
@@ -483,7 +480,7 @@ fn feature_rectangular_center_flip_and_oblique_direction_keep_source_and_recompu
         assert_eq!(s.doc.to_json(), before);
         run(&mut s, "edit.redo", json!({}));
         assert_eq!(s.doc.to_json(), saved);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
         assert!(rel(volume(&mut reopened), volume(&mut s)) < 1e-8);
         // The copies replay the edited feature rather than freezing its original tool.
         run(&mut reopened, "timeline.redefine", json!({"feature":"Hole","command":"solid.hole","params":{"position":[60,60,5],"diameter":3}}));
@@ -510,15 +507,15 @@ fn feature_circular_center_flip_uses_partial_arc_endpoints_and_full_circle_spaci
             for slot in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0] {
                 let a = (step * slot * if flipped { -1.0 } else { 1.0 }).to_radians();
                 let p = Vec3::new(40.0 + 20.0 * a.det_cos(), 60.0 + 20.0 * a.det_sin(), 2.5);
-                assert_eq!(st.bodies[0].body.classify_point(p).unwrap(), solidcraft_kernel::PointClass::Outside, "hole at {p:?}");
+                assert_eq!(st.bodies[0].body.classify_point(p).unwrap(), forma_kernel::PointClass::Outside, "hole at {p:?}");
                 assert_eq!(
                     st.bodies[0].body.classify_point(p + Vec3::new(2.0 * a.det_cos(), 2.0 * a.det_sin(), 0.0)).unwrap(),
-                    solidcraft_kernel::PointClass::Inside
+                    forma_kernel::PointClass::Inside
                 );
             }
             assert!(rel(volume(&mut s), 120.0 * 120.0 * 5.0 - 6.0 * PI * 5.0) < 1e-5);
             let saved = s.doc.to_json();
-            let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+            let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
             assert!(rel(volume(&mut reopened), volume(&mut s)) < 1e-8);
         }
     }
@@ -535,11 +532,11 @@ fn a_pattern_before_the_feature_it_copies_follows_that_features_parameter() {
     run(&mut s, "solid.box", json!({"length": "w", "width": 10, "height": 10}));
     run(&mut s, "timeline.rollback", json!({"position": 0}));
     run(&mut s, "solid.pattern.rectangular", json!({"features": ["Box1"], "dir1": [1, 0, 0], "count1": 2, "spacing1": 30}));
-    let lengths = |st: &solidcraft_doc::ModelState| {
+    let lengths = |st: &forma_doc::ModelState| {
         st.bodies.iter().map(|b| (b.name.clone(), b.body.outline_bounds())).map(|(n, bb)| (n, bb.max.x - bb.min.x)).collect::<Vec<_>>()
     };
     let fresh = |s: &Session| {
-        let mut m = solidcraft_doc::Model::new();
+        let mut m = forma_doc::Model::new();
         m.no_cache = true;
         m.evaluate(&s.doc);
         lengths(&m.state())
@@ -585,8 +582,8 @@ fn a_pattern_finds_a_later_feature_that_takes_its_deleted_sources_name() {
     run(&mut s, "solid.pattern.rectangular", json!({"features": ["Cylinder1"], "dir1": [1, 0, 0], "count1": 2, "spacing1": 19}));
     run(&mut s, "timeline.delete", json!({"feature": "Cylinder1"}));
     run(&mut s, "solid.cylinder", json!({"radius": 5, "height": 19, "base": [-3, -7, -1]}));
-    let bodies = |st: &solidcraft_doc::ModelState| st.bodies.iter().map(|b| (b.name.clone(), b.body.outline_bounds().min.x)).collect::<Vec<_>>();
-    let mut fresh = solidcraft_doc::Model::new();
+    let bodies = |st: &forma_doc::ModelState| st.bodies.iter().map(|b| (b.name.clone(), b.body.outline_bounds().min.x)).collect::<Vec<_>>();
+    let mut fresh = forma_doc::Model::new();
     fresh.no_cache = true;
     fresh.evaluate(&s.doc);
     assert_eq!(bodies(&s.model.state()), bodies(&fresh.state()));
@@ -669,12 +666,12 @@ fn circular_pattern_leaves_out_one_cut_profile_at_one_angle() {
     params["skip_members"] = json!([to_omit.member]);
     run(&mut s, "solid.pattern.circular", params);
 
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let state = reopened.model.state();
     let plate = &state.body("Plate").unwrap().body;
     let mut centres: Vec<_> = (0..plate.face_count())
-        .filter_map(|face| match solidcraft_kernel::face_surface(plate, face) {
-            Some(solidcraft_kernel::FaceSurface::Cylinder { origin, radius, .. }) if (radius - 4.0).abs() < 1e-8 => {
+        .filter_map(|face| match forma_kernel::face_surface(plate, face) {
+            Some(forma_kernel::FaceSurface::Cylinder { origin, radius, .. }) if (radius - 4.0).abs() < 1e-8 => {
                 Some((origin.x.round() as i64, origin.y.round() as i64))
             }
             _ => None,
@@ -725,7 +722,7 @@ fn circular_axis_origin_expressions_follow_their_parameters() {
         let st = s.model.state();
         assert_eq!(st.bodies.len(), 4);
         let mut out = [f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY];
-        for b in st.bodies.iter().filter_map(|mb| solidcraft_kernel::measure(&mb.body).ok()).map(|m| m.bbox) {
+        for b in st.bodies.iter().filter_map(|mb| forma_kernel::measure(&mb.body).ok()).map(|m| m.bbox) {
             out = [out[0].min(b.min.x), out[1].max(b.max.x), out[2].min(b.min.y), out[3].max(b.max.y)];
         }
         out
@@ -738,7 +735,7 @@ fn circular_axis_origin_expressions_follow_their_parameters() {
     let about = |s: &Session, x: f64, y: f64| about_at(s, x, y, 22.0);
     // The origin as the pattern saves it.
     let saved_origin = |s: &Session| match s.doc.features.last().map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Pattern { pattern, .. }) => serde_json::to_value(pattern).unwrap_or_default()["origin"].clone(),
+        Some(forma_doc::FeatureKind::Pattern { pattern, .. }) => serde_json::to_value(pattern).unwrap_or_default()["origin"].clone(),
         other => panic!("not a pattern: {other:?}"),
     };
     about(&s, 50.0, 40.0);
@@ -750,7 +747,7 @@ fn circular_axis_origin_expressions_follow_their_parameters() {
     run(&mut s, "parameters.change", json!({"name":"py","expression":"45 mm"}));
     about(&s, 60.0, 45.0);
     assert_eq!(saved_origin(&s), json!(["cx", "py", 0.0]));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap_or_else(|e| panic!("{e}")));
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap_or_else(|e| panic!("{e}")));
     about(&reopened, 60.0, 45.0);
     // timeline.edit sets the origin as expressions too: 10 mm back, so the cube is 30 mm away.
     let pattern = s.doc.features.last().map(|f| f.id).unwrap_or_default();
@@ -787,7 +784,7 @@ fn circular_numeric_axis_origin_preserves_hole_geometry_and_reopens() {
         assert_eq!(s.doc.to_json(), before);
         run(&mut s, "edit.redo", json!({}));
         assert_eq!(s.doc.to_json(), saved);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
         assert!(rel(volume(&mut reopened), expected) < 1e-4);
     }
     // The documented omission of origin still means zero.
@@ -796,7 +793,7 @@ fn circular_numeric_axis_origin_preserves_hole_geometry_and_reopens() {
     let before = s.doc.to_json();
     run(&mut s, "solid.pattern.circular", json!({"bodies":["Cube"],"axis":{"dir":[0,0,1]},"count":4}));
     let implicit = s.doc.to_json();
-    let mut explicit = Session::new(solidcraft_doc::Document::from_json(&before).unwrap());
+    let mut explicit = Session::new(forma_doc::Document::from_json(&before).unwrap());
     run(&mut explicit, "solid.pattern.circular", json!({"bodies":["Cube"],"axis":{"origin":[0,0,0],"dir":[0,0,1]},"count":4}));
     assert_eq!(implicit, explicit.doc.to_json());
 }
@@ -901,7 +898,7 @@ fn a_pattern_along_the_edges_of_a_moved_and_turned_part_follows_them_where_they_
 
     let mut s = start(true);
     run(&mut s, "solid.pattern.path", json!({"bodies": ["Bead"], "path_body": "Rail", "path_edges": [[0, 60, 2]], "count": 3, "spacing": 20}));
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     for s in [&mut s, &mut reopened] {
         let boxes = body_boxes(s);
         assert_eq!(boxes.len(), 4, "{boxes:?}");
@@ -982,8 +979,8 @@ fn a_pipe_and_a_sweep_along_a_moved_parts_edges_saved_by_0_62_are_made_again_on_
             let mut cache: Value = serde_json::from_slice(&data).unwrap();
             for feature in cache["model"]["features"].as_array_mut().unwrap() {
                 for (family, number) in feature["results"].as_object_mut().unwrap() {
-                    let family = solidcraft_kernel::result_versions::Family::named(family).unwrap();
-                    *number = json!(solidcraft_kernel::result_versions::version(family));
+                    let family = forma_kernel::result_versions::Family::named(family).unwrap();
+                    *number = json!(forma_kernel::result_versions::version(family));
                 }
             }
             data = serde_json::to_vec(&cache).unwrap();
@@ -1114,10 +1111,10 @@ fn rectangular_offsets(p: Value) -> (Vec<[f64; 2]>, Session) {
     let mut p = p;
     p["bodies"] = json!(["Cube"]);
     run(&mut s, "solid.pattern.rectangular", p);
-    let Some(solidcraft_doc::FeatureKind::Pattern { pattern, .. }) = s.doc.features.last().map(|f| &f.kind) else {
+    let Some(forma_doc::FeatureKind::Pattern { pattern, .. }) = s.doc.features.last().map(|f| &f.kind) else {
         panic!("no pattern");
     };
-    let mats = solidcraft_doc::pattern_matrices(&s.doc, &s.model.state(), pattern).unwrap();
+    let mats = forma_doc::pattern_matrices(&s.doc, &s.model.state(), pattern).unwrap();
     let mut offsets: Vec<[f64; 2]> = mats.iter().map(|m| [m[3][0], m[3][1]]).collect();
     offsets.sort_by(|a, b| a.partial_cmp(b).unwrap());
     (offsets, s)
@@ -1139,7 +1136,7 @@ fn rectangular_pattern_distance_types_place_the_copies() {
     let (got, s) = rectangular_offsets(json!({"dir1": [1, 0, 0], "distance1": "count_extent", "count1": 5, "extent1": 80}));
     assert_offsets(&got, &x(&[20.0, 40.0, 60.0, 80.0]));
     // The worked-out spacing is kept, so switching back to count and spacing finds it.
-    let Some(solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Rectangular { spacing1, .. }, .. }) =
+    let Some(forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Rectangular { spacing1, .. }, .. }) =
         s.doc.features.last().map(|f| &f.kind)
     else {
         panic!("no rectangular pattern");
@@ -1147,7 +1144,7 @@ fn rectangular_pattern_distance_types_place_the_copies() {
     assert_eq!(spacing1.as_str(), "20 mm");
     let (got, s) = rectangular_offsets(json!({"dir1": [1, 0, 0], "distance1": "spacing_extent", "spacing1": 15, "extent1": 80}));
     assert_offsets(&got, &x(&[15.0, 30.0, 45.0, 60.0, 75.0]));
-    let Some(solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Rectangular { count1, .. }, .. }) =
+    let Some(forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Rectangular { count1, .. }, .. }) =
         s.doc.features.last().map(|f| &f.kind)
     else {
         panic!("no rectangular pattern");
@@ -1216,7 +1213,7 @@ fn rectangular_pattern_total_length_includes_seed_and_keeps_default_spacing() {
     };
     check(&mut total, &[5.0, 29.87, 54.74]);
     let saved = total.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     check(&mut reopened, &[5.0, 29.87, 54.74]);
     let (_, mut default) = rectangular_offsets(json!({"dir1": [1, 0, 0], "count1": 3, "spacing1": 59.74}));
     check(&mut default, &[5.0, 64.74, 124.48]);
@@ -1241,8 +1238,8 @@ fn rectangular_pattern_total_length_uses_directional_geometry_bounds() {
             "bodies": ["Ball"], "dir1": [3, 4, 0], "distance1": "count_total", "count1": 3, "extent1": "59.74 mm"
         }),
     );
-    let solidcraft_doc::FeatureKind::Pattern { pattern, .. } = &s.doc.features.last().unwrap().kind else { panic!("no pattern") };
-    let matrices = solidcraft_doc::pattern_matrices(&s.doc, &s.model.state(), pattern).unwrap();
+    let forma_doc::FeatureKind::Pattern { pattern, .. } = &s.doc.features.last().unwrap().kind else { panic!("no pattern") };
+    let matrices = forma_doc::pattern_matrices(&s.doc, &s.model.state(), pattern).unwrap();
     assert_eq!(matrices.len(), 2);
     for (matrix, xy) in matrices.iter().zip([[14.922, 19.896], [29.844, 39.792]]) {
         assert!((matrix[3][0] - xy[0]).abs() < 1e-6 && (matrix[3][1] - xy[1]).abs() < 1e-6, "{matrix:?}");
@@ -1273,7 +1270,7 @@ fn rectangular_pattern_total_length_follows_parameters_and_both_directions() {
     run(&mut s, "parameters.change", json!({"name": "width", "expression": "14 mm"}));
     reach(&mut s);
     let saved = s.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     reach(&mut reopened);
 }
 
@@ -1292,10 +1289,10 @@ fn rectangular_pattern_extent_reads_an_expression_in_the_design_unit() {
         let mut p = p;
         p["bodies"] = json!(["Cube"]);
         run(&mut s, "solid.pattern.rectangular", p);
-        let Some(solidcraft_doc::FeatureKind::Pattern { pattern, .. }) = s.doc.features.last().map(|f| f.kind.clone()) else {
+        let Some(forma_doc::FeatureKind::Pattern { pattern, .. }) = s.doc.features.last().map(|f| f.kind.clone()) else {
             panic!("no pattern");
         };
-        let mats = solidcraft_doc::pattern_matrices(&s.doc, &s.model.state(), &pattern).unwrap();
+        let mats = forma_doc::pattern_matrices(&s.doc, &s.model.state(), &pattern).unwrap();
         let mut xs: Vec<f64> = mats.iter().map(|m| m[3][0]).collect();
         xs.sort_by(|a, b| a.partial_cmp(b).unwrap());
         (xs, pattern)
@@ -1303,12 +1300,12 @@ fn rectangular_pattern_extent_reads_an_expression_in_the_design_unit() {
     let (xs, p) = pattern(json!({"dir1": [1, 0, 0], "distance1": "spacing_extent", "spacing1": "1 in", "extent1": "2 + 0"}));
     assert_eq!(xs.len(), 2, "{xs:?}");
     assert!((xs[0] - 25.4).abs() < 1e-9 && (xs[1] - 50.8).abs() < 1e-9, "{xs:?}");
-    let solidcraft_doc::PatternKind::Rectangular { count1, .. } = &p else { panic!("not rectangular") };
+    let forma_doc::PatternKind::Rectangular { count1, .. } = &p else { panic!("not rectangular") };
     assert_eq!(count1.as_str(), "3");
     let (xs, p) = pattern(json!({"dir1": [1, 0, 0], "distance1": "count_extent", "count1": 3, "extent1": "2 + 0"}));
     assert_eq!(xs.len(), 2, "{xs:?}");
     assert!((xs[1] - 50.8).abs() < 1e-9, "{xs:?}");
-    let solidcraft_doc::PatternKind::Rectangular { spacing1, .. } = &p else { panic!("not rectangular") };
+    let forma_doc::PatternKind::Rectangular { spacing1, .. } = &p else { panic!("not rectangular") };
     assert_eq!(spacing1.as_str(), "25.4 mm");
     let gap = 10.0 / 24.4;
     for p in [
@@ -1336,14 +1333,12 @@ fn rectangular_pattern_spacing_list_places_the_copies() {
     let (got, s) = list(json!({}));
     assert_offsets(&got, &x(&[10.0, 30.0, 60.0, 70.0]));
     // The list is saved as given; the spacing keeps its first gap for switching back.
-    let Some(solidcraft_doc::FeatureKind::Pattern {
-        pattern: solidcraft_doc::PatternKind::Rectangular { spacing1, spacing_list1, distance1, .. },
-        ..
-    }) = s.doc.features.last().map(|f| &f.kind)
+    let Some(forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Rectangular { spacing1, spacing_list1, distance1, .. }, .. }) =
+        s.doc.features.last().map(|f| &f.kind)
     else {
         panic!("no rectangular pattern");
     };
-    assert_eq!(*distance1, solidcraft_doc::PatternDistance::CountList);
+    assert_eq!(*distance1, forma_doc::PatternDistance::CountList);
     assert_eq!(spacing_list1.iter().map(|e| e.as_str()).collect::<Vec<_>>(), ["10", "20 mm", "30"]);
     assert_eq!(spacing1.as_str(), "10 mm");
     let (got, _) = list(json!({"count1": 7}));
@@ -1385,7 +1380,7 @@ fn rectangular_pattern_spacing_list_saves_reopens_and_follows_parameters() {
     );
     let reach = |s: &Session| {
         let st = s.model.state();
-        st.bodies.iter().filter_map(|mb| solidcraft_kernel::measure(&mb.body).ok()).map(|m| m.bbox.max.x).fold(f64::NEG_INFINITY, f64::max)
+        st.bodies.iter().filter_map(|mb| forma_kernel::measure(&mb.body).ok()).map(|m| m.bbox.max.x).fold(f64::NEG_INFINITY, f64::max)
     };
     // Copies at 10, 30 and 40 mm.
     assert_eq!(s.model.state().bodies.len(), 4);
@@ -1395,7 +1390,7 @@ fn rectangular_pattern_spacing_list_saves_reopens_and_follows_parameters() {
     assert_eq!(s.doc.to_json(), before);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.to_json(), saved);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     assert_eq!(reopened.model.state().bodies.len(), 4);
     run(&mut reopened, "parameters.change", json!({"name": "gap", "expression": "20 mm"}));
     // Now at 20, 60 and 80 mm.
@@ -1411,7 +1406,7 @@ fn rectangular_pattern_spacing_list_saves_reopens_and_follows_parameters() {
         json!({"bodies": ["Cube"], "dir1": [1, 0, 0], "distance1": "count_list", "count1": 3, "spacing_list1": ["1 + 0"]}),
     );
     assert!((reach(&s) - 52.8).abs() < 1e-6, "{}", reach(&s));
-    let Some(solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Rectangular { spacing1, .. }, .. }) =
+    let Some(forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Rectangular { spacing1, .. }, .. }) =
         s.doc.features.last().map(|f| &f.kind)
     else {
         panic!("no rectangular pattern");
@@ -1445,7 +1440,7 @@ fn rectangular_pattern_extent_saves_reopens_and_follows_parameters() {
     assert_eq!(s.doc.to_json(), before);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.to_json(), saved);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     assert_eq!(reopened.model.state().bodies.len(), 7);
     run(&mut reopened, "parameters.change", json!({"name": "span", "expression": "45 mm"}));
     // 45 mm at 15 mm: copies at 0, 15, 30 and 45, which the spacing divides, so none more.
@@ -1520,7 +1515,7 @@ fn circular_pattern_about_a_construction_axis_follows_it() {
         let st = s.model.state();
         assert_eq!(st.bodies.len(), 4);
         let mut out = [f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY];
-        for b in st.bodies.iter().filter_map(|mb| solidcraft_kernel::measure(&mb.body).ok()).map(|m| m.bbox) {
+        for b in st.bodies.iter().filter_map(|mb| forma_kernel::measure(&mb.body).ok()).map(|m| m.bbox) {
             out = [out[0].min(b.min.x), out[1].max(b.max.x), out[2].min(b.min.y), out[3].max(b.max.y)];
         }
         out
@@ -1635,7 +1630,7 @@ fn component_pattern_follows_its_count_parameter() {
     assert!(s.doc.occurrences.iter().any(|o| o.id == first_copy), "survivor keeps its id after grow again");
 
     // #22942: the pattern is still a feature that follows its count after save and reload.
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(names(&reopened), names(&s));
     run(&mut reopened, "parameters.change", json!({"name": "n", "expression": "3"}));
     assert_eq!(names(&reopened), ["Unit:1", "Unit:2", "Unit:3"], "{:?}", names(&reopened));
@@ -1690,16 +1685,16 @@ fn a_saved_pattern_of_a_gone_component_does_not_stop_later_patterns() {
     doc.components.retain(|c| c.id != screw);
     assert!(doc.feature(pattern).is_some());
 
-    let mut s = Session::new(solidcraft_doc::Document::from_json(&doc.to_json()).expect("saved design"));
+    let mut s = Session::new(forma_doc::Document::from_json(&doc.to_json()).expect("saved design"));
     placed_box_component(&mut s, "Nut");
     let r = run(&mut s, "solid.pattern.rectangular", json!({"components": ["Nut"], "dir1": [0, 1, 0], "count1": 2, "spacing1": 30}));
     assert_eq!(r["occurrences"].as_array().map(Vec::len), Some(1), "{r}");
     assert_eq!(placements_of(&s, "Nut"), 2);
 }
 
-fn pattern_copies(doc: &solidcraft_doc::Document, pattern: u64) -> Vec<u64> {
+fn pattern_copies(doc: &forma_doc::Document, pattern: u64) -> Vec<u64> {
     match doc.feature(pattern).map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Pattern { occurrences, .. }) => occurrences.clone(),
+        Some(forma_doc::FeatureKind::Pattern { occurrences, .. }) => occurrences.clone(),
         _ => Vec::new(),
     }
 }
@@ -1727,14 +1722,14 @@ fn an_old_pattern_of_a_gone_and_a_kept_component_stays_put(count: usize) {
     doc.features.retain(|f| f.component != screw);
     doc.components.retain(|c| c.id != screw);
 
-    let mut s = Session::new(solidcraft_doc::Document::from_json(&doc.to_json()).expect("saved design"));
+    let mut s = Session::new(forma_doc::Document::from_json(&doc.to_json()).expect("saved design"));
     for refresh in 1..=3 {
         s.refresh();
         assert_eq!(pattern_copies(&s.doc, pattern), washer_copies, "refresh {refresh}");
         assert_eq!(s.doc.occurrences.len(), copies + 1, "refresh {refresh}");
     }
     match s.doc.feature(pattern).map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Pattern { components, .. }) => assert_eq!(components, &[washer]),
+        Some(forma_doc::FeatureKind::Pattern { components, .. }) => assert_eq!(components, &[washer]),
         other => panic!("the pattern must stay: {other:?}"),
     }
 }
@@ -1773,7 +1768,7 @@ fn deleting_one_of_two_patterned_components_keeps_the_pattern_of_the_other() {
     run(&mut s, "component.delete", json!({"component": "Screw"}));
     let washer = s.doc.components.iter().find(|c| c.name == "Washer").map(|c| c.id).expect("washer");
     match s.doc.feature(pattern).map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Pattern { components, occurrences, .. }) => {
+        Some(forma_doc::FeatureKind::Pattern { components, occurrences, .. }) => {
             assert_eq!(components, &[washer]);
             assert_eq!(occurrences.len(), 1);
         }
@@ -1820,7 +1815,7 @@ fn inactive_component_patterns_keep_their_occurrences_and_joints() {
     shown(&mut s, false);
     assert_eq!(s.doc.assembly.joints, joints);
     assert_eq!(s.visibility.shown_component_origins, vec![vec![copy]]);
-    let mut s = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).expect("rolled-back design"));
+    let mut s = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).expect("rolled-back design"));
     shown(&mut s, false);
     run(&mut s, "timeline.roll_to", json!({"position": "end"}));
     shown(&mut s, true);
@@ -1884,7 +1879,7 @@ fn an_inactive_pattern_does_not_drive_an_active_joints_reported_value() {
     check(&mut s, 7.0);
     run(&mut s, "timeline.suppress", json!({"feature": pattern["feature"], "suppressed": true}));
     check(&mut s, 0.0);
-    let target = solidcraft_doc::joints::Reach {
+    let target = forma_doc::joints::Reach {
         occurrence: seed,
         point: cad_values::Vec3::ZERO,
         to: cad_values::Vec3::new(0.0, 0.0, 3.0),
@@ -1893,7 +1888,7 @@ fn an_inactive_pattern_does_not_drive_an_active_joints_reported_value() {
         path: Vec::new(),
         scope: Default::default(),
     };
-    let reached = solidcraft_doc::joints::reach(&s.doc, &s.model.state(), &target).unwrap();
+    let reached = forma_doc::joints::reach(&s.doc, &s.model.state(), &target).unwrap();
     assert_eq!(reached.values.keys().copied().collect::<Vec<_>>(), [follower]);
     run(&mut s, "timeline.suppress", json!({"feature": pattern["feature"], "suppressed": false}));
     check(&mut s, 7.0);
@@ -2284,7 +2279,7 @@ fn path_pattern_start_point_measures_the_copies_from_the_original() {
     run(&mut saved, "solid.pattern.path", json!({"bodies": ["Ball"], "path_sketch": "Arc", "path": ["a1"], "count": 3, "spacing": "5 * pi"}));
     let mut doc = (*saved.doc).clone();
     for f in &mut doc.features {
-        if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Path { from_seed, .. }, .. } = &mut f.kind {
+        if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Path { from_seed, .. }, .. } = &mut f.kind {
             assert!(*from_seed, "a pattern made now measures from the bodies");
             *from_seed = false;
         }
@@ -2359,7 +2354,7 @@ fn an_older_path_pattern_whose_copies_run_back_past_the_start_is_refused() {
     run(&mut s, "solid.pattern.path", json!({"bodies": ["Ball"], "path_sketch": "Arc", "path": ["a1"], "count": 3, "spacing": "5 * pi"}));
     let mut doc = (*s.doc).clone();
     for f in &mut doc.features {
-        if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Path { from_seed, spacing, .. }, .. } = &mut f.kind {
+        if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Path { from_seed, spacing, .. }, .. } = &mut f.kind {
             *from_seed = false;
             *spacing = "-5 * pi".into();
         }
@@ -2485,7 +2480,7 @@ fn path_pattern_of_a_feature_follows_a_bend_from_where_the_feature_sits() {
 
     // A pattern saved before the body rule still follows the bend: that rule never placed a feature.
     for f in Arc::make_mut(&mut s.doc).features.iter_mut() {
-        if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Path { from_seed, .. }, .. } = &mut f.kind {
+        if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Path { from_seed, .. }, .. } = &mut f.kind {
             *from_seed = false;
         }
     }
@@ -2716,7 +2711,7 @@ fn path_pattern_orientation_follows_a_3d_path() {
     // tilts it with the path.
     let mut doc = (*s.doc).clone();
     for f in &mut doc.features {
-        if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Path { follow_frame, .. }, .. } = &mut f.kind {
+        if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Path { follow_frame, .. }, .. } = &mut f.kind {
             assert!(*follow_frame, "a pattern made now follows the frame");
             *follow_frame = false;
         }
@@ -2752,9 +2747,10 @@ fn ball_on_helix() -> (Session, Value) {
 
 /// The path pattern's `follow_frame`, for the one Pattern on Path in `s`.
 fn follows_frame(s: &Session) -> bool {
-    s.doc.features.iter().any(|f| {
-        matches!(&f.kind, solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Path { follow_frame: true, .. }, .. })
-    })
+    s.doc
+        .features
+        .iter()
+        .any(|f| matches!(&f.kind, forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Path { follow_frame: true, .. }, .. }))
 }
 
 /// Editing a Pattern on Path saved before the rotation-minimising frame does not move its
@@ -2769,7 +2765,7 @@ fn editing_an_older_path_pattern_keeps_its_copies_where_they_were() {
     // As the design was saved before the frame: no `follow_frame`.
     let mut doc = (*s.doc).clone();
     for f in &mut doc.features {
-        if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Path { follow_frame, .. }, .. } = &mut f.kind {
+        if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Path { follow_frame, .. }, .. } = &mut f.kind {
             *follow_frame = false;
         }
     }
@@ -2834,8 +2830,8 @@ fn rectangular_pattern_skips_slots_without_moving_remaining_holes() {
         let st = s.model.state();
         let plate = &st.body("Plate").unwrap().body;
         let mut xs: Vec<i64> = (0..plate.face_count())
-            .filter_map(|i| match solidcraft_kernel::face_surface(plate, i) {
-                Some(solidcraft_kernel::FaceSurface::Cylinder { origin, .. }) => Some(origin.x.round() as i64),
+            .filter_map(|i| match forma_kernel::face_surface(plate, i) {
+                Some(forma_kernel::FaceSurface::Cylinder { origin, .. }) => Some(origin.x.round() as i64),
                 _ => None,
             })
             .collect();
@@ -2859,7 +2855,7 @@ fn rectangular_pattern_skips_slots_without_moving_remaining_holes() {
     assert!(s.execute("solid.pattern.rectangular", &invalid).is_err());
     run(&mut s, "solid.pattern.rectangular", params);
     assert_eq!(centres(&s), [10, 40, 100, 130, 190]);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(centres(&reopened), [10, 40, 100, 130, 190]);
 }
 
@@ -2872,7 +2868,7 @@ fn rectangular_pattern_skips_one_profile_of_a_two_hole_extrude() {
     let mut params = json!({"features": ["Holes"], "dir1": [0, 1, 0], "count1": 3,
                             "spacing1": 10});
     let markers = s.pattern_markers("solid.pattern.rectangular", &params).unwrap();
-    let opening = |m: &solidcraft_doc::PatternMarker| {
+    let opening = |m: &forma_doc::PatternMarker| {
         let p = m.positions.iter().max_by(|a, b| a.z.total_cmp(&b.z)).unwrap();
         assert!((p.z - 8.0).abs() < 1e-7);
         (p.x.round() as i64, p.y.round() as i64)
@@ -2884,12 +2880,12 @@ fn rectangular_pattern_skips_one_profile_of_a_two_hole_extrude() {
     params["skip_members"] = json!([skipped.member]);
     run(&mut s, "solid.pattern.rectangular", params);
 
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let state = reopened.model.state();
     let plate = &state.body("Plate").unwrap().body;
     let mut remaining = Vec::new();
     for face in 0..plate.face_count() {
-        if let Some(solidcraft_kernel::FaceSurface::Cylinder { origin, radius, .. }) = solidcraft_kernel::face_surface(plate, face)
+        if let Some(forma_kernel::FaceSurface::Cylinder { origin, radius, .. }) = forma_kernel::face_surface(plate, face)
             && (radius - 4.0).abs() < 1e-7
         {
             remaining.push((origin.x.round() as i64, origin.y.round() as i64));
@@ -2935,7 +2931,7 @@ fn feature_and_body_pattern_copy_names_keep_their_slots_when_skipped() {
             }
             let kept: Vec<_> = before.into_iter().filter(|(_, x)| *x != 20).collect();
             assert_eq!(copies(&s, id), kept, "{key}: the remaining copies keep their names");
-            let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+            let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
             assert_eq!(copies(&reopened, id), kept, "{key}: names agree with the command after reopening");
             params["skip"] = json!([]);
             run(&mut reopened, "timeline.redefine", json!({"feature": id, "command": command, "params": params}));
@@ -2958,7 +2954,7 @@ fn a_feature_pattern_keeps_pinned_copy_names_when_opened_and_restored() {
     let mut saved: Value = serde_json::from_str(&session.doc.to_json()).unwrap();
     let feature = saved["features"].as_array_mut().unwrap().iter_mut().find(|feature| feature["id"] == id).unwrap();
     feature["body_names"] = json!(["", "Copy", "Copy (2)"]);
-    let doc = solidcraft_doc::Document::from_json(&saved.to_string()).unwrap();
+    let doc = forma_doc::Document::from_json(&saved.to_string()).unwrap();
 
     let mut reopened = Session::new(doc);
     assert_eq!(reopened.doc.feature(id).unwrap().body_names, ["", "Copy", "Copy (2)"]);
@@ -2975,8 +2971,8 @@ fn pattern_hole_centres(s: &Session) -> std::collections::BTreeSet<(i64, i64)> {
     let state = s.model.state();
     let plate = &state.body("Plate").unwrap().body;
     (0..plate.face_count())
-        .filter_map(|face| match solidcraft_kernel::face_surface(plate, face) {
-            Some(solidcraft_kernel::FaceSurface::Cylinder { origin, radius, .. }) if (radius - 4.0).abs() < 1e-7 => {
+        .filter_map(|face| match forma_kernel::face_surface(plate, face) {
+            Some(forma_kernel::FaceSurface::Cylinder { origin, radius, .. }) if (radius - 4.0).abs() < 1e-7 => {
                 Some((origin.x.round() as i64, origin.y.round() as i64))
             }
             _ => None,
@@ -3001,7 +2997,7 @@ fn rectangular_skip_stays_on_the_same_hole_when_the_second_direction_shrinks() {
         let full = [(10, 10), (10, 30), (30, 30), (50, 10), (50, 30)].into_iter().collect();
         assert_eq!(pattern_hole_centres(&s), full);
         run(&mut s, "parameters.change", json!({"name":"rows","expression":"1"}));
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert_eq!(pattern_hole_centres(&reopened), [(10, 10), (50, 10)].into_iter().collect());
         run(&mut reopened, "parameters.change", json!({"name":"rows","expression":"2"}));
         assert_eq!(pattern_hole_centres(&reopened), full);
@@ -3027,7 +3023,7 @@ fn path_pattern_skips_one_of_two_holes_at_one_placement() {
     let skipped = markers.iter().find(|m| m.positions.iter().any(|p| (p.x - 70.0).abs() < 1e-7 && (p.y - 40.0).abs() < 1e-7)).unwrap();
     params["skip_members"] = json!([skipped.member]);
     run(&mut s, "solid.pattern.path", params);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(pattern_hole_centres(&reopened), [(30, 20), (30, 40), (30, 60), (70, 20), (70, 60)].into_iter().collect());
 }
 
@@ -3359,10 +3355,10 @@ fn patterns_and_mirrors_of_a_rib() {
         assert_eq!(st.bodies.len(), 1);
         let body = &st.bodies[0].body;
         for p in inside {
-            assert_eq!(body.classify_point(*p).unwrap(), solidcraft_kernel::PointClass::Inside, "a rib at {p:?}");
+            assert_eq!(body.classify_point(*p).unwrap(), forma_kernel::PointClass::Inside, "a rib at {p:?}");
             // Beside it, across its thickness: no material (clear of the boss too).
             let side = if p.y == 0.0 { Vec3::new(0.0, 3.0, 0.0) } else { Vec3::new(3.0, 0.0, 0.0) };
-            assert_eq!(body.classify_point(*p + side).unwrap(), solidcraft_kernel::PointClass::Outside, "nothing beside the rib at {p:?}");
+            assert_eq!(body.classify_point(*p + side).unwrap(), forma_kernel::PointClass::Outside, "nothing beside the rib at {p:?}");
         }
     };
     check(&s, &ribs);
@@ -3455,15 +3451,15 @@ fn patterns_and_mirrors_of_patterns_and_mirrors() {
         assert_eq!(st.bodies.len(), 1, "{what}");
         let body = &st.bodies[0].body;
         for [x, y] in &holes {
-            assert_eq!(body.classify_point(Vec3::new(*x, *y, 10.0)).unwrap(), solidcraft_kernel::PointClass::Outside, "{what}: a hole at ({x}, {y})");
+            assert_eq!(body.classify_point(Vec3::new(*x, *y, 10.0)).unwrap(), forma_kernel::PointClass::Outside, "{what}: a hole at ({x}, {y})");
             assert_eq!(
                 body.classify_point(Vec3::new(*x, *y + 2.5, 10.0)).unwrap(),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "{what}: material beside ({x}, {y})"
             );
         }
         for [x, y] in &material {
-            assert_eq!(body.classify_point(Vec3::new(*x, *y, 10.0)).unwrap(), solidcraft_kernel::PointClass::Inside, "{what}: no hole at ({x}, {y})");
+            assert_eq!(body.classify_point(Vec3::new(*x, *y, 10.0)).unwrap(), forma_kernel::PointClass::Inside, "{what}: no hole at ({x}, {y})");
         }
         // The listed holes the steps added (in the last two cases `Mir` made the first of them).
         let added = holes.len();
@@ -3574,7 +3570,7 @@ fn copies_of_an_extrude_keep_its_curved_end_after_removing_the_target() {
         ("solid.mirror", json!({"features":["Seed"],"plane":{"origin":[0,0,30],"normal":[0,0,1]}})),
         ("solid.pattern.rectangular", json!({"features":["Seed"],"dir1":[1,0,0],"count1":2,"spacing1":15})),
     ] {
-        let mut s = Session::new(solidcraft_doc::Document::from_json(&seed.doc.to_json()).unwrap());
+        let mut s = Session::new(forma_doc::Document::from_json(&seed.doc.to_json()).unwrap());
         run(&mut s, command, params);
         let total = volume(&mut s);
         // Both transforms preserve volume and keep the copies disjoint from the seed.
@@ -3607,7 +3603,7 @@ fn a_copied_extrude_names_trimmed_faces_from_the_seed_reference() {
         Some(("solid.box", json!({"corner":[8,-6,17],"length":3,"width":12,"height":10,"operation":"join","targets":["Bar"]}))),
         Some(("solid.remove", json!({"bodies":["Bar"]}))),
     ] {
-        let mut s = Session::new(solidcraft_doc::Document::from_json(&seed.doc.to_json()).unwrap());
+        let mut s = Session::new(forma_doc::Document::from_json(&seed.doc.to_json()).unwrap());
         if let Some((command, params)) = edit {
             run(&mut s, command, params);
         }
@@ -3653,7 +3649,7 @@ fn a_saved_offset_still_finds_a_numbered_wall_of_a_patterned_to_object_cut() {
         let mut doc = (*edited.doc).clone();
         // The same point with the name saved by the unpatched release, before cold reopening.
         doc.features.last_mut().unwrap().face_names = vec![format!("F7:side:l4#[F1:side,F7:start]#{rank}")];
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&doc.to_json()).unwrap());
         let result = reopened.model.results.last().unwrap();
         assert!(result.error.is_none(), "{:?}", result.error);
         let faces = run(&mut reopened, "model.faces", json!({"body":"Plate"}));
@@ -3696,7 +3692,7 @@ fn a_respaced_pattern_offset_follows_the_numbered_wall_not_the_old_place() {
     run(&mut edited, "solid.offset_face", json!({"faces":[[46.0, 0.0, 2.5835622624235026]],"distance":0.25,"body":"Plate"}));
     let mut doc = (*edited.doc).clone();
     doc.features.last_mut().unwrap().face_names = vec!["F7:side:l4#[F1:side,F7:start]#2".to_string()];
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&doc.to_json()).unwrap());
     assert!(reopened.model.results.last().unwrap().error.is_none());
     run(&mut reopened, "timeline.edit", json!({"feature":"Copied","set":{"pattern.count1":4,"pattern.spacing1":"50 / 3"}}));
     let faces = run(&mut reopened, "model.faces", json!({"body":"Plate"}));
@@ -3778,7 +3774,7 @@ fn a_bare_name_of_a_mirrored_cap_resolves_only_the_way_it_was_saved() {
     run(&mut edited, "solid.offset_face", json!({"faces":[pick],"distance":0.25,"body":"Plate"}));
     let mut doc = (*edited.doc).clone();
     doc.features.last_mut().unwrap().face_names = vec!["F1:side".to_string()];
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&doc.to_json()).unwrap());
     let result = reopened.model.results.last().unwrap();
     let error = result.error.as_ref().map(|e| format!("{e:?}")).unwrap_or_default();
     assert!(result.error.is_some() && error.contains("reselect"), "a name saved after the change asks for a reselection: {error}");
@@ -3791,7 +3787,7 @@ fn a_bare_name_of_a_mirrored_cap_resolves_only_the_way_it_was_saved() {
     // writes on it: it finds the cap its saved point lies on and offsets it, exactly as the
     // unpatched release did. A point on no piece still asks.
     doc.features.last_mut().unwrap().plain_face_names = true;
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&doc.to_json()).unwrap());
     let result = reopened.model.results.last().unwrap();
     assert!(result.error.is_none(), "{:?}", result.error);
     let found = plate(&mut reopened);
@@ -3801,7 +3797,7 @@ fn a_bare_name_of_a_mirrored_cap_resolves_only_the_way_it_was_saved() {
     );
     let mut off: serde_json::Value = serde_json::from_str(&doc.to_json()).unwrap();
     off["features"].as_array_mut().unwrap().last_mut().unwrap()["faces"] = json!([[75.0, 0.0, 20.0]]);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&off.to_string()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&off.to_string()).unwrap());
     let result = reopened.model.results.last().unwrap();
     let error = result.error.as_ref().map(|e| format!("{e:?}")).unwrap_or_default();
     assert!(result.error.is_some() && error.contains("reselect"), "a point on no piece still asks: {error}");
@@ -3957,7 +3953,7 @@ fn a_copied_extrude_follows_a_moved_reference_removed_before_the_copy() {
     let mut cold = Session::new(doc.clone());
     check(&mut cold, 17.0);
     let saved = s.model.saved(&doc).expect("a valid model can be saved");
-    assert!(solidcraft_doc::Model::adopt(&doc, &saved).is_ok(), "the saved model must be reusable");
+    assert!(forma_doc::Model::adopt(&doc, &saved).is_ok(), "the saved model must be reusable");
     let mut reopened = Session::opened(doc, Some(&saved));
     check(&mut reopened, 17.0);
 }
@@ -3995,7 +3991,7 @@ fn mirror_of_a_boss_and_a_cut_from_its_face_makes_both_copies() {
         if let Some(features) = value.get_mut("features").and_then(Value::as_array_mut) {
             features.retain(|f| f.get("id").and_then(Value::as_i64).is_some_and(|id| id <= through));
         }
-        let doc = solidcraft_doc::Document::from_json(&value.to_string()).unwrap_or_else(|e| panic!("{e}"));
+        let doc = forma_doc::Document::from_json(&value.to_string()).unwrap_or_else(|e| panic!("{e}"));
         Session::opened(doc, None)
     };
     let ring = volume(&mut open(4));
@@ -4074,7 +4070,7 @@ fn a_joined_pattern_of_a_new_body_and_a_later_cut_keeps_the_original_cut() {
         let faces = run(&mut s, "model.faces", json!({"body": "Body2"}));
         let names: Vec<String> = faces["faces"].as_array().into_iter().flatten().filter_map(|f| f["name"].as_str().map(str::to_owned)).collect();
         let post = s.model.state().body("Body2").map(|b| b.body.clone());
-        assert!(post.is_some_and(|b| !b.is_surface() && solidcraft_kernel::validity(&b).ok()), "Body2 is not a valid solid");
+        assert!(post.is_some_and(|b| !b.is_surface() && forma_kernel::validity(&b).ok()), "Body2 is not a valid solid");
         let m = run(&mut s, "inspect.measure", json!({}));
         assert!(m["bodies"].as_array().into_iter().flatten().all(|b| b["closed"] == true), "{m}");
         let slot_id = s.doc.features.iter().find(|f| f.name == "Box2").map_or(0, |f| f.id);
@@ -5022,7 +5018,7 @@ fn a_pattern_of_a_moved_copy_follows_the_part_its_second_copy_was_moved_into() {
     let copies = |s: &Session| {
         let pat = s.doc.features.iter().find(|f| f.name == "Pat").unwrap().id;
         let st = s.model.state();
-        let centroid = |b: &solidcraft_doc::ModelBody| b.measure().map(|m| [m.centroid.x, m.centroid.y, m.centroid.z]).unwrap();
+        let centroid = |b: &forma_doc::ModelBody| b.measure().map(|m| [m.centroid.x, m.centroid.y, m.centroid.z]).unwrap();
         let mut at: Vec<[f64; 3]> = st.bodies.iter().filter(|b| b.feature == pat).map(centroid).collect();
         at.sort_by(|a, b| a[0].total_cmp(&b[0]));
         at
@@ -5058,7 +5054,7 @@ fn a_mirror_of_a_thread_on_two_bodies_threads_each_where_its_body_is_kept() {
     }
     let faces = json!([{"body": "PlateA", "point": [13.4, 15, 5]}, {"body": "PlateB", "point": [-26.6, 65, 5]}]);
     run(&mut s, "solid.thread", json!({"faces": faces, "designation": "M8", "name": "Thread"}));
-    let mut offset = solidcraft_doc::IDENTITY;
+    let mut offset = forma_doc::IDENTITY;
     offset[3][0] = 40.0;
     s.doc_mut().body_offsets.insert("PlateB".into(), offset);
     let r = s.execute("solid.mirror", &json!({"features": ["Thread"], "plane": {"origin": [20, 0, 0], "normal": [1, 0, 0]}}));
@@ -5191,7 +5187,7 @@ fn pattern_count_integer_parameters_survive_save_and_reject_fractional_edits() -
     run(&mut s, "parameters.add", json!({"name": "n", "expression": "3", "unit": ""}));
     run(&mut s, "solid.pattern.rectangular", json!({"bodies": ["Seed"], "dir1": [1, 0, 0], "count1": "n", "spacing1": 10, "name": "Copies"}));
     assert_eq!(s.model.state().bodies.len(), 3);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json())?);
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json())?);
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()));
     assert_eq!(reopened.model.state().bodies.len(), 3);
     let error = reopened
@@ -5200,13 +5196,13 @@ fn pattern_count_integer_parameters_survive_save_and_reject_fractional_edits() -
         .ok_or("fractional edit was accepted")?
         .to_string();
     assert!(error.contains("a count must be a whole number;"), "{error}");
-    let mut saved = solidcraft_doc::Document::from_json(&s.doc.to_json())?;
+    let mut saved = forma_doc::Document::from_json(&s.doc.to_json())?;
     for feature in &mut saved.features {
-        if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Rectangular { count1, .. }, .. } = &mut feature.kind {
+        if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Rectangular { count1, .. }, .. } = &mut feature.kind {
             *count1 = "n / 2".into();
         }
     }
-    let invalid = Session::new(solidcraft_doc::Document::from_json(&saved.to_json())?);
+    let invalid = Session::new(forma_doc::Document::from_json(&saved.to_json())?);
     assert!(invalid.model.results.iter().any(|r| r.error.as_ref().is_some_and(|e| e.contains("a count must be a whole number;"))));
     Ok(())
 }
@@ -6393,7 +6389,7 @@ fn copies_leave(s: &mut Session, copy: &str, params: &Value, area: f64, faces: u
     assert_eq!(area_and_faces(s, "Block"), before, "{copy} {params}: undone");
     run(s, "edit.redo", json!({}));
     check(s, "redone");
-    check(&Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap()), "reopened");
+    check(&Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap()), "reopened");
 }
 
 /// A Delete Face's copies on one body each delete their own piece of a split face, also after
@@ -6540,7 +6536,7 @@ fn mirror_and_circular_pattern_of_a_delete_face_and_a_stitch_sew_the_copied_surf
         run(&mut s, "edit.redo", json!({}));
         let (v, closed) = closed_block(&mut s);
         assert!(closed && rel(v, want) < 1e-6, "{copy} {params}: redone: {v} (closed: {closed})");
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let (v, closed) = closed_block(&mut reopened);
         assert!(closed && rel(v, want) < 1e-6, "{copy} {params}: reopened: {v} (closed: {closed})");
     }
@@ -6753,7 +6749,7 @@ fn mirror_and_pattern_of_a_surface_loft_or_a_boundary_surface_copy_its_sheet() {
             assert!(sheets_match(&sheets(&s), strip(), &[source]), "{what}: undone: {:?}", sheets(&s));
             run(&mut s, "edit.redo", json!({}));
             check(&s, "redone");
-            let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+            let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
             check(&reopened, "reopened");
         }
     }
@@ -6835,7 +6831,7 @@ fn copy_leaves(s: &mut Session, copy: &str, params: &Value, want: &[&str]) {
     assert_eq!(body_names(s), before, "{copy} {params}: undone");
     run(s, "edit.redo", json!({}));
     assert_eq!(body_names(s), want, "{copy} {params}: redone");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(body_names(&reopened), want, "{copy} {params}: reopened");
 }
 
@@ -6900,7 +6896,7 @@ fn copies_left_by_a_remove_keep_their_names() {
         assert!(r["error"].is_null() && r["warning"].is_null(), "{params}: {r}");
         let want = [[25.0, -5.0, 2.0, 30.0, 5.0, 8.0], [25.0, 35.0, 2.0, 30.0, 45.0, 8.0], [25.0, 55.0, 2.0, 30.0, 65.0, 8.0]];
         assert!(sheets_match(&sheets(&s), strip(), &want), "{params}: {:?}", sheets(&s));
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert_eq!(body_names(&reopened), body_names(&s), "{params}: reopened");
         names.push(body_names(&s));
     }
@@ -6935,7 +6931,7 @@ fn a_remove_after_a_stitch_onto_a_copied_sheet_removes_the_sewn_copy() {
         run(&mut s, "surface.loft", json!({"sections": sections, "body_name": "Flat"}));
         run(&mut s, "surface.stitch", json!({"bodies": ["Sheet", "Flat"], "allow_open": true, "name": "Stitch1"}));
         run(&mut s, "solid.remove", json!({"bodies": ["Sheet"], "name": "Remove1"}));
-        let mut kept = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut kept = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let r = run(&mut kept, "solid.mirror", json!({"features": ["F", "Stitch1"], "plane": "YZ"}));
         assert!(r["error"].is_null() && r["warning"].is_null(), "boundary: {boundary}: {r}");
         let mirrored = [[-35.0, -5.0, 2.0, -25.0, 5.0, 8.0]];
@@ -6963,20 +6959,20 @@ fn a_remove_of_a_named_stitch_result_removes_each_sewn_copy() {
         let r = run(&mut s, "surface.stitch", json!({"bodies": ["Sheet", "Flat"], "allow_open": true, "name": "Stitch1", "body_name": "Joined"}));
         assert!(r["error"].is_null(), "boundary: {boundary}: {r}");
         assert_eq!(body_names(&s), ["Block", "Joined"], "boundary: {boundary}");
-        let mut kept = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut kept = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let r = run(&mut kept, "solid.mirror", json!({"features": ["F", "Stitch1"], "plane": "YZ"}));
         assert!(r["error"].is_null() && r["warning"].is_null(), "boundary: {boundary}: {r}");
         let both = [[25.0, -5.0, 2.0, 35.0, 5.0, 8.0], [-35.0, -5.0, 2.0, -25.0, 5.0, 8.0]];
         assert!(sheets_match(&sheets(&kept), strip() + 50.0, &both), "boundary: {boundary}: {:?}", sheets(&kept));
         run(&mut s, "solid.remove", json!({"bodies": ["Joined"], "name": "Remove1"}));
         for (copy, params) in three_copies(json!(["F", "Stitch1", "Remove1"])) {
-            let mut each = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+            let mut each = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
             copy_leaves(&mut each, copy, &params, &["Block"]);
         }
     }
 }
 
-/// `mirror-named-stitch-0.64.0.sc` was saved by SolidCraft 0.64.0, built from its tag, from
+/// `mirror-named-stitch-0.64.0.sc` was saved by FORMA 0.64.0, built from its tag, from
 /// [`block_with_a_cap`] with a cap 4 deep and the Stitch's result named `Joined`, and a mirror of
 /// `BlockBox`, `DeleteFace1` and `Stitch1` across x = 50. The copy sewed the mirrored cap into
 /// `Joined` itself, which it left open ("Stitch result `Joined` remains open"), and left the
@@ -7123,7 +7119,7 @@ fn a_remove_of_a_later_body_under_a_sewn_name_leaves_the_sewn_copies() {
         vec!["Block", "Sheet", "Sheet (2)", "Sheet (3)", "Sheet (4)"],
         vec!["Block", "Sheet", "Sheet (2)", "Sheet (3)"],
     ]) {
-        let mut each = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut each = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         copy_leaves(&mut each, copy, &params, &names);
         let got = sheets(&each);
         assert!(got.len() == names.len() - 1 && got.iter().all(|(a, _)| rel(*a, strip() + 50.0) < 1e-6), "{copy}: {got:?}");
@@ -7343,7 +7339,7 @@ fn a_multi_spot_tapped_hole_threads_a_short_wall_with_a_warning() {
 /// #23252: a pattern of a body carries the cosmetic threads already present on that body.
 #[test]
 fn separate_body_pattern_copies_tapped_hole_markings() {
-    use solidcraft_kernel::api::Vec3;
+    use forma_kernel::api::Vec3;
 
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 20, "width": 20, "height": 10, "body_name": "Block"}));
@@ -7508,7 +7504,7 @@ fn circular_pattern_of_a_rib_and_its_round_on_a_ring_builds_at_four_copies() {
 /// filleted cylinder meshed and planned every copy, twice, and took over a minute to show.
 #[test]
 fn pattern_copies_share_their_bodys_meshes_through_a_move_to_a_component() {
-    use solidcraft_doc::display_quality::DisplayQuality;
+    use forma_doc::display_quality::DisplayQuality;
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius": 3, "height": 6}));
     run(&mut s, "solid.fillet", json!({"edges": [[3, 0, 6]], "radius": 1}));
@@ -7524,7 +7520,7 @@ fn pattern_copies_share_their_bodys_meshes_through_a_move_to_a_component() {
         let st = s.model.state();
         let source = st.body("Body1").unwrap();
         let (own, at) = source.mesh_in_place();
-        assert_eq!(at, solidcraft_doc::IDENTITY);
+        assert_eq!(at, forma_doc::IDENTITY);
         let own_plan = source.plan_mesh_at(q).unwrap();
         for name in &copies {
             let copy = st.body(name).unwrap();
@@ -7534,7 +7530,7 @@ fn pattern_copies_share_their_bodys_meshes_through_a_move_to_a_component() {
             // The moved triangles lie where the copy is.
             let (bounds, shown) = (copy.body.exact_bounds().unwrap(), copy.mesh().bounds());
             assert!(bounds.min.dist(shown.min) < 0.05 && bounds.max.dist(shown.max) < 0.05, "{when}: `{name}` {bounds:?} vs {shown:?}");
-            assert_ne!(m, solidcraft_doc::IDENTITY);
+            assert_ne!(m, forma_doc::IDENTITY);
         }
     };
     check(&s, "patterned");
@@ -7576,7 +7572,7 @@ fn a_pattern_of_a_placement_places_that_placement_again() {
     assert!(s.execute("solid.pattern.rectangular", &p).is_ok(), "{p}");
     // A placement shown moved and not captured yet is refused, as a body picked there is: the
     // pattern goes by where the design places it, not where it is shown.
-    let mut moved = solidcraft_doc::IDENTITY;
+    let mut moved = forma_doc::IDENTITY;
     moved[3] = [0.0, 0.0, 25.0, 1.0];
     s.pending_moves.insert(second, moved);
     let count = s.doc.occurrences.len();
@@ -7664,7 +7660,7 @@ fn a_pattern_copies_each_placement_of_a_part_where_it_is_shown() {
         assert!(close(world_bounds(&s, copy), want), "{copy}: {:?}, want {want:?}", world_bounds(&s, copy));
     }
     // It reads back the same from a saved design.
-    let t = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let t = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     for (copy, want) in copies.iter().zip(wanted) {
         assert!(close(world_bounds(&t, copy), want), "{copy} after reopening");
     }
@@ -7681,7 +7677,7 @@ fn a_pattern_leaves_out_a_body_it_cannot_copy_and_copies_the_rest() {
     run(&mut s, "solid.pattern.rectangular", json!({"bodies": ["ArmBody", instance, "Block"], "dir1": [1, 0, 0], "count1": 3, "spacing1": 100}));
     let pattern = s.doc.features.last().unwrap().id;
     if let Some(f) = Arc::make_mut(&mut s.doc).feature_mut(pattern)
-        && let solidcraft_doc::FeatureKind::Pattern { placements, .. } = &mut f.kind
+        && let forma_doc::FeatureKind::Pattern { placements, .. } = &mut f.kind
     {
         assert_eq!(placements.len(), 3, "{placements:?}");
         // The further instance's placement, as if its occurrence were deleted since.
@@ -7902,7 +7898,7 @@ fn a_body_pattern_of_a_split_surface_copies_its_split_faces() {
         .bodies
         .iter()
         .map(|b| {
-            let t = solidcraft_kernel::merged_topology(&b.body).unwrap();
+            let t = forma_kernel::merged_topology(&b.body).unwrap();
             (b.name.clone(), t.faces, t.edges)
         })
         .collect();
@@ -7992,8 +7988,8 @@ fn every_pattern_resolves_skip_source_names_and_keeps_groups_through_undo_and_re
         params["skip_members"] = json!([[3, "Seed", 0]]);
         let id = run(&mut s, command, params)["feature"].as_u64().unwrap();
         let feature = s.doc.feature(id).unwrap();
-        let solidcraft_doc::FeatureKind::Pattern { pattern, .. } = &feature.kind else { panic!() };
-        assert!(matches!(pattern.skips(), [solidcraft_doc::PatternAddress::Steps(_)]));
+        let forma_doc::FeatureKind::Pattern { pattern, .. } = &feature.kind else { panic!() };
+        assert!(matches!(pattern.skips(), [forma_doc::PatternAddress::Steps(_)]));
         let saved = serde_json::to_value(&feature.kind).unwrap();
         assert!(saved["pattern"]["skip_members"][0][0].is_array(), "authored instance numbers are pinned before saving");
         assert_eq!(saved["pattern"]["skip_members"][0][1], json!(source));
@@ -8087,7 +8083,7 @@ fn a_skipped_sketch_point_keeps_its_identity_when_an_earlier_point_is_deleted_an
     assert_eq!(pattern_hole_centres(&s), [(30, 20), (30, 40), (30, 60), (70, 20), (70, 60)].into_iter().collect());
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(pattern_hole_centres(&s), [(70, 20), (70, 60)].into_iter().collect());
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(pattern_hole_centres(&reopened), pattern_hole_centres(&s));
 }
 
@@ -8118,7 +8114,7 @@ fn a_skipped_body_follows_its_name_through_source_reorder_rename_undo_and_save()
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(centers(&s), expected);
     run(&mut s, "edit.redo", json!({}));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(centers(&reopened), expected);
 }
 
@@ -8183,7 +8179,7 @@ fn single_source_pattern_copy_names_survive_quantity_shrink_and_reopen() {
         run(&mut s, "parameters.change", json!({"name":"n","expression":"2"}));
         assert_eq!(copies(&s), expected[..1], "{key}: only the first copy is in range");
         assert_eq!(s.doc.feature(id).unwrap().body_names, ["Copy2", "Custom3", "Custom4"], "{key}: absent copies keep their stored names");
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert_eq!(copies(&reopened), expected[..1]);
         run(&mut reopened, "parameters.change", json!({"name":"n","expression":"4"}));
         assert_eq!(copies(&reopened), expected, "{key}: the same names return at the same centres");
@@ -8215,7 +8211,7 @@ fn pattern_member_numbers_start_with_two_in_every_command() {
         selected["skip_members"] = json!([[2, seed, 0]]);
         run(&mut s, command, selected);
         assert_eq!(pattern_hole_centres(&s), [(10, 10)].into_iter().collect(), "{command}");
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert_eq!(pattern_hole_centres(&reopened), [(10, 10)].into_iter().collect(), "{command}: reopened");
     }
 }
@@ -8262,7 +8258,7 @@ fn a_patterns_join_makes_one_body_of_the_copies_that_touch() {
         run(&mut s, "parameters.change", json!({"name": "teeth", "expression": "9"}));
         assert_eq!(body_names(&s), ["Tooth", "Other"], "{what}: nine teeth");
         // Saved and opened again.
-        let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let doc = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
         let mut reopened = Session::new(doc);
         reopened.refresh();
         assert_eq!(body_names(&reopened), ["Tooth", "Other"], "{what}: reopened");
@@ -8318,7 +8314,7 @@ fn a_copied_join_lands_on_the_copy_of_its_own_body() {
         let want = if id == "solid.mirror" { 2 } else { 3 };
         assert_eq!(names.len(), want, "{what}: a body per plate, no loose boss: {names:?}");
         for name in &names {
-            let v = s.model.state().bodies.iter().find(|b| &b.name == name).and_then(|b| solidcraft_kernel::measure(&b.body).ok()).map(|m| m.volume);
+            let v = s.model.state().bodies.iter().find(|b| &b.name == name).and_then(|b| forma_kernel::measure(&b.body).ok()).map(|m| m.volume);
             assert!(v.is_some_and(|v| rel(v, one) < 1e-6), "{what}: {name} is a plate with its boss: {v:?} vs {one}");
         }
     }
@@ -8330,7 +8326,7 @@ fn a_copied_join_lands_on_the_copy_of_its_own_body() {
 /// must not break it in the reverse direction either).
 #[test]
 fn deleting_or_adding_sibling_occurrences_keeps_mirror_of_pattern_copy_working() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-mirror-pattern-occ-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mirror-pattern-occ-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let plate_path = dir.join("plate.sc");
@@ -8376,8 +8372,8 @@ fn deleting_or_adding_sibling_occurrences_keeps_mirror_of_pattern_copy_working()
                 if !s.doc.feature(mb.feature).is_some_and(|f| f.name == "SYM") {
                     return None;
                 }
-                let placed = solidcraft_kernel::transform_matrix(&mb.body, m).ok()?;
-                let bb = solidcraft_kernel::measure(&placed).ok()?.bbox;
+                let placed = forma_kernel::transform_matrix(&mb.body, m).ok()?;
+                let bb = forma_kernel::measure(&placed).ok()?.bbox;
                 Some(([bb.min.x, bb.min.y, bb.min.z], [bb.max.x, bb.max.y, bb.max.z]))
             })
             .collect();
@@ -8680,21 +8676,21 @@ fn assigning_default_to_a_copy_overrides_seed_material_while_root_clears_entry()
     // Explicitly assigning Default to a copy keeps it (and its downstream copy) on Default
     // rather than falling back to the Steel seed.
     run(&mut s, "material.assign", json!({"bodies": ["Seed (2)"], "material": "Default"}));
-    assert_eq!(s.doc.materials.get("Seed (2)").map(String::as_str), Some(solidcraft_doc::DEFAULT_MATERIAL));
-    assert_eq!(s.doc.body_material("Seed (2)"), solidcraft_doc::DEFAULT_MATERIAL);
-    assert!((s.doc.density("Seed (2)") - solidcraft_doc::DEFAULT_DENSITY).abs() < 1e-9);
+    assert_eq!(s.doc.materials.get("Seed (2)").map(String::as_str), Some(forma_doc::DEFAULT_MATERIAL));
+    assert_eq!(s.doc.body_material("Seed (2)"), forma_doc::DEFAULT_MATERIAL);
+    assert!((s.doc.density("Seed (2)") - forma_doc::DEFAULT_DENSITY).abs() < 1e-9);
     assert_eq!(s.doc.body_look("Seed (2)", pat), None);
-    assert_eq!(measured_material(&mut s, "Seed (2)"), solidcraft_doc::DEFAULT_MATERIAL);
-    assert_eq!(s.doc.body_material(&mirrored), solidcraft_doc::DEFAULT_MATERIAL);
-    assert_eq!(measured_material(&mut s, &mirrored), solidcraft_doc::DEFAULT_MATERIAL);
+    assert_eq!(measured_material(&mut s, "Seed (2)"), forma_doc::DEFAULT_MATERIAL);
+    assert_eq!(s.doc.body_material(&mirrored), forma_doc::DEFAULT_MATERIAL);
+    assert_eq!(measured_material(&mut s, &mirrored), forma_doc::DEFAULT_MATERIAL);
     assert_eq!(s.doc.body_material("Seed"), "Steel");
     assert_eq!(s.doc.body_material("Seed (3)"), "Steel");
 
     // Assigning Default to a non-copy root body still removes its stored entry.
     run(&mut s, "material.assign", json!({"bodies": ["Seed"], "material": "Default"}));
     assert!(!s.doc.materials.contains_key("Seed"));
-    assert_eq!(s.doc.body_material("Seed"), solidcraft_doc::DEFAULT_MATERIAL);
-    assert_eq!(s.doc.body_material("Seed (3)"), solidcraft_doc::DEFAULT_MATERIAL);
+    assert_eq!(s.doc.body_material("Seed"), forma_doc::DEFAULT_MATERIAL);
+    assert_eq!(s.doc.body_material("Seed (3)"), forma_doc::DEFAULT_MATERIAL);
 }
 
 #[test]
@@ -8773,7 +8769,7 @@ fn multi_seed_joined_pattern_separate_copies_inherit_unanimous_seed_material() {
         assert_eq!(s.doc.body_material(copy), "Steel", "{copy}");
     }
     run(&mut s, "material.assign", json!({"bodies": [copies[0].as_str()], "material": "Default"}));
-    assert_eq!(s.doc.body_material(&copies[0]), solidcraft_doc::DEFAULT_MATERIAL);
+    assert_eq!(s.doc.body_material(&copies[0]), forma_doc::DEFAULT_MATERIAL);
     assert_eq!(s.doc.body_material(&copies[1]), "Steel");
 }
 
@@ -8942,7 +8938,7 @@ fn pattern_explicit_placement_is_not_shadowed_by_same_named_root_body() {
     // 1) Plain root body ("Housing") paired with occurrence placement `[occ]` must fail instead
     //    of silently falling back to the root body.
     if let Some(f) = Arc::make_mut(&mut s.doc).feature_mut(circ)
-        && let solidcraft_doc::FeatureKind::Pattern { bodies, placements, .. } = &mut f.kind
+        && let forma_doc::FeatureKind::Pattern { bodies, placements, .. } = &mut f.kind
     {
         *bodies = vec!["Housing".into(), "Pin".into()];
         *placements = vec![vec![occ], vec![occ]];
@@ -8954,7 +8950,7 @@ fn pattern_explicit_placement_is_not_shadowed_by_same_named_root_body() {
     // 2) Unrelated root pattern copy ("Housing (2)") paired with `[occ]` must also fail instead
     //    of matching `migrated_copy_placement`'s root prefix `&[]`.
     if let Some(f) = Arc::make_mut(&mut s.doc).feature_mut(circ)
-        && let solidcraft_doc::FeatureKind::Pattern { bodies, placements, .. } = &mut f.kind
+        && let forma_doc::FeatureKind::Pattern { bodies, placements, .. } = &mut f.kind
     {
         *bodies = vec!["Housing (2)".into(), "Pin".into()];
         *placements = vec![vec![occ], vec![occ]];
@@ -9034,7 +9030,7 @@ fn mirror_combine_unmerged_copies_inherit_seed_material() {
     run(&mut s, "material.assign", json!({"bodies": ["Bracket"], "material": "Steel"}));
     assert_eq!(s.doc.body_material(&single_copy), "Steel");
     run(&mut s, "material.assign", json!({"bodies": [single_copy.as_str()], "material": "Default"}));
-    assert_eq!(s.doc.body_material(&single_copy), solidcraft_doc::DEFAULT_MATERIAL);
+    assert_eq!(s.doc.body_material(&single_copy), forma_doc::DEFAULT_MATERIAL);
     assert_eq!(s.doc.body_material("Bracket"), "Steel");
 
     // Multi-seed combined mirror inherits unanimously when seeds share the same material.
@@ -9049,7 +9045,7 @@ fn mirror_combine_unmerged_copies_inherit_seed_material() {
     }
     run(&mut s, "material.assign", json!({"bodies": ["Spacer"], "material": "Aluminum"}));
     for copy in &multi_copies {
-        assert_eq!(s.doc.body_material(copy), solidcraft_doc::DEFAULT_MATERIAL, "{copy}");
+        assert_eq!(s.doc.body_material(copy), forma_doc::DEFAULT_MATERIAL, "{copy}");
     }
 }
 
@@ -9278,7 +9274,7 @@ fn a_body_pattern_redefined_to_components_stays_in_the_timeline() {
         let placed = |s: &Session| s.doc.occurrences.iter().filter(|o| o.component == component).count();
         assert!(s.doc.is_component_pattern(id), "the same feature, now of components");
         assert_eq!(placed(&s), 3, "the seed and two copies");
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         run(
             &mut reopened,
             "timeline.redefine",
@@ -9327,7 +9323,7 @@ fn a_mirror_across_a_picked_face_follows_the_source_parameter() {
     run(&mut s, "solid.box", json!({"length":20,"width":20,"height":"height","body_name":"Block"}));
     run(&mut s, "solid.mirror", json!({"bodies":["Block"],"plane":{"face":[10,10,10]},"combine":true}));
     let feature = s.doc.features.last().unwrap();
-    assert!(matches!(&feature.kind, solidcraft_doc::FeatureKind::Mirror { plane: solidcraft_doc::PlaneRef::Face { .. }, .. }));
+    assert!(matches!(&feature.kind, forma_doc::FeatureKind::Mirror { plane: forma_doc::PlaneRef::Face { .. }, .. }));
     let max_z = |s: &Session| {
         let state = s.model.state();
         assert_eq!(state.bodies.len(), 1);
@@ -9359,19 +9355,19 @@ fn a_mirror_of_a_parameterized_extrusion_follows_its_end_face_after_reopen() {
         assert!((bounds.max.z - 2. * height).abs() < 1e-6, "{bounds:?}");
         assert!(matches!(
             &s.doc.features.last().unwrap().kind,
-            solidcraft_doc::FeatureKind::Mirror { plane: solidcraft_doc::PlaneRef::Face { anchor: Some(_), .. }, .. }
+            forma_doc::FeatureKind::Mirror { plane: forma_doc::PlaneRef::Face { anchor: Some(_), .. }, .. }
         ));
     };
     check(&s, 10.);
     run(&mut s, "parameters.change", json!({"name":"height","expression":"15 mm"}));
     check(&s, 15.);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check(&reopened, 15.);
     // Shrink past the original pick: resolving by its saved coordinates would lose the face.
     run(&mut reopened, "parameters.change", json!({"name":"height","expression":"5 mm"}));
     check(&reopened, 5.);
     // Persist the shrunken extrusion too: its anchor must survive another rebuild.
-    let reopened_again = Session::new(solidcraft_doc::Document::from_json(&reopened.doc.to_json()).unwrap());
+    let reopened_again = Session::new(forma_doc::Document::from_json(&reopened.doc.to_json()).unwrap());
     check(&reopened_again, 5.);
 }
 
@@ -9390,7 +9386,7 @@ fn a_root_mirror_of_a_placed_feature_keeps_the_face_anchor_in_its_owner() {
     run(&mut s, "solid.mirror", json!({"features":["Seed"],"plane":{"face":[10,10,40]},"name":"FaceMirror"}));
     let f = s.doc.find_feature("FaceMirror").unwrap();
     assert_eq!(f.component, component);
-    let solidcraft_doc::FeatureKind::Mirror { plane: solidcraft_doc::PlaneRef::Face { anchor: Some(anchor), .. }, .. } = &f.kind else {
+    let forma_doc::FeatureKind::Mirror { plane: forma_doc::PlaneRef::Face { anchor: Some(anchor), .. }, .. } = &f.kind else {
         panic!("expected a durable face reference");
     };
     assert_eq!(anchor.author_path, vec![occurrence]);
@@ -9518,7 +9514,7 @@ fn check_modelled_tapered_hole_patterns(circular: bool, lead_in: bool) {
                 let point = Vec3::new(x, y, 8.0);
                 assert_eq!(
                     state.bodies[0].body.classify_point(point).unwrap(),
-                    solidcraft_kernel::PointClass::Outside,
+                    forma_kernel::PointClass::Outside,
                     "{case}: missing hole at {point:?}"
                 );
             }
@@ -9716,8 +9712,8 @@ fn pattern_coordinate_ceiling_covers_the_rectangular_and_circular_cap_origins() 
         .faces
         .iter()
         .filter_map(|face| match face.surface {
-            solidcraft_kernel::api::record::brep::Surface::Plane { origin, .. }
-            | solidcraft_kernel::api::record::brep::Surface::PlaneThrough { origin, .. } => Some(origin[0]),
+            forma_kernel::api::record::brep::Surface::Plane { origin, .. }
+            | forma_kernel::api::record::brep::Surface::PlaneThrough { origin, .. } => Some(origin[0]),
             _ => None,
         })
         .max_by(f64::total_cmp)
@@ -9759,8 +9755,8 @@ fn pattern_coordinate_ceiling_hostile_spacing_angle_and_counts_are_refused() {
 }
 
 // ---- no-cache model helpers
-fn fresh_no_cache_model(doc: &solidcraft_doc::Document) -> solidcraft_doc::Model {
-    let mut m = solidcraft_doc::Model::new();
+fn fresh_no_cache_model(doc: &forma_doc::Document) -> forma_doc::Model {
+    let mut m = forma_doc::Model::new();
     m.no_cache = true;
     m.evaluate(doc);
     assert!(
@@ -9809,7 +9805,7 @@ fn moving_component_with_planar_sweep_path_recomputes_twisted_cut_pattern() {
     let fresh = fresh_no_cache_model(&s.doc);
     assert!(s.model.last_recomputed > 0, "expected recomputation after moving C2, got last_recomputed={}", s.model.last_recomputed);
 
-    let hub_area = |m: &solidcraft_doc::Model| solidcraft_kernel::measure(&m.state().body("Hub").unwrap().body).unwrap().area;
+    let hub_area = |m: &forma_doc::Model| forma_kernel::measure(&m.state().body("Hub").unwrap().body).unwrap().area;
     let cached = hub_area(&s.model);
     let expected = hub_area(&fresh);
     assert!((cached - expected).abs() < 1e-3, "cached Hub area {cached} vs fresh {expected}");
@@ -9834,7 +9830,7 @@ fn moving_component_with_planar_pipe_path_recomputes_pipe() {
     let fresh = fresh_no_cache_model(&s.doc);
     assert!(s.model.last_recomputed > 0, "expected recomputation after moving C2, got last_recomputed={}", s.model.last_recomputed);
 
-    let bounds = |m: &solidcraft_doc::Model| solidcraft_kernel::measure(&m.state().body("Tube").unwrap().body).unwrap().bbox;
+    let bounds = |m: &forma_doc::Model| forma_kernel::measure(&m.state().body("Tube").unwrap().body).unwrap().bbox;
     let cached = bounds(&s.model);
     let expected = bounds(&fresh);
     assert!(cached.min.dist(expected.min) < 1e-3 && cached.max.dist(expected.max) < 1e-3, "cached {cached:?} vs fresh {expected:?}");
@@ -9861,12 +9857,12 @@ fn moving_component_with_planar_pattern_path_recomputes_path_pattern() {
     let fresh = fresh_no_cache_model(&s.doc);
     assert!(s.model.last_recomputed > 0, "expected recomputation after moving C2, got last_recomputed={}", s.model.last_recomputed);
 
-    let body_boxes = |m: &solidcraft_doc::Model| {
+    let body_boxes = |m: &forma_doc::Model| {
         m.state()
             .bodies
             .iter()
             .map(|b| {
-                let bb = solidcraft_kernel::measure(&b.body).unwrap().bbox;
+                let bb = forma_kernel::measure(&b.body).unwrap().bbox;
                 (b.name.clone(), bb.min, bb.max)
             })
             .collect::<Vec<_>>()
@@ -9916,7 +9912,7 @@ fn moving_component_with_planar_sweep_rail_recomputes_railed_sweep() {
     run(&mut s, "occurrence.move", json!({"occurrence": c2_occ, "translate": [4, 0, 0], "capture": true}));
     let fresh = fresh_no_cache_model(&s.doc);
     assert!(s.model.last_recomputed > 0, "expected recomputation after moving C2, got last_recomputed={}", s.model.last_recomputed);
-    let measure = |m: &solidcraft_doc::Model| solidcraft_kernel::measure(&m.state().body("Frustum").unwrap().body).unwrap();
+    let measure = |m: &forma_doc::Model| forma_kernel::measure(&m.state().body("Frustum").unwrap().body).unwrap();
     let cached = measure(&s.model);
     let expected = measure(&fresh);
     assert!((cached.volume - expected.volume).abs() < 1e-3, "cached vol {} vs fresh {}", cached.volume, expected.volume);
@@ -9952,8 +9948,8 @@ fn planar_pipe_scene(nested: bool) -> (Session, u64) {
     (s, mover)
 }
 
-fn tube_box(m: &solidcraft_doc::Model) -> (crate::Vec3, crate::Vec3) {
-    let b = solidcraft_kernel::measure(&m.state().body("Tube").unwrap().body).unwrap().bbox;
+fn tube_box(m: &forma_doc::Model) -> (crate::Vec3, crate::Vec3) {
+    let b = forma_kernel::measure(&m.state().body("Tube").unwrap().body).unwrap().bbox;
     (b.min, b.max)
 }
 
@@ -9994,7 +9990,7 @@ fn undo_redo_of_moving_planar_path_owner_keeps_pipe_fresh() {
 fn save_reload_after_moving_planar_path_owner_matches_live_pipe() {
     let (mut s, occ) = planar_pipe_scene(false);
     run(&mut s, "occurrence.move", json!({"occurrence": occ, "translate": [5, 0, 0], "capture": true}));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let (lmin, lmax) = tube_box(&s.model);
     let (rmin, rmax) = tube_box(&reopened.model);
     assert!(lmin.dist(rmin) < 1e-3 && lmax.dist(rmax) < 1e-3, "live ({lmin:?},{lmax:?}) vs reopened ({rmin:?},{rmax:?})");
@@ -10167,8 +10163,8 @@ fn rectangular_pattern_reference_distributes_seven_holes_and_follows_the_edge() 
         let st = s.model.state();
         let body = &st.body("Plate").unwrap().body;
         let mut x: Vec<f64> = (0..body.face_count())
-            .filter_map(|i| match solidcraft_kernel::face_surface(body, i) {
-                Some(solidcraft_kernel::FaceSurface::Cylinder { origin, .. }) => Some(origin.x),
+            .filter_map(|i| match forma_kernel::face_surface(body, i) {
+                Some(forma_kernel::FaceSurface::Cylinder { origin, .. }) => Some(origin.x),
                 _ => None,
             })
             .collect();
@@ -10194,7 +10190,7 @@ fn rectangular_pattern_reference_distributes_seven_holes_and_follows_the_edge() 
     );
     check(&s, 200.0, 10.0, None);
 
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check(&reopened, 200.0, 10.0, None);
     run(&mut reopened, "parameters.change", json!({"name": "plateLength", "expression": "230 mm"}));
     check(&reopened, 230.0, 10.0, None);
@@ -10334,7 +10330,7 @@ fn feature_pattern_copies_are_named_after_the_body_they_copy() {
     );
     run(&mut s, "solid.pattern.rectangular", json!({"features": ["Mount"], "dir1": [1, 0, 0], "count1": "mounts", "spacing1": 40}));
     assert_eq!(body_names(&s), ["mount", "mount (2)", "mount (3)"]);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(body_names(&reopened), ["mount", "mount (2)", "mount (3)"]);
     run(&mut s, "parameters.change", json!({"name": "mounts", "expression": "4"}));
     assert_eq!(body_names(&s), ["mount", "mount (2)", "mount (3)", "mount (4)"]);
@@ -10430,7 +10426,7 @@ fn feature_copy_names_keep_the_start_number_and_gaps_when_skipping() {
         names
     };
     assert_eq!(names(&s), expected);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(names(&reopened), expected);
 
     params["skip"] = json!([]);
@@ -10494,13 +10490,13 @@ fn feature_templates_preserve_copy_face_and_edge_names_with_missed_cuts() {
     let named = named.model.state();
     assert_eq!(plain.bodies.len(), named.bodies.len());
     for (a, b) in plain.bodies.iter().zip(&named.bodies) {
-        let mut a_faces = solidcraft_doc::naming::face_names(a).as_ref().clone();
-        let mut b_faces = solidcraft_doc::naming::face_names(b).as_ref().clone();
+        let mut a_faces = forma_doc::naming::face_names(a).as_ref().clone();
+        let mut b_faces = forma_doc::naming::face_names(b).as_ref().clone();
         a_faces.sort();
         b_faces.sort();
         assert_eq!(a_faces, b_faces);
-        let mut a_edges = solidcraft_doc::naming::edge_names(a);
-        let mut b_edges = solidcraft_doc::naming::edge_names(b);
+        let mut a_edges = forma_doc::naming::edge_names(a);
+        let mut b_edges = forma_doc::naming::edge_names(b);
         a_edges.sort();
         b_edges.sort();
         assert_eq!(a_edges, b_edges);
@@ -10866,7 +10862,7 @@ fn circular_pattern_of_rectangular_feature_pattern_duplicates_patterned_cuts() {
     assert_eq!(st.bodies.len(), 1);
     let body = &st.bodies[0].body;
     for (x, y) in [(15.0, 15.0), (30.0, 15.0), (15.0, 30.0), (30.0, 30.0), (-15.0, -15.0), (-30.0, -15.0), (-15.0, -30.0), (-30.0, -30.0)] {
-        assert_eq!(body.classify_point(Vec3::new(x, y, 5.0)).unwrap(), solidcraft_kernel::PointClass::Outside, "hole at ({x}, {y})");
+        assert_eq!(body.classify_point(Vec3::new(x, y, 5.0)).unwrap(), forma_kernel::PointClass::Outside, "hole at ({x}, {y})");
     }
     let hole_vol = PI * 4.0 * 10.0;
     assert!(rel(volume(&mut s), 100_000.0 - 8.0 * hole_vol) < 1e-5);
@@ -11055,7 +11051,7 @@ fn rectangular_pattern_sheet_fold_applies_copies_in_order() {
 /// rolls back cleanly with `edit.undo`.
 #[test]
 fn pattern_copies_added_by_raising_count_parameter_inherit_source_appearance() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-test-25967-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-test-25967-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     let sc_path = dir.join("pegs.sc");
     let step_path = dir.join("pegs_k5.step");
@@ -11348,7 +11344,7 @@ mod combine_placement_reads {
                 "`{from}` was one of several placements of a part. Combining it made it independent: a copy at its placement, `{to}`, unlinked from the part. The other placements keep their link and places."
             );
             let id = s.doc_mut().new_object_id()?;
-            s.doc_mut().notes.push(solidcraft_doc::notes::Note { id, anchor: *anchor, text, hidden: false, component: 0, plane: None });
+            s.doc_mut().notes.push(forma_doc::notes::Note { id, anchor: *anchor, text, hidden: false, component: 0, plane: None });
         }
         Ok((target, tools, done))
     }
@@ -11465,7 +11461,7 @@ fn combine_takes_both_bodies_from_the_placement_named() {
             .unwrap()
             .bodies
             .iter()
-            .map(|b| (b.mesh().bounds().min.x.round() as i64, solidcraft_doc::kernel::measure(&b.body).unwrap().volume.round() as i64))
+            .map(|b| (b.mesh().bounds().min.x.round() as i64, forma_doc::kernel::measure(&b.body).unwrap().volume.round() as i64))
             .collect();
         bodies.sort_unstable();
         // The boxes overlap in 10 x 10 x 20 mm.
@@ -11729,11 +11725,11 @@ fn copies_of_an_offset_face_on_one_body_keep_the_pieces_of_split_faces_apart() {
         assert!(rel(closed_body(&s, "Block").0, 16200.0) < 1e-9, "{count}: undone");
         run(&mut s, "edit.redo", json!({}));
         check(&s, "redone");
-        check(&Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap()), "reopened");
+        check(&Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap()), "reopened");
     }
 }
 
-/// `offset-face-copies-split-sides-0.61.0.sc` was saved by SolidCraft 0.61.0 from
+/// `offset-face-copies-split-sides-0.61.0.sc` was saved by FORMA 0.61.0 from
 /// [`block_with_split_sides_raised`] and a circular pattern of 4 copies of `OffsetFace1`
 /// (`Ring`), when the later copies moved whole sides (17225 mm^3). Opened now, the
 /// rebuild beside the window says the block came out differently, keeps it as it was saved, and
@@ -11753,7 +11749,7 @@ fn offset_face_copies_on_split_sides_saved_by_0_61_0_say_they_came_out_different
     assert!(closed && rel(rebuilt, 16820.0) < 1e-9, "{rebuilt}");
 }
 
-/// `delete-face-copies-split-sides-0.63.0.sc` was saved by SolidCraft 0.63.0, built from its
+/// `delete-face-copies-split-sides-0.63.0.sc` was saved by FORMA 0.63.0, built from its
 /// tag, from [`block_with_split_sides`] (heal off) and a circular pattern of 4 copies of
 /// `DeleteFace1` about Z (`Ring`), when every copy after the second deleted whole sides: 3600 mm^2
 /// in 4 faces. Opened now, the rebuild beside the window says the block came out differently,
@@ -11803,9 +11799,9 @@ fn placed_x(s: &Session, id: u64) -> f64 {
     s.doc.occurrences.iter().find(|o| o.id == id).map(|o| o.transform[3][0]).unwrap_or_else(|| panic!("no placement {id}"))
 }
 
-fn pattern_seeds_of(doc: &solidcraft_doc::Document, pattern: u64) -> Vec<u64> {
+fn pattern_seeds_of(doc: &forma_doc::Document, pattern: u64) -> Vec<u64> {
     match doc.feature(pattern).map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Pattern { seeds, .. }) => seeds.clone(),
+        Some(forma_doc::FeatureKind::Pattern { seeds, .. }) => seeds.clone(),
         _ => Vec::new(),
     }
 }
@@ -11842,7 +11838,7 @@ fn a_pattern_of_a_later_placement_is_a_feature_whose_copy_follows_it() {
     }
     // Saved and opened again: the same seed, the copy where it was.
     let at = placed_x(&s, copy);
-    let s = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).expect("saved design"));
+    let s = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).expect("saved design"));
     assert_eq!(pattern_seeds_of(&s.doc, feature), [second]);
     assert!((placed_x(&s, copy) - at).abs() < 1e-9, "{} vs {at}", placed_x(&s, copy));
 }
@@ -11902,9 +11898,9 @@ fn a_pattern_saved_without_seeds_opens_and_places_its_copies_as_before() {
     if let Some(Value::Array(pending)) = file.get_mut("format_pending") {
         pending.retain(|name| name != "pattern-seed-placements");
     }
-    let opened = solidcraft_doc::Document::from_json(&file.to_string()).expect("older design");
+    let opened = forma_doc::Document::from_json(&file.to_string()).expect("older design");
     assert!(opened.newer_file.is_none());
-    let kinds = |doc: &solidcraft_doc::Document| doc.features.iter().map(|f| (f.id, f.name.clone(), f.kind.clone())).collect::<Vec<_>>();
+    let kinds = |doc: &forma_doc::Document| doc.features.iter().map(|f| (f.id, f.name.clone(), f.kind.clone())).collect::<Vec<_>>();
     assert_eq!(kinds(&opened), kinds(&s.doc));
     let reopened = Session::new(opened);
     let placed = |s: &Session| s.doc.occurrences.iter().map(|o| (o.id, o.component, o.parent, o.transform)).collect::<Vec<_>>();
@@ -11940,7 +11936,7 @@ fn deleting_the_placement_a_pattern_copies_takes_it_out_of_the_pattern() {
     assert!(s.doc.feature(alone).is_none(), "the pattern of the deleted placement alone goes: {r}");
     assert!(r["deleted"].as_array().is_some_and(|d| d.contains(&json!("Row"))), "{r}");
     match s.doc.feature(both).map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Pattern { components, seeds, occurrences, .. }) => {
+        Some(forma_doc::FeatureKind::Pattern { components, seeds, occurrences, .. }) => {
             assert_eq!(components, &[washer]);
             assert!(seeds.is_empty(), "{seeds:?}");
             assert_eq!(occurrences, &[washer_copy]);
@@ -11986,7 +11982,7 @@ fn combining_the_placement_a_pattern_copies_takes_it_out_of_the_pattern() {
 
     assert!(s.doc.feature(alone).is_none(), "the pattern of that placement alone goes");
     match s.doc.feature(both).map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Pattern { components, seeds, occurrences, .. }) => {
+        Some(forma_doc::FeatureKind::Pattern { components, seeds, occurrences, .. }) => {
             assert_eq!(components, &[washer]);
             assert!(seeds.is_empty(), "{seeds:?}");
             assert_eq!(occurrences, &[washer_copy]);
@@ -12174,7 +12170,7 @@ fn copies_of_a_sheet_in_a_moved_component_land_where_it_is_shown() {
         boxes(&mut s, &[strip(-115.0, -5.0), source], "mirror");
         let part = s.doc.components.iter().find(|c| c.name == "Part").map(|c| c.id).unwrap();
         assert!(s.model.state().bodies.iter().all(|b| b.component == part), "the copies stay in Part");
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         boxes(&mut reopened, &[strip(-115.0, -5.0), source], "mirror reopened");
         run(&mut s, "edit.undo", json!({}));
         run(&mut s, "solid.pattern.circular", json!({"features": ["F"], "axis": {"origin": [0, 0, 0], "dir": [0, 0, 1]}, "count": 4}));
@@ -12242,7 +12238,7 @@ fn copies_of_a_closed_surface_loft_stay_surface_bodies() {
         assert_eq!(kinds(&s), [(true, false, 0)], "{copy} undone");
         run(&mut s, "edit.redo", json!({}));
         check(&mut s, "redone");
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         check(&mut reopened, "reopened");
     }
 }
@@ -12355,7 +12351,7 @@ fn a_face_pattern_saves_reopens_and_rebuilds_the_same() {
     run(&mut s, "solid.pattern.circular", json!({"faces": pocket_faces(), "axis": "Z", "count": 6}));
     let saved = s.doc.to_json();
     assert!(saved.contains("faces_body"), "{saved}");
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     assert_eq!(reopened.doc.to_json(), saved);
     assert_solid(&mut reopened, Some(36), 144000.0 - 6.0 * 800.0);
 }
@@ -12498,7 +12494,7 @@ fn a_face_pattern_is_built_again_when_the_component_of_its_body_is_turned() {
         } else {
             assert_solid(&mut s, Some(21), 144000.0 - 3.0 * 800.0);
         }
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!(rel(volume(&mut reopened), volume(&mut s)) < 1e-9, "{active}: a reopened design builds the same");
 
         // Edit Feature picks the faces where they are shown now.
@@ -12566,7 +12562,7 @@ fn a_face_pattern_by_name_is_on_the_body_the_name_finds() {
     assert_eq!(s.doc.to_json(), before);
 
     run(&mut s, "solid.pattern.rectangular", json!({"faces": names_b, "dir1": [0, 1, 0], "count1": 2, "spacing1": 30}));
-    let Some(solidcraft_doc::FeatureKind::Pattern { faces_body, .. }) = s.doc.features.last().map(|f| &f.kind) else { panic!("no pattern") };
+    let Some(forma_doc::FeatureKind::Pattern { faces_body, .. }) = s.doc.features.last().map(|f| &f.kind) else { panic!("no pattern") };
     assert_eq!(faces_body.as_deref(), Some("PlateB"));
     assert!(rel(body_volume(&mut s, "PlateB"), 144000.0 - 2.0 * 800.0) < 1e-9, "{}", body_volume(&mut s, "PlateB"));
     assert!(rel(body_volume(&mut s, "PlateA"), 144000.0 - 800.0) < 1e-9, "{}", body_volume(&mut s, "PlateA"));
@@ -12633,7 +12629,7 @@ fn circular_pattern_join_follows_split_target_and_leaves_neighbour() {
         assert_eq!(m["body_count"], if neighbour { 3 } else { 2 }, "{m}");
         assert!(m["bodies"].as_array().unwrap().iter().all(|b| b["closed"] == true), "{m}");
         for body in &s.model.state().bodies {
-            assert!(solidcraft_kernel::validity(&body.body).ok());
+            assert!(forma_kernel::validity(&body.body).ok());
         }
         // Annulus = pi*(66²-63²)*3 = 1161*pi; hub = 24*24*3 = 1728.
         // Four spokes = 4*52*2*2.5. Each overlaps the rim by
@@ -12644,7 +12640,7 @@ fn circular_pattern_join_follows_split_target_and_leaves_neighbour() {
         if neighbour {
             assert!(s.model.state().body("Neighbour").is_some());
         }
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!((volume(&mut reopened) - expected).abs() < 0.01);
     }
 }
@@ -12679,7 +12675,7 @@ fn pattern_join_leaves_earlier_piece(touching: bool) {
     assert!((volume(&mut s) - 144.0).abs() < 1e-6, "{m}");
     assert!(m["bodies"].as_array().unwrap().iter().all(|b| b["closed"] == true));
     for body in &s.model.state().bodies {
-        assert!(solidcraft_kernel::validity(&body.body).ok());
+        assert!(forma_kernel::validity(&body.body).ok());
     }
 }
 
@@ -12714,7 +12710,7 @@ fn rectangular_pattern_total_length_measures_joined_boss_tool() {
         json!({"features": ["Boss"], "dir1": [1,0,0], "distance1": "count_total", "count1": 3, "extent1": 59.74}),
     );
     let f = s.doc.features.last().unwrap();
-    let matrices = solidcraft_doc::feature_pattern_matrices(&s.doc, &s.model.state(), f).unwrap();
+    let matrices = forma_doc::feature_pattern_matrices(&s.doc, &s.model.state(), f).unwrap();
     for (m, x) in matrices.iter().zip([24.87, 49.74]) {
         assert!((m[3][0] - x).abs() < 1e-6, "{m:?}");
     }
@@ -12772,13 +12768,13 @@ fn rectangular_pattern_total_length_invalid_component_does_not_block_others() {
     run(&mut s, "solid.pattern.rectangular", json!({"components":["Part"],"dir1":[1,0,0],"count1":2,"spacing1":20}));
     let bad_id = s.doc.features.last().unwrap().id;
     run(&mut s, "solid.pattern.rectangular", json!({"components":["Part"],"dir1":[1,0,0],"count1":3,"spacing1":30}));
-    if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Rectangular { distance1, extent1, .. }, .. } =
+    if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Rectangular { distance1, extent1, .. }, .. } =
         &mut Arc::make_mut(&mut s.doc).features.iter_mut().find(|f| f.id == bad_id).unwrap().kind
     {
-        *distance1 = solidcraft_doc::PatternDistance::CountTotal;
+        *distance1 = forma_doc::PatternDistance::CountTotal;
         *extent1 = Some("59.74 mm".into());
     }
-    let error = solidcraft_doc::reconcile_component_patterns(Arc::make_mut(&mut s.doc), &s.model.state()).unwrap_err();
+    let error = forma_doc::reconcile_component_patterns(Arc::make_mut(&mut s.doc), &s.model.state()).unwrap_err();
     assert!(error.to_string().contains("total length requires body or feature seeds"), "{error}");
     let boxes = body_boxes(&mut s);
     assert!((boxes.iter().map(|b| b[1][0]).fold(f64::NEG_INFINITY, f64::max) - 70.0).abs() < 1e-6, "{boxes:?}");
@@ -12793,10 +12789,8 @@ fn invalid_component_pattern_reports_transform_reason() {
     let pattern = run(&mut s, "solid.pattern.rectangular", json!({"components":["Part"],"dir1":[1,0,0],"count1":2,"spacing1":20}));
     let id = pattern["feature"].as_u64().unwrap();
     let feature = Arc::make_mut(&mut s.doc).features.iter_mut().find(|f| f.id == id).unwrap();
-    if let solidcraft_doc::FeatureKind::Pattern { pattern: solidcraft_doc::PatternKind::Rectangular { distance1, extent1, .. }, .. } =
-        &mut feature.kind
-    {
-        *distance1 = solidcraft_doc::PatternDistance::CountExtent;
+    if let forma_doc::FeatureKind::Pattern { pattern: forma_doc::PatternKind::Rectangular { distance1, extent1, .. }, .. } = &mut feature.kind {
+        *distance1 = forma_doc::PatternDistance::CountExtent;
         *extent1 = Some("0 mm".into());
     } else {
         panic!("expected rectangular pattern");

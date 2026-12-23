@@ -4,11 +4,11 @@
 //! brings them within a few pixels: centre to centre, centre to middle, corner to corner. A
 //! centre whose round edge or face has an axis also slides onto another part's parallel axis
 //! (a pin over a hole). The points are the ones point inputs already snap to
-//! (`solidcraft_engine::snap`), so a hole's centre is the same point here as in Move or Measure.
+//! (`forma_engine::snap`), so a hole's centre is the same point here as in Move or Measure.
 //!
 //! A flat face of the dragged part also comes flush against a flat face of another part that it
 //! faces, when the gap closes to within a few pixels and the two overlap
-//! (`solidcraft_viewport::point_snap::snap_faces`): the part goes on along that face's normal until
+//! (`forma_viewport::point_snap::snap_faces`): the part goes on along that face's normal until
 //! the two lie in one plane, and both faces light up. The faces' planes come from their exact
 //! outlines, as their points do.
 //!
@@ -19,10 +19,10 @@
 
 use cad_geom::plane_geom::{FlatOutline, FlushTarget};
 use cad_values::Vec3;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::{Mat, apply_point, mat_inverse};
-use solidcraft_engine::snap::{SnapKind, snap_points_from};
-use solidcraft_viewport::point_snap::{SnapPoint, snap_faces, snap_points};
+use forma_engine::Sel;
+use forma_engine::doc::{Mat, apply_point, mat_inverse};
+use forma_engine::snap::{SnapKind, snap_points_from};
+use forma_viewport::point_snap::{SnapPoint, snap_faces, snap_points};
 
 use crate::SolveApp;
 use crate::viewport::Proj;
@@ -117,7 +117,7 @@ pub struct Snapped {
 /// the face): its outward normal, its corners and edge middles, and each round edge as its centre
 /// and a point on its rim. `None` for a face that is not flat (it has no face centre). The
 /// face centre itself, found from the face's triangles, is left out.
-pub(crate) fn flat_outline(found: &[(solidcraft_engine::snap::SnapPoint, solidcraft_engine::snap::SnapSource)]) -> Option<FlatOutline> {
+pub(crate) fn flat_outline(found: &[(forma_engine::snap::SnapPoint, forma_engine::snap::SnapSource)]) -> Option<FlatOutline> {
     let normal = found.iter().find(|(p, _)| p.kind == SnapKind::FaceCentre).and_then(|(_, from)| from.normal)?;
     let mut outline = FlatOutline { normal, ..Default::default() };
     for (p, from) in found.iter().filter(|(_, from)| from.normal.is_some()) {
@@ -220,7 +220,7 @@ fn placed_outline(flat: &FlatOutline, place: impl Fn(Vec3) -> Vec3) -> FlatOutli
 
 /// The snap for a frame that would move the dragged placement (now at `world`) by `delta`, seen
 /// through `proj` looking along `view`: the kinds the snap bar has on, picked on screen by
-/// `solidcraft_viewport::point_snap` within [`REACH`].
+/// `forma_viewport::point_snap` within [`REACH`].
 pub fn snap(points: &Points, kinds: Kinds, proj: &Proj, view: Vec3, world: &Mat, delta: Vec3) -> Option<Snapped> {
     if !kinds.any() || points.own.is_empty() {
         return None;

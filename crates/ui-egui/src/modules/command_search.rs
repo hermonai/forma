@@ -118,7 +118,7 @@ fn ranked(app: &SolveApp, q: &str) -> Vec<(CatalogCommand, SearchMatch)> {
         Some((revision, hidden)) if *revision == app.session.revision => hidden.clone(),
         _ => crate::shortcut_box::hidden_now(app),
     };
-    let include = |c: &solidcraft_engine::CommandSpec| {
+    let include = |c: &forma_engine::CommandSpec| {
         !crate::workspace::AGENT_ONLY.contains(&c.id) && available_in_workspace(app, c.id) && (c.id == q || !hidden.contains(c.id))
     };
     // Whether a command can run is read live at every call; only the scoring and the sort are
@@ -171,9 +171,9 @@ impl Ranking {
                 let (home_tab, home_panel) = crate::workspace::destination(c).unwrap_or(("", ""));
                 let info = &command.info;
                 let (label, tab, panel) = (
-                    solidcraft_ui_text::tr_command(c.id, info.label),
-                    solidcraft_ui_text::tr_label(crate::workspace::tab_label(home_tab)),
-                    solidcraft_ui_text::tr_label(home_panel),
+                    forma_ui_text::tr_command(c.id, info.label),
+                    forma_ui_text::tr_label(crate::workspace::tab_label(home_tab)),
+                    forma_ui_text::tr_label(home_panel),
                 );
                 let place = (!home_tab.is_empty()).then_some((tab, panel));
                 let s = command_score(&q, label)
@@ -194,8 +194,8 @@ impl Ranking {
         Self {
             order: v.into_iter().map(|(_, row, at)| (at, row)).collect(),
             query: q,
-            language: solidcraft_ui_text::language(),
-            resolved: solidcraft_ui_text::labels_resolved(),
+            language: forma_ui_text::language(),
+            resolved: forma_ui_text::labels_resolved(),
             recent: recent.to_vec(),
             commands: commands.iter().map(ranked_facts).collect(),
         }
@@ -203,8 +203,8 @@ impl Ranking {
 
     fn fits(&self, q: &str, recent: &[String], commands: &[CatalogCommand]) -> bool {
         self.query == q
-            && self.language == solidcraft_ui_text::language()
-            && self.resolved == solidcraft_ui_text::labels_resolved()
+            && self.language == forma_ui_text::language()
+            && self.resolved == forma_ui_text::labels_resolved()
             && self.recent == recent
             && self.commands.len() == commands.len()
             && self.commands.iter().zip(commands).all(|(facts, command)| *facts == ranked_facts(command))
@@ -329,7 +329,7 @@ impl CommandSearch {
     }
 
     fn typed_row(&self, query: &str, command: &str, params: &Result<Value, String>) -> Option<Row> {
-        let spec = solidcraft_engine::find_command(command);
+        let spec = forma_engine::find_command(command);
         let canonical = spec.map_or("unknown", |c| c.id);
         let action = Action {
             label: message("search.run"),
@@ -426,20 +426,20 @@ fn typed_key(query: &str, command: &str) -> String {
 
 /// A scoped batch can change the query before it activates a result. Its command
 /// identity is fixed by the path even when that result is absent from the first tree.
-pub(crate) fn result_command(path: &str) -> Option<&'static solidcraft_engine::CommandSpec> {
+pub(crate) fn result_command(path: &str) -> Option<&'static forma_engine::CommandSpec> {
     let key = path.strip_prefix("search/results/")?.strip_suffix("/run")?;
-    solidcraft_engine::find_command(key)
+    forma_engine::find_command(key)
 }
 
 /// Recover a typed result's exact parameters from the current buffer or a query in
 /// this request. A pending result with a different digest cannot execute that line.
 pub(crate) fn typed_step<'a>(path: &str, mut queries: impl Iterator<Item = &'a str>) -> Option<Value> {
     let (key, _) = path.strip_prefix("search/results/typed:")?.strip_suffix("/run")?.split_once(':')?;
-    let spec = solidcraft_engine::find_command(key)?;
+    let spec = forma_engine::find_command(key)?;
     let params = queries.find_map(|text| {
         let q = shortcut_box::bounded(text);
         let (id, params) = shortcut_box::typed(&q)?;
-        (solidcraft_engine::find_command(id)?.id == spec.id && path == format!("search/results/{}/run", typed_key(&q, spec.id)))
+        (forma_engine::find_command(id)?.id == spec.id && path == format!("search/results/{}/run", typed_key(&q, spec.id)))
             .then(|| params.ok())
             .flatten()
     });
@@ -460,7 +460,7 @@ impl Module<SolveApp> for CommandSearch {
     }
 
     fn describe(&self, app: &SolveApp) -> Node {
-        let _language = solidcraft_ui_text::scope(&app.preferences.language);
+        let _language = forma_ui_text::scope(&app.preferences.language);
         let field = self.query_value(app);
         let rows = match &field.value {
             ValueData::Search(q) if app.ui.palette_open => self.results(app, q).into_rows(),
@@ -497,7 +497,7 @@ impl Module<SolveApp> for CommandSearch {
                 if path.starts_with("search/results/typed:") {
                     let line = app.sbox.text.clone();
                     if let Some((id, Ok(_))) = shortcut_box::typed(&line)
-                        && let Some(spec) = solidcraft_engine::find_command(id)
+                        && let Some(spec) = forma_engine::find_command(id)
                         && path == format!("{}/{}/run", self.results, typed_key(&line, spec.id))
                     {
                         shortcut_box::run_typed(app, &line);

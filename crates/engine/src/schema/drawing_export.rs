@@ -51,7 +51,7 @@ pub struct ExportParams {
     #[serde(default)]
     pub lines: ExportLines,
     /// Your own colours for kinds of line, used when `lines` is kinds; each kind not given keeps
-    /// SolidCraft's.
+    /// FORMA's.
     #[serde(default)]
     pub line_colours: LineColours,
     /// PDF only: how its text is written (text when not given).
@@ -81,7 +81,7 @@ pub struct PrintParams {
     #[serde(default)]
     pub lines: ExportLines,
     /// Your own colours for kinds of line, used when `lines` is kinds; each kind not given keeps
-    /// SolidCraft's.
+    /// FORMA's.
     #[serde(default)]
     pub line_colours: LineColours,
 }
@@ -146,7 +146,7 @@ pub enum ExportColour {
     Transparent,
 }
 
-impl From<ExportColour> for solidcraft_io::paper::PngColour {
+impl From<ExportColour> for forma_io::paper::PngColour {
     fn from(colour: ExportColour) -> Self {
         match colour {
             ExportColour::Grey => Self::Grey,
@@ -169,7 +169,7 @@ pub enum ExportText {
     Outlines,
 }
 
-impl From<ExportText> for solidcraft_io::paper::PdfText {
+impl From<ExportText> for forma_io::paper::PdfText {
     fn from(text: ExportText) -> Self {
         match text {
             ExportText::Text => Self::Text,
@@ -191,12 +191,12 @@ pub enum ExportPaper {
     PrussianBlue,
 }
 
-impl From<ExportPaper> for Option<solidcraft_io::paper::PaperColour> {
+impl From<ExportPaper> for Option<forma_io::paper::PaperColour> {
     fn from(paper: ExportPaper) -> Self {
         match paper {
             ExportPaper::White => None,
-            ExportPaper::Blueprint => Some(solidcraft_io::paper::PaperColour::Blueprint),
-            ExportPaper::PrussianBlue => Some(solidcraft_io::paper::PaperColour::PrussianBlue),
+            ExportPaper::Blueprint => Some(forma_io::paper::PaperColour::Blueprint),
+            ExportPaper::PrussianBlue => Some(forma_io::paper::PaperColour::PrussianBlue),
         }
     }
 }
@@ -213,17 +213,17 @@ pub enum ExportLines {
 }
 
 impl ExportLines {
-    /// The writers' lines: each kind in SolidCraft's colour or the one `chosen` for it, or black.
-    pub fn with(self, chosen: LineColours) -> solidcraft_io::paper::Lines {
+    /// The writers' lines: each kind in FORMA's colour or the one `chosen` for it, or black.
+    pub fn with(self, chosen: LineColours) -> forma_io::paper::Lines {
         match self {
-            ExportLines::Kinds => solidcraft_io::paper::Lines::Kinds(solidcraft_io::paper::SheetLines::LIGHT.with(chosen.all())),
-            ExportLines::Black => solidcraft_io::paper::Lines::Black,
+            ExportLines::Kinds => forma_io::paper::Lines::Kinds(forma_io::paper::SheetLines::LIGHT.with(chosen.all())),
+            ExportLines::Black => forma_io::paper::Lines::Black,
         }
     }
 }
 
 /// A person's own colour for each kind of line on white paper, as opaque sRGB bytes; a kind not
-/// given keeps SolidCraft's (hidden magenta, centre red, dimension lines green, their words blue).
+/// given keeps FORMA's (hidden magenta, centre red, dimension lines green, their words blue).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(deny_unknown_fields)]

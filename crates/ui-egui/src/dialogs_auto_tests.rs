@@ -3,9 +3,9 @@
 //! another command.
 
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
 
 use super::*;
 use crate::dialogs::Kind;
@@ -157,7 +157,7 @@ fn the_point_window_builds_a_point_from_two_crossing_construction_axes() {
     for (command, params) in cmds {
         h.app.run(&command, params).unwrap();
     }
-    let points = solidcraft_engine::view::construction_points(&h.app.session);
+    let points = forma_engine::view::construction_points(&h.app.session);
     assert_eq!(points.len(), 1);
     assert!(points[0].2.dist(Vec3::new(30.0, 20.0, 20.0)) < 1e-9, "{:?}", points[0].2);
 
@@ -214,12 +214,12 @@ fn edit_feature_changes_a_planes_method_and_keeps_what_is_built_on_it() {
     let f = h.app.session.doc.find_feature("Datum").unwrap();
     assert_eq!(f.id, datum, "the same feature");
     assert!(
-        matches!(&f.kind, solidcraft_engine::doc::FeatureKind::ConstructionPlane { plane: solidcraft_engine::doc::PlaneRef::ThreePoints { .. } }),
+        matches!(&f.kind, forma_engine::doc::FeatureKind::ConstructionPlane { plane: forma_engine::doc::PlaneRef::ThreePoints { .. } }),
         "{:?}",
         f.kind
     );
     let height = |name: &str| {
-        solidcraft_engine::view::construction_planes(&h.app.session).into_iter().find(|p| p.1 == name).map(|p| p.2.origin.z).unwrap_or(f64::NAN)
+        forma_engine::view::construction_planes(&h.app.session).into_iter().find(|p| p.1 == name).map(|p| p.2.origin.z).unwrap_or(f64::NAN)
     };
     assert!((height("Datum") - 20.0).abs() < 1e-6, "{}", height("Datum"));
     assert!((height("Upper") - 30.0).abs() < 1e-6, "the offset plane follows: {}", height("Upper"));
@@ -285,14 +285,11 @@ fn edit_feature_changes_an_axiss_method_and_keeps_what_is_built_on_it() {
     let f = h.app.session.doc.find_feature("Spine").unwrap();
     assert_eq!(f.id, spine, "the same feature");
     assert!(
-        matches!(
-            &f.kind,
-            solidcraft_engine::doc::FeatureKind::ConstructionAxis { def: solidcraft_engine::doc::construct::AxisDef::TwoPlanes { .. }, .. }
-        ),
+        matches!(&f.kind, forma_engine::doc::FeatureKind::ConstructionAxis { def: forma_engine::doc::construct::AxisDef::TwoPlanes { .. }, .. }),
         "{:?}",
         f.kind
     );
-    let ward = solidcraft_engine::view::construction_planes(&h.app.session).into_iter().find(|p| p.1 == "Ward").map(|p| p.2).expect("Ward");
+    let ward = forma_engine::view::construction_planes(&h.app.session).into_iter().find(|p| p.1 == "Ward").map(|p| p.2).expect("Ward");
     assert!(ward.normal().cross(Vec3::new(1.0, 0.0, 0.0)).len() < 1e-6, "the plane square to it follows: {ward:?}");
     assert!((ward.origin.x - 10.0).abs() < 1e-6, "{ward:?}");
 }
@@ -334,17 +331,14 @@ fn edit_feature_changes_a_points_method_and_keeps_what_is_built_on_it() {
     let f = h.app.session.doc.find_feature("Pin").unwrap();
     assert_eq!(f.id, pin, "the same feature");
     assert!(
-        matches!(
-            &f.kind,
-            solidcraft_engine::doc::FeatureKind::ConstructionPoint { def: solidcraft_engine::doc::construct::PointDef::ThreePlanes { .. } }
-        ),
+        matches!(&f.kind, forma_engine::doc::FeatureKind::ConstructionPoint { def: forma_engine::doc::construct::PointDef::ThreePlanes { .. } }),
         "{:?}",
         f.kind
     );
-    let at = solidcraft_engine::view::construction_points(&h.app.session).into_iter().find(|p| p.1 == "Pin").map(|p| p.2).expect("Pin");
+    let at = forma_engine::view::construction_points(&h.app.session).into_iter().find(|p| p.1 == "Pin").map(|p| p.2).expect("Pin");
     assert!(at.dist(Vec3::new(0.0, 0.0, 20.0)) < 1e-6, "{at:?}");
     let (origin, dir) =
-        solidcraft_engine::view::construction_axes(&h.app.session).into_iter().find(|a| a.1 == "Brace").map(|a| (a.2, a.3)).expect("Brace");
+        forma_engine::view::construction_axes(&h.app.session).into_iter().find(|a| a.1 == "Brace").map(|a| (a.2, a.3)).expect("Brace");
     assert!((at - origin).cross(dir).len() / dir.len() < 1e-6, "the axis through it follows: {origin:?} {dir:?}");
 }
 
@@ -374,7 +368,7 @@ fn a_fixed_point_is_left_behind_when_edit_feature_changes_the_method() {
     h.step(&json!({"click": {"handle": "dialog:OK"}})).unwrap();
     h.settle();
     h.frames(30);
-    let at = solidcraft_engine::view::construction_points(&h.app.session).into_iter().find(|p| p.0 == pin).map(|p| p.2).expect("Pin");
+    let at = forma_engine::view::construction_points(&h.app.session).into_iter().find(|p| p.0 == pin).map(|p| p.2).expect("Pin");
     assert!(at.dist(Vec3::new(30.0, 15.0, 10.0)) < 1e-6, "the average of Q and the corner only: {at:?} {cmds:?}");
 }
 
@@ -405,11 +399,7 @@ fn a_reference_carried_to_another_method_keeps_what_it_refers_to() {
     h.settle();
     h.frames(30);
     let at = |h: &crate::scenario::Harness| {
-        solidcraft_engine::view::construction_points(&h.app.session).into_iter().find(|p| p.0 == mid).map(|p| p.2).unwrap_or(Vec3::new(
-            f64::NAN,
-            0.0,
-            0.0,
-        ))
+        forma_engine::view::construction_points(&h.app.session).into_iter().find(|p| p.0 == mid).map(|p| p.2).unwrap_or(Vec3::new(f64::NAN, 0.0, 0.0))
     };
     assert!(at(&h).dist(Vec3::new(30.0, 15.0, 10.0)) < 1e-6, "{:?}", at(&h));
     h.app.run("parameters.change", json!({"name":"h","expression":"25 mm"})).unwrap();
@@ -451,7 +441,7 @@ fn previewed(h: &mut crate::scenario::Harness) {
 
 /// The normal of the construction plane `name`.
 fn plane_of(h: &crate::scenario::Harness, name: &str) -> cad_values::Plane {
-    solidcraft_engine::view::construction_planes(&h.app.session).into_iter().find(|p| p.1 == name).map(|p| p.2).expect(name)
+    forma_engine::view::construction_planes(&h.app.session).into_iter().find(|p| p.1 == name).map(|p| p.2).expect(name)
 }
 
 /// #30164: Edit Feature of a reversed plane opens its method's own form with Reverse normal
@@ -538,8 +528,8 @@ fn reverse_normal_stays_through_a_new_method_and_the_preview_arrow_shows_it() {
     h.frames(30);
     assert!(h.app.dialog.is_none(), "OK closes the editor");
     let f = h.app.session.doc.find_feature("Datum").unwrap();
-    let solidcraft_engine::doc::FeatureKind::ConstructionPlane { plane } = &f.kind else { panic!("{:?}", f.kind) };
-    assert!(matches!(plane.unreversed(), (solidcraft_engine::doc::PlaneRef::ThreePoints { .. }, Some(false))), "{plane:?}");
+    let forma_engine::doc::FeatureKind::ConstructionPlane { plane } = &f.kind else { panic!("{:?}", f.kind) };
+    assert!(matches!(plane.unreversed(), (forma_engine::doc::PlaneRef::ThreePoints { .. }, Some(false))), "{plane:?}");
 }
 
 /// #30164: an Offset Plane made through a construction point opens in Edit Feature with its
@@ -575,7 +565,7 @@ fn edit_feature_of_a_reversed_axis_shows_reverse_direction() {
         .as_u64()
         .unwrap();
     let saved = h.app.session.doc.feature(spine).unwrap().kind.clone();
-    assert!(matches!(saved, solidcraft_engine::doc::FeatureKind::ConstructionAxis { reverse: true, .. }), "{saved:?}");
+    assert!(matches!(saved, forma_engine::doc::FeatureKind::ConstructionAxis { reverse: true, .. }), "{saved:?}");
     h.app.edit_feature(spine);
     h.settle();
     h.frames(30);

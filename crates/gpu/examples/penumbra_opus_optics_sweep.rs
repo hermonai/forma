@@ -1,14 +1,14 @@
 //! Isolated render of a reconstructed native Opus motion study.
-use serde_json::{Value, json};
-use solidcraft_geom::{Aabb3, MeshGeom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use forma_geom::{Aabb3, MeshGeom};
+use forma_gpu::wavefront;
+use forma_kernel_api::Vec3;
+use forma_render::{
     ProductMesh, ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
     transmission::Transmission,
 };
-use solidcraft_viewport::surface::OpaqueSurface;
+use forma_viewport::surface::OpaqueSurface;
+use serde_json::{Value, json};
 use std::{error::Error, fs, path::Path, time::Duration};
 fn scene(meshes: Vec<ProductMesh>) -> ProductScene {
     let bounds = meshes.iter().fold(Aabb3::EMPTY, |b, m| b.union(&m.mesh.bounds()));
@@ -45,8 +45,8 @@ fn pose_error(a: &Value, b: &Value) -> Result<f64, Box<dyn Error>> {
     Ok(mx)
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
-    use solidcraft_engine::{Session, doc::render_resources::HdrId, product_scene};
+    forma_engine_app::install();
+    use forma_engine::{Session, doc::render_resources::HdrId, product_scene};
     let args: Vec<_> = std::env::args_os().collect();
     if args.len() != 5 {
         return Err("usage: motion MOTION.sc MASTER.json POSES.json NEW_OUT".into());
@@ -57,7 +57,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("motion document too large".into());
     }
     let sha = HdrId::of(&bytes).to_string();
-    let mut s = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut s = Session::new(forma_io::read_design(&bytes)?);
     let hold = s.execute("render.scene", &json!({}))?;
     assert_eq!(hold["bodies"].as_array().ok_or("bodies")?.len(), 511);
     let start = hold["bodies"].as_array().unwrap().iter().find(|r| r["name"] == NAME).ok_or("rotor body")?;

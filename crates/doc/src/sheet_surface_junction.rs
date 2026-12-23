@@ -19,8 +19,8 @@
 
 use cad_geom::junction::{flange_reach, junction_axis, junction_line, junction_slit, notch, point_along, room_behind, slit_strip};
 use cad_values::{Loop2, Region2, Seg2, Vec2};
-use solidcraft_feature_sheet_metal::{Anchor, Cut, Development, Joint, JointKind, Sheet};
-use solidcraft_geom::prelude::*;
+use forma_feature_sheet_metal::{Anchor, Cut, Development, Joint, JointKind, Sheet};
+use forma_geom::prelude::*;
 
 use crate::sheet::{FlatWork, JunctionRelief, JunctionShape};
 use crate::sheet_surface::Piece;
@@ -190,6 +190,6 @@ impl SurfaceSheet {
         if strips.is_empty() {
             return Ok(probe.regions.len());
         }
-        Ok(crate::sheet_surface::boolean_past_holes(&probe.regions, &strips, solidcraft_kernel::BoolOp::Cut, &[], &[], &mut work)?.geometry.len())
+        Ok(crate::sheet_surface::boolean_past_holes(&probe.regions, &strips, forma_kernel::BoolOp::Cut, &[], &[], &mut work)?.geometry.len())
     }
 }

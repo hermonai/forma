@@ -3,10 +3,10 @@
 //! will be placed. A selected tag (a click on it, a double-click or its Browser row) shows the same
 //! panel, to change its size or text. Every change is one `drawing.revision.tag.*` command; the
 //! card refuses a size that is no number, and the record checks the rest.
+use forma_engine::doc::ids;
+use forma_kernel::api::record::Vec2;
+use forma_theme::Tokens;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::doc::ids;
-use solidcraft_kernel::api::record::Vec2;
-use solidcraft_theme::Tokens;
 
 use super::close_panel;
 use crate::{
@@ -68,7 +68,7 @@ fn add_params(draft: &Draft, size: Option<f64>, row: u64, sheet: u64, point: Vec
 /// for it are still planned (#4894), so it names Add Revision in command search, each by the label
 /// the app shows.
 pub(crate) fn no_revision_note() -> String {
-    let label = |id| solidcraft_ui_text::tr_label(solidcraft_engine::find_command(id).map_or("", |c| c.label)).to_string();
+    let label = |id| forma_ui_text::tr_label(forma_engine::find_command(id).map_or("", |c| c.label)).to_string();
     let (search, command) = (label("ui.palette"), label("drawing.revision.add"));
     tr!("ui.drawing_revision_tag.no_revision", search = &search, command = &command)
 }
@@ -157,7 +157,7 @@ pub(crate) fn on_sheet(app: &mut SolveApp, painter: &egui::Painter, at: OnScreen
     // pointer: a tag's drawing doesn't depend on where it sits.
     let key = (row, sheet, draft.size.trim().to_owned(), draft.text.clone(), app.session.revision);
     if draft.shown.as_ref().is_none_or(|shown| shown.key != key || shown.waiting) {
-        let (marks, waiting) = match solidcraft_engine::drawing_scene::revision_tag_preview_scene(&app.session, &params) {
+        let (marks, waiting) = match forma_engine::drawing_scene::revision_tag_preview_scene(&app.session, &params) {
             Ok((scene, waiting)) => (Some(Marks::of(&scene, 0, PREVIEW_TOLERANCE_MM)), waiting),
             Err(_) => (None, false),
         };

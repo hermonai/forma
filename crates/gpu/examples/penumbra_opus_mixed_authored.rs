@@ -1,11 +1,11 @@
 //! Exact original OPUS IV: geometry and authored atlas in a bounded isolated host.
-use serde_json::{Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     Session,
     render_preparation::{Kind, finish_retained, prepare},
 };
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CancelToken, CpuHost, JobId, Phase};
+use forma_gpu::wavefront;
+use forma_render::job::{CancelToken, CpuHost, JobId, Phase};
+use serde_json::{Value, json};
 use std::{error::Error, fs, path::Path, time::Duration};
 
 fn capture(s: &mut Session, p: &Value, o: &Path, k: &str) -> Result<(Vec<u8>, Vec<u8>), Box<dyn Error>> {
@@ -41,9 +41,9 @@ fn refusal(s: &mut Session, input: &Value, guard: &str) -> Result<Value, Box<dyn
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
-    use solidcraft_engine::doc::{apply_point, apply_vector, render_resources::HdrId};
-    use solidcraft_kernel_api::Vec3;
+    forma_engine_app::install();
+    use forma_engine::doc::{apply_point, apply_vector, render_resources::HdrId};
+    use forma_kernel_api::Vec3;
     let a: Vec<_> = std::env::args_os().collect();
     let geometry_audit = false;
     let full_studio = true;
@@ -73,7 +73,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         assert_eq!(info["retained_source_transfer_feature_ids"], json!([89]));
         assert_eq!(coats.len(), 6);
     }
-    let mut scene = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut scene = Session::new(forma_io::read_design(&bytes)?);
     scene.set_render_job_host(Some(CpuHost::cooperative()))?;
     let original_doc = scene.doc.to_json();
     let out = Path::new(&a[4]);
@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let inv = scene.execute("render.scene", &json!({}))?;
     assert_eq!(inv["bodies"].as_array().ok_or("native rows")?.len(), bodies);
     let world = scene.world_state()?;
-    let meshes = solidcraft_engine::product_scene::extract(&scene)?;
+    let meshes = forma_engine::product_scene::extract(&scene)?;
     let source_rows = info["native_scene"].as_array().ok_or("source rows")?;
     let actual = inv["bodies"].as_array().ok_or("actual rows")?;
     assert_eq!(source_rows.len(), bodies);
@@ -101,7 +101,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     if geometry_audit {
-        use solidcraft_geom::Vec3Geom;
+        use forma_geom::Vec3Geom;
         let origin = Vec3::new(-110., -30., 145.);
         let mut results = Vec::new();
         for b in &meshes.meshes {
@@ -231,7 +231,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     assert_eq!(authored_optics.len(), 2);
     assert_eq!(bodies, 346);
     p["settings"]["optics"] = Value::Array(authored_optics.clone());
-    let mut old = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut old = Session::new(forma_io::read_design(&bytes)?);
     old.set_render_job_host(Some(CpuHost::cooperative()))?;
     old.register_render_job_host(wavefront::extended_authored_benchmark_host()?)?;
     let old_check = old.execute("render.preflight", &p).err().ok_or("opaque-only profile unexpectedly accepted full optics")?.to_string();

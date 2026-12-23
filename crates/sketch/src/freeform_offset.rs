@@ -7,8 +7,8 @@
 use crate::{CurveKind, Sketch, SketchError, fit_beziers_mode};
 use cad_geom::det::DetMath;
 use cad_values::{Seg2, Vec2};
+use forma_geom::prelude::*;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
 
 mod trim;
 pub use trim::FreeformOffsetOutput;

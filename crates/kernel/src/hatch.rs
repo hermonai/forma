@@ -1,24 +1,24 @@
-//! The router's hatching ([`solidcraft_kernel_api::hatch::Hatching`]), as
-//! `solidcraft_kernel::hatch`: line families clipped to a region into marks, and a pen dot.
+//! The router's hatching ([`forma_kernel_api::hatch::Hatching`]), as
+//! `forma_kernel::hatch`: line families clipped to a region into marks, and a pen dot.
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
-use solidcraft_kernel_api::OpKind;
+use forma_kernel_api::OpKind;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::hatch::Hatching;
-use solidcraft_kernel_api::record::profile::line_family::{Invalid, LineFamily};
-use solidcraft_kernel_api::record::{Region2, Vec2};
+use forma_kernel_api::hatch::Hatching;
+use forma_kernel_api::record::profile::line_family::{Invalid, LineFamily};
+use forma_kernel_api::record::{Region2, Vec2};
 
-pub use solidcraft_kernel_api::record::profile::line_family::Mark;
+pub use forma_kernel_api::record::profile::line_family::Mark;
 
 #[cfg(not(feature = "solidcore"))]
 use crate::stub::NO_KERNEL;
 use crate::{Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use forma_kernel_solidcore::backend::Solidcore;
 
 /// The most line families one clip takes: the kernel's
-/// ([`solidcraft_kernel_api::hatch::Hatching::MAX_FAMILIES`]); none in the stub build, which clips
+/// ([`forma_kernel_api::hatch::Hatching::MAX_FAMILIES`]); none in the stub build, which clips
 /// no families. A function, not a constant, so a caller's check reads the same in every build.
 #[must_use]
 pub fn max_families() -> usize {

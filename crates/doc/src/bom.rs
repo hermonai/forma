@@ -1106,8 +1106,8 @@ impl<'a> Tree<'a> {
             }
         }
         if cold.len() > 1 {
-            solidcraft_kernel::for_each_on_threads(&cold, 16, |body| {
-                if !solidcraft_kernel::watch::current().is_some_and(|w| w.cancelled()) {
+            forma_kernel::for_each_on_threads(&cold, 16, |body| {
+                if !forma_kernel::watch::current().is_some_and(|w| w.cancelled()) {
                     let _ = body.volume();
                 }
             });

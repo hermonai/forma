@@ -7,10 +7,10 @@
 // The adapter's own tests and examples, written against the router's name for it.
 use cad_geom::det::DetMath;
 
-extern crate solidcraft_kernel_solidcore as solidcraft_kernel;
+extern crate forma_kernel_solidcore as forma_kernel;
 
+use forma_kernel::{BoolOp, boolean, cylinder, measure_mass, step_export, step_import};
 use solidcore_record::Vec3;
-use solidcraft_kernel::{BoolOp, boolean, cylinder, measure_mass, step_export, step_import};
 
 #[test]
 fn a_tube_measures_the_same_after_a_step_round_trip() {
@@ -38,7 +38,7 @@ fn a_tube_measures_the_same_after_a_step_round_trip() {
 
 #[test]
 fn tiny_ellipsoid_step_round_trip_far_from_origin() {
-    use solidcraft_kernel::{sphere, transform_matrix};
+    use forma_kernel::{sphere, transform_matrix};
     let expected = 4.0 / 3.0 * std::f64::consts::PI * 0.001 * 1.25;
     // The issue's own turn and move (#29923: its `solid.move` rows, here as columns), the same
     // turn kept at the origin, and a second turn 100 m out along every axis.
@@ -59,7 +59,7 @@ fn tiny_ellipsoid_step_round_trip_far_from_origin() {
 
 #[test]
 fn touches_within_finds_a_shared_box_face_and_rejects_a_one_mm_gap() {
-    use solidcraft_kernel::box_solid;
+    use forma_kernel::box_solid;
 
     let a = box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 10.0)).unwrap();
     let touching = box_solid(Vec3::new(10.0, 0.0, 0.0), Vec3::new(20.0, 10.0, 10.0)).unwrap();

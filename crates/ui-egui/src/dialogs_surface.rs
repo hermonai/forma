@@ -7,13 +7,13 @@ use crate::dialogs::tool_body::{ToolBody, render};
 use crate::tool_form::{Field, Numeric};
 
 pub(crate) use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::doc::expr::Kind as ValueKind;
+use forma_engine::doc::{AxisRef, Direction, ExtendTo, FaceAt, FeatureKind, Mat, PlaneRef, Position, ProfileSel, RuledCorners, RuledMode};
+use forma_engine::geom::prelude::*;
+use forma_engine::kernel::{Builds as _, Construction, Continuity};
+use forma_ui_intent::continuity::{self, Levels};
 use serde_json::{Map, Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-use solidcraft_engine::doc::{AxisRef, Direction, ExtendTo, FaceAt, FeatureKind, Mat, PlaneRef, Position, ProfileSel, RuledCorners, RuledMode};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::kernel::{Builds as _, Construction, Continuity};
-use solidcraft_ui_intent::continuity::{self, Levels};
 
 use crate::SolveApp;
 use crate::dialogs::{Kind, OPS, op_index};
@@ -85,7 +85,7 @@ crate::dialog_descriptor::dialog_descriptors! {
         } => json!({"order": order.as_str()});
         Morph("surface.morph", "ui.morph_surface_title", [("Surface or faces", BODIES | FACES, true), ("ui.morph_base_surface", BODIES | FACES, false), ("ui.morph_target_surface", BODIES | FACES, false)],
             FeatureKind::SurfaceMorph { map_mode, scale, tolerance, flip_u, flip_v, swap_uv, keep_original, .. }) {
-            map_mode: usize = 0 => usize::from(matches!(map_mode, solidcraft_engine::doc::MorphMapMode::Translate)),
+            map_mode: usize = 0 => usize::from(matches!(map_mode, forma_engine::doc::MorphMapMode::Translate)),
             scale: String = "1".into() => scale.to_string(),
             tolerance: String = "0.01 mm".into() => tolerance.to_string(),
             flip_u: bool = false => *flip_u,
@@ -291,11 +291,11 @@ pub(crate) fn offered_keeping(by: Construction, saved: Option<usize>) -> Levels 
 
 /// The continuity picker's hover text in the user's language: a line per level, then `note`.
 pub(crate) fn continuity_help(levels: Levels, note: Option<&str>) -> String {
-    levels.help(|id| solidcraft_ui_text::tr_by_id(id).to_string(), note)
+    levels.help(|id| forma_ui_text::tr_by_id(id).to_string(), note)
 }
 
 /// The one control that chooses a continuity order, wherever one is chosen: the shared
-/// continuity picker (`solidcraft_ui_intent::continuity`, also `ui_kit::continuity`) over
+/// continuity picker (`forma_ui_intent::continuity`, also `ui_kit::continuity`) over
 /// `allowed` (what the construction builds, `Construction::offered`). Its labels name the order
 /// and its code, "Curvature (G2)", and its hover text has a line per order. A saved value not in
 /// `allowed` (one the active kernel does not build) stays shown and kept. Tokens: `row, dropdown`.
@@ -434,8 +434,8 @@ fn boundary_form_orders(looped: bool) -> Vec<Continuity> {
 const FILLET_TRIMS: [(&str, &str); 3] = [("Both", "both"), ("ui.surface_fillet_trim_first", "first"), ("None", "none")];
 
 /// A saved trim as an index into [`FILLET_TRIMS`].
-fn trim_index(trim: &solidcraft_engine::doc::FilletTrim) -> usize {
-    use solidcraft_engine::doc::FilletTrim;
+fn trim_index(trim: &forma_engine::doc::FilletTrim) -> usize {
+    use forma_engine::doc::FilletTrim;
     match trim {
         FilletTrim::Both => 0,
         FilletTrim::First => 1,
@@ -519,8 +519,8 @@ fn extend_levels(saved: Option<usize>) -> Levels {
 
 /// A stored extension's mode as an index into [`EXTEND_MODES`]: a law extension at the right
 /// angle the dialog writes (`angle`) is [`EXTEND_PERPENDICULAR`].
-fn extend_mode_index(mode: solidcraft_engine::doc::ExtendMode, angle: Option<&str>) -> usize {
-    use solidcraft_engine::doc::ExtendMode;
+fn extend_mode_index(mode: forma_engine::doc::ExtendMode, angle: Option<&str>) -> usize {
+    use forma_engine::doc::ExtendMode;
     match mode {
         ExtendMode::Natural => 0,
         ExtendMode::Tangent => 1,
@@ -675,7 +675,7 @@ pub(crate) fn rows(
         Surf::Fair { strength, iterations, keep_edges, tolerance } => {
             enter |= render(host, [Field::numeric("strength", Numeric::Number("ui.fair_strength", strength, f64::MIN_POSITIVE..=1.0, 0.01, ""))]);
             enter |= render(host, [Field::numeric("iterations", Numeric::Unsigned("ui.fair_iterations", iterations, 1..=1000, 1.0, ""))]);
-            enter |= render(host, [Field::expr("tolerance", "Tolerance", tolerance, solidcraft_ui_text::tr_label("ui.fair_tolerance_default"))]);
+            enter |= render(host, [Field::expr("tolerance", "Tolerance", tolerance, forma_ui_text::tr_label("ui.fair_tolerance_default"))]);
             render(host, [Field::section("fair_options", "Options", true, vec![Field::toggle("keep_edges", "ui.fair_keep_edges", keep_edges)])]);
         }
         Surf::Match { order } => {
@@ -899,8 +899,7 @@ pub(crate) fn rows(
             let curves_picked = inputs.get(1).is_some_and(|t| t.items.iter().any(|x| matches!(x, Sel::SketchCurve { .. })));
             if curves_picked || *face_normal {
                 options.push(
-                    Field::toggle("face_normal", "ui.trim_face_normal", face_normal)
-                        .with_help(solidcraft_ui_text::tr_by_id("ui.trim_face_normal_tip")),
+                    Field::toggle("face_normal", "ui.trim_face_normal", face_normal).with_help(forma_ui_text::tr_by_id("ui.trim_face_normal_tip")),
                 );
             }
             render(host, [Field::section("trim_options", "Options", true, options)]);
@@ -932,7 +931,7 @@ pub(crate) fn rows(
                         // picked and leaves the tick as it is (the tip says so).
                         vec![
                             Field::toggle("keep_direction", "ui.split_face_keep_direction", keep_direction)
-                                .with_help(solidcraft_ui_text::tr_by_id("ui.split_face_keep_direction_tip")),
+                                .with_help(forma_ui_text::tr_by_id("ui.split_face_keep_direction_tip")),
                         ],
                     )],
                 );
@@ -971,7 +970,7 @@ pub(crate) fn tidy_split_tool(picks: &mut Vec<Sel>) {
 /// Whether a view pick into Split Face's tool is a plane, a face or a curve of a planar sketch:
 /// the whole tool, taken as the one-pick input took it before 3D curves (#22414), so clicking it
 /// again keeps it. A 3D curve is added to the picks and, clicked again, taken out.
-pub(crate) fn split_tool_pick_is_whole(s: &solidcraft_engine::Session, picked: &[Sel]) -> bool {
+pub(crate) fn split_tool_pick_is_whole(s: &forma_engine::Session, picked: &[Sel]) -> bool {
     let st = crate::open_meshing::session_world(s);
     // A curve without its sketch's id is the open sketch's.
     let is_3d_curve =
@@ -986,7 +985,7 @@ pub(crate) fn split_tool_pick_is_whole(s: &solidcraft_engine::Session, picked: &
 /// Whether Split Face's tool picks are 3D curves, so the tool takes several picks (one card each).
 /// A plane, a face or a planar sketch's curve is one pick, as the input took it before 3D curves
 /// (#22414): it shows by name and moves on to the next input.
-pub(crate) fn split_tool_takes_several(s: &solidcraft_engine::Session, picks: &[Sel]) -> bool {
+pub(crate) fn split_tool_takes_several(s: &forma_engine::Session, picks: &[Sel]) -> bool {
     !picks.is_empty() && !split_tool_pick_is_whole(s, picks)
 }
 
@@ -1004,7 +1003,7 @@ pub(crate) fn name_open_sketch(active: Option<u64>, picks: &mut [Sel]) {
 
 /// Split Face's tool after its picks change: what one split can take ([`tidy_split_tool`]), and
 /// several picks only while those are 3D curves ([`split_tool_takes_several`]).
-pub(crate) fn sync_split_tool(s: &solidcraft_engine::Session, inputs: &mut [SelInput]) {
+pub(crate) fn sync_split_tool(s: &forma_engine::Session, inputs: &mut [SelInput]) {
     if let Some(tool) = inputs.get_mut(SPLIT_TOOL) {
         name_open_sketch(s.active_sketch, &mut tool.items);
         tidy_split_tool(&mut tool.items);
@@ -1016,7 +1015,7 @@ pub(crate) fn sync_split_tool(s: &solidcraft_engine::Session, inputs: &mut [SelI
 /// plane, face or curve of a planar sketch (one reference, which its pick field shows alone). A
 /// curve the edited split names but its sketch no longer holds gets a card too, so it can be
 /// taken out.
-fn split_card_picks(s: &solidcraft_engine::Session, picks: &[Sel]) -> Vec<usize> {
+fn split_card_picks(s: &forma_engine::Session, picks: &[Sel]) -> Vec<usize> {
     let st = crate::open_meshing::session_world(s);
     let planar = |sketch: Option<u64>, id: &str| sketch.and_then(|k| st.sketch(k)).is_some_and(|ss| ss.sketch.curve_index(id).is_some());
     if let [only] = picks {
@@ -1034,7 +1033,7 @@ fn split_card_picks(s: &solidcraft_engine::Session, picks: &[Sel]) -> Vec<usize>
 
 /// Whether input `i` is Split Face's tool showing its curves as cards ([`split_curve_cards`])
 /// instead of a list under its pick field.
-pub(crate) fn split_tool_cards(s: &solidcraft_engine::Session, kind: &Kind, inputs: &[SelInput], i: usize) -> bool {
+pub(crate) fn split_tool_cards(s: &forma_engine::Session, kind: &Kind, inputs: &[SelInput], i: usize) -> bool {
     i == SPLIT_TOOL && matches!(kind, Kind::Surface(Surf::SplitFace { .. })) && !split_card_picks(s, items(inputs, i)).is_empty()
 }
 
@@ -1078,7 +1077,7 @@ pub(crate) fn split_curve_cards(app: &SolveApp, d: &mut crate::dialogs::Dialog, 
         .map(|c| {
             Field::reference_card(&c.key, &c.label, "split_face", false, Vec::new())
                 .with_card_hover(&mut c.hovered)
-                .with_card_delete(solidcraft_ui_intent::form::CardDelete { tooltip: &tip, target: &c.target, clicked: &mut c.removed })
+                .with_card_delete(forma_ui_intent::form::CardDelete { tooltip: &tip, target: &c.target, clicked: &mut c.removed })
         })
         .collect();
     render(host, fields);
@@ -1266,13 +1265,13 @@ pub(crate) enum Chain {
 
 /// The picks grouped into curves: picks of one sketch (or one body) whose ends meet run on into
 /// one chain, in the order they were first picked; anything else is a curve of its own.
-fn chains(s: &solidcraft_engine::Session, picks: &[Sel]) -> Result<Vec<Chain>, String> {
+fn chains(s: &forma_engine::Session, picks: &[Sel]) -> Result<Vec<Chain>, String> {
     Ok(grouped(s, picks)?.into_iter().map(|(c, _)| c).collect())
 }
 
 /// [`chains`], each with the picks it holds (indices into `picks`, in pick order), so a list of
 /// curves and the command group the picks alike.
-pub(crate) fn grouped(s: &solidcraft_engine::Session, picks: &[Sel]) -> Result<Vec<(Chain, Vec<usize>)>, String> {
+pub(crate) fn grouped(s: &forma_engine::Session, picks: &[Sel]) -> Result<Vec<(Chain, Vec<usize>)>, String> {
     let st = crate::open_meshing::session_world(s);
     // Each pick: what it belongs to (a sketch or a body), its ends, and how it joins a chain.
     let mut parts: Vec<(Chain, [Vec3; 2])> = Vec::with_capacity(picks.len());
@@ -1358,7 +1357,7 @@ pub(crate) fn grouped(s: &solidcraft_engine::Session, picks: &[Sel]) -> Result<V
 
 /// The sketch of a boundary's loop patch: two to four sketch curves of one sketch in Curves and
 /// nothing across. None: the picks make a curve network.
-pub(crate) fn boundary_loop(s: &solidcraft_engine::Session, join: bool, inputs: &[SelInput]) -> Option<u64> {
+pub(crate) fn boundary_loop(s: &forma_engine::Session, join: bool, inputs: &[SelInput]) -> Option<u64> {
     boundary_loop_shape(join, inputs).then(|| crate::dialogs::picks_sketch_in(s, items(inputs, 0), None)).flatten()
 }
 
@@ -1702,7 +1701,7 @@ pub fn commands(app: &SolveApp, k: &Surf, inputs: &[SelInput], extra: &Map<Strin
                     .filter(|body| body.component == app.session.active_component && body.body.is_surface())
                     .filter(|body| {
                         app.session.doc.feature(body.feature).is_some_and(|feature| {
-                            matches!(&feature.kind, FeatureKind::Form { definition, operation: solidcraft_engine::doc::Operation::NewBody, .. }
+                            matches!(&feature.kind, FeatureKind::Form { definition, operation: forma_engine::doc::Operation::NewBody, .. }
                                 if definition.hierarchy.is_some())
                         })
                     })
@@ -1748,7 +1747,7 @@ pub fn commands(app: &SolveApp, k: &Surf, inputs: &[SelInput], extra: &Map<Strin
             ("surface.extend", p)
         }
         Surf::Trim { extend, stitch, direction, face_normal } => {
-            let need_trim = |i: usize, message: solidcraft_ui_text::Msg| {
+            let need_trim = |i: usize, message: forma_ui_text::Msg| {
                 if items(inputs, i).is_empty() { Err(app.tr(message).to_string()) } else { Ok(()) }
             };
             need_trim(0, msg!("ui.trim_select_surface"))?;
@@ -1975,7 +1974,7 @@ fn tool_sel(app: &SolveApp, plane: &PlaneRef, tool: Option<&FaceAt>) -> Option<S
 
 /// The frame body `name`'s own points are kept in, to where it is shown; `frame` (the feature's
 /// component's) when no body has that name.
-fn body_frame(s: &solidcraft_engine::Session, name: &str, frame: &Mat) -> Mat {
+fn body_frame(s: &forma_engine::Session, name: &str, frame: &Mat) -> Mat {
     let st = s.model.state();
     s.doc.body_frames(&st).into_iter().find(|(world, ..)| world == name).map_or(*frame, |(.., m)| m)
 }
@@ -1984,11 +1983,11 @@ fn body_frame(s: &solidcraft_engine::Session, name: &str, frame: &Mat) -> Mat {
 /// `frame` maps the feature's component frame to the world, for an axis stored as a line.
 pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: &[String]) -> Option<(Kind, Vec<SelInput>, Map<String, Value>)> {
     let s = &app.session;
-    let edge = |p: &solidcraft_engine::doc::Position| crate::dialogs::edge_sel(s, p.0);
+    let edge = |p: &forma_engine::doc::Position| crate::dialogs::edge_sel(s, p.0);
     // Stored values the dialog shows no box for, sent back unchanged on OK.
     let mut kept = Map::new();
     // A stored point is in the feature's component; the command takes it where it is shown.
-    let shown = |p: &solidcraft_engine::doc::Position| pt(solidcraft_engine::doc::apply_point(frame, p.0));
+    let shown = |p: &forma_engine::doc::Position| pt(forma_engine::doc::apply_point(frame, p.0));
     let (k, fill): (Surf, Vec<Vec<Sel>>) = match kind {
         FeatureKind::SurfaceMidsurface { .. } => {
             // The thinnest wall has no box: the options keep it, for Find Pairs and for OK.
@@ -2002,7 +2001,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
                 AxisRef::SketchLine { curve, sketch: Some(owner) } => (Some(crate::selection::curve_pick(curve, *owner, s.active_sketch)), None),
                 AxisRef::SketchLine { curve, sketch: None } => (Some(crate::selection::curve_pick(curve, sketch.0, s.active_sketch)), None),
                 // By its id, under the name it has now (#28953).
-                AxisRef::Construction { feature } => (s.doc.feature(feature.0).map(solidcraft_engine::browser_find::construction_sel), None),
+                AxisRef::Construction { feature } => (s.doc.feature(feature.0).map(forma_engine::browser_find::construction_sel), None),
                 AxisRef::Line { origin, dir } => (None, Some(crate::dialogs::line_axis_value(s, frame, origin, dir.0))),
                 // An edge or face that is gone stays the reference until another is picked.
                 AxisRef::Model { geo } => match crate::dialogs::model_axis_sel(s, geo) {
@@ -2085,7 +2084,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
             if *crown != 0.0 {
                 extra.insert("crown".into(), json!(crown));
             }
-            if *samples != solidcraft_engine::doc::BOUNDARY_SAMPLES {
+            if *samples != forma_engine::doc::BOUNDARY_SAMPLES {
                 extra.insert("samples".into(), json!(samples));
             }
             if !offered || orders.iter().any(|o| *o != first) {
@@ -2124,7 +2123,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
                 }
                 fill.push(picks);
             }
-            (Surf::Boundary { continuity: g, join: *operation == solidcraft_engine::doc::Operation::Join, curves: settings }, fill)
+            (Surf::Boundary { continuity: g, join: *operation == forma_engine::doc::Operation::Join, curves: settings }, fill)
         }
         FeatureKind::SurfaceLoft { sections, rails, rail_fit, continuity, crown, connectors, leave, sampled_sections, .. } => {
             // What the dialog does not show is kept as it was: each end's crown, a loft saved
@@ -2232,7 +2231,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
             if lost {
                 let mut moved = continuity.clone();
                 for e in &mut moved.edges {
-                    e.edge.0 = solidcraft_engine::doc::apply_point(frame, e.edge.0);
+                    e.edge.0 = forma_engine::doc::apply_point(frame, e.edge.0);
                 }
                 extra.insert("continuity".into(), serde_json::to_value(moved).unwrap_or(Value::Null));
                 own.clear();
@@ -2275,7 +2274,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
             let mut extra = Map::new();
             // Stored in the feature's component, as a kept point is; the command takes it as shown.
             if let Some(d) = direction {
-                extra.insert("direction".into(), pt(solidcraft_engine::doc::apply_vector(frame, d.0)));
+                extra.insert("direction".into(), pt(forma_engine::doc::apply_vector(frame, d.0)));
             }
             return Some((Kind::Surface(k), ins, extra));
         }
@@ -2319,9 +2318,9 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
                 inp.items = items;
             }
             let mut extra = Map::new();
-            if let solidcraft_engine::doc::MorphProjection::Direction { dir } = projection {
+            if let forma_engine::doc::MorphProjection::Direction { dir } = projection {
                 extra.insert("projection".into(), json!("direction"));
-                extra.insert("direction".into(), pt(solidcraft_engine::doc::apply_vector(frame, dir.0)));
+                extra.insert("direction".into(), pt(forma_engine::doc::apply_vector(frame, dir.0)));
             }
             return Some((Kind::Surface(k), ins, extra));
         }
@@ -2383,7 +2382,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
                 }
                 _ if to_pick.is_some() => {}
                 Some(ExtendTo::Face(t)) => {
-                    let at = solidcraft_engine::doc::apply_point(&saved(t.body.as_ref()), t.point.0);
+                    let at = forma_engine::doc::apply_point(&saved(t.body.as_ref()), t.point.0);
                     extra.insert("up_to".into(), json!({"body": t.body, "point": pt(at)}));
                 }
                 Some(ExtendTo::Plane(PlaneRef::Custom { plane })) => {
@@ -2449,7 +2448,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
             // on a sheet a pending move took off its own plane would miss it.
             let shown_faces = |pts: &mut dyn Iterator<Item = &Position>| -> Vec<Sel> {
                 let placed = sheet_frame();
-                pts.filter_map(|p| crate::dialogs::face_sel_shown(s, solidcraft_engine::doc::apply_point(&placed, p.0))).collect()
+                pts.filter_map(|p| crate::dialogs::face_sel_shown(s, forma_engine::doc::apply_point(&placed, p.0))).collect()
             };
             // A trim of three or more surfaces (#34049): the dialog shows the first other surface;
             // the rest, with what to keep of each, are kept and sent back with it, where they are
@@ -2458,7 +2457,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
                 kept.insert("with_more".into(), json!(with_more.iter().map(ToString::to_string).collect::<Vec<_>>()));
                 let placed = sheet_frame();
                 let shown = |p: &Position| {
-                    let q = solidcraft_engine::doc::apply_point(&placed, p.0);
+                    let q = forma_engine::doc::apply_point(&placed, p.0);
                     json!([q.x, q.y, q.z])
                 };
                 let keeps: Vec<Value> = keep_with_more
@@ -2582,7 +2581,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind, frame: &Mat, face_names: 
             // back into the split's component frame, so a component turned since keeps its saved
             // direction on OK. One that points along a world origin axis is that axis picked; any
             // other stays as saved.
-            let world = direction.map(|d| solidcraft_engine::doc::apply_vector(frame, d.0));
+            let world = direction.map(|d| forma_engine::doc::apply_vector(frame, d.0));
             let axis = world.and_then(|d| [("X", Vec3::X), ("Y", Vec3::Y), ("Z", Vec3::Z)].into_iter().find(|(_, a)| *a == d));
             let saved = world.filter(|_| axis.is_none());
             let k = Surf::SplitFace { direction: saved, keep_direction: saved.is_some() };
@@ -2721,7 +2720,7 @@ mod tests {
     /// side; any other angle (or a parameter) reopens as Angle.
     #[test]
     fn a_law_extension_at_a_right_angle_reopens_as_perpendicular() {
-        use solidcraft_engine::doc::ExtendMode;
+        use forma_engine::doc::ExtendMode;
         for a in ["90 deg", " -90 deg "] {
             assert_eq!(extend_mode_index(ExtendMode::Law, Some(a)), EXTEND_PERPENDICULAR, "{a}");
         }
@@ -2743,7 +2742,7 @@ mod tests {
             assert_eq!(continuity::word(g.order()), g.as_str());
         }
         for lang in ["en", "ar", "he", "ja", "zh", "de", "ko"] {
-            let locale = solidcraft_ui_text::Locale::for_language(lang);
+            let locale = forma_ui_text::Locale::for_language(lang);
             for g in Continuity::ALL {
                 let key = continuity::label(g.order());
                 let (label, tip) = (locale.label(key), locale.text(continuity::tip_id(g.order())));

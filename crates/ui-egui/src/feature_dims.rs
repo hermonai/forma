@@ -17,11 +17,11 @@ use std::cell::RefCell;
 
 use cad_values::Vec3;
 use egui::{Align2, Color32, CursorIcon, Painter, Pos2, Rect, Stroke, vec2};
+use forma_engine::doc::expr::Kind;
+use forma_engine::doc::{Direction, FeatureKind};
+use forma_engine::geom::prelude::*;
+use forma_theme::Tokens;
 use serde_json::{Value, json};
-use solidcraft_engine::doc::expr::Kind;
-use solidcraft_engine::doc::{Direction, FeatureKind};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_theme::Tokens;
 
 use crate::SolveApp;
 use crate::viewport::Proj;
@@ -121,7 +121,7 @@ thread_local! {
     static DRAWN: RefCell<Vec<Drawn>> = const { RefCell::new(Vec::new()) };
     /// A click on a face or edge whose body's face names are not worked out yet, with the
     /// selection it made: its values show once they are ([`show_waiting`]).
-    static WAITING: RefCell<Option<(solidcraft_engine::Sel, Vec<solidcraft_engine::Sel>)>> = const { RefCell::new(None) };
+    static WAITING: RefCell<Option<(forma_engine::Sel, Vec<forma_engine::Sel>)>> = const { RefCell::new(None) };
 }
 
 /// Keep what the view `view` drew in `frame` (none: it drew nothing), dropping drawings older
@@ -152,7 +152,7 @@ fn pos(p: [f64; 2]) -> Pos2 {
 /// Where along the line through `base` in direction `dir` (unit length) the pointer ray `(o, d)`
 /// passes nearest, as the distance from `base`: the kernel's closest points of the two lines.
 fn along(o: Vec3, d: Vec3, base: Vec3, dir: Vec3) -> Option<f64> {
-    solidcraft_kernel::lines::line_line_closest(arr(o), arr(d), arr(base), arr(dir)).map(|(_, s)| s)
+    forma_kernel::lines::line_line_closest(arr(o), arr(d), arr(base), arr(dir)).map(|(_, s)| s)
 }
 
 /// `value` on the dimension step, or as it is when `free` or the step is not a step.
@@ -255,11 +255,11 @@ fn extrude_lines(app: &SolveApp, proj: &Proj, id: u64, values: &[Input]) -> Vec<
 /// ([`crate::timeline::name_followed`]).
 fn list_anchor(app: &SolveApp, id: u64) -> Option<Vec3> {
     let picked = app.session.selection.iter().find_map(|s| match s {
-        solidcraft_engine::Sel::Face { body, index, point } => {
+        forma_engine::Sel::Face { body, index, point } => {
             let st = crate::open_meshing::still_world(app);
             (crate::timeline::followed_face_feature(app, st.body(body)?, *index) == Some(id)).then_some(*point)
         }
-        solidcraft_engine::Sel::Edge { body, index, point } => {
+        forma_engine::Sel::Edge { body, index, point } => {
             let st = crate::open_meshing::still_world(app);
             (edge_feature(app, st.body(body)?, *index) == Some(id)).then_some(*point)
         }
@@ -360,7 +360,7 @@ fn layout(app: &SolveApp, painter: &Painter, proj: &Proj) -> Option<(u64, Vec<Sh
         && let Some(at) = list_anchor(app, id).and_then(|p| proj.to_screen(p))
     {
         for (row, v) in listed.into_iter().enumerate() {
-            let words = format!("{} {}", solidcraft_ui_text::tr_label(v.label), shown_text(app, &v, v.value));
+            let words = format!("{} {}", forma_ui_text::tr_label(v.label), shown_text(app, &v, v.value));
             let galley = painter.layout_no_wrap(words, font.clone(), Color32::PLACEHOLDER);
             let text = Align2::RIGHT_CENTER.anchor_size(at + vec2(-LIST_PX, row as f32 * ROW_PX), crate::dim_view::model_value_size(&galley));
             out.push(Shown { input: v, line: None, tip: None, text });
@@ -406,7 +406,7 @@ pub(crate) fn at(pos: Pos2) -> bool {
 pub(crate) fn drag_start(app: &SolveApp, proj: &Proj, press: Pos2) -> bool {
     let Some(feature) = target(app) else { return false };
     let Some((s, true)) = hit(press) else { return false };
-    let Some(line) = s.line.filter(|_| solidcraft_engine::doc::expr::is_literal(&s.input.expression)) else { return false };
+    let Some(line) = s.line.filter(|_| forma_engine::doc::expr::is_literal(&s.input.expression)) else { return false };
     let (o, d) = proj.ray(press);
     let Some(t) = along(o, d, line.base + line.off, line.dir) else { return false };
     EDIT.with(|e| *e.borrow_mut() = None);
@@ -474,18 +474,18 @@ pub(crate) fn cancel() {
 ///
 /// The window does not wait for the face names of the body clicked: where they are not worked out
 /// yet nothing shows at first, and the click is answered once they are ([`show_waiting`]).
-pub(crate) fn clicked(app: &mut SolveApp, sel: Option<&solidcraft_engine::Sel>, sketch: Option<u64>) {
+pub(crate) fn clicked(app: &mut SolveApp, sel: Option<&forma_engine::Sel>, sketch: Option<u64>) {
     WAITING.with(|w| *w.borrow_mut() = None);
     if !app.preferences.dimensions_on_face_click || app.dialog.is_some() || app.tool.is_some() || app.session.active_sketch.is_some() {
         return;
     }
     let doc = &app.session.doc;
-    let assembly = solidcraft_engine::doc::drawing::template::is_assembly(doc);
+    let assembly = forma_engine::doc::drawing::template::is_assembly(doc);
     let active = app.session.active_component;
     // A finished sketch: its own dimensions, with no feature's values.
     let picked_sketch = sketch.or(match sel {
-        Some(solidcraft_engine::Sel::Profile { sketch, .. }) => Some(*sketch),
-        Some(solidcraft_engine::Sel::Feature { id }) => Some(*id),
+        Some(forma_engine::Sel::Profile { sketch, .. }) => Some(*sketch),
+        Some(forma_engine::Sel::Feature { id }) => Some(*id),
         _ => None,
     });
     if let Some(s) =
@@ -496,7 +496,7 @@ pub(crate) fn clicked(app: &mut SolveApp, sel: Option<&solidcraft_engine::Sel>, 
         app.viewport.edit_dimensions = Some(s);
         return;
     }
-    if let Some(pick @ (solidcraft_engine::Sel::Face { body, .. } | solidcraft_engine::Sel::Edge { body, .. })) = sel
+    if let Some(pick @ (forma_engine::Sel::Face { body, .. } | forma_engine::Sel::Edge { body, .. })) = sel
         && crate::open_meshing::still_world(app)
             .body(body)
             .is_some_and(|b| (!assembly || doc.model_body_component(b) == active) && crate::timeline::names_missing(app, b))
@@ -504,7 +504,7 @@ pub(crate) fn clicked(app: &mut SolveApp, sel: Option<&solidcraft_engine::Sel>, 
         WAITING.with(|w| *w.borrow_mut() = Some((pick.clone(), app.session.selection.clone())));
     }
     let shown = match sel {
-        Some(solidcraft_engine::Sel::Face { body, index, .. }) => {
+        Some(forma_engine::Sel::Face { body, index, .. }) => {
             let st = crate::open_meshing::still_world(app);
             let feature = st
                 .body(body)
@@ -517,7 +517,7 @@ pub(crate) fn clicked(app: &mut SolveApp, sel: Option<&solidcraft_engine::Sel>, 
         }
         // An edge: the feature that made it, the later of its two faces' features (a hole's
         // rim is the hole's, a chamfer's edge the chamfer's).
-        Some(solidcraft_engine::Sel::Edge { body, index, .. }) => {
+        Some(forma_engine::Sel::Edge { body, index, .. }) => {
             let st = crate::open_meshing::still_world(app);
             let feature = st.body(body).filter(|b| !assembly || doc.model_body_component(b) == active).and_then(|b| edge_feature(app, b, *index));
             match crate::context_menu::feature_and_sketch(app, feature) {
@@ -527,7 +527,7 @@ pub(crate) fn clicked(app: &mut SolveApp, sel: Option<&solidcraft_engine::Sel>, 
         }
         // A feature picked whole (its Browser or history row, or the Features selection mode):
         // its values and its sketch's dimensions, as a click on one of its faces shows.
-        Some(solidcraft_engine::Sel::Feature { id }) => {
+        Some(forma_engine::Sel::Feature { id }) => {
             let feature = doc.feature(*id).filter(|f| !f.suppressed && (!assembly || f.component == active)).map(|f| f.id);
             match crate::context_menu::feature_and_sketch(app, feature) {
                 (Some(f), sketch) if sketch.is_some() || !inputs(app, f).is_empty() => Some((f, sketch)),
@@ -547,7 +547,7 @@ pub(crate) fn clicked(app: &mut SolveApp, sel: Option<&solidcraft_engine::Sel>, 
 /// The body whose face names a click waits for ([`clicked`]).
 pub(crate) fn waiting_body() -> Option<String> {
     WAITING.with(|w| match w.borrow().as_ref() {
-        Some((solidcraft_engine::Sel::Face { body, .. } | solidcraft_engine::Sel::Edge { body, .. }, _)) => Some(body.clone()),
+        Some((forma_engine::Sel::Face { body, .. } | forma_engine::Sel::Edge { body, .. }, _)) => Some(body.clone()),
         _ => None,
     })
 }
@@ -569,7 +569,7 @@ pub(crate) fn show_waiting(app: &mut SolveApp) {
 /// The two face names an edge name joins (`<face A>|<face B>`): split at the `|` outside any
 /// piece qualifier's brackets, after the edge's own piece number (`~k`) is taken off.
 fn edge_faces(name: &str) -> Vec<String> {
-    let name = solidcraft_engine::doc::naming::strip_edge_piece(name);
+    let name = forma_engine::doc::naming::strip_edge_piece(name);
     let mut parts = Vec::new();
     let (mut depth, mut start) = (0usize, 0usize);
     for (i, c) in name.char_indices() {
@@ -590,13 +590,13 @@ fn edge_faces(name: &str) -> Vec<String> {
 /// The feature that made edge `index` of `body`: of the features that made its two faces, the
 /// one latest in the history, since that one cut the edge. `None` for an unnamed edge, and while
 /// the body's face names, which an edge's name joins, are not worked out.
-fn edge_feature(app: &SolveApp, body: &solidcraft_engine::doc::ModelBody, index: usize) -> Option<u64> {
+fn edge_feature(app: &SolveApp, body: &forma_engine::doc::ModelBody, index: usize) -> Option<u64> {
     crate::timeline::followed_names(body)?;
-    let names = solidcraft_engine::doc::naming::edge_names(body);
+    let names = forma_engine::doc::naming::edge_names(body);
     let doc = &app.session.doc;
     edge_faces(names.get(index)?)
         .iter()
-        .filter_map(|face| solidcraft_engine::doc::persistent_name::made_by(face))
+        .filter_map(|face| forma_engine::doc::persistent_name::made_by(face))
         .filter_map(|id| doc.features.iter().position(|f| f.id == id).map(|at| (at, id)))
         .max()
         .map(|(_, id)| id)
@@ -680,20 +680,20 @@ pub(crate) fn show(app: &mut SolveApp, ui: &egui::Ui, painter: &Painter, proj: &
             let back = pos(cad_geom::dimension::behind(scr(tip.to_vec2()), scr(toward), f64::from(ARROW_PX)));
             crate::icons::markers::dimension_arrow(painter, tip, back, colour);
             // An expression's value has no handle to drag: its arrow only marks its end.
-            let handle = solidcraft_engine::doc::expr::is_literal(&s.input.expression);
+            let handle = forma_engine::doc::expr::is_literal(&s.input.expression);
             if handle {
-                solidcraft_ui_registry::publish_handle(&format!("feature_value:{}", s.input.name), grip(tip, toward));
+                forma_ui_registry::publish_handle(&format!("feature_value:{}", s.input.name), grip(tip, toward));
             }
         }
         // The value in the box every dimension has over the model (`dim_view::paint_model_value`).
         let words = if s.line.is_some() {
             shown_text(app, &s.input, s.input.value)
         } else {
-            format!("{} {}", solidcraft_ui_text::tr_label(s.input.label), shown_text(app, &s.input, s.input.value))
+            format!("{} {}", forma_ui_text::tr_label(s.input.label), shown_text(app, &s.input, s.input.value))
         };
         let galley = painter.layout_no_wrap(words, crate::dim_view::model_value_font(app), colour);
         crate::dim_view::paint_model_value(painter, s.text, galley, colour, 1.0);
-        solidcraft_ui_registry::publish_handle(&format!("feature_value_text:{}", s.input.name), s.text.center());
+        forma_ui_registry::publish_handle(&format!("feature_value_text:{}", s.input.name), s.text.center());
     }
     if drag.is_some() || under.as_ref().is_some_and(|(s, arrow)| *arrow && s.line.is_some()) {
         ui.ctx().set_cursor_icon(if drag.is_some() { CursorIcon::Grabbing } else { CursorIcon::Grab });
@@ -720,9 +720,9 @@ fn edit_box(app: &mut SolveApp, ui: &egui::Ui, feature: u64) {
                 // A small box at the value, not one across the view.
                 ui.set_max_width(EDIT_W);
                 ui.horizontal(|ui| {
-                    crate::ui_kit::text(ui, solidcraft_ui_text::tr_label(edit.input.label), crate::ui_kit::Text::Inline);
+                    crate::ui_kit::text(ui, forma_ui_text::tr_label(edit.input.label), crate::ui_kit::Text::Inline);
                     let r = crate::ui_kit::cell_editor(ui, egui::Id::unique("feature_value_edit_text"), &mut edit.text, "", false);
-                    solidcraft_ui_registry::publish_handle("feature_value_edit", r.rect.center());
+                    forma_ui_registry::publish_handle("feature_value_edit", r.rect.center());
                     if !edit.focused {
                         r.request_focus();
                         edit.focused = true;

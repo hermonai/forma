@@ -2,9 +2,9 @@
 use crate::scenario::Harness;
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
+use forma_engine::geom::prelude::*;
+use forma_engine::sketch::{ConstraintKind, CurveKind};
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::{ConstraintKind, CurveKind};
 
 fn start(command: &str) -> Harness {
     let mut h = Harness::new();

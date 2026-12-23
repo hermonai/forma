@@ -5,17 +5,17 @@ use crate::ui_kit::prefs_appearance_page::AppearanceHost;
 use crate::ui_kit::prefs_appearance_themes::ThemeAction;
 
 /// Renders the Appearance preferences page: the kit's page (theme and its browser, accent, scale
-/// and font, colour vision, figures), with SolidCraft's imported themes, theme options, view rows,
+/// and font, colour vision, figures), with FORMA's imported themes, theme options, view rows,
 /// followed theme file, fonts and file dialogs through its hooks.
 pub(super) fn appearance(app: &mut SolveApp, ui: &mut egui::Ui) {
     ui_kit::prefs_appearance_page::appearance_page(ui, app);
 }
 
-/// The Appearance page's shared settings are the kit's ([`AppearanceSettings`]): SolidCraft keeps
+/// The Appearance page's shared settings are the kit's ([`AppearanceSettings`]): FORMA keeps
 /// them in its preferences under the same keys, beside its own Appearance settings, so the saved
 /// file and `ui.prefs` are as they were. The theme browser and the figures are the kit's, over
-/// SolidCraft's imported themes, option values, followed theme file and file dialogs; the rest of
-/// the page is SolidCraft's: the theme options, the 3D view's background, colours and logo, the
+/// FORMA's imported themes, option values, followed theme file and file dialogs; the rest of
+/// the page is FORMA's: the theme options, the 3D view's background, colours and logo, the
 /// followed theme file's row, and the installed fonts and font files.
 impl AppearanceHost for SolveApp {
     fn appearance(&self) -> AppearanceSettings {
@@ -120,11 +120,11 @@ impl AppearanceHost for SolveApp {
     fn font_file_row(&mut self, ui: &mut egui::Ui) {
         font_file_buttons(self, ui);
     }
-    fn colour_vision_samples(&mut self, ui: &mut egui::Ui, mode: solidcraft_theme::ColorVision) {
+    fn colour_vision_samples(&mut self, ui: &mut egui::Ui, mode: forma_theme::ColorVision) {
         super::figures::status_palette_sample(ui, mode);
         // What the modes recolour, in the mode being chosen (#7152): the status chips above keep
         // their colours in every mode.
-        super::figures::colour_vision_sample(ui, &solidcraft_theme::Tokens::get_in(mode));
+        super::figures::colour_vision_sample(ui, &forma_theme::Tokens::get_in(mode));
     }
 }
 
@@ -281,7 +281,7 @@ fn viewport_rows(app: &mut SolveApp, ui: &mut egui::Ui) {
     // The colour of weld beads without one of their own: weld blue, or the user's.
     let label = tr!(app, "prefs.weld_bead_colour");
     ui_kit::settings_row_help(ui, label, tr!(app, "prefs.weld_bead_colour_help"), |ui| {
-        let mut rgb = app.preferences.weld_bead_colour.unwrap_or(solidcraft_engine::doc::weld_process::BLUE);
+        let mut rgb = app.preferences.weld_bead_colour.unwrap_or(forma_engine::doc::weld_process::BLUE);
         let response = ui_kit::color_field(ui, &mut rgb);
         crate::scenario::publish_target("prefs:weld_bead_colour", response.rect);
         if response.changed() {
@@ -479,7 +479,7 @@ pub(super) fn layout(app: &mut SolveApp, ui: &mut egui::Ui) {
                 "pop_out_other_panels",
             );
             ui_kit::settings_form(ui, t.form_label_width + t.space_24 * 3.0, |ui| {
-                use solidcraft_views::{CardHeaders, TopBar};
+                use forma_views::{CardHeaders, TopBar};
                 let labels = [tr!(app, "window_options.always"), tr!(app, "window_topbar.edge")];
                 ui_kit::settings_row_help(ui, tr!(app, "window_topbar.top_bar"), tr!(app, "window_topbar.preference_help"), |ui| {
                     let options = &mut app.preferences.pop_out_window_defaults;
@@ -503,7 +503,7 @@ pub(super) fn layout(app: &mut SolveApp, ui: &mut egui::Ui) {
             });
             ui_kit::settings_form(ui, t.form_label_width + t.space_24 * 3.0, |ui| {
                 ui_kit::settings_row_help(ui, tr!(app, "window_size.interface_size"), tr!(app, "window_size.default_help"), |ui| {
-                    use solidcraft_views::InterfaceSize;
+                    use forma_views::InterfaceSize;
                     let options = &mut app.preferences.pop_out_window_defaults;
                     let labels = InterfaceSize::ALL.map(|size| format!("{}%", u16::from(size)));
                     let labels = labels.each_ref().map(String::as_str);
@@ -868,8 +868,8 @@ pub(super) fn layout(app: &mut SolveApp, ui: &mut egui::Ui) {
 /// One box of a [`check_columns`] group: its label and hover help as messages, its handle
 /// (`prefs:<key>`), and the preference it turns on and off.
 struct Check {
-    label: solidcraft_ui_text::Msg,
-    help: solidcraft_ui_text::Msg,
+    label: forma_ui_text::Msg,
+    help: forma_ui_text::Msg,
     key: &'static str,
     value: fn(&mut Prefs) -> &mut bool,
 }
@@ -877,7 +877,7 @@ struct Check {
 /// Checkboxes in even columns, so they line up instead of wrapping like words (#16542): two
 /// columns when the widest label fits twice, one in a narrow window, every cell as wide as its
 /// column. A dim caption names the group.
-fn check_columns(ui: &mut egui::Ui, app: &mut SolveApp, caption: Option<solidcraft_ui_text::Msg>, checks: &[Check]) {
+fn check_columns(ui: &mut egui::Ui, app: &mut SolveApp, caption: Option<forma_ui_text::Msg>, checks: &[Check]) {
     use ui_kit::settings_search;
 
     if settings_search::suppress_chrome(ui) {

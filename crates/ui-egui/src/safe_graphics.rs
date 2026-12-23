@@ -77,7 +77,7 @@ pub(crate) fn line_keys(app: &SolveApp, line: Line) -> (&'static str, Option<&'s
 #[cfg(test)]
 pub(crate) fn line_text(app: &SolveApp, line: Line) -> (&'static str, Option<&'static str>) {
     let (text, button) = line_keys(app, line);
-    (solidcraft_ui_text::tr_by_id(text), button.map(solidcraft_ui_text::tr_by_id))
+    (forma_ui_text::tr_by_id(text), button.map(forma_ui_text::tr_by_id))
 }
 
 /// The line's button was clicked.
@@ -140,5 +140,5 @@ fn edit(app: &SolveApp, change: impl FnOnce(&mut serde_json::Map<String, serde_j
     let mut record = object.get(KEY).and_then(serde_json::Value::as_object).cloned().unwrap_or_default();
     change(&mut record);
     object.insert(KEY.into(), serde_json::Value::Object(record));
-    solidcraft_engine::io::safe_write::write_atomic(path, graphics.to_string().as_bytes(), false).map_err(|error| error.to_string())
+    forma_engine::io::safe_write::write_atomic(path, graphics.to_string().as_bytes(), false).map_err(|error| error.to_string())
 }

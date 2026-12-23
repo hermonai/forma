@@ -1,14 +1,14 @@
-//! Opt-in local Forms editing experiment, inside SolidCraft's normal viewport shell.
+//! Opt-in local Forms editing experiment, inside FORMA's normal viewport shell.
 use crate::gpu::GpuScene;
 use crate::{SolveApp, viewport::Proj};
 use egui::{Pos2, Stroke};
+use forma_engine::forms_prototype::{FormTargetSpace, FormTransformStamp};
+use forma_engine::geom::Mesh;
+use forma_engine::geom::prelude::*;
+use forma_kernel::api::Vec3;
+use forma_theme::Tokens;
+use forma_viewport::Camera;
 use serde_json::json;
-use solidcraft_engine::forms_prototype::{FormTargetSpace, FormTransformStamp};
-use solidcraft_engine::geom::Mesh;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_theme::Tokens;
-use solidcraft_viewport::Camera;
 use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -122,7 +122,7 @@ impl Drag {
 }
 struct RepairEntry {
     feature: u64,
-    done: std::sync::mpsc::Receiver<Result<solidcraft_engine::ComputedCommands, String>>,
+    done: std::sync::mpsc::Receiver<Result<forma_engine::ComputedCommands, String>>,
 }
 
 pub struct State {
@@ -305,8 +305,8 @@ pub(crate) fn waits_for_form(app: &mut SolveApp, id: &str) -> bool {
 /// one outside the Form family that makes an undo step or begins an edit.
 fn changes_the_design(id: &str) -> bool {
     !id.starts_with("form.")
-        && solidcraft_engine::find_command(id).is_some_and(|spec| {
-            (spec.undoable || !matches!(spec.edit_start, solidcraft_engine::EditStart::Preserve)) && spec.effect == craft_plugin::Effect::Edit
+        && forma_engine::find_command(id).is_some_and(|spec| {
+            (spec.undoable || !matches!(spec.edit_start, forma_engine::EditStart::Preserve)) && spec.effect == craft_plugin::Effect::Edit
         })
 }
 pub(crate) fn enter(app: &mut SolveApp, id: u64) {
@@ -316,7 +316,7 @@ pub(crate) fn enter(app: &mut SolveApp, id: u64) {
     if run(app, "form.edit", json!({"feature":id})) {
         opened(app);
     } else if app.session.forms_prototype.is_none()
-        && app.session.doc.feature(id).is_some_and(|feature| matches!(&feature.kind, solidcraft_engine::doc::FeatureKind::Form {definition,..} if definition.matching.is_some() || definition.profile.is_some()))
+        && app.session.doc.feature(id).is_some_and(|feature| matches!(&feature.kind, forma_engine::doc::FeatureKind::Form {definition,..} if definition.matching.is_some() || definition.profile.is_some()))
         && let Some((error, _, true)) = &app.status
     {
         app.forms_prototype.repair_offer = Some((id, error.clone()));
@@ -354,9 +354,8 @@ pub(crate) fn start_source(app: &mut SolveApp, command: &str) {
 }
 /// Whether `body` holds a face feature `id` made: the trace from a face to its feature that a
 /// face's double-click follows, so it holds through a join, a cut, a split or a fillet.
-pub(crate) fn made_by(body: &solidcraft_engine::doc::ModelBody, id: u64) -> bool {
-    body.feature == id
-        || solidcraft_engine::doc::naming::face_names(body).iter().any(|name| solidcraft_engine::doc::persistent_name::made_by(name) == Some(id))
+pub(crate) fn made_by(body: &forma_engine::doc::ModelBody, id: u64) -> bool {
+    body.feature == id || forma_engine::doc::naming::face_names(body).iter().any(|name| forma_engine::doc::persistent_name::made_by(name) == Some(id))
 }
 pub(crate) fn editing_feature(app: &SolveApp, id: u64) -> bool {
     app.session.forms_prototype.as_ref().is_some_and(|form| form.editing_feature == Some(id))
@@ -375,7 +374,7 @@ pub(crate) fn opened(app: &mut SolveApp) {
         // The Form being edited is picked out in the browser and the timeline, as an open
         // sketch is: its feature is the selection while Form mode is open.
         if let Some(id) = app.session.forms_prototype.as_ref().and_then(|f| f.editing_feature) {
-            app.session.selection = vec![solidcraft_engine::Sel::Feature { id }];
+            app.session.selection = vec![forma_engine::Sel::Feature { id }];
         }
     }
 }
@@ -437,7 +436,7 @@ pub(crate) fn command_completed(app: &mut SolveApp, id: &str) {
         controls::load_operation(app);
     }
     if matches!(id, "form.prototype.close" | "form.prototype.commit") {
-        app.session.selection.retain(|s| !matches!(s, solidcraft_engine::Sel::Feature { .. }));
+        app.session.selection.retain(|s| !matches!(s, forma_engine::Sel::Feature { .. }));
         // The cage leaves the main view, and the bodies it stood in for come back.
         app.preview.clear();
         *app.forms_prototype = State::default();
@@ -582,20 +581,17 @@ pub(crate) fn background_tick(app: &mut SolveApp, ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn validation_prepared(
     app: &SolveApp,
-) -> (Option<solidcraft_engine::forms_prototype::validation::Stamp>, Option<Arc<solidcraft_engine::forms_prototype::validation::Input>>) {
+) -> (Option<forma_engine::forms_prototype::validation::Stamp>, Option<Arc<forma_engine::forms_prototype::validation::Input>>) {
     diagnostics::prepared(app)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn validation_preparation_error<'a>(
-    app: &'a SolveApp,
-    current: &solidcraft_engine::forms_prototype::validation::Stamp,
-) -> Option<&'a str> {
+pub(crate) fn validation_preparation_error<'a>(app: &'a SolveApp, current: &forma_engine::forms_prototype::validation::Stamp) -> Option<&'a str> {
     diagnostics::preparation_error_for(app, current)
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
-pub(crate) fn install_validation_input_for_test(app: &mut SolveApp, input: Arc<solidcraft_engine::forms_prototype::validation::Input>) {
+pub(crate) fn install_validation_input_for_test(app: &mut SolveApp, input: Arc<forma_engine::forms_prototype::validation::Input>) {
     diagnostics::install_source(app, input);
 }
 
@@ -1260,7 +1256,7 @@ fn show_gizmo(app: &mut SolveApp, ui: &mut egui::Ui, painter: &egui::Painter, pr
         let pixels = proj
             .to_screen(t.center)
             .zip(proj.to_screen(t.center + right))
-            .map_or(1.0, |(a, b)| solidcraft_kernel::form_maths::pixel_distance(a.into(), b.into()).max(1e-6));
+            .map_or(1.0, |(a, b)| forma_kernel::form_maths::pixel_distance(a.into(), b.into()).max(1e-6));
         app.forms_prototype.gizmo_drag = Some(Drag {
             indices: targets.indices,
             points: targets.points,
@@ -1329,11 +1325,9 @@ fn show_gizmo(app: &mut SolveApp, ui: &mut egui::Ui, painter: &egui::Painter, pr
             .zip(&d.weights)
             .map(|(&p, &weight)| {
                 let q = match readout {
-                    transform_feedback::Value::Scale(factors) => solidcraft_kernel::form_maths::scale(p, d.anchor, d.basis, factors, weight),
-                    transform_feedback::Value::Move(delta) => solidcraft_kernel::form_maths::translate(p, delta, weight),
-                    transform_feedback::Value::Rotate { axis, angle } => {
-                        solidcraft_kernel::form_maths::rotate(p, d.anchor, d.basis[axis], angle, weight)?
-                    }
+                    transform_feedback::Value::Scale(factors) => forma_kernel::form_maths::scale(p, d.anchor, d.basis, factors, weight),
+                    transform_feedback::Value::Move(delta) => forma_kernel::form_maths::translate(p, delta, weight),
+                    transform_feedback::Value::Rotate { axis, angle } => forma_kernel::form_maths::rotate(p, d.anchor, d.basis[axis], angle, weight)?,
                 };
                 Some([q.x, q.y, q.z])
             })
@@ -1422,7 +1416,7 @@ fn displacement(d: &Drag, pos: Pos2) -> Option<Vec3> {
         if screen.length_sq() < 1.0 {
             return None;
         }
-        Some(axis * f64::from(solidcraft_kernel::form_maths::pixel_component((pos - d.start).into(), screen.into()) / screen.length_sq()) * 10.0)
+        Some(axis * f64::from(forma_kernel::form_maths::pixel_component((pos - d.start).into(), screen.into()) / screen.length_sq()) * 10.0)
     } else {
         let hit = |at| crate::gizmo::on_plane(&d.proj, at, d.anchor, d.proj.cam.back());
         Some(hit(pos)? - hit(d.start)?)
@@ -1490,7 +1484,7 @@ fn pull_with_modifiers(app: &mut SolveApp, pos: Pos2, mods: egui::Modifiers) {
         .iter()
         .zip(&d.weights)
         .map(|(&p, &weight)| {
-            let q = solidcraft_kernel::form_maths::translate(p, delta, weight);
+            let q = forma_kernel::form_maths::translate(p, delta, weight);
             [q.x, q.y, q.z]
         })
         .collect();
@@ -1579,7 +1573,7 @@ pub(crate) fn view_scene(app: &mut SolveApp, proj: &Proj) {
     let combining = combined.is_some();
     let replaced = replaced_bodies(app);
     let mut hash = std::collections::hash_map::DefaultHasher::new();
-    "solidcraft-form-in-main-view".hash(&mut hash);
+    "forma-form-in-main-view".hash(&mut hash);
     app.forms_prototype.scene_serial.hash(&mut hash);
     form.levels.hash(&mut hash);
     app.forms_prototype.context.version.hash(&mut hash);
@@ -1606,7 +1600,7 @@ pub(crate) fn view_scene(app: &mut SolveApp, proj: &Proj) {
     if app.preview.key != key || !app.preview.active {
         let (scene, bounds) = {
             let mut scene = GpuScene::default();
-            let mut bounds = solidcraft_engine::geom::Aabb3::EMPTY;
+            let mut bounds = forma_engine::geom::Aabb3::EMPTY;
             let edge_color = scene.color(tokens.body_edge.to_array());
             let ghost_color = scene.color(tokens.text_dim.to_array());
             for mesh in &app.forms_prototype.context.ghosts {
@@ -1840,7 +1834,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn desktop_cap_face_can_be_clicked_with_native_ownership_and_selection_axes() {
-        use solidcraft_kernel::api::eval::SurfaceEval as _;
+        use forma_kernel::api::eval::SurfaceEval as _;
         let mut h = crate::scenario::Harness::new();
         let cap = create_capped_form(&mut h.app);
         assert!(!h.app.preferences.forms_exact_face_picking);
@@ -1856,7 +1850,7 @@ mod tests {
         let native = exact.faces.iter().position(|owner| *owner == live_cad::ExactFaceOwner::Face(cap)).unwrap();
         let face = &exact.body.try_record().unwrap().faces[native];
         let [[a, b], [c, d]] = face.domain;
-        let chart = solidcraft_kernel::record_surface(face.parameters()).unwrap();
+        let chart = forma_kernel::record_surface(face.parameters()).unwrap();
         let point = chart.point([(a + b) * 0.5, (c + d) * 0.5]).unwrap();
         let projection = crate::viewport::projection(&h.app, h.app.viewport.rect.unwrap());
         let at = projection.to_screen(point).unwrap();
@@ -2025,14 +2019,14 @@ mod tests {
         assert!(!text.contains("1.30"));
         assert!(text.contains("soft selection"));
         assert!(app.session.forms_prototype.as_ref().unwrap().surface.vertices[id].dist(original + Vec3::X * 2.0) < 1e-6);
-        let source = solidcraft_engine::recovery::capture_bytes(&app.session).unwrap();
+        let source = forma_engine::recovery::capture_bytes(&app.session).unwrap();
         let inspected = inspect(&app)["transform_feedback"].clone();
         assert_eq!(inspected["request"]["kind"], "move");
         let delta = inspected["request"]["delta_mm"].as_array().unwrap();
         assert!((delta[0].as_f64().unwrap() - 2.0).abs() < 1e-7);
         assert_eq!(inspected["soft"], true);
         assert_eq!(inspected["text"], text);
-        assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), source);
+        assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), source);
         let ctx = egui::Context::default();
         crate::fonts::setup_bundled_fonts(&ctx);
         let painted = crate::test_support::frame(&ctx, egui::RawInput { screen_rect: Some(proj.rect), ..Default::default() }, |ui| {
@@ -2047,7 +2041,7 @@ mod tests {
             });
         }
         assert!(texts.iter().any(|painted| painted == &text));
-        assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), source);
+        assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), source);
         app.preferences.forms_drag_feedback = false;
         assert!(transform_feedback::current(&app).is_none());
         assert!(inspect(&app)["transform_feedback"].is_null());
@@ -2063,7 +2057,7 @@ mod tests {
             });
         }
         assert!(disabled_text.is_empty(), "the legacy display has no transform readout");
-        assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), source);
+        assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), source);
         app.preferences.forms_drag_feedback = true;
         pull(&mut app, proj.to_screen(original + Vec3::X * 3.3).unwrap());
         assert!(transform_feedback::current(&app).is_some());
@@ -2208,7 +2202,7 @@ mod tests {
         }
         assert_eq!(form.inspect()["undo"].as_u64(), Some(undo + 1));
         form.symmetry.as_ref().unwrap().validate_reflection(&form.cage).unwrap();
-        let recovery = solidcraft_engine::recovery::capture_bytes(&app.session).unwrap();
+        let recovery = forma_engine::recovery::capture_bytes(&app.session).unwrap();
         live_cad::install_for_test(&mut app);
         let ready = transform_feedback::current(&app).unwrap();
         assert_eq!(ready.phase, transform_feedback::Phase::Accepted);
@@ -2217,7 +2211,7 @@ mod tests {
         app.preferences.forms_drag_feedback = false;
         transform_feedback::record(&mut app, transform_feedback::Value::Move(request), [Vec3::X, Vec3::Y, Vec3::Z], false);
         assert!(transform_feedback::current(&app).is_none());
-        assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), recovery);
+        assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), recovery);
         assert!(extrusion::cancel(&mut app));
         assert_eq!(app.session.forms_prototype.as_ref().unwrap().definition(), source);
     }
@@ -2763,7 +2757,7 @@ mod tests {
             if change == 1 {
                 app.session.execute("form.prototype.finish_options", &json!({"tolerance":"0.02 mm"})).unwrap();
             } else if change == 2 {
-                app.session = solidcraft_engine::Session::default();
+                app.session = forma_engine::Session::default();
             } else if change == 3 {
                 let point = app.session.forms_prototype.as_ref().unwrap().cage.points[0] + Vec3::Z;
                 app.session.execute("form.prototype.set_vertices", &json!({"vertices":[0],"positions":[[point.x,point.y,point.z]]})).unwrap();
@@ -2771,16 +2765,16 @@ mod tests {
                 app.session.execute("form.prototype.finish_options", &json!({"tolerance":"0.02 mm"})).unwrap();
                 app.session.execute("form.prototype.finish_options", &json!({"tolerance":null})).unwrap();
             }
-            let recovery = solidcraft_engine::recovery::capture_bytes(&app.session).unwrap();
+            let recovery = forma_engine::recovery::capture_bytes(&app.session).unwrap();
             diagnostics::tick_for_test(&mut app);
             assert_eq!(diagnostics::current_for_test(&app).is_some(), change == 0);
-            assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), recovery);
+            assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), recovery);
         }
     }
 
     #[test]
     fn form_diagnostics_distinguish_incomplete_coverage_and_keep_source_options_unchanged() {
-        use solidcraft_engine::schema::forms_prototype::CheckStatus;
+        use forma_engine::schema::forms_prototype::CheckStatus;
         let app = diagnostics_fixture();
         let mut report = diagnostics::compute_for_test(&app).unwrap();
         report.conversion.status = CheckStatus::Passed;
@@ -2837,7 +2831,7 @@ mod tests {
                 .iter()
                 .zip(&targets.weights)
                 .map(|(&p, &w)| {
-                    let p = solidcraft_kernel::form_maths::translate(p, Vec3::Z * distance, w);
+                    let p = forma_kernel::form_maths::translate(p, Vec3::Z * distance, w);
                     [p.x, p.y, p.z]
                 })
                 .collect();
@@ -2877,7 +2871,7 @@ mod tests {
             .iter()
             .zip(&targets.weights)
             .map(|(&p, &w)| {
-                let q = solidcraft_kernel::form_maths::translate(p, Vec3::Z * 0.1, w);
+                let q = forma_kernel::form_maths::translate(p, Vec3::Z * 0.1, w);
                 [q.x, q.y, q.z]
             })
             .collect();
@@ -2913,7 +2907,7 @@ mod tests {
             .iter()
             .zip(&targets.weights)
             .map(|(&p, &w)| {
-                let q = solidcraft_kernel::form_maths::translate(p, Vec3::Z * 0.1, w);
+                let q = forma_kernel::form_maths::translate(p, Vec3::Z * 0.1, w);
                 [q.x, q.y, q.z]
             })
             .collect();
@@ -3001,10 +2995,10 @@ mod tests {
         let top = (0..body.face_count()).find(|&i| body.planar_face(i).is_some_and(|p| p.normal().z > 0.99)).unwrap();
         h.app.session.execute("form.surface", &json!({"body":"Support","face":top,"segments":[3,2],"continuity":0,"partition":false})).unwrap();
         let feature = h.app.session.execute("form.prototype.commit", &json!({"tolerance":0.01})).unwrap()["feature"].as_u64().unwrap();
-        let solidcraft_engine::doc::FeatureKind::Form { definition, .. } = &mut h.app.session.doc_mut().feature_mut(feature).unwrap().kind else {
+        let forma_engine::doc::FeatureKind::Form { definition, .. } = &mut h.app.session.doc_mut().feature_mut(feature).unwrap().kind else {
             panic!("Form")
         };
-        let solidcraft_engine::doc::forms::SupportRef::Face { body, .. } = &mut definition.profile.as_mut().unwrap().source else { panic!("face") };
+        let forma_engine::doc::forms::SupportRef::Face { body, .. } = &mut definition.profile.as_mut().unwrap().source else { panic!("face") };
         *body = "Missing support".into();
         h.app.session.refresh();
         let document = serde_json::to_value(h.app.session.doc.as_ref()).unwrap();
@@ -3052,10 +3046,10 @@ mod tests {
         let top = (0..body.face_count()).find(|&i| body.planar_face(i).is_some_and(|p| p.normal().z > 0.99)).unwrap();
         app.session.execute("form.surface", &json!({"body":"Support","face":top,"segments":[3,2],"continuity":0,"partition":false})).unwrap();
         let feature = app.session.execute("form.prototype.commit", &json!({"tolerance":0.01})).unwrap()["feature"].as_u64().unwrap();
-        let solidcraft_engine::doc::FeatureKind::Form { definition, .. } = &mut app.session.doc_mut().feature_mut(feature).unwrap().kind else {
+        let forma_engine::doc::FeatureKind::Form { definition, .. } = &mut app.session.doc_mut().feature_mut(feature).unwrap().kind else {
             panic!("Form")
         };
-        let solidcraft_engine::doc::forms::SupportRef::Face { body, .. } = &mut definition.profile.as_mut().unwrap().source else { panic!("face") };
+        let forma_engine::doc::forms::SupportRef::Face { body, .. } = &mut definition.profile.as_mut().unwrap().source else { panic!("face") };
         *body = "Missing support".into();
         app.session.refresh();
         let commands = [("form.repair".into(), json!({"feature":feature}))];
@@ -3134,7 +3128,7 @@ mod tests {
             let selection = app.forms_prototype.selected.clone();
             let body = scene(&mut app);
             assert!(!body.is_empty());
-            crate::documents::open_tab(&mut app, solidcraft_engine::Session::default()).unwrap();
+            crate::documents::open_tab(&mut app, forma_engine::Session::default()).unwrap();
             if other_form {
                 app.session.execute("form.prototype.create", &json!({"size":7,"segments":[1,1,1],"levels":1})).unwrap();
                 let other = scene(&mut app);
@@ -3265,8 +3259,7 @@ mod tests {
             h.app.cam.pitch = 0.9;
             h.app.cam.fov = 0.0;
             live_cad::install_for_test(&mut h.app);
-            let descriptors =
-                solidcraft_engine::forms_prototype::insertion_curves(&h.app.session, controls::tolerance(&h.app).unwrap(), &[]).unwrap();
+            let descriptors = forma_engine::forms_prototype::insertion_curves(&h.app.session, controls::tolerance(&h.app).unwrap(), &[]).unwrap();
             curves::install_for_test(&mut h.app, Ok(descriptors));
             h.frames(3);
             let source = h.app.session.forms_prototype.as_ref().unwrap().inspect();
@@ -3318,13 +3311,13 @@ mod tests {
             assert_eq!(h.app.session.forms_prototype.as_ref().unwrap().inspect(), source);
         }
     }
-    fn source_curve_pick_fixture() -> (SolveApp, Vec<solidcraft_engine::doc::forms::EdgeCurve>, [usize; 2], Proj, Pos2) {
+    fn source_curve_pick_fixture() -> (SolveApp, Vec<forma_engine::doc::forms::EdgeCurve>, [usize; 2], Proj, Pos2) {
         let mut app = SolveApp::new(Default::default(), Default::default());
         app.session.execute("form.prototype.create", &json!({"size":10,"segments":[1,1,1],"levels":0})).unwrap();
         let p = app.session.forms_prototype.as_ref().unwrap().cage.points[0] + Vec3::new(2.0, 0.0, 3.0);
         app.session.execute("form.prototype.set_vertices", &json!({"vertices":[0],"positions":[[p.x,p.y,p.z]]})).unwrap();
         app.forms_prototype.controls.tolerance = "0.01 mm".into();
-        let source = solidcraft_engine::forms_prototype::insertion_curves(&app.session, 0.01, &[]).unwrap();
+        let source = forma_engine::forms_prototype::insertion_curves(&app.session, 0.01, &[]).unwrap();
         let edge = [0, 1];
         let curve = source.iter().find(|curve| curve.edge == edge).unwrap();
         let mut camera = app.cam;
@@ -3453,7 +3446,7 @@ mod tests {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn exact_face_press_fixture_with_segments(segments: [usize; 3]) -> (crate::scenario::Harness, Vec3, Proj) {
-        use solidcraft_kernel::api::eval::SurfaceEval as _;
+        use forma_kernel::api::eval::SurfaceEval as _;
         let mut h = crate::scenario::Harness::new();
         assert!(!h.app.preferences.forms_exact_face_picking);
         h.app.preferences.forms_exact_face_picking = true;
@@ -3471,7 +3464,7 @@ mod tests {
         let native = exact.faces.iter().position(|owner| matches!(owner, live_cad::ExactFaceOwner::Face(0))).unwrap();
         let face = &exact.body.try_record().unwrap().faces[native];
         let [[a, b], [c, d]] = face.domain;
-        let chart = solidcraft_kernel::record_surface(face.parameters()).unwrap();
+        let chart = forma_kernel::record_surface(face.parameters()).unwrap();
         let point = chart.point([a + 0.37 * (b - a), c + 0.63 * (d - c)]).unwrap();
         (h, point, projection)
     }
@@ -3533,13 +3526,13 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn delayed_native_face_clicks_apply_additive_selection_and_toggles_in_order() {
-        use solidcraft_kernel::api::eval::SurfaceEval as _;
+        use forma_kernel::api::eval::SurfaceEval as _;
         let (mut h, first, projection) = exact_face_press_fixture_with_segments([2, 1, 1]);
         let exact = live_cad::selection_geometry(&h.app).unwrap();
         let native = exact.faces.iter().position(|owner| matches!(owner, live_cad::ExactFaceOwner::Face(1))).unwrap();
         let face = &exact.body.try_record().unwrap().faces[native];
         let [[a, b], [c, d]] = face.domain;
-        let chart = solidcraft_kernel::record_surface(face.parameters()).unwrap();
+        let chart = forma_kernel::record_surface(face.parameters()).unwrap();
         let second = chart.point([a + 0.37 * (b - a), c + 0.63 * (d - c)]).unwrap();
         let points = [projection.to_screen(first).unwrap(), projection.to_screen(second).unwrap()];
         let before = h.app.session.forms_prototype.as_ref().unwrap().inspect();
@@ -3628,14 +3621,14 @@ mod tests {
             app.preferences.forms_preserve_selection = preserve;
             app.run("form.prototype.create", json!({"primitive":"face","dimensions":[8,8,1],"segments":[2,2,1],"levels":0})).unwrap();
             live_cad::install_for_test(&mut app);
-            let curves = solidcraft_engine::forms_prototype::insertion_curves(&app.session, controls::tolerance(&app).unwrap(), &[]).unwrap();
+            let curves = forma_engine::forms_prototype::insertion_curves(&app.session, controls::tolerance(&app).unwrap(), &[]).unwrap();
             let mut completed = Some(curves::pending_for_test(&mut app));
             let ctx = egui::Context::default();
             crate::fonts::setup_bundled_fonts(&ctx);
             for _ in 0..3 {
                 draw_forms_panel(&mut app, &ctx, Vec::new());
             }
-            let source = solidcraft_engine::recovery::capture_bytes(&app.session).unwrap();
+            let source = forma_engine::recovery::capture_bytes(&app.session).unwrap();
             let handles = ["forms_pick_all", "forms_pick_vertex", "forms_pick_edge", "forms_pick_face", "forms_move_mode", "forms_scale_mode"];
             let mut moved_status = false;
             for (transition, handle, mode) in [
@@ -3714,7 +3707,7 @@ mod tests {
                     assert!(app.forms_prototype.pivot.is_none());
                 }
                 assert_eq!(
-                    solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(),
+                    forma_engine::recovery::capture_bytes(&app.session).unwrap(),
                     source,
                     "{transition}: filtering must not author source/history"
                 );
@@ -3776,7 +3769,7 @@ mod tests {
         let selected = h.app.forms_prototype.selected.clone();
         let pivot = Vec3::new(3.5, 3.5, 0.0);
         h.app.forms_prototype.pivot = Some(pivot);
-        let source = solidcraft_engine::recovery::capture_bytes(&h.app.session).unwrap();
+        let source = forma_engine::recovery::capture_bytes(&h.app.session).unwrap();
         // Leave a range anchor and a press from the old filter pending. A filter
         // switch must discard them without changing the persistent selection.
         selection::pressed(&mut h.app, Element::Face(0), false);
@@ -3792,14 +3785,14 @@ mod tests {
             assert_eq!(h.app.forms_prototype.pivot, Some(pivot));
             assert_eq!(panel::selection_summary(&h.app), "Selected: 1 face");
             assert!(h.widget("Selected: 1 face").is_some(), "the rendered summary describes selection, not the current filter");
-            assert_eq!(solidcraft_engine::recovery::capture_bytes(&h.app.session).unwrap(), source);
+            assert_eq!(forma_engine::recovery::capture_bytes(&h.app.session).unwrap(), source);
         }
         let point = at_face(&h, 1);
         h.call("ui.click", json!({"x":point.x,"y":point.y}));
         crate::test_support::play(&mut h);
         assert_eq!(h.app.forms_prototype.elements, BTreeSet::from([Element::Face(1)]));
         assert!(h.app.forms_prototype.pivot.is_none(), "an actual selection change still resets the pivot");
-        assert_eq!(solidcraft_engine::recovery::capture_bytes(&h.app.session).unwrap(), source);
+        assert_eq!(forma_engine::recovery::capture_bytes(&h.app.session).unwrap(), source);
     }
     #[test]
     fn legacy_filter_buttons_clear_selection_and_pivot_even_when_the_same_filter_is_clicked() {
@@ -3812,12 +3805,12 @@ mod tests {
         // or disappearing source-curve status row above the filters must not
         // move a button between coordinate lookup and the actual press.
         live_cad::install_for_test(&mut h.app);
-        let curves = solidcraft_engine::forms_prototype::insertion_curves(&h.app.session, controls::tolerance(&h.app).unwrap(), &[]).unwrap();
+        let curves = forma_engine::forms_prototype::insertion_curves(&h.app.session, controls::tolerance(&h.app).unwrap(), &[]).unwrap();
         curves::install_for_test(&mut h.app, Ok(curves));
         h.call("ui.prefs", json!({"forms_preserve_selection":false}));
         h.frames(3);
         assert!(!h.app.preferences.forms_preserve_selection);
-        let source = solidcraft_engine::recovery::capture_bytes(&h.app.session).unwrap();
+        let source = forma_engine::recovery::capture_bytes(&h.app.session).unwrap();
         for (filter, mode) in [("vertex", Pick::Vertex), ("vertex", Pick::Vertex), ("edge", Pick::Edge), ("all", Pick::All), ("face", Pick::Face)] {
             h.app.forms_prototype.elements = BTreeSet::from([Element::Face(0)]);
             selection::sync(&mut h.app);
@@ -3844,7 +3837,7 @@ mod tests {
             assert!(h.app.forms_prototype.pivot.is_none(), "filter {filter}, current {current}: legacy click retained the custom pivot");
             assert_eq!(panel::selection_summary(&h.app), "Nothing selected");
             assert!(h.widget("Nothing selected").is_some());
-            assert_eq!(solidcraft_engine::recovery::capture_bytes(&h.app.session).unwrap(), source);
+            assert_eq!(forma_engine::recovery::capture_bytes(&h.app.session).unwrap(), source);
         }
     }
     #[test]
@@ -4335,7 +4328,7 @@ mod tests {
         let a = wall.attachment().edge[0];
         live_cad::install_for_test(&mut h.app);
         let exact = live_cad::selection_geometry(&h.app).unwrap();
-        let solidcraft_engine::doc::forms::SelectionGuides::Subdivision(curves) = &exact.guides else { panic!("missing exact trim wall guides") };
+        let forma_engine::doc::forms::SelectionGuides::Subdivision(curves) = &exact.guides else { panic!("missing exact trim wall guides") };
         let cap = curves.iter().find(|curve| curve.edge == [first, first + 1]).unwrap();
         let side = curves.iter().find(|curve| curve.edge == [a, first]).unwrap();
         let (range, cap) = cap.rational_pieces().unwrap().into_iter().find(|(r, _)| r[0] <= 0.5 && r[1] >= 0.5).unwrap();
@@ -4391,8 +4384,8 @@ mod tests {
             app.forms_prototype.drag = None;
             selection::cancel_press(&mut app);
             let axis = Vec3::new(0.6, 0.8, 0.0);
-            let matrix = solidcraft_engine::doc::rigid(Vec3::new(6.0, 2.0, -3.0), Vec3::ZERO, axis, std::f64::consts::PI);
-            let placement = solidcraft_engine::doc::forms::Placement::from_matrix(&matrix).unwrap();
+            let matrix = forma_engine::doc::rigid(Vec3::new(6.0, 2.0, -3.0), Vec3::ZERO, axis, std::f64::consts::PI);
+            let placement = forma_engine::doc::forms::Placement::from_matrix(&matrix).unwrap();
             app.session.execute("form.prototype.transform", &json!({"matrix":matrix})).unwrap();
             assert_eq!(basis(&app), Err("forms.selection_frame.current_cad"));
             app.cam.roll = 0.74;
@@ -4571,7 +4564,7 @@ mod tests {
     fn new_form_tolerance_is_a_preference_and_saved_forms_keep_theirs() {
         let mut app = SolveApp::new(Default::default(), Default::default());
         // A Form a script or an agent finishes without a tolerance fits as the Finish button does.
-        assert_eq!(app.preferences.forms_cad_tolerance, solidcraft_engine::forms_prototype::DEFAULT_FINISH_TOLERANCE_MM);
+        assert_eq!(app.preferences.forms_cad_tolerance, forma_engine::forms_prototype::DEFAULT_FINISH_TOLERANCE_MM);
         for invalid in [0.0, -0.01, 1.01] {
             assert!(crate::prefs::control(&mut app, &json!({"forms_cad_tolerance":invalid})).is_err());
             assert_eq!(app.preferences.forms_cad_tolerance, 0.05);
@@ -4592,7 +4585,7 @@ mod tests {
     }
     #[test]
     fn numeric_fields_accept_units_and_keep_angles_and_scale_distinct() {
-        use solidcraft_engine::doc::expr::Kind;
+        use forma_engine::doc::expr::Kind;
         let app = SolveApp::new(Default::default(), Default::default());
         assert_eq!(controls::number(&app, "1 cm + 2 mm", Kind::Length), Some(12.0));
         assert!((controls::number(&app, "90 deg", Kind::Angle).unwrap() - std::f64::consts::FRAC_PI_2).abs() < 1e-12);

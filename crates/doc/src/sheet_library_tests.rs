@@ -261,7 +261,7 @@ fn a_rules_bend_relief_shape_survives_a_pack_round_trip() {
     // A shape the rule cannot have is refused, naming the column.
     for bad in [
         "name,thickness,k_factor,bend_radius,bend_relief_shape\nBad,2 mm,0.4,2 mm,round\n".to_string(),
-        r#"{"format":"solidcraft-sheet-rules","rules":[{"name":"Bad","thickness":"2 mm","k_factor":"0.4","bend_radius":"2 mm","bend_relief_shape":"round"}]}"#.into(),
+        r#"{"format":"forma-sheet-rules","rules":[{"name":"Bad","thickness":"2 mm","k_factor":"0.4","bend_radius":"2 mm","bend_relief_shape":"round"}]}"#.into(),
     ] {
         let error = read(bad.as_bytes()).expect_err("round is not a bend relief shape").to_string();
         assert!(error.contains("bend_relief_shape") && error.contains("rectangular, obround or tear"), "{error}");
@@ -313,7 +313,7 @@ fn a_rule_that_unfolds_from_a_90_degree_value_round_trips_through_json_and_csv()
     let tricky = "3.5 * (Thickness - 1 mm) / (Thickness - 1 mm)";
     assert!(PackRule::of(SheetRule { unfold_value: tricky.into(), ..chart.clone() }).is_none());
     let bad_tricky = format!(
-        r#"{{"format":"solidcraft-sheet-rules","version":1,"rules":[{{"name":"Tricky","thickness":"2 mm","bend_radius":"2 mm","unfold_method":"deduction","unfold_value":"{tricky}"}}]}}"#
+        r#"{{"format":"forma-sheet-rules","version":1,"rules":[{{"name":"Tricky","thickness":"2 mm","bend_radius":"2 mm","unfold_method":"deduction","unfold_value":"{tricky}"}}]}}"#
     );
     assert!(read(bad_tricky.as_bytes()).is_err());
 
@@ -336,7 +336,7 @@ fn a_rule_that_unfolds_from_a_90_degree_value_round_trips_through_json_and_csv()
 
     // A shop pack with `unfold_method` and `unfold_value` and no `k_factor` reads cleanly in both
     // JSON and CSV, keeps `given.k_factor == false` on round-trip, and fills the rule's K-factor.
-    let json_shop = r#"{"format":"solidcraft-sheet-rules","version":1,"rules":[
+    let json_shop = r#"{"format":"forma-sheet-rules","version":1,"rules":[
         {"name":"Shop 16","thickness":"2 mm","bend_radius":"2 mm","unfold_method":"deduction","unfold_value":"3.5 mm"}]}"#;
     let csv_shop = "name,thickness,bend_radius,unfold_method,unfold_value\nShop 16,2 mm,2 mm,deduction,3.5 mm\n";
     for text in [json_shop, csv_shop] {
@@ -375,7 +375,7 @@ fn a_semicolon_separated_csv_pack_is_read_with_its_decimal_commas() {
 
 #[test]
 fn a_newer_pack_is_read_for_what_this_version_knows_and_names_the_rest() {
-    let text = r#"{"format":"solidcraft-sheet-rules","version":3,"shop":"x","rules":[
+    let text = r#"{"format":"forma-sheet-rules","version":3,"shop":"x","rules":[
         {"name":"A","thickness":"2 mm","k_factor":0.4,"bend_radius":"2 mm","min_flange":"8 mm","tolerance":{"plus":"0.1 mm"}}]}"#;
     let read = read(text.as_bytes()).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(read.version, 3);
@@ -391,7 +391,7 @@ fn refused(text: &str) -> String {
 }
 
 fn row(fields: &str) -> String {
-    format!(r#"{{"format":"solidcraft-sheet-rules","version":1,"rules":[{{"name":"R",{fields}}}]}}"#)
+    format!(r#"{{"format":"forma-sheet-rules","version":1,"rules":[{{"name":"R",{fields}}}]}}"#)
 }
 
 #[test]
@@ -404,14 +404,14 @@ fn hostile_packs_are_refused_with_what_to_change() {
     let cases: Vec<(String, &str)> = vec![
         ("x".repeat(MAX_PACK_BYTES + 1), "at most"),
         (format!("{}{}", "[".repeat(5000), "]".repeat(5000)), "not valid JSON"),
-        ("{\"format\":\"solidcraft-sheet-rules\"".into(), "not valid JSON"),
+        ("{\"format\":\"forma-sheet-rules\"".into(), "not valid JSON"),
         (r#"{"rules":[]}"#.into(), "not a sheet metal rule pack"),
         (r#"[{"name":"A"}]"#.into(), "not a sheet metal rule pack"),
-        (r#"{"format":"solidcraft-sheet-rules","version":0,"rules":[]}"#.into(), "whole number"),
-        (r#"{"format":"solidcraft-sheet-rules","version":-1,"rules":[]}"#.into(), "whole number"),
-        (r#"{"format":"solidcraft-sheet-rules","rules":{}}"#.into(), "must be a list"),
-        (r#"{"format":"solidcraft-sheet-rules","rules":[]}"#.into(), "no rules"),
-        (r#"{"format":"solidcraft-sheet-rules","rules":[7]}"#.into(), "an object"),
+        (r#"{"format":"forma-sheet-rules","version":0,"rules":[]}"#.into(), "whole number"),
+        (r#"{"format":"forma-sheet-rules","version":-1,"rules":[]}"#.into(), "whole number"),
+        (r#"{"format":"forma-sheet-rules","rules":{}}"#.into(), "must be a list"),
+        (r#"{"format":"forma-sheet-rules","rules":[]}"#.into(), "no rules"),
+        (r#"{"format":"forma-sheet-rules","rules":[7]}"#.into(), "an object"),
         (row(r#""k_factor":"0.4""#), "`thickness` is required"),
         (row(r#""thickness":"2 mm","hardness":"squishy""#), "soft, medium or hard"),
         (row(r#""thickness":"2 mm","min_bend_radius":"0 mm""#), "more than 0"),
@@ -446,7 +446,7 @@ fn hostile_packs_are_refused_with_what_to_change() {
         (row(r#""thickness":"2 mm","k_factor":"0.4","bend_radius":"2 * Thickness / Thickness""#), "no unit"),
         ("name,thickness,bend_radius,k_factor\nR,2 mm,2 mm,0,44\n".into(), "5 values for 4 columns"),
         (row(r#""thickness":"2 mm","k_factor":"0.4","bend_radius":"2 mm","source":"nowhere""#), "not in the pack's sources"),
-        (format!(r#"{{"format":"solidcraft-sheet-rules","rules":[{{"name":"A",{ok}}},{{"name":"a",{ok}}}]}}"#), "two rules named"),
+        (format!(r#"{{"format":"forma-sheet-rules","rules":[{{"name":"A",{ok}}},{{"name":"a",{ok}}}]}}"#), "two rules named"),
         ("name,k_factor\nA,0.4\n".into(), "`thickness` column"),
         ("name,thickness,k_factor,bend_radius\n\"A,2 mm,0.4,2 mm\n".into(), "unmatched quotes"),
         ("name,thickness,k_factor,bend_radius\n".into(), "no rules"),

@@ -2,10 +2,10 @@
 
 use crate::services::tess::EvaluateMesh as _;
 use cad_geom::det::DetMath;
+use forma_geom::Mesh;
+use forma_geom::prelude::*;
 use solidcore_record::Vec3;
 use solidcore_tess::TessPlan;
-use solidcraft_geom::Mesh;
-use solidcraft_geom::prelude::*;
 
 use std::f64::consts::{PI, TAU};
 

@@ -1,4 +1,4 @@
-//! `solidcraft-cli mcp --step-log FILE`: one JSON line per step that got a `delta`
+//! `forma mcp --step-log FILE`: one JSON line per step that got a `delta`
 //! (`crate::step_delta`), appended to a local file. Each line is what the step was and what it
 //! did: `{tool, command, params, delta}`, or `{tool, command, params, error}` for a step the
 //! design refused, with `index` (its place in a `batch`) and, when the call had one, `expect`
@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 /// The command-line flag that names the step log file.
 pub const STEP_LOG_FLAG: &str = "--step-log";
 /// The environment variable that does what [`STEP_LOG_FLAG`] does.
-pub const STEP_LOG_ENV: &str = "SOLIDCRAFT_MCP_STEP_LOG";
+pub const STEP_LOG_ENV: &str = "FORMA_MCP_STEP_LOG";
 
 /// An open step log. Clones write to the same file, one whole line at a time.
 #[derive(Clone)]

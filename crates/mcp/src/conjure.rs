@@ -1,5 +1,5 @@
 //! Conjure mode (`--conjure` / `conjure_mode`): a closed visual + numeric agent loop
-//! built natively on SolidCraft's exact B-rep engine, headless renderer, checkpoints, and step
+//! built natively on FORMA's exact B-rep engine, headless renderer, checkpoints, and step
 //! deltas.
 //!
 //! What Conjure mode adds over default MCP:
@@ -18,9 +18,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use forma_engine::Session;
+use forma_engine::io::vfs;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::io::vfs;
 
 use crate::backend::Backend;
 use crate::options::Options;
@@ -121,10 +121,10 @@ pub(crate) fn auto_rollback_wanted(a: &Map<String, Value>, opts: Options) -> Res
 /// Whether `command` mutates solid/parametric geometry and benefits from pre-call checkpointing
 /// and auto-rollback if it leaves an invalid solid or failing feature.
 pub(crate) fn should_auto_rollback(command: &str) -> bool {
-    let Some(norm) = solidcraft_engine::normalize_command_id(command) else {
+    let Some(norm) = forma_engine::normalize_command_id(command) else {
         return false;
     };
-    let id = solidcraft_engine::find_command(norm).map_or(norm, |spec| spec.id);
+    let id = forma_engine::find_command(norm).map_or(norm, |spec| spec.id);
     if !crate::step_delta::applies_to(id) {
         return false;
     }
@@ -153,10 +153,10 @@ pub(crate) fn should_auto_rollback(command: &str) -> bool {
 /// Whether `command` is a geometry-mutating command whose result should carry a Conjure viewport
 /// screenshot when auto-screenshots are on.
 pub(crate) fn should_auto_screenshot_command(command: &str) -> bool {
-    let Some(norm) = solidcraft_engine::normalize_command_id(command) else {
+    let Some(norm) = forma_engine::normalize_command_id(command) else {
         return false;
     };
-    let id = solidcraft_engine::find_command(norm).map_or(norm, |spec| spec.id);
+    let id = forma_engine::find_command(norm).map_or(norm, |spec| spec.id);
     if matches!(id, "edit.undo" | "edit.redo" | "doc.open" | "file.import" | "file.insert_step" | "file.insert_mesh") {
         return true;
     }
@@ -222,10 +222,10 @@ fn restore_internal_checkpoint_checked(b: &mut dyn Backend, id: u64, expected_re
 
 /// Check if `command` is a cut/modify operation that is expected to alter existing body geometry.
 fn expects_geometry_change(command: &str, params: &Value) -> bool {
-    let Some(norm) = solidcraft_engine::normalize_command_id(command) else {
+    let Some(norm) = forma_engine::normalize_command_id(command) else {
         return false;
     };
-    let id = solidcraft_engine::find_command(norm).map_or(norm, |spec| spec.id);
+    let id = forma_engine::find_command(norm).map_or(norm, |spec| spec.id);
     if matches!(
         id,
         "solid.hole"
@@ -282,7 +282,7 @@ pub(crate) fn check_silent_noop(command: &str, params: &Value, reply: &mut Value
     }
 }
 
-/// Classify a failure and produce a concrete, SolidCraft-specific recovery suggestion.
+/// Classify a failure and produce a concrete, FORMA-specific recovery suggestion.
 pub(crate) fn corrective_suggestion(command: &str, text: &str) -> (&'static str, String) {
     let lower = text.to_ascii_lowercase();
     if lower.contains("unknown key") || lower.contains("did you mean") || lower.contains("must be") {
@@ -443,7 +443,7 @@ pub(crate) fn validate_or_rollback(
         payload["rollback_refused"] = json!(reason);
     }
     let text = opts.json_text(&payload);
-    Some(solidcraft_mcp_server::text_result(text, true))
+    Some(forma_mcp_server::text_result(text, true))
 }
 
 /// Enrich a command error with Conjure corrective guidance and current model measurements.
@@ -460,7 +460,7 @@ pub(crate) fn error_with_suggestion(b: &mut dyn Backend, command: &str, error: &
         "suggestion": suggestion,
         "current_measurements": current_measurements_summary(b),
     });
-    solidcraft_mcp_server::text_result(opts.json_text(&payload), true)
+    forma_mcp_server::text_result(opts.json_text(&payload), true)
 }
 
 /// Render a clean model PNG from `view` (`source: "model"`, never window chrome) without writing
@@ -500,7 +500,7 @@ pub(crate) fn attach_auto_screenshot(b: &mut dyn Backend, result: &mut Value, wa
     {
         content.push(json!({
             "type": "image",
-            "data": solidcraft_mcp_server::base64(&png),
+            "data": forma_mcp_server::base64(&png),
             "mimeType": "image/png",
         }));
     }
@@ -513,18 +513,15 @@ pub(crate) fn capture_views(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
         None => DEFAULT_MULTI_VIEWS.iter().map(|s| (*s).to_string()).collect(),
         Some(Value::Array(arr)) => {
             if arr.is_empty() || arr.len() > MAX_MULTI_VIEWS {
-                return solidcraft_mcp_server::text_result(
-                    format!("capture_views: `views` must list 1 to {MAX_MULTI_VIEWS} standard view names"),
-                    true,
-                );
+                return forma_mcp_server::text_result(format!("capture_views: `views` must list 1 to {MAX_MULTI_VIEWS} standard view names"), true);
             }
             let mut out = Vec::with_capacity(arr.len());
             for item in arr {
                 let Some(name) = item.as_str().map(|s| s.trim().to_ascii_lowercase()) else {
-                    return solidcraft_mcp_server::text_result("capture_views: every entry in `views` must be a string", true);
+                    return forma_mcp_server::text_result("capture_views: every entry in `views` must be a string", true);
                 };
                 if !STANDARD_VIEWS.contains(&name.as_str()) {
-                    return solidcraft_mcp_server::text_result(
+                    return forma_mcp_server::text_result(
                         format!("capture_views: unknown view `{name}`; valid views: {}", STANDARD_VIEWS.join(", ")),
                         true,
                     );
@@ -533,7 +530,7 @@ pub(crate) fn capture_views(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
             }
             out
         }
-        Some(_) => return solidcraft_mcp_server::text_result("capture_views: `views` must be an array of view names", true),
+        Some(_) => return forma_mcp_server::text_result("capture_views: `views` must be an array of view names", true),
     };
     let width = a.get("width").and_then(Value::as_u64).unwrap_or(DEFAULT_SHOT_WIDTH).clamp(16, 4096);
     let height = a.get("height").and_then(Value::as_u64).unwrap_or(DEFAULT_SHOT_HEIGHT).clamp(16, 4096);
@@ -556,7 +553,7 @@ pub(crate) fn capture_views(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
                 blocks.push(json!({"type": "text", "text": format!("--- {view} ---")}));
                 blocks.push(json!({
                     "type": "image",
-                    "data": solidcraft_mcp_server::base64(&png),
+                    "data": forma_mcp_server::base64(&png),
                     "mimeType": "image/png",
                 }));
             }
@@ -637,7 +634,7 @@ fn section_intersections(b: &mut dyn Backend, origin: [f64; 3], normal: [f64; 3]
 /// undo history cleanly via a checkpoint.
 pub(crate) fn cross_section(b: &mut dyn Backend, a: &Map<String, Value>, opts: Options) -> Value {
     let Some(plane) = a.get("plane").filter(|v| !v.is_null()).cloned() else {
-        return solidcraft_mcp_server::text_result(
+        return forma_mcp_server::text_result(
             "cross_section: `plane` is required (\"XY\", \"XZ\", \"YZ\", or {\"origin\": [x,y,z], \"normal\": [x,y,z]})",
             true,
         );
@@ -652,10 +649,7 @@ pub(crate) fn cross_section(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
         Some(v) => {
             let v_low = v.trim().to_ascii_lowercase();
             if !STANDARD_VIEWS.contains(&v_low.as_str()) {
-                return solidcraft_mcp_server::text_result(
-                    format!("cross_section: unknown view `{v}`; valid views: {}", STANDARD_VIEWS.join(", ")),
-                    true,
-                );
+                return forma_mcp_server::text_result(format!("cross_section: unknown view `{v}`; valid views: {}", STANDARD_VIEWS.join(", ")), true);
             }
             Some(v_low)
         }
@@ -682,10 +676,7 @@ pub(crate) fn cross_section(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
 
     // Checkpoint preserves any existing section planes AND keeps the undo stack untouched.
     let Some(cp_id) = take_internal_checkpoint(b) else {
-        return solidcraft_mcp_server::text_result(
-            "cross_section: could not create a temporary checkpoint to preserve the prior section state",
-            true,
-        );
+        return forma_mcp_server::text_result("cross_section: could not create a temporary checkpoint to preserve the prior section state", true);
     };
     let saved_cam = b.save_camera();
     let sec_reply = b.call("engine.execute", json!({"command": "inspect.section", "params": Value::Object(sec_params)}));
@@ -694,7 +685,7 @@ pub(crate) fn cross_section(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
         Err(e) => {
             forget_internal_checkpoint(b, cp_id);
             b.restore_camera(saved_cam);
-            return solidcraft_mcp_server::text_result(format!("cross_section: {e}"), true);
+            return forma_mcp_server::text_result(format!("cross_section: {e}"), true);
         }
     };
     let expected_rev = b.design_state().map(|s| s.revision);
@@ -712,7 +703,7 @@ pub(crate) fn cross_section(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
     if let Err(reason) = restore_res {
         forget_internal_checkpoint(b, cp_id);
         let _ = b.call("engine.execute", json!({"command": "inspect.section", "params": {"clear": true}}));
-        return solidcraft_mcp_server::text_result(
+        return forma_mcp_server::text_result(
             format!("cross_section: did not restore the pre-section checkpoint ({reason}); active section was cleared instead"),
             true,
         );
@@ -745,23 +736,23 @@ pub(crate) fn cross_section(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
             json!({
                 "content": [
                     {"type": "text", "text": opts.json_text(&summary)},
-                    {"type": "image", "data": solidcraft_mcp_server::base64(&png), "mimeType": "image/png"},
+                    {"type": "image", "data": forma_mcp_server::base64(&png), "mimeType": "image/png"},
                 ]
             })
         }
-        Err(e) => solidcraft_mcp_server::text_result(format!("cross_section render failed: {e}"), true),
+        Err(e) => forma_mcp_server::text_result(format!("cross_section render failed: {e}"), true),
     }
 }
 
-/// `checkpoint`: save a named milestone checkpoint backed by SolidCraft's engine checkpoint stack.
+/// `checkpoint`: save a named milestone checkpoint backed by FORMA's engine checkpoint stack.
 pub(crate) fn checkpoint_tool(b: &mut dyn Backend, a: &Map<String, Value>, store: &CheckpointStore, opts: Options) -> Value {
     let doc_id = current_document_id(b);
     let reply = match b.call("engine.execute", json!({"command": "edit.checkpoint", "params": {}})) {
         Ok(v) => v,
-        Err(e) => return solidcraft_mcp_server::text_result(format!("checkpoint: {e}"), true),
+        Err(e) => return forma_mcp_server::text_result(format!("checkpoint: {e}"), true),
     };
     let Some(id) = reply.get("checkpoint").and_then(Value::as_u64) else {
-        return solidcraft_mcp_server::text_result("checkpoint: engine did not return a checkpoint id", true);
+        return forma_mcp_server::text_result("checkpoint: engine did not return a checkpoint id", true);
     };
     let name = match a.get("name").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) {
         Some(n) => n.to_string(),
@@ -774,7 +765,7 @@ pub(crate) fn checkpoint_tool(b: &mut dyn Backend, a: &Map<String, Value>, store
         "checkpoint": id,
         "checkpoints": bookmarks,
     });
-    solidcraft_mcp_server::text_result(opts.json_text(&payload), false)
+    forma_mcp_server::text_result(opts.json_text(&payload), false)
 }
 
 /// `restore_checkpoint`: jump back to a named milestone or numeric checkpoint id.
@@ -782,24 +773,24 @@ pub(crate) fn restore_checkpoint_tool(b: &mut dyn Backend, a: &Map<String, Value
     let keep = match a.get("keep") {
         None | Some(Value::Null) => true,
         Some(Value::Bool(k)) => *k,
-        Some(_) => return solidcraft_mcp_server::text_result("restore_checkpoint: `keep` must be true or false", true),
+        Some(_) => return forma_mcp_server::text_result("restore_checkpoint: `keep` must be true or false", true),
     };
     let want_shot = match auto_screenshot_wanted(a, opts) {
         Ok(w) => w,
-        Err(e) => return solidcraft_mcp_server::text_result(format!("restore_checkpoint: {e}"), true),
+        Err(e) => return forma_mcp_server::text_result(format!("restore_checkpoint: {e}"), true),
     };
     let doc_id = current_document_id(b);
     let (id, label) =
         match (a.get("name").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()), a.get("checkpoint").and_then(Value::as_u64)) {
             (Some(_), Some(_)) => {
-                return solidcraft_mcp_server::text_result("restore_checkpoint: give either `name` or `checkpoint`, not both", true);
+                return forma_mcp_server::text_result("restore_checkpoint: give either `name` or `checkpoint`, not both", true);
             }
             (Some(name), None) => match store.get(name) {
                 Some((saved_doc, id)) => {
                     if let (Some(saved), Some(curr)) = (saved_doc.as_deref(), doc_id.as_deref())
                         && saved != curr
                     {
-                        return solidcraft_mcp_server::text_result(
+                        return forma_mcp_server::text_result(
                             format!("restore_checkpoint: checkpoint `{name}` belongs to another document (`{saved}`, current is `{curr}`)"),
                             true,
                         );
@@ -813,12 +804,12 @@ pub(crate) fn restore_checkpoint_tool(b: &mut dyn Backend, a: &Map<String, Value
                     } else {
                         format!("available checkpoints: {}", avail.join(", "))
                     };
-                    return solidcraft_mcp_server::text_result(format!("restore_checkpoint: unknown checkpoint `{name}` ({hint})"), true);
+                    return forma_mcp_server::text_result(format!("restore_checkpoint: unknown checkpoint `{name}` ({hint})"), true);
                 }
             },
             (None, Some(id)) => (id, None),
             (None, None) => {
-                return solidcraft_mcp_server::text_result("restore_checkpoint: specify `name` or `checkpoint`", true);
+                return forma_mcp_server::text_result("restore_checkpoint: specify `name` or `checkpoint`", true);
             }
         };
 
@@ -827,7 +818,7 @@ pub(crate) fn restore_checkpoint_tool(b: &mut dyn Backend, a: &Map<String, Value
         Ok(v) => v,
         Err(e) => {
             store.remove_id(doc_id.as_deref(), id);
-            return solidcraft_mcp_server::text_result(format!("restore_checkpoint: {e}"), true);
+            return forma_mcp_server::text_result(format!("restore_checkpoint: {e}"), true);
         }
     };
     if !keep {
@@ -844,7 +835,7 @@ pub(crate) fn restore_checkpoint_tool(b: &mut dyn Backend, a: &Map<String, Value
     if let Some(before) = &before {
         payload["delta"] = crate::step_delta::delta(b, "edit.restore_checkpoint", before, &reply);
     }
-    let mut out = solidcraft_mcp_server::text_result(opts.json_text(&payload), false);
+    let mut out = forma_mcp_server::text_result(opts.json_text(&payload), false);
     attach_auto_screenshot(b, &mut out, want_shot);
     out
 }
@@ -996,7 +987,7 @@ pub(crate) fn parse_conjure_mode_args(a: &Map<String, Value>) -> Result<(bool, b
 pub(crate) fn conjure_mode_tool(b: &mut dyn Backend, a: &Map<String, Value>, opts: Options, instructions: &str) -> Value {
     let (enable, text_only) = match parse_conjure_mode_args(a) {
         Ok(pair) => pair,
-        Err(e) => return solidcraft_mcp_server::text_result(e, true),
+        Err(e) => return forma_mcp_server::text_result(e, true),
     };
     let mut effective = opts;
     effective.conjure = enable;
@@ -1017,17 +1008,17 @@ pub(crate) fn conjure_mode_tool(b: &mut dyn Backend, a: &Map<String, Value>, opt
         "instructions": instructions,
         "current_measurements": current_measurements_summary(b),
     });
-    let mut out = solidcraft_mcp_server::text_result(opts.json_text(&payload), false);
+    let mut out = forma_mcp_server::text_result(opts.json_text(&payload), false);
     attach_auto_screenshot(b, &mut out, enable && !text_only);
     out
 }
 
 /// `finalize_part`: validate single closed solid + timeline health, optionally pose canonically
 /// (without mutating the live model), export STEP, and independently verify the written STEP in a
-/// fresh SolidCraft session.
+/// fresh FORMA session.
 pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: Options) -> Value {
     let Some(path) = a.get("path").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) else {
-        return solidcraft_mcp_server::text_result("finalize_part: `path` is required (e.g. output.step)", true);
+        return forma_mcp_server::text_result("finalize_part: `path` is required (e.g. output.step)", true);
     };
     let canonical_pose = a.get("canonical_pose").and_then(Value::as_bool).unwrap_or(false);
     let flip_z = a.get("flip_z").and_then(Value::as_bool).unwrap_or(false);
@@ -1038,7 +1029,7 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
     if let Some(w) = explicit_writer
         && !matches!(w, "solidcraft" | "cadmpeg")
     {
-        return solidcraft_mcp_server::text_result(format!("finalize_part: `writer` must be \"solidcraft\" or \"cadmpeg\", not `{w}`"), true);
+        return forma_mcp_server::text_result(format!("finalize_part: `writer` must be \"solidcraft\" or \"cadmpeg\", not `{w}`"), true);
     }
     let body_filter = a.get("body").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
 
@@ -1062,7 +1053,7 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
     // 2. Measure current bodies.
     let measure = match b.call("engine.execute", json!({"command": "inspect.measure", "params": {}})) {
         Ok(m) => m,
-        Err(e) => return solidcraft_mcp_server::text_result(format!("finalize_part: measure failed: {e}"), true),
+        Err(e) => return forma_mcp_server::text_result(format!("finalize_part: measure failed: {e}"), true),
     };
     let all_bodies = measure["bodies"].as_array().cloned().unwrap_or_default();
     let selected_bodies: Vec<Value> = match body_filter {
@@ -1117,7 +1108,7 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
             })).collect::<Vec<_>>(),
             "suggestion": "Fix every listed problem before finalizing; an invalid or multi-solid export fails CAD validity gates.",
         });
-        let mut res = solidcraft_mcp_server::text_result(opts.json_text(&payload), true);
+        let mut res = forma_mcp_server::text_result(opts.json_text(&payload), true);
         attach_auto_screenshot(b, &mut res, verify_views && !opts.conjure_text_only);
         return res;
     }
@@ -1128,7 +1119,7 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
     // 3. Optional canonical pose inside a temporary checkpoint so the live model stays untouched.
     let pose_cp = if canonical_pose {
         let Some(id) = take_internal_checkpoint(b) else {
-            return solidcraft_mcp_server::text_result(
+            return forma_mcp_server::text_result(
                 "finalize_part: canonical_pose requires a temporary checkpoint to keep the live model unmoved, but no checkpoint was returned",
                 true,
             );
@@ -1145,7 +1136,7 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
             if let Some(cp) = pose_cp {
                 forget_internal_checkpoint(b, cp);
             }
-            return solidcraft_mcp_server::text_result(format!("finalize_part: canonical pose failed: {e}"), true);
+            return forma_mcp_server::text_result(format!("finalize_part: canonical pose failed: {e}"), true);
         }
         pose_expected_rev = b.design_state().map(|s| s.revision);
         if let Ok(m2) = b.call("engine.execute", json!({"command": "inspect.measure", "params": {}})) {
@@ -1213,7 +1204,7 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
         && let Err(reason) = restore_internal_checkpoint_checked(b, cp, pose_expected_rev)
     {
         forget_internal_checkpoint(b, cp);
-        return solidcraft_mcp_server::text_result(
+        return forma_mcp_server::text_result(
             format!("finalize_part: did not restore pre-pose checkpoint after canonical pose export ({reason})"),
             true,
         );
@@ -1261,7 +1252,7 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
     if let Some((png, _)) = final_shot {
         content.push(json!({
             "type": "image",
-            "data": solidcraft_mcp_server::base64(&png),
+            "data": forma_mcp_server::base64(&png),
             "mimeType": "image/png",
         }));
     }

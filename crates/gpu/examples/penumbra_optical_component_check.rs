@@ -7,9 +7,9 @@ mod core {
 #[allow(dead_code)]
 #[path = "../src/wavefront/closed_mesh.rs"]
 mod closed_mesh;
+use forma_kernel_api::Vec3;
+use forma_render::job::CancelToken;
 use optical_components::{MembershipBudget, Triangle, component_membership};
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::job::CancelToken;
 use std::{error::Error, fs, path::Path};
 
 fn payload(path: &Path) -> Result<(bool, Vec<Triangle>), Box<dyn Error>> {

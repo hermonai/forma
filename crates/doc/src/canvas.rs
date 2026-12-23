@@ -4,9 +4,9 @@
 
 use cad_geom::det::DetMath;
 use cad_values::{Plane, Vec2, Vec3};
+use forma_geom::prelude::*;
+use forma_image_orientation as image_orientation;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_image_orientation as image_orientation;
 
 use crate::PlaneRef;
 use crate::ids::ObjectId;
@@ -175,7 +175,7 @@ impl Canvas {
         let aspect = if pw == 0 { 1.0 } else { f64::from(ph) / f64::from(pw) };
         // The kernel's frame: both edges long enough and not along one line.
         let xy = |p: Vec2| [p.x, p.y];
-        let [bl, br, tr, tl] = solidcraft_kernel::affine::rect_of_aspect(xy(bl), xy(br), tl.map(xy), aspect)?.map(|[x, y]| Vec2::new(x, y));
+        let [bl, br, tr, tl] = forma_kernel::affine::rect_of_aspect(xy(bl), xy(br), tl.map(xy), aspect)?.map(|[x, y]| Vec2::new(x, y));
         Some(if self.flip { [br, bl, tl, tr] } else { [bl, br, tr, tl] })
     }
     /// The image file.
@@ -297,7 +297,7 @@ impl crate::Document {
                 PlaneRef::Offset { base, .. } => {
                     let (from, to) = (resolve(base)?, resolve(plane)?);
                     let (n, xyz) = (from.normal(), |p: Vec3| [p.x, p.y, p.z]);
-                    let distance = solidcraft_kernel::affine::distance_along(xyz(from.origin), [n.x, n.y, n.z], xyz(to.origin));
+                    let distance = forma_kernel::affine::distance_along(xyz(from.origin), [n.x, n.y, n.z], xyz(to.origin));
                     Some(PlaneRef::Offset { base: Box::new(fixed(base, depth + 1, resolve)?), distance: distance.to_string().into() })
                 }
                 _ => None,
@@ -423,10 +423,10 @@ impl crate::Document {
             return None;
         }
         // The face is read in the canvas's plane, carried into the body's own coordinates.
-        let in_body = crate::map_plane(&solidcraft_kernel::affine::inverse(&to_canvas).ok()?, &plane)?;
+        let in_body = crate::map_plane(&forma_kernel::affine::inverse(&to_canvas).ok()?, &plane)?;
         let size = body.body.size();
         let (tol, sag) = ((size * 1e-6).max(1e-6), (size * 1e-4).max(1e-4));
-        let q = solidcraft_feature_sheet_metal::Query::of(&body.body);
+        let q = forma_feature_sheet_metal::Query::of(&body.body);
         let mut face = Vec::with_capacity(faces.len());
         for f in faces {
             let (_, out) = crate::sheet_surface_convert::planar_face(&body.body, &q, f, tol)?;
@@ -435,18 +435,18 @@ impl crate::Document {
         let on_plane = corners.map(|p| plane.to_local(p));
         let [bl, br, _, tl] = on_plane;
         let image = cad_values::Region2 { outer: cad_values::Loop2::polygon(&on_plane).ccw(), holes: Vec::new() };
-        let shown = solidcraft_kernel::planar_regions_boolean(&face, &[image], solidcraft_kernel::BoolOp::Intersect, tol).ok()?;
+        let shown = forma_kernel::planar_regions_boolean(&face, &[image], forma_kernel::BoolOp::Intersect, tol).ok()?;
         // Plane coordinates to image coordinates: the inverse of the map taking (s, t) to
         // bl + s (br - bl) + t (tl - bl).
         let frame = [[br.x - bl.x, br.y - bl.y, 0.0, 0.0], [tl.x - bl.x, tl.y - bl.y, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [bl.x, bl.y, 0.0, 1.0]];
-        let to_image = solidcraft_kernel::affine::inverse(&frame).ok()?;
+        let to_image = forma_kernel::affine::inverse(&frame).ok()?;
         let mut cover = Vec::new();
         for region in &shown {
             let loops: Vec<Vec<[f64; 2]>> = region.loops().map(|l| l.polyline(sag).into_iter().map(|p| [p.x, p.y]).collect()).collect();
-            let (points, fill) = solidcraft_kernel::tessellate::triangulate_planar(&loops).ok()?;
+            let (points, fill) = forma_kernel::tessellate::triangulate_planar(&loops).ok()?;
             let st = |i: u32| {
                 let [x, y] = *points.get(i as usize)?;
-                let [s, t, _] = solidcraft_kernel::affine::apply_point(&to_image, [x, y, 0.0]);
+                let [s, t, _] = forma_kernel::affine::apply_point(&to_image, [x, y, 0.0]);
                 Some([s, t])
             };
             for [i, j, k] in fill {

@@ -2,9 +2,9 @@
 //! a strip of the bead's face ruled between two of its curves, and a flat end.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::{EdgeSpec, FaceSpec, SurfSpec};
+use forma_geom::prelude::*;
+use forma_kernel::api::Vec3;
+use forma_kernel::{EdgeSpec, FaceSpec, SurfSpec};
 
 use crate::fit::{ends, points_of};
 use crate::surf::Surf;

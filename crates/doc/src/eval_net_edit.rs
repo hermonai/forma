@@ -168,10 +168,10 @@ pub(super) fn eval_from_net(f: &Feature, st: &mut ModelState) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use crate::{DocError, FeatureKind};
-    use solidcraft_kernel::KernelError;
-    use solidcraft_kernel::nets::{NetEditRefused, NetSheetRefused};
+    use forma_kernel::KernelError;
+    use forma_kernel::nets::{NetEditRefused, NetSheetRefused};
 
-    /// solidcraft#32569's review: a stopped rebuild is passed on as the kernel's stopped work, as
+    /// forma#32569's review: a stopped rebuild is passed on as the kernel's stopped work, as
     /// midsurface passes it on; a refusal stays the design's invalid input, with its code.
     #[test]
     fn a_stopped_rebuild_is_the_kernel_s_stop() {
@@ -183,7 +183,7 @@ mod tests {
         assert!(matches!(&refusal, DocError::Invalid(w) if w.contains("(argument)")), "{refusal:?}");
     }
 
-    /// solidcraft#32946's review: a stopped sheet is passed on as the kernel's stopped work, as a
+    /// forma#32946's review: a stopped sheet is passed on as the kernel's stopped work, as a
     /// stopped rebuild is; a refusal or a failure stays the design's invalid input, with its code.
     #[test]
     fn a_stopped_sheet_is_the_kernel_s_stop() {
@@ -197,7 +197,7 @@ mod tests {
         assert!(matches!(&failure, DocError::Invalid(w) if w.contains("(failed)")), "{failure:?}");
     }
 
-    /// solidcraft#32569's review: a rebuild's picks are named, and moved back on replay, on its
+    /// forma#32569's review: a rebuild's picks are named, and moved back on replay, on its
     /// own body only, so a face of another body touching the pick never takes its name.
     #[test]
     fn a_rebuild_s_picks_are_scoped_to_its_body() {

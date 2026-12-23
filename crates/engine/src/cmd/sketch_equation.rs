@@ -5,9 +5,9 @@
 //! A `z(t)` formula (#12662) makes it a 3D curve instead, drawn as a 3D sketch curve (a wire) of
 //! x(t), y(t) and z(t) in a 3D sketch, usable as a sweep or pipe path.
 
+use forma_doc::sketch_equation::{self, DEFAULT_TOLERANCE, EquationFit, EquationFit3};
+use forma_sketch::{EquationCurve, Sketch, VariableUnit};
 use serde_json::{Value, json};
-use solidcraft_doc::sketch_equation::{self, DEFAULT_TOLERANCE, EquationFit, EquationFit3};
-use solidcraft_sketch::{EquationCurve, Sketch, VariableUnit};
 
 use super::sketch::{edit, mark_construction};
 use super::{CommandSpec, in_sketch};
@@ -152,12 +152,12 @@ fn equation(p: &Value, cmd: &str, old: Option<&EquationCurve>) -> Result<Equatio
 }
 
 /// The points of an equation, over the design's parameters as features are evaluated with them.
-fn fit(doc: &solidcraft_doc::Document, eq: &EquationCurve, cmd: &str) -> Result<EquationFit> {
+fn fit(doc: &forma_doc::Document, eq: &EquationCurve, cmd: &str) -> Result<EquationFit> {
     sketch_equation::fit(&doc.evaluation_values(), eq).map_err(|e| bad(cmd, e.to_string()))
 }
 
 /// The 3D points of an equation with a `z` formula (#12662).
-fn fit3(doc: &solidcraft_doc::Document, eq: &EquationCurve, cmd: &str) -> Result<EquationFit3> {
+fn fit3(doc: &forma_doc::Document, eq: &EquationCurve, cmd: &str) -> Result<EquationFit3> {
     sketch_equation::fit3(&doc.evaluation_values(), eq).map_err(|e| bad(cmd, e.to_string()))
 }
 
@@ -189,8 +189,8 @@ impl Made {
 /// drawn 3D curve of the sketch's own 3D space. `old` is the equation of the curve being edited:
 /// it keeps its id, unless the edit changes the curve between the plane and 3D kinds, which the
 /// sketch keeps as different geometry (`curve` then names the new one).
-fn place(sk: &mut Sketch, doc: &solidcraft_doc::Document, p: &Value, cmd: &str, eq: &EquationCurve, old: Option<&EquationCurve>) -> Result<Made> {
-    let err = |e: solidcraft_sketch::SketchError| bad(cmd, e.to_string());
+fn place(sk: &mut Sketch, doc: &forma_doc::Document, p: &Value, cmd: &str, eq: &EquationCurve, old: Option<&EquationCurve>) -> Result<Made> {
+    let err = |e: forma_sketch::SketchError| bad(cmd, e.to_string());
     if eq.is_3d() {
         if !sk.view.three_d {
             return Err(bad(cmd, "a curve with z(t) leaves the sketch plane: turn on 3D Sketch (sketch.options sketch_3d: true)"));

@@ -19,10 +19,10 @@ use crate::{
     ui_kit::{Button, StatusTone, button, segmented, status_line},
 };
 use egui::{Color32, CursorIcon, FontId, Key, PointerButton, Pos2, Rect, Sense, Shape, Stroke, Vec2, pos2, vec2};
+use forma_engine::doc::expr;
+use forma_theme::Tokens;
+use forma_viewport::Camera;
 use serde_json::{Value, json};
-use solidcraft_engine::doc::expr;
-use solidcraft_theme::Tokens;
-use solidcraft_viewport::Camera;
 
 pub(crate) use crate::end_plate_geom::vertical;
 pub use crate::end_plate_geom::{Dim, Vals, apply_dim, dims};
@@ -222,10 +222,9 @@ pub(crate) fn split_offer(inspect: &Value, kind: usize, next: &str) -> Option<(V
 
 /// The mark a split's new type takes: the lowest `EP-n` neither a type of `doc` nor this one
 /// (`own`, the mark a new type takes on OK) has.
-fn next_type_mark(doc: &solidcraft_engine::doc::Document, own: &str) -> String {
-    let taken = |m: &str| {
-        m == own || doc.features.iter().any(|f| matches!(&f.kind, solidcraft_engine::doc::FeatureKind::FrameEndPlate { mark, .. } if mark == m))
-    };
+fn next_type_mark(doc: &forma_engine::doc::Document, own: &str) -> String {
+    let taken =
+        |m: &str| m == own || doc.features.iter().any(|f| matches!(&f.kind, forma_engine::doc::FeatureKind::FrameEndPlate { mark, .. } if mark == m));
     (1u64..=10_000).map(|n| format!("EP-{n}")).find(|m| !taken(m)).unwrap_or_default()
 }
 
@@ -261,10 +260,10 @@ fn mating_hole(params: &Value, vals: &Vals) -> (f64, f64, f64, f64) {
 }
 
 /// The point `t` of the way from `a` to `b`, as the kernel evaluates that line
-/// ([`segment_point`](solidcraft_kernel::affine::segment_point)).
+/// ([`segment_point`](forma_kernel::affine::segment_point)).
 fn on_line(a: [f64; 2], b: [f64; 2], t: f64) -> [f64; 2] {
-    use solidcraft_kernel::api::{Seg2, Vec2};
-    let p = solidcraft_kernel::affine::segment_point(&Seg2::Line { a: Vec2::new(a[0], a[1]), b: Vec2::new(b[0], b[1]) }, t);
+    use forma_kernel::api::{Seg2, Vec2};
+    let p = forma_kernel::affine::segment_point(&Seg2::Line { a: Vec2::new(a[0], a[1]), b: Vec2::new(b[0], b[1]) }, t);
     [p.x, p.y]
 }
 
@@ -334,7 +333,7 @@ fn paint_face(painter: &egui::Painter, rect: Rect, view: &View, kind: &Value, t:
         let (line, label) = verdict_look(verdict, t);
         painter.line_segment([view.screen(a), view.screen(b)], Stroke::new(1.0, line.gamma_multiply(0.7)));
         let Some(label) = label else { continue };
-        let long = solidcraft_kernel::planar::distance(a, b);
+        let long = forma_kernel::planar::distance(a, b);
         match labels.iter_mut().find(|l| l.0 == label) {
             Some(l) if l.1 >= long => {}
             Some(l) => (l.1, l.2) = (long, on_line(a, b, 0.5)),
@@ -374,7 +373,7 @@ fn clearance_dim(params: &Value, vals: &Vals, kind: &Value, i: usize, t: &Tokens
     let h = holes(params, vals).get(i).copied().flatten()?;
     let centre = [h.x, h.y];
     let nearest = runs(kind).into_iter().filter_map(|(verdict, a, b)| {
-        let (d, at) = solidcraft_kernel::points::polyline_2d_closest_point(centre, &[a, b]).ok().flatten()?;
+        let (d, at) = forma_kernel::points::polyline_2d_closest_point(centre, &[a, b]).ok().flatten()?;
         Some((d, at, verdict))
     });
     let (d, near, verdict) = nearest.min_by(|a, b| a.0.total_cmp(&b.0))?;
@@ -383,7 +382,7 @@ fn clearance_dim(params: &Value, vals: &Vals, kind: &Value, i: usize, t: &Tokens
         return None;
     }
     let (from, to) = (on_line(centre, near, r / d), on_line(centre, near, (r + c) / d));
-    let away = solidcraft_kernel::planar::unit_between(centre, near)?;
+    let away = forma_kernel::planar::unit_between(centre, near)?;
     let text = match verdict_look(verdict, t).1 {
         Some(kind) => tr!("ui.end_plate.clearance_to", d = &fmt(c), kind = &kind).to_string(),
         None => fmt(c),
@@ -433,9 +432,9 @@ fn label_rect(d: &Dim, view: &View) -> Rect {
 }
 
 /// How far `p` is from the segment `a`–`b` on screen (the kernel's
-/// [`pixel_segment_distance`](solidcraft_kernel::form_maths::pixel_segment_distance)).
+/// [`pixel_segment_distance`](forma_kernel::form_maths::pixel_segment_distance)).
 fn seg_dist(p: Pos2, a: Pos2, b: Pos2) -> f32 {
-    solidcraft_kernel::form_maths::pixel_segment_distance(p.into(), a.into(), b.into())
+    forma_kernel::form_maths::pixel_segment_distance(p.into(), a.into(), b.into())
 }
 
 /// What `at` (screen) is on: a dimension's value, then a hole (the last drawn first), then a
@@ -666,9 +665,9 @@ pub(crate) fn window_rect(app: &SolveApp) -> Option<Rect> {
 /// The camera that fits both plates and the section into `rect`, with room for dimensions.
 fn fitted(rect: Rect, params: &Value, section: &[Vec<[f64; 2]>], vals: &Vals) -> Camera {
     let mut cam = Camera::default();
-    cam.set_view(solidcraft_viewport::StandardView::Top);
+    cam.set_view(forma_viewport::StandardView::Top);
     cam.fov = 0.0;
-    cam.up = solidcraft_viewport::UpAxis::Z;
+    cam.up = forma_viewport::UpAxis::Z;
     let plates = [plate(params, false, vals), plate(params, true, vals)].into_iter().flatten().flat_map(|p| [[p.x0, p.y0], [p.x1, p.y1]]);
     let (lo, hi) = crate::end_plate_geom::bounds(section.iter().flatten().copied().chain(plates)).unwrap_or(([-100.0; 2], [100.0; 2]));
     let room = |side: f32| f64::from((side - 5.0 * OFF).max(20.0));
@@ -733,10 +732,10 @@ fn paint_dim(painter: &egui::Painter, view: &View, d: &Dim, ink: Color32, t: &To
         // The unit way from `p` to `q` on screen, once they are `min` points apart.
         let way = |p: Pos2, q: Pos2, min: f32| {
             let (p, q) = ([f64::from(p.x), f64::from(p.y)], [f64::from(q.x), f64::from(q.y)]);
-            if solidcraft_kernel::planar::distance(p, q) <= f64::from(min) {
+            if forma_kernel::planar::distance(p, q) <= f64::from(min) {
                 return None;
             }
-            let [x, y] = solidcraft_kernel::planar::unit_between(p, q)?;
+            let [x, y] = forma_kernel::planar::unit_between(p, q)?;
             Some(vec2(x as f32, y as f32))
         };
         for (foot, end) in [(from, a), (to, b)] {

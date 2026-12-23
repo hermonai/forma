@@ -13,8 +13,8 @@
 //! - in the overhang: `[7.5 + t, 22.5 − t] × [17.5 − t, 17.5 + o − t] × [35 + t, 42.5 − t]`
 //!
 //! The shell's volume is the solid's volume less those three boxes.
+use forma_engine::Session;
 use serde_json::json;
-use solidcraft_engine::Session;
 
 fn run(s: &mut Session, id: &str, p: serde_json::Value) {
     if let Err(e) = s.execute(id, &p) {
@@ -98,7 +98,7 @@ fn a_shell_thicker_than_half_a_rib_in_the_middle_of_a_face_keeps_the_rib_solid()
 }
 
 fn volume(s: &Session) -> f64 {
-    s.model.state().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).map(|m| m.volume).unwrap_or(f64::NAN)).sum()
+    s.model.state().bodies.iter().map(|b| forma_kernel::measure(&b.body).map(|m| m.volume).unwrap_or(f64::NAN)).sum()
 }
 
 fn sound(s: &Session) {
@@ -138,7 +138,7 @@ fn a_shell_of_a_railed_loft_between_rounded_rectangles_builds() {
         let st = s.model.state();
         let b = &st.bodies[0].body;
         // the open top: 120 × 70 less its corners' (4 - pi) 5²
-        (solidcraft_kernel::measure(b).unwrap().area, 120.0 * 70.0 - (4.0 - std::f64::consts::PI) * 25.0)
+        (forma_kernel::measure(b).unwrap().area, 120.0 * 70.0 - (4.0 - std::f64::consts::PI) * 25.0)
     };
     run(&mut s, "solid.shell", json!({"body": "Body1", "faces": [[10, 9, 100]], "tangent_chain": true, "thickness": "2 mm"}));
     sound(&s);
@@ -227,7 +227,7 @@ fn an_inward_shell_of_a_turned_cup_open_at_its_top_builds() {
         json!({"sketch": "CupProfile", "axis": {"origin": [-55, 0, 0], "dir": [0, 0, 1]}, "angle": "360 deg", "body_name": "Cup"}),
     );
     sound(&s);
-    let area = solidcraft_kernel::measure(&s.model.state().bodies[0].body).unwrap().area;
+    let area = forma_kernel::measure(&s.model.state().bodies[0].body).unwrap().area;
     let closed = area - std::f64::consts::PI * 26.5 * 26.5;
     run(
         &mut s,
@@ -447,7 +447,7 @@ fn shell_of_a_stitched_railed_loft_with_split_rims() {
 #[test]
 fn cut_into_shelled_spline_extrusion_void() {
     let mut s = crate::session();
-    s.param_check = solidcraft_engine::schema::ParamCheck::Strict;
+    s.param_check = forma_engine::schema::ParamCheck::Strict;
     run(&mut s, "sketch.create", json!({"name": "Outline", "plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}}));
     run(
         &mut s,
@@ -603,7 +603,7 @@ fn revolved_spline_shell_distinguishes_wall_pole_from_cap() {
         // when the cap was opened. No display mesh is used for this decision.
         assert_eq!(
             body.classify_point(cad_values::Vec3::new(22.0, 20.0, 0.0)).unwrap(),
-            if opens_wall { solidcraft_kernel::PointClass::Outside } else { solidcraft_kernel::PointClass::Inside }
+            if opens_wall { forma_kernel::PointClass::Outside } else { forma_kernel::PointClass::Inside }
         );
     }
 }
@@ -652,7 +652,7 @@ fn shell_keeps_a_closed_cavity_of_the_body_empty() {
         // The middle of the old cavity is empty.
         let state = s.model.state();
         let body = &state.bodies[0].body;
-        assert_eq!(body.classify_point(cad_values::Vec3::new(0.0, 0.0, 10.0)).unwrap(), solidcraft_kernel::PointClass::Outside, "wall {wall}");
+        assert_eq!(body.classify_point(cad_values::Vec3::new(0.0, 0.0, 10.0)).unwrap(), forma_kernel::PointClass::Outside, "wall {wall}");
     }
     // Two cavities 1 mm apart, each 14.5 × 30 × 10, and a wall of 1.5 with no face open: the
     // skin of each reaches 0.5 mm into the other, and both stay empty. Outer wall
@@ -668,22 +668,19 @@ fn shell_keeps_a_closed_cavity_of_the_body_empty() {
     let got = volume(&s);
     assert!((got - 14184.0).abs() < 1e-6 * 14184.0, "two cavities: shell volume {got}, want 14184");
     for (x, want) in [
-        (-0.75, solidcraft_kernel::PointClass::Outside),
-        (-8.0, solidcraft_kernel::PointClass::Outside),
-        (0.75, solidcraft_kernel::PointClass::Outside),
-        (8.0, solidcraft_kernel::PointClass::Outside),
-        (0.0, solidcraft_kernel::PointClass::Inside),
+        (-0.75, forma_kernel::PointClass::Outside),
+        (-8.0, forma_kernel::PointClass::Outside),
+        (0.75, forma_kernel::PointClass::Outside),
+        (8.0, forma_kernel::PointClass::Outside),
+        (0.0, forma_kernel::PointClass::Inside),
     ] {
         let state = s.model.state();
-        let class = if state
-            .bodies
-            .iter()
-            .any(|b| b.body.classify_point(cad_values::Vec3::new(x, 0.0, 10.0)).unwrap() == solidcraft_kernel::PointClass::Inside)
-        {
-            solidcraft_kernel::PointClass::Inside
-        } else {
-            solidcraft_kernel::PointClass::Outside
-        };
+        let class =
+            if state.bodies.iter().any(|b| b.body.classify_point(cad_values::Vec3::new(x, 0.0, 10.0)).unwrap() == forma_kernel::PointClass::Inside) {
+                forma_kernel::PointClass::Inside
+            } else {
+                forma_kernel::PointClass::Outside
+            };
         assert_eq!(class, want, "x {x}");
     }
 
@@ -697,7 +694,7 @@ fn shell_keeps_a_closed_cavity_of_the_body_empty() {
     assert!((got - want).abs() < 1e-6 * want, "ball cavity: shell volume {got}, want {want}");
 }
 
-/// `shell-cavity-0.64.0.sc` was saved by the SolidCraft 0.64.0 release CLI: the 40 × 40 × 20
+/// `shell-cavity-0.64.0.sc` was saved by the FORMA 0.64.0 release CLI: the 40 × 40 × 20
 /// block with the 30 × 30 × 10 cavity, shelled 1 mm with no face open, when the shell filled the
 /// cavity (#32524): 18296 mm³. Opened now, the rebuild says the part came out differently and
 /// keeps it as saved; Undo shows it rebuilt, the cavity empty, 9296 mm³.

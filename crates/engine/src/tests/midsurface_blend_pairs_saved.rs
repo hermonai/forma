@@ -21,7 +21,7 @@ fn sheet(s: &mut Session) -> Vec<(f64, f64)> {
     listed["faces"].as_array().unwrap().iter().map(|f| (f["area"].as_f64().unwrap(), f["centroid"][2].as_f64().unwrap())).collect()
 }
 
-/// #33954: SolidCraft 0.69.0 saved `midsurface-rounded-plate-0.69.0.sc` from the design above.
+/// #33954: FORMA 0.69.0 saved `midsurface-rounded-plate-0.69.0.sc` from the design above.
 /// Its sheet pairs the plate's top and bottom planes, halfway at `z = 2`, over the top plane's
 /// outline: the plate inset by the top round's 1, `98 x 58`, with its corners rounded `2 - 1 = 1`,
 /// so `98 * 58 - (4 - pi) = 5683.14159...` (0.69.0 built it with an "unchecked" warning, its CLI

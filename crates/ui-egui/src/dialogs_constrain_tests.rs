@@ -26,7 +26,7 @@ const COLORS: crate::preview::Colors = crate::preview::Colors {
 
 /// A grounded plate (100 x 100 x 10, top at z 10) and a 20 mm block above it at (30, 40, 50).
 fn plate_and_block() -> SolveApp {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = forma_engine_app::session();
     let mut run = |id: &str, p: Value| s.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"));
     for (name, size, corner) in [("Plate", [100, 100, 10], [0, 0, 0]), ("Block", [20, 20, 20], [30, 40, 50])] {
         run("component.activate", json!({"component": "root"}));
@@ -198,7 +198,7 @@ fn a_listed_constraint_loads_for_editing() {
     let (text, out) = shown(&mut app);
     assert!(text.iter().any(|t| t.starts_with("A constraint with a long name")), "{text:?}");
     let dialog = app.viewport.dialog_rect.expect("dialog bounds");
-    let delete = crate::test_support::text_shapes(&out).find(|t| t.galley.text() == solidcraft_ui_text::tr_label("Delete")).unwrap();
+    let delete = crate::test_support::text_shapes(&out).find(|t| t.galley.text() == forma_ui_text::tr_label("Delete")).unwrap();
     assert!(!delete.galley.elided, "Delete is cut off");
     assert!(dialog.contains_rect(delete.galley.rect.translate(delete.pos.to_vec2())), "Delete is outside the dialog");
     // Edit loads it: its references are the picks, and OK changes it.
@@ -746,7 +746,7 @@ fn a_remembered_rule_that_does_not_fit_the_picks_leaves_the_usual_rule() {
 /// applies cleanly without falling back to a static Point (#30846).
 #[test]
 fn concentric_between_blind_slot_arc_and_round_hole_succeeds_in_dialog() {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = forma_engine_app::session();
     let mut run = |id: &str, p: Value| s.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"));
     run("component.create", json!({"name": "Pegboard"}));
     run("solid.box", json!({"length": 60, "width": 60, "height": 5, "corner": [0, 0, 20]}));
@@ -768,7 +768,7 @@ fn concentric_between_blind_slot_arc_and_round_hole_succeeds_in_dialog() {
         for b in &st.bodies {
             let m = b.mesh();
             for (i, e) in m.edges.iter().enumerate() {
-                if let Some(ec) = solidcraft_engine::kernel::edge_circle(&b.body, i)
+                if let Some(ec) = forma_engine::kernel::edge_circle(&b.body, i)
                     && (ec.center.x - centre.x).abs() < 1e-4
                     && (ec.center.y - centre.y).abs() < 1e-4
                     && (ec.center.z - centre.z).abs() < 1e-4
@@ -804,7 +804,7 @@ fn concentric_between_blind_slot_arc_and_round_hole_succeeds_in_dialog() {
     assert_eq!(app.session.doc.assembly.joints[0].constraint, Some(Constraint::Concentric));
     let lower_occ = occ(&app, "Lower:1");
     let t = joints::occurrence_world(&app.session.doc, lower_occ);
-    let aligned = solidcraft_engine::doc::apply_point(&t, Vec3::new(80.0, 50.0, 6.0));
+    let aligned = forma_engine::doc::apply_point(&t, Vec3::new(80.0, 50.0, 6.0));
     assert!((aligned.x - 30.0).abs() < 1e-5 && (aligned.y - 30.0).abs() < 1e-5, "{aligned:?}");
 
     // Straight-edge midpoint offered from a vertical face keeps picked_snap's +Z in Constrain
@@ -816,12 +816,8 @@ fn concentric_between_blind_slot_arc_and_round_hole_succeeds_in_dialog() {
     d.inputs[0].items.push(mid_sel.clone());
     d.inputs[0].from_face.push((
         mid_sel.clone(),
-        solidcraft_engine::snap::SnapKind::Middle,
-        solidcraft_engine::snap::SnapSource {
-            face: Some(Vec3::new(100.0, 20.0, 5.0)),
-            normal: Some(Vec3::X),
-            edge: Some(Vec3::new(100.0, 20.0, 5.0)),
-        },
+        forma_engine::snap::SnapKind::Middle,
+        forma_engine::snap::SnapSource { face: Some(Vec3::new(100.0, 20.0, 5.0)), normal: Some(Vec3::X), edge: Some(Vec3::new(100.0, 20.0, 5.0)) },
     ));
     let other_face = face(&app_mid, Vec3::new(10.0, 20.0, 10.0));
     d.inputs[1].items.push(other_face);
@@ -830,11 +826,11 @@ fn concentric_between_blind_slot_arc_and_round_hole_succeeds_in_dialog() {
     assert!(snap0.z.x.abs() < 1e-6 && snap0.z.y.abs() < 1e-6 && (snap0.z.z - 1.0).abs() < 1e-6, "expected +Z, got {:?}", snap0.z);
 
     // A pointed cone picked near its apex shows its base rim (matching the engine), never the apex.
-    let mut cone_s = solidcraft_engine_app::session();
+    let mut cone_s = forma_engine_app::session();
     cone_s.execute("solid.cone", &json!({"base": [0, 0, 0], "axis": [0, 0, 1], "radius": 10, "top_radius": 0, "height": 20})).unwrap();
     let st = cone_s.model.state();
     let b = &st.bodies[0];
-    let cone_idx = (0..b.body.face_count()).find(|&f| solidcraft_engine::kernel::cone_face(&b.body, f).is_some()).expect("cone face");
+    let cone_idx = (0..b.body.face_count()).find(|&f| forma_engine::kernel::cone_face(&b.body, f).is_some()).expect("cone face");
     let near_tip = Sel::Face { body: b.name.clone(), index: cone_idx, point: Vec3::new(1.0, 0.0, 18.0) };
     let snap = crate::dialogs_assembly::snap_of(&cone_s, &near_tip).expect("cone snap");
     assert!(snap.at.z.abs() < 1e-5, "pointed cone snap must lie on base rim z=0, got {:?}", snap.at);

@@ -1,15 +1,15 @@
-//! The router's control nets ([`solidcraft_kernel_api::ControlNets`]), as
-//! `solidcraft_kernel::nets`: the control net of the B-spline surface a face lies on, for a client
+//! The router's control nets ([`forma_kernel_api::ControlNets`]), as
+//! `forma_kernel::nets`: the control net of the B-spline surface a face lies on, for a client
 //! to show, the findings on it for a client's hints, the edits of nets that keep a body's
 //! topology (a face refitted within a certified bound), and a sheet made on a given net. The stub
 //! build reads no face, so it refuses the reads and edits as a body with no exact faces
 //! ([`NetRefused::NoRecord`]) and makes no sheet ([`NetSheetRefused::Unsupported`]).
 
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::ControlNets;
-use solidcraft_kernel_api::OpKind;
+use forma_kernel_api::ControlNets;
+use forma_kernel_api::OpKind;
 
-pub use solidcraft_kernel_api::nets::{
+pub use forma_kernel_api::nets::{
     BoxSide, Continuity, CreaseRun, EdgeEdit, EdgeEdited, EditLimits, FaceEdit, FaceEdited, FaceField, FaceNet, FieldLock, FieldLocks, GapLaw,
     GapOutlier, GapTrend, KnotCheck, KnotSkip, MAX_NET_LINE_POINTS, MAX_NET_POINTS, NearPair, NetCheck, NetCrease, NetDirection, NetEdit,
     NetEditRefused, NetEdited, NetInput, NetRefused, NetShape, NetSheet, NetSheetRefused, PointMove, RemovedKnot, RunGap,
@@ -17,7 +17,7 @@ pub use solidcraft_kernel_api::nets::{
 
 use crate::{Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use forma_kernel_solidcore::backend::Solidcore;
 
 /// The control net of the B-spline surface face `face` of `body` lies on (its index in the body's
 /// record), at most `max_points` points ([`MAX_NET_POINTS`] for a client to draw).
@@ -39,7 +39,7 @@ pub fn face_net(body: &crate::Body, face: usize, max_points: usize) -> Result<Fa
 
 /// The control net an Edit Face moves on face `face` of `body`: a B-spline face's own, or an
 /// analytic face's exact NURBS form over it, which the edit keeps
-/// ([`solidcraft_kernel_api::ControlNets::edit_net`]).
+/// ([`forma_kernel_api::ControlNets::edit_net`]).
 ///
 /// # Errors
 /// As [`face_net`]; an analytic face with no exact NURBS form over it, by its kind.
@@ -116,10 +116,10 @@ pub fn sheet_from_net(net: &NetInput) -> Result<(crate::Body, NetSheet), NetShee
 }
 
 /// `body` with face `face` displaced in place by the offset field `field` (Edit Face): the same
-/// faces, edges and vertices, as [`solidcraft_kernel_api::ControlNets::field_face`] makes it.
+/// faces, edges and vertices, as [`forma_kernel_api::ControlNets::field_face`] makes it.
 ///
 /// # Errors
-/// As [`solidcraft_kernel_api::ControlNets::field_face`].
+/// As [`forma_kernel_api::ControlNets::field_face`].
 pub fn field_face(body: &crate::Body, face: usize, field: &FaceField) -> Result<crate::Body, NetEditRefused> {
     match which(OpKind::ControlNets) {
         #[cfg(feature = "solidcore")]
@@ -133,10 +133,10 @@ pub fn field_face(body: &crate::Body, face: usize, field: &FaceField) -> Result<
 }
 
 /// The offset field of face `face` of `body` with the control points `moves` names moved (Edit
-/// Face), as [`solidcraft_kernel_api::ControlNets::face_field`] makes it.
+/// Face), as [`forma_kernel_api::ControlNets::face_field`] makes it.
 ///
 /// # Errors
-/// As [`solidcraft_kernel_api::ControlNets::face_field`].
+/// As [`forma_kernel_api::ControlNets::face_field`].
 pub fn face_field(body: &crate::Body, face: usize, moves: &[PointMove], locks: FieldLocks) -> Result<FaceField, NetEditRefused> {
     match which(OpKind::ControlNets) {
         #[cfg(feature = "solidcore")]

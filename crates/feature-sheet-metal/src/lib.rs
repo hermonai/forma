@@ -1,4 +1,4 @@
-//! Sheet development for SolidCraft: a sheet metal part's surfaces ([`Sheet`]) laid out flat,
+//! Sheet development for FORMA: a sheet metal part's surfaces ([`Sheet`]) laid out flat,
 //! folded back, and the motions that place panels, all computed here on plain values
 //! (`crate::flat`); curves carried into the flat go through the router's `developables`. This
 //! crate words a refusal for the user ([`DevelopError`]).
@@ -7,7 +7,7 @@
 //! crate::prelude::*` to call `place.region(&r)` or `bend.allowance(t, k)`.
 //!
 //! [`Query`] answers exact questions of a B-rep record, as reading a sheet off a body asks them
-//! (`solidcraft_kernel::query`).
+//! (`forma_kernel::query`).
 //!
 //! [`hermite`] follows a curve carried into the flat by cubic pieces, each proved within a
 //! tolerance of it.
@@ -93,7 +93,7 @@ pub use crate::route::shift_along;
 pub use crate::route::tear_slit;
 pub use crate::route::zone_middle;
 pub use crate::route::zones_cross;
-pub use solidcraft_kernel::query::Query;
+pub use forma_kernel::query::Query;
 
 /// The maths of the record's motions, bends and laps (solidcore's), as methods.
 pub mod prelude {
@@ -106,7 +106,7 @@ pub mod prelude {
 pub use crate::route::JointRefusal;
 use crate::route::{PanelRefusal, Refusal, RuleRefusal};
 
-/// Why a sheet is not laid out or folded, in SolidCraft's words (solidcore's [`Refusal`]).
+/// Why a sheet is not laid out or folded, in FORMA's words (solidcore's [`Refusal`]).
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum DevelopError {
     #[error("the sheet has no panel {0}")]
@@ -151,7 +151,7 @@ fn panel_words(why: PanelRefusal) -> &'static str {
     }
 }
 
-/// Why a joint is refused, in SolidCraft's words.
+/// Why a joint is refused, in FORMA's words.
 pub fn joint_words(why: JointRefusal) -> &'static str {
     match why {
         JointRefusal::NoDirection => "an anchor has no direction",

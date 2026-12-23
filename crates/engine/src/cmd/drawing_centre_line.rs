@@ -7,10 +7,10 @@ use crate::params::bad;
 use crate::schema::drawing_centre_line::{AddParams, ChangeResult, EditParams, LineParams, LineResult};
 use crate::schema::{TypedContract, output_schema_for};
 use crate::{EngineError, Result, Session};
+use forma_doc::drawing::centre_line::CentreLine;
+use forma_doc::drawing::dimension::Status;
+use forma_doc::ids;
 use serde_json::Value;
-use solidcraft_doc::drawing::centre_line::CentreLine;
-use solidcraft_doc::drawing::dimension::Status;
-use solidcraft_doc::ids;
 use std::sync::Arc;
 
 const ADD: &str = "drawing.center_line.add";

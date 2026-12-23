@@ -8,8 +8,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use solidcraft_doc::{Feature, FeatureKind, is_identity, mat_inverse, mat_mul};
-use solidcraft_sketch::LinkSource;
+use forma_doc::{Feature, FeatureKind, is_identity, mat_inverse, mat_mul};
+use forma_sketch::LinkSource;
 
 use super::super::clipboard::explicit_planes;
 use super::*;
@@ -70,7 +70,7 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
     // Points kept on a body (an extension's, #32918) move with that body, whichever feature
     // moves: re-expressed in the new component where the body moves (its origin moves), left as
     // they are where it stays.
-    let body_delta = |name: &str| -> Option<solidcraft_doc::Mat> {
+    let body_delta = |name: &str| -> Option<forma_doc::Mat> {
         let origin = origins.get(name).filter(|id| moving.contains(*id))?;
         let from = s.doc.feature(*origin)?.component;
         Some(mat_mul(&to_dest, &s.doc.component_transform(from)))
@@ -92,7 +92,7 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
             }
             f.kind.transform_geometry_with_bodies(&delta, &body_delta);
         } else if picks_on_bodies(&f.kind) {
-            f.kind.transform_geometry_with_bodies(&solidcraft_doc::IDENTITY, &body_delta);
+            f.kind.transform_geometry_with_bodies(&forma_doc::IDENTITY, &body_delta);
         }
         if let Some(m) = f.profile_frame
             && let Some(sketch_id) = f.kind.constructor_profile_sketch()
@@ -104,12 +104,12 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
             let new_lca = s.doc.common_ancestor(dest, new_o);
             let old_owner_in_lca = s.doc.component_transform_in(old_o, old_lca);
             let new_owner_in_lca = s.doc.component_transform_in(new_o, new_lca);
-            let sketch_delta = if sketch_moved { mat_mul(&to_dest, &s.doc.component_transform(old_o)) } else { solidcraft_doc::IDENTITY };
+            let sketch_delta = if sketch_moved { mat_mul(&to_dest, &s.doc.component_transform(old_o)) } else { forma_doc::IDENTITY };
             let updated = mat_inverse(&old_owner_in_lca)
                 .and_then(|inv_old_o| {
                     mat_inverse(&delta).map(|inv_d| mat_mul(&mat_mul(&new_owner_in_lca, &sketch_delta), &mat_mul(&inv_old_o, &mat_mul(&m, &inv_d))))
                 })
-                .filter(solidcraft_doc::is_placement)
+                .filter(forma_doc::is_placement)
                 .unwrap_or(m);
             f.profile_frame = if new_o == dest && is_identity(&updated) { None } else { Some(updated) };
         }
@@ -121,7 +121,7 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
             continue;
         }
         if picks_on_bodies(&f.kind) {
-            f.kind.transform_geometry_with_bodies(&solidcraft_doc::IDENTITY, &body_delta);
+            f.kind.transform_geometry_with_bodies(&forma_doc::IDENTITY, &body_delta);
         }
         if let Some(m) = f.profile_frame
             && let Some(sketch_id) = f.kind.constructor_profile_sketch()
@@ -135,7 +135,7 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
             let sketch_delta = mat_mul(&to_dest, &s.doc.component_transform(old_o));
             let updated = mat_inverse(&old_owner_in_lca)
                 .map(|inv_old_o| mat_mul(&mat_mul(&new_owner_in_lca, &sketch_delta), &mat_mul(&inv_old_o, &m)))
-                .filter(solidcraft_doc::is_placement)
+                .filter(forma_doc::is_placement)
                 .unwrap_or(m);
             f.profile_frame = if dest == f.component && is_identity(&updated) { None } else { Some(updated) };
         }
@@ -159,12 +159,12 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
                         .feature(id)
                         .filter(|_| moving.contains(&id))
                         .map(|old| mat_mul(&to_dest, &s.doc.component_transform(old.component)))
-                        .unwrap_or(solidcraft_doc::IDENTITY)
+                        .unwrap_or(forma_doc::IDENTITY)
                 };
                 let author_delta = delta(f.id);
                 if authored_here && dest == 0 {
                     // In the root the links read their sources live, so they follow the joints.
-                    solidcraft_doc::project::release_link_sketch_placements(sketch, &author_delta, |link| match &link.source {
+                    forma_doc::project::release_link_sketch_placements(sketch, &author_delta, |link| match &link.source {
                         LinkSource::SketchCurve { sketch, .. } | LinkSource::SketchPoint { sketch, .. } => moving.contains(sketch),
                         LinkSource::Body { body }
                         | LinkSource::Face { body, .. }
@@ -173,19 +173,18 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
                         _ => false,
                     });
                 } else {
-                    solidcraft_doc::project::reframe_link_sketch_placements(sketch, &author_delta, delta)?;
+                    forma_doc::project::reframe_link_sketch_placements(sketch, &author_delta, delta)?;
                 }
-                solidcraft_doc::reframe_plane_placements(plane, &author_delta, delta)?;
+                forma_doc::reframe_plane_placements(plane, &author_delta, delta)?;
                 if let Some(anchor) = crate::cmd::sketch::face::anchor_mut(plane) {
                     let moved_body = moved_bodies.contains(&anchor.target.body);
                     let author_delta = if authored_here {
                         let old = s.doc.feature(f.id).ok_or_else(|| bad(cmd, "attached sketch no longer exists"))?;
                         mat_mul(&to_dest, &s.doc.component_transform(old.component))
                     } else {
-                        solidcraft_doc::IDENTITY
+                        forma_doc::IDENTITY
                     };
-                    let source_delta =
-                        if moved_body { mat_mul(&to_dest, &s.doc.component_transform(anchor.component)) } else { solidcraft_doc::IDENTITY };
+                    let source_delta = if moved_body { mat_mul(&to_dest, &s.doc.component_transform(anchor.component)) } else { forma_doc::IDENTITY };
                     anchor.reframe_placement(&author_delta, &source_delta)?;
                     rewrite(&anchor.target.body, &mut anchor.path, &mut anchor.author_path);
                     if moved_body {
@@ -211,7 +210,7 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
                         None
                     };
                     for (point, saved) in [keep_name_at.as_mut().zip(saved_name.as_ref()), trim_point.zip(saved_trim_point)].into_iter().flatten() {
-                        point.0 = delta.as_ref().map_or(saved.0, |delta| solidcraft_doc::apply_point(delta, saved.0));
+                        point.0 = delta.as_ref().map_or(saved.0, |delta| forma_doc::apply_point(delta, saved.0));
                     }
                 }
             }
@@ -220,7 +219,7 @@ pub(super) fn move_features(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let sketches: Vec<_> = doc.features.iter().filter(|f| matches!(f.kind, FeatureKind::Sketch { .. })).map(|f| f.id).collect();
     for sketch in sketches {
-        solidcraft_doc::project::capture_missing_sketch_references(doc, sketch, None)?;
+        forma_doc::project::capture_missing_sketch_references(doc, sketch, None)?;
     }
     scratch.refresh();
     // Any feature that gains an error, moved or left behind, stops the move.

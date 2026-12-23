@@ -5,13 +5,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// A key pair made with `minisign -G -W` for these tests, and its signature of [`SIGNED_SUMS`]
-/// with the trusted comment "SolidCraft v9.9.9".
+/// with the trusted comment "FORMA v9.9.9".
 const TEST_KEY: &str = "RWSnDqhIJ/zGKMSbsGUl4/prZLXqi3PwpEeY/D8gvdsEUeZRO9yWCoSM";
-const SIGNED_SUMS: &str = "aaaa  solidcraft-linux-x86_64.AppImage\n";
-const SIGNATURE: &str = "untrusted comment: signature from minisign secret key\nRUSnDqhIJ/zGKEyvbowsT8vEGvdv2OL9Rwv4bo2m7pJC54t2UQWXjU0+V7ayPB0Okk1teY53qZSTugz2Dnko35A3Xc1jdNFZCwU=\ntrusted comment: SolidCraft v9.9.9\npCRA0RNYxyt4SSqLbfI3p00xsCE4Rt8ixJWAQfoyb226cz/XdS7A2PRdG7hFmRmfg4h6zmtIt3iRLSKjk6RsAQ==\n";
+const SIGNED_SUMS: &str = "aaaa  forma-linux-x86_64.AppImage\n";
+const SIGNATURE: &str = "untrusted comment: signature from minisign secret key\nRUSnDqhIJ/zGKEyvbowsT8vEGvdv2OL9Rwv4bo2m7pJC54t2UQWXjU0+V7ayPB0Okk1teY53qZSTugz2Dnko35A3Xc1jdNFZCwU=\ntrusted comment: FORMA v9.9.9\npCRA0RNYxyt4SSqLbfI3p00xsCE4Rt8ixJWAQfoyb226cz/XdS7A2PRdG7hFmRmfg4h6zmtIt3iRLSKjk6RsAQ==\n";
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-update-test-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-update-test-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -25,22 +25,18 @@ fn hex(bytes: &[u8]) -> String {
 #[test]
 fn checksum_lists_are_read() {
     let h = "a".repeat(64);
-    let sums = format!(
-        "{h}  solidcraft-linux-x86_64.AppImage\n{}  *solidcraft-windows-x64.msi\nnot a line\n{}  short.txt\n",
-        "B".repeat(64),
-        "c".repeat(10)
-    );
-    assert_eq!(expected_sha256(&sums, "solidcraft-linux-x86_64.AppImage"), Some(h));
-    assert_eq!(expected_sha256(&sums, "solidcraft-windows-x64.msi"), Some("b".repeat(64)), "binary-mode marker and upper case");
+    let sums = format!("{h}  forma-linux-x86_64.AppImage\n{}  *forma-windows-x64.msi\nnot a line\n{}  short.txt\n", "B".repeat(64), "c".repeat(10));
+    assert_eq!(expected_sha256(&sums, "forma-linux-x86_64.AppImage"), Some(h));
+    assert_eq!(expected_sha256(&sums, "forma-windows-x64.msi"), Some("b".repeat(64)), "binary-mode marker and upper case");
     assert_eq!(expected_sha256(&sums, "short.txt"), None, "not a SHA-256");
-    assert_eq!(expected_sha256(&sums, "solidcraft-linux-x86_64"), None);
+    assert_eq!(expected_sha256(&sums, "forma-linux-x86_64"), None);
 }
 
 #[test]
 fn signatures_must_match_the_key_the_list_and_the_release() {
     assert_eq!(verify_signature(SIGNED_SUMS.as_bytes(), SIGNATURE, TEST_KEY, "v9.9.9"), Ok(()));
     assert!(verify_signature(SIGNED_SUMS.as_bytes(), SIGNATURE, TEST_KEY, "v9.9.8").is_err(), "an older release's signed list");
-    assert!(verify_signature(b"bbbb  solidcraft-linux-x86_64.AppImage\n", SIGNATURE, TEST_KEY, "v9.9.9").is_err(), "a changed list");
+    assert!(verify_signature(b"bbbb  forma-linux-x86_64.AppImage\n", SIGNATURE, TEST_KEY, "v9.9.9").is_err(), "a changed list");
     let other = "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
     assert!(verify_signature(SIGNED_SUMS.as_bytes(), SIGNATURE, other, "v9.9.9").is_err(), "another key");
     assert!(verify_signature(SIGNED_SUMS.as_bytes(), "garbage", TEST_KEY, "v9.9.9").is_err());
@@ -48,7 +44,7 @@ fn signatures_must_match_the_key_the_list_and_the_release() {
 
 #[test]
 fn methods_per_installation() {
-    let exe = Path::new("/x/solidcraft.exe");
+    let exe = Path::new("/x/forma-studio.exe");
     assert_eq!(method(&InstallKind::AppImage("/a/S.AppImage".into()), Some(exe)), Some(Method::AppImage("/a/S.AppImage".into())));
     assert_eq!(method(&InstallKind::WindowsMsi, Some(exe)), Some(Method::Msi { per_user: false }));
     assert_eq!(method(&InstallKind::WindowsMsiPerUser, Some(exe)), Some(Method::Msi { per_user: true }));
@@ -70,14 +66,14 @@ fn methods_per_installation() {
     }
 }
 
-const BASE: &str = "https://github.com/bherbruck/solidcraft/releases/download/v9.9.9/";
+const BASE: &str = "https://github.com/hermonai/forma/releases/download/v9.9.9/";
 
 fn release_with(assets: &[(&str, usize)]) -> Release {
     Release {
         tag: "v9.9.9".into(),
-        name: "SolidCraft v9.9.9".into(),
+        name: "FORMA v9.9.9".into(),
         notes: String::new(),
-        page: "https://github.com/bherbruck/solidcraft/releases/tag/v9.9.9".into(),
+        page: "https://github.com/hermonai/forma/releases/tag/v9.9.9".into(),
         assets: assets.iter().map(|(n, size)| Asset { name: n.to_string(), url: format!("{BASE}{n}"), size: *size as u64 }).collect(),
         from_feed: false,
     }
@@ -111,10 +107,10 @@ fn net(files: Vec<(String, Vec<u8>)>) -> Net {
 #[test]
 fn an_appimage_is_replaced_only_when_it_verifies() {
     let dir = scratch("appimage");
-    let target = dir.join("SolidCraft.AppImage");
+    let target = dir.join("FORMA.AppImage");
     std::fs::write(&target, b"old version").unwrap();
     let new = b"new version".to_vec();
-    let name = "solidcraft-linux-x86_64.AppImage";
+    let name = "forma-linux-x86_64.AppImage";
     let kind = InstallKind::AppImage(target.clone());
     let m = Method::AppImage(target.clone());
     let r = release_with(&[(name, new.len()), (SUMS, 100)]);
@@ -125,7 +121,7 @@ fn an_appimage_is_replaced_only_when_it_verifies() {
     let err = run(&r, &kind, &m, "x86_64", &n, &dir.join("staging"), &Progress::default()).unwrap_err();
     assert!(err.contains("doesn't match"), "{err}");
     assert_eq!(std::fs::read(&target).unwrap(), b"old version");
-    assert!(!dir.join("SolidCraft.AppImage.update").exists(), "the bad download is deleted");
+    assert!(!dir.join("FORMA.AppImage.update").exists(), "the bad download is deleted");
 
     // Not listed at all.
     let n = net(vec![(name.into(), new.clone()), (SUMS.into(), b"".to_vec())]);
@@ -189,28 +185,28 @@ fn an_appimage_is_replaced_only_when_it_verifies() {
 #[test]
 fn the_portable_zip_swaps_both_executables() {
     let dir = scratch("portable");
-    let exe = dir.join("solidcraft.exe");
+    let exe = dir.join("forma-studio.exe");
     std::fs::write(&exe, b"old app").unwrap();
-    std::fs::write(dir.join("solidcraft-cli.exe"), b"old cli").unwrap();
+    std::fs::write(dir.join("forma.exe"), b"old cli").unwrap();
     let mut zip_bytes = Vec::new();
     {
         let mut z = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
         let o = zip::write::SimpleFileOptions::default();
-        z.add_directory("solidcraft-9.9.9-windows-x64-portable/", o).unwrap();
-        for (n, b) in [("solidcraft.exe", &b"new app"[..]), ("solidcraft-cli.exe", b"new cli"), ("README.md", b"readme")] {
-            z.start_file(format!("solidcraft-9.9.9-windows-x64-portable/{n}"), o).unwrap();
+        z.add_directory("forma-9.9.9-windows-x64-portable/", o).unwrap();
+        for (n, b) in [("forma-studio.exe", &b"new app"[..]), ("forma.exe", b"new cli"), ("README.md", b"readme")] {
+            z.start_file(format!("forma-9.9.9-windows-x64-portable/{n}"), o).unwrap();
             z.write_all(b).unwrap();
         }
         z.finish().unwrap();
     }
-    let name = "solidcraft-windows-x64-portable.zip";
+    let name = "forma-windows-x64-portable.zip";
     let r = release_with(&[(name, zip_bytes.len()), (SUMS, 100)]);
     let n = net(vec![(name.into(), zip_bytes.clone()), (SUMS.into(), format!("{}  {name}\n", hex(&zip_bytes)).into_bytes())]);
     let out =
         run(&r, &InstallKind::WindowsPortable, &Method::PortableZip(exe.clone()), "x86_64", &n, &dir.join("staging"), &Progress::default()).unwrap();
     assert_eq!(out, Outcome::Restart(exe.clone()));
     assert_eq!(std::fs::read(&exe).unwrap(), b"new app");
-    assert_eq!(std::fs::read(dir.join("solidcraft-cli.exe")).unwrap(), b"new cli");
+    assert_eq!(std::fs::read(dir.join("forma.exe")).unwrap(), b"new cli");
     assert!(!dir.join("staging").join(name).exists(), "the zip is removed");
     // A zip without the app is refused and changes nothing.
     std::fs::write(dir.join("empty.zip"), {
@@ -222,29 +218,29 @@ fn the_portable_zip_swaps_both_executables() {
     assert!(apply(&Method::PortableZip(exe.clone()), &dir.join("empty.zip")).is_err());
     assert_eq!(std::fs::read(&exe).unwrap(), b"new app");
     // The moved-aside executable of an update goes at the next start.
-    std::fs::write(dir.join("solidcraft.exe.old"), b"x").unwrap();
+    std::fs::write(dir.join("forma-studio.exe.old"), b"x").unwrap();
     clean_up_after_update(Some(&exe));
-    assert!(!dir.join("solidcraft.exe.old").exists());
+    assert!(!dir.join("forma-studio.exe.old").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_lone_exe_takes_the_app_out_of_the_portable_zip() {
     let dir = scratch("lone-exe");
-    let exe = dir.join("SolidCraft-9.9.8-windows-x64.exe");
+    let exe = dir.join("FORMA-9.9.8-windows-x64.exe");
     std::fs::write(&exe, b"MZ old app").unwrap();
     let mut zip_bytes = Vec::new();
     {
         let mut z = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
         let o = zip::write::SimpleFileOptions::default();
-        for (n, b) in [("solidcraft.exe", &b"MZ new app"[..]), ("solidcraft-cli.exe", b"MZ new cli")] {
-            z.start_file(format!("solidcraft-9.9.9-windows-x64-portable/{n}"), o).unwrap();
+        for (n, b) in [("forma-studio.exe", &b"MZ new app"[..]), ("forma.exe", b"MZ new cli")] {
+            z.start_file(format!("forma-9.9.9-windows-x64-portable/{n}"), o).unwrap();
             z.write_all(b).unwrap();
         }
         z.finish().unwrap();
     }
-    let name = "solidcraft-windows-x64-portable.zip";
-    let r = release_with(&[(name, zip_bytes.len()), ("SolidCraft-9.9.9-windows-x64.exe", 10), (SUMS, 100)]);
+    let name = "forma-windows-x64-portable.zip";
+    let r = release_with(&[(name, zip_bytes.len()), ("FORMA-9.9.9-windows-x64.exe", 10), (SUMS, 100)]);
     let n = net(vec![(name.into(), zip_bytes.clone()), (SUMS.into(), format!("{}  {name}\n", hex(&zip_bytes)).into_bytes())]);
     let out = run(&r, &InstallKind::WindowsExe, &Method::Exe(exe.clone()), "x86_64", &n, &dir.join("staging"), &Progress::default()).unwrap();
     assert_eq!(out, Outcome::Restart(exe.clone()));
@@ -252,7 +248,7 @@ fn a_lone_exe_takes_the_app_out_of_the_portable_zip() {
     // Only the app: no CLI appears beside a lone .exe, and neither the zip nor a part file stays.
     let mut left: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
     left.sort();
-    assert_eq!(left, ["SolidCraft-9.9.8-windows-x64.exe"]);
+    assert_eq!(left, ["FORMA-9.9.8-windows-x64.exe"]);
     // A zip without the app is refused and changes nothing.
     let empty = dir.join("empty.zip");
     std::fs::write(&empty, {
@@ -276,7 +272,7 @@ fn a_lone_exe_takes_the_app_out_of_the_portable_zip() {
 #[test]
 fn installers_and_disk_images_are_handed_over() {
     let dir = scratch("msi");
-    let pkg = dir.join("solidcraft-windows-x64.msi");
+    let pkg = dir.join("forma-windows-x64.msi");
     std::fs::write(&pkg, b"msi").unwrap();
     assert_eq!(
         apply(&Method::Msi { per_user: false }, &pkg).unwrap(),
@@ -301,17 +297,17 @@ fn installers_and_disk_images_are_handed_over() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A verified DMG does not launch Finder while SolidCraft still owns its executable.
+/// A verified DMG does not launch Finder while FORMA still owns its executable.
 /// The host starts this helper on exit; it waits for that process to finish first.
 #[test]
 fn macos_disk_image_opens_only_after_the_running_process_exits() {
-    let dmg = Path::new("/var/tmp/SolidCraft 0.45's update.dmg");
+    let dmg = Path::new("/var/tmp/FORMA 0.45's update.dmg");
     let (program, arguments) = open_dmg_after_exit(dmg, 12345);
     assert_eq!(program, Path::new("/bin/sh"));
     assert_eq!(arguments[0], "-c");
     assert!(arguments[1].contains("kill -0"));
     assert!(arguments[1].contains("exec /usr/bin/open"));
-    assert_eq!(&arguments[2..], ["solidcraft-dmg-update", "12345", "/var/tmp/SolidCraft 0.45's update.dmg"]);
+    assert_eq!(&arguments[2..], ["forma-dmg-update", "12345", "/var/tmp/FORMA 0.45's update.dmg"]);
     assert!(!arguments[1].contains(dmg.to_str().unwrap()), "paths are arguments, never shell code");
 }
 
@@ -324,11 +320,11 @@ fn macos_disk_image_is_quarantined_before_finder_opens_it() {
     let script = &arguments[1];
     let mark = script.find("/usr/bin/xattr -w com.apple.quarantine").expect("the image is quarantined");
     let open = script.find("exec /usr/bin/open").expect("Finder opens the image");
-    let waited = script.find("kill -0").expect("the helper waits for SolidCraft to exit");
+    let waited = script.find("kill -0").expect("the helper waits for FORMA to exit");
     assert!(waited < mark && mark < open, "{script}");
     assert!(script[mark..open].contains("\"$2\" || exit 1"), "the image it marks is the one opened, and a failed mark stops: {script}");
     // The value's format: flags;hex time;agent;
-    assert!(script[mark..open].contains("\"0081;$(printf %x \"$(date +%s)\");SolidCraft;\""), "{script}");
+    assert!(script[mark..open].contains("\"0081;$(printf %x \"$(date +%s)\");FORMA;\""), "{script}");
     #[cfg(unix)]
     {
         let parsed = std::process::Command::new("/bin/sh").args(["-n", "-c", script]).status().unwrap();
@@ -339,58 +335,58 @@ fn macos_disk_image_is_quarantined_before_finder_opens_it() {
 #[test]
 fn windows_installer_is_followed_by_the_new_version() {
     let args =
-        vec!["/i".to_string(), r"C:\Users\a b\Temp\solidcraft-update\x.msi".to_string(), "/passive".to_string(), "REBOOT=ReallySuppress".to_string()];
-    let (program, out) = relaunch_after(Path::new("msiexec"), &args, Path::new(r"C:\Program Files\SolidCraft\it's.exe"));
+        vec!["/i".to_string(), r"C:\Users\a b\Temp\forma-update\x.msi".to_string(), "/passive".to_string(), "REBOOT=ReallySuppress".to_string()];
+    let (program, out) = relaunch_after(Path::new("msiexec"), &args, Path::new(r"C:\Program Files\FORMA\it's.exe"));
     assert_eq!(program, PathBuf::from("powershell"));
     assert_eq!(
         out.last().unwrap(),
         &concat!(
-            r#"Start-Process -FilePath 'msiexec' -ArgumentList '/i','"C:\Users\a b\Temp\solidcraft-update\x.msi"','/passive','REBOOT=ReallySuppress' -Wait; "#,
-            r"Start-Process -FilePath 'C:\Program Files\SolidCraft\it''s.exe'"
+            r#"Start-Process -FilePath 'msiexec' -ArgumentList '/i','"C:\Users\a b\Temp\forma-update\x.msi"','/passive','REBOOT=ReallySuppress' -Wait; "#,
+            r"Start-Process -FilePath 'C:\Program Files\FORMA\it''s.exe'"
         )
     );
     assert!(out.iter().any(|a| a == "-Command"));
 }
 
-/// The passive Windows update cannot reboot the user's PC even when another SolidCraft
+/// The passive Windows update cannot reboot the user's PC even when another FORMA
 /// executable keeps an MSI file locked. This is a command contract, not a live Windows test.
 #[test]
 fn windows_passive_update_always_suppresses_system_reboot() {
-    let pkg = Path::new(r"C:\Users\a b\Temp\solidcraft-update\x.msi");
+    let pkg = Path::new(r"C:\Users\a b\Temp\forma-update\x.msi");
     let Outcome::Installer(program, args) = apply(&Method::Msi { per_user: false }, pkg).unwrap() else { panic!("expected MSI command") };
     assert_eq!(program, PathBuf::from("msiexec"));
     assert_eq!(&args[0..3], ["/i", pkg.to_str().unwrap(), "/passive"]);
     assert!(args.iter().any(|arg| arg == "REBOOT=ReallySuppress"));
     assert_eq!(args.iter().filter(|arg| arg.starts_with("REBOOT=")).count(), 1);
-    let (_, command) = relaunch_after(&program, &args, Path::new(r"C:\Program Files\SolidCraft\solidcraft.exe"));
+    let (_, command) = relaunch_after(&program, &args, Path::new(r"C:\Program Files\FORMA\forma-studio.exe"));
     assert!(command.last().unwrap().contains("'REBOOT=ReallySuppress'"), "suppression survives the PowerShell relaunch");
 }
 
 #[test]
 fn an_updated_appimage_takes_the_release_file_name() {
     let new = |p: &str| release_named(Path::new(p), "v0.17.0", "x86_64");
-    assert_eq!(new("/a/solidcraft-0.16.2-linux-x86_64.AppImage"), Path::new("/a/solidcraft-0.17.0-linux-x86_64.AppImage"));
+    assert_eq!(new("/a/forma-0.16.2-linux-x86_64.AppImage"), Path::new("/a/forma-0.17.0-linux-x86_64.AppImage"));
     assert_eq!(
         new("/a/solvecraft-0.9.0-linux-x86_64.AppImage"),
         Path::new("/a/solvecraft-0.9.0-linux-x86_64.AppImage"),
         "not a release name of ours"
     );
-    assert_eq!(new("/a/SolidCraft.AppImage"), Path::new("/a/SolidCraft.AppImage"), "a name the user chose");
-    assert_eq!(new("/a/solidcraft-linux-x86_64.AppImage"), Path::new("/a/solidcraft-linux-x86_64.AppImage"), "no version in it");
-    assert_eq!(new("/a/solidcraft-0.16.2-linux-x86_64.AppImage.bak"), Path::new("/a/solidcraft-0.16.2-linux-x86_64.AppImage.bak"));
+    assert_eq!(new("/a/FORMA.AppImage"), Path::new("/a/FORMA.AppImage"), "a name the user chose");
+    assert_eq!(new("/a/forma-linux-x86_64.AppImage"), Path::new("/a/forma-linux-x86_64.AppImage"), "no version in it");
+    assert_eq!(new("/a/forma-0.16.2-linux-x86_64.AppImage.bak"), Path::new("/a/forma-0.16.2-linux-x86_64.AppImage.bak"));
 
     // End to end: the old versioned file is gone, the new one has the release's name and works.
     let dir = scratch("appimage-name");
-    let old = dir.join("solidcraft-9.9.8-linux-x86_64.AppImage");
+    let old = dir.join("forma-9.9.8-linux-x86_64.AppImage");
     std::fs::write(&old, b"old version").unwrap();
-    let name = "solidcraft-linux-x86_64.AppImage";
+    let name = "forma-linux-x86_64.AppImage";
     let content = b"new version".to_vec();
     let r = release_with(&[(name, content.len()), (SUMS, 100)]);
     let sums = format!("{}  {name}\n", hex(&content));
     let n = net(vec![(name.into(), content.clone()), (SUMS.into(), sums.into_bytes())]);
     let kind = InstallKind::AppImage(old.clone());
     let out = run(&r, &kind, &Method::AppImage(old.clone()), "x86_64", &n, &dir, &Progress::default()).unwrap();
-    let want = dir.join("solidcraft-9.9.9-linux-x86_64.AppImage");
+    let want = dir.join("forma-9.9.9-linux-x86_64.AppImage");
     assert_eq!(out, Outcome::Restart(want.clone()));
     assert_eq!(std::fs::read(&want).unwrap(), content);
     assert!(!old.exists());
@@ -401,10 +397,10 @@ fn an_updated_appimage_takes_the_release_file_name() {
 #[test]
 fn installation_refreshes_the_release_and_verifies_the_final_package() {
     let dir = scratch("refresh");
-    let target = dir.join("SolidCraft.AppImage");
-    let name = "solidcraft-linux-x86_64.AppImage";
+    let target = dir.join("FORMA.AppImage");
+    let name = "forma-linux-x86_64.AppImage";
     let shown = release_with(&[(name, 3), (SUMS, 100)]);
-    let base = "https://github.com/tangency-labs/solidcraft/releases/download/v10.0.0/";
+    let base = "https://github.com/hermonai/forma/releases/download/v10.0.0/";
     let feed = serde_json::json!({
         "tag_name": "v10.0.0",
         "assets": [
@@ -449,7 +445,7 @@ fn installation_refreshes_the_release_and_verifies_the_final_package() {
         assert_eq!(used_fallback, fallback, "{case}");
         assert_eq!(
             p.message(),
-            solidcraft_ui_text::format(if fallback { "update.refresh_fallback" } else { "update.refresh_selected" }, &[("version", expected)]),
+            forma_ui_text::format(if fallback { "update.refresh_fallback" } else { "update.refresh_selected" }, &[("version", expected)]),
             "{case}"
         );
         if corrupt {
@@ -468,9 +464,9 @@ fn installation_refreshes_the_release_and_verifies_the_final_package() {
 mod feed {
     use super::*;
 
-    const FEED: &str = "https://updates.example.org/solidcraft/latest.json";
+    const FEED: &str = "https://updates.example.org/forma/latest.json";
     const HOME: &str = "https://updates.example.org/solidcraft/1.2.3/";
-    const NAME: &str = "solidcraft-linux-x86_64.AppImage";
+    const NAME: &str = "forma-linux-x86_64.AppImage";
 
     fn feed_json(with_sums: bool) -> Vec<u8> {
         let mut assets = vec![serde_json::json!({"name": NAME, "browser_download_url": format!("{HOME}{NAME}"), "size": 3})];
@@ -483,7 +479,7 @@ mod feed {
     /// Runs an update with `feed` answering at [`FEED`]; returns the result, the URLs asked and the URLs downloaded.
     fn update(feed: Result<Vec<u8>, FetchError>, sums: String, tag: &str) -> (Result<Outcome, String>, Vec<String>, Vec<String>, PathBuf) {
         let dir = scratch(tag);
-        let target = dir.join("SolidCraft.AppImage");
+        let target = dir.join("FORMA.AppImage");
         std::fs::write(&target, b"old").unwrap();
         let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
         let downloaded = Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -552,7 +548,7 @@ mod feed {
         tag: &str,
     ) -> (Result<Outcome, String>, Progress) {
         let dir = scratch(tag);
-        let target = dir.join("SolidCraft.AppImage");
+        let target = dir.join("FORMA.AppImage");
         std::fs::write(&target, b"old").unwrap();
         let n = Net {
             feed: None,
@@ -618,7 +614,7 @@ mod feed {
 #[test]
 fn update_max_version_blocks_install_before_package_download() {
     let dir = scratch("update-cap");
-    let target = dir.join("SolidCraft.AppImage");
+    let target = dir.join("FORMA.AppImage");
     std::fs::write(&target, b"old version").unwrap();
     let mut network = net(Vec::new());
     network.cap = Some(semver::Version::new(1, 0, 0));

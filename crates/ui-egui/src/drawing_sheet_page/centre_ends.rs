@@ -8,8 +8,7 @@
 //! engine's ([`CentreState`]).
 use cad_geom::circle_points::{along, moved_along};
 use egui::{CursorIcon, PointerButton, Pos2, Rect, Stroke, StrokeKind, vec2};
-use serde_json::json;
-use solidcraft_engine::{
+use forma_engine::{
     doc::{
         drawing::{Drawing, view::ViewKind},
         ids::encode,
@@ -17,8 +16,9 @@ use solidcraft_engine::{
     drawing_scene::{CentreEnd, CentreState},
     geom::paper::{MAX_SIDE_MM, ObjectKind},
 };
-use solidcraft_kernel::api::record::Vec2;
-use solidcraft_theme::Tokens;
+use forma_kernel::api::record::Vec2;
+use forma_theme::Tokens;
+use serde_json::json;
 
 use super::OnScreen;
 use crate::SolveApp;
@@ -49,7 +49,7 @@ pub(super) struct Drag {
 /// (`stale`): the ends are its last drawing, and a length read from them could be stale. None too
 /// on a detail view, whose window may cut an end short.
 fn target(app: &SolveApp, drawing: &Drawing, centres: &[CentreState], stale: &[u64]) -> Option<(u64, ObjectKind, Ends)> {
-    let [solidcraft_engine::Sel::Drawing { drawing: of, object }] = app.session.selection.as_slice() else { return None };
+    let [forma_engine::Sel::Drawing { drawing: of, object }] = app.session.selection.as_slice() else { return None };
     if *of != drawing.id {
         return None;
     }
@@ -108,7 +108,7 @@ fn reach(end: &CentreEnd, length: f64, by: Vec2) -> f64 {
 
 /// Follow the pointer; on release the length is kept, as one undo step. `None`: the drag is over.
 pub(super) fn drag(app: &mut SolveApp, ui: &egui::Ui, response: &egui::Response, at: OnScreen, mut drag: Drag) -> Option<Drag> {
-    let still_selected = matches!(app.session.selection.as_slice(), [solidcraft_engine::Sel::Drawing { object, .. }] if *object == drag.object);
+    let still_selected = matches!(app.session.selection.as_slice(), [forma_engine::Sel::Drawing { object, .. }] if *object == drag.object);
     if drag.revision != app.session.revision || !still_selected {
         return None;
     }

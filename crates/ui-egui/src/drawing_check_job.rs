@@ -1,7 +1,7 @@
 //! The ribbon's Check Drawing beside the window (#33686): a check draws every view not drawn yet,
 //! seconds on a large drawing, so it runs on a copy of the session that shows the drawing as the
 //! window does, and the window then keeps the views the copy drew
-//! ([`solidcraft_engine::Session::take_drawing_read`]), so the next check draws only what changed.
+//! ([`forma_engine::Session::take_drawing_read`]), so the next check draws only what changed.
 //! One quicker than the app's wait answers at once; a longer one is a row of the operations panel,
 //! whose X drops its result. A drawing changed meanwhile is checked again; another design tab,
 //! another drawing or none drops the check. A dropped check's worker runs to its end, so the next
@@ -11,9 +11,9 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+use forma_engine::Session;
+use forma_engine::doc::progress::Progress;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::progress::Progress;
 
 use crate::SolveApp;
 use crate::operations::{Outcome, ended};
@@ -116,8 +116,8 @@ fn launch(app: &mut SolveApp, mut check: Checking) {
         let watching = progress.clone();
         let language = app.preferences.language.clone();
         let spawned = std::thread::Builder::new().name("drawing check".into()).spawn(move || {
-            let _language = solidcraft_ui_text::scope(&language);
-            let reply = solidcraft_engine::doc::progress::watch(watching, || copy.execute(CHECK, &json!({})).map_err(|e| e.to_string()));
+            let _language = forma_ui_text::scope(&language);
+            let reply = forma_engine::doc::progress::watch(watching, || copy.execute(CHECK, &json!({})).map_err(|e| e.to_string()));
             let _ = tx.send((copy, reply));
         });
         if spawned.is_ok() {

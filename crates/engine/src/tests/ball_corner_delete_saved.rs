@@ -18,7 +18,7 @@ fn cube(s: &mut Session) -> (f64, u64) {
     (body["volume_mm3"].as_f64().unwrap(), body["faces"].as_u64().unwrap())
 }
 
-/// #33449: SolidCraft 0.69.0 saved `delete-ball-corner-rounds-0.69.0.sc` from the design above.
+/// #33449: FORMA 0.69.0 saved `delete-ball-corner-rounds-0.69.0.sc` from the design above.
 /// As #33449 describes, 0.69.0's chain removal refused the corner (its ball patch is not a
 /// four-sided strip), and Delete Face fell back to healing by extending the neighbours, which met
 /// at the sharp corner: the cube, 8000 and 6 faces (its CLI measured both when saving the

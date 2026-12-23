@@ -46,7 +46,7 @@ pub(super) fn fit_neighborhood(cage: &Cage, tolerance: f64) -> Result<Option<Fit
 }
 
 pub(super) fn patches(cage: &Cage) -> Result<Vec<Option<NurbsSurface>>> {
-    use solidcraft_kernel::form_services::form_subdivision::{regular_bezier, regular_net};
+    use forma_kernel::form_services::form_subdivision::{regular_bezier, regular_net};
     let topology = cage.topology()?;
     let (edges, corners) = cage.step_edges(&topology);
     let sharp = |vertex: usize| corners.get(vertex).is_none_or(|&s| s > 0.0);

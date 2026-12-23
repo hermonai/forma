@@ -1,7 +1,7 @@
 use super::*;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_io::catalog::{Definition, Entry, FORMAT, LibraryLook, LibraryMaterial, Provenance};
+use forma_derive::json;
+use forma_geom::prelude::*;
+use forma_io::catalog::{Definition, Entry, FORMAT, LibraryLook, LibraryMaterial, Provenance};
 use std::sync::{
     Arc,
     atomic::{AtomicU64, Ordering},
@@ -12,8 +12,8 @@ impl File {
     fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         Self(
-            solidcraft_io::vfs::temp_dir()
-                .join(format!("solidcraft-catalog-{}-{}.json", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
+            forma_io::vfs::temp_dir()
+                .join(format!("forma-catalog-{}-{}.json", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
                 .to_string_lossy()
                 .into_owned(),
         )
@@ -118,7 +118,7 @@ fn catalog_export_obeys_file_scope_in_new_file_and_overwrite_modes() {
     let mut s = session();
     let before = s.doc.clone();
     let undo = s.undo.len();
-    solidcraft_io::vfs::scoped(Some(solidcraft_io::vfs::PathScope::new([root.clone()])), || {
+    forma_io::vfs::scoped(Some(forma_io::vfs::PathScope::new([root.clone()])), || {
         for path in [outside.join("new.json"), root.join("../outside/traversal.json"), sentinel.clone()] {
             for overwrite in [false, true] {
                 let error = s.execute("library.export", &json!({"path":path,"overwrite":overwrite})).unwrap_err();
@@ -151,12 +151,12 @@ fn catalog_appearance_copy_keeps_mass_and_survives_undo_and_cold_reopen_without_
     assert_eq!(s.undo.len(), undo + 1);
     assert_eq!(s.doc.appearances.bodies["Body1"].name, "Warm oak colour");
     assert_eq!(s.execute("component.properties", &json!({})).unwrap()["total"]["mass_g"].as_f64().unwrap(), before);
-    let saved = solidcraft_io::write_design(&s.doc).unwrap();
+    let saved = forma_io::write_design(&s.doc).unwrap();
     std::fs::remove_file(&file.0).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(s.doc.appearances.bodies.is_empty());
     s.execute("edit.redo", &json!({})).unwrap();
-    let reopened = Session::new(solidcraft_io::read_design(&saved).unwrap());
+    let reopened = Session::new(forma_io::read_design(&saved).unwrap());
     assert_eq!(reopened.doc.appearances, s.doc.appearances);
     assert_eq!(reopened.doc.format, original_format, "scalar library adds no document schema");
 }
@@ -173,9 +173,9 @@ fn catalog_physical_copy_preserves_exact_look_label_and_is_one_transaction() {
     assert_eq!(s.doc.user_materials[0].appearance.as_ref().unwrap().name, "Timber tint");
     let mass = s.execute("component.properties", &json!({})).unwrap()["total"]["mass_g"].as_f64().unwrap();
     assert!((mass - 0.7).abs() < 1e-8);
-    let saved = solidcraft_io::write_design(&s.doc).unwrap();
+    let saved = forma_io::write_design(&s.doc).unwrap();
     std::fs::remove_file(&file.0).unwrap();
-    let mut reopened = Session::new(solidcraft_io::read_design(&saved).unwrap());
+    let mut reopened = Session::new(forma_io::read_design(&saved).unwrap());
     let actual = reopened.execute("component.properties", &json!({})).unwrap()["total"]["mass_g"].as_f64().unwrap();
     assert!((actual - 0.7).abs() < 1e-8);
     s.execute("edit.undo", &json!({})).unwrap();
@@ -281,8 +281,7 @@ fn lossy_scalar_export_never_creates_or_replaces_a_file_or_changes_history() {
             std::fs::write(&file.0, b"preserve existing library").unwrap();
         }
         for overwrite in [false, true] {
-            let error =
-                s.execute("library.export", &json!({"path":file.0,"overwrite":overwrite,"format":solidcraft_io::catalog::V1_FORMAT})).unwrap_err();
+            let error = s.execute("library.export", &json!({"path":file.0,"overwrite":overwrite,"format":forma_io::catalog::V1_FORMAT})).unwrap_err();
             assert!(error.to_string().contains("cannot preserve PBR"));
             if existing {
                 assert_eq!(std::fs::read(&file.0).unwrap(), b"preserve existing library");
@@ -297,7 +296,7 @@ fn lossy_scalar_export_never_creates_or_replaces_a_file_or_changes_history() {
 }
 
 fn rich_catalog() -> Catalog {
-    use solidcraft_doc::{pbr_appearance::PbrParameters, physical_material::ValidatedCard};
+    use forma_doc::{pbr_appearance::PbrParameters, physical_material::ValidatedCard};
     let mut c = catalog();
     if let Definition::Appearance(l) = &mut c.entries[0].definition {
         l.opacity = 1.0;
@@ -336,12 +335,12 @@ fn rich_appearance_copy_preserves_product_response_and_mass_without_source_file(
     assert!(Arc::ptr_eq(&scene.meshes[0].mesh, &after.meshes[0].mesh));
     assert_eq!(after.meshes[0].surface.unwrap().metallic(), 1.0);
     assert_eq!(s.execute("component.properties", &json!({})).unwrap(), mass);
-    let saved = solidcraft_io::write_design(&s.doc).unwrap();
+    let saved = forma_io::write_design(&s.doc).unwrap();
     std::fs::remove_file(&file.0).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(s.doc.appearances.bodies.is_empty());
     s.execute("edit.redo", &json!({})).unwrap();
-    let mut reopened = Session::new(solidcraft_io::read_design(&saved).unwrap());
+    let mut reopened = Session::new(forma_io::read_design(&saved).unwrap());
     assert_eq!(reopened.doc.appearances, s.doc.appearances);
     assert_eq!(reopened.execute("component.properties", &json!({})).unwrap(), mass);
 }
@@ -364,9 +363,9 @@ fn rich_material_copy_retains_engineering_card_label_optics_and_explicit_mass_de
     assert_eq!(material.density, 0.8);
     let mass = s.execute("component.properties", &json!({})).unwrap()["total"]["mass_g"].as_f64().unwrap();
     assert!((mass - 0.8).abs() < 1e-8);
-    let saved = solidcraft_io::write_design(&s.doc).unwrap();
+    let saved = forma_io::write_design(&s.doc).unwrap();
     std::fs::remove_file(&file.0).unwrap();
-    let reopened = Session::new(solidcraft_io::read_design(&saved).unwrap());
+    let reopened = Session::new(forma_io::read_design(&saved).unwrap());
     assert_eq!(reopened.doc.user_materials, s.doc.user_materials);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(s.doc.user_materials.is_empty());
@@ -377,7 +376,7 @@ fn rich_material_copy_retains_engineering_card_label_optics_and_explicit_mass_de
 /// A library entry's schema 2 card reaches the design whole.
 #[test]
 fn library_apply_copies_a_version_2_card_whole() {
-    use solidcraft_doc::physical_material::ValidatedCard;
+    use forma_doc::physical_material::ValidatedCard;
     let mut c = rich_catalog();
     if let Definition::Material(m) = &mut c.entries[1].definition {
         m.physical_card = Some(
@@ -413,15 +412,15 @@ fn explicit_v1_export_refuses_richer_data_before_overwriting_and_scalar_v1_still
     .unwrap();
     let before = s.doc.clone();
     let history = (s.undo.len(), s.redo.len(), s.revision);
-    assert!(s.execute("library.export", &json!({"path":file.0,"format":solidcraft_io::catalog::V1_FORMAT,"overwrite":true})).is_err());
+    assert!(s.execute("library.export", &json!({"path":file.0,"format":forma_io::catalog::V1_FORMAT,"overwrite":true})).is_err());
     assert_eq!(std::fs::read(&file.0).unwrap(), sentinel);
     assert!(Arc::ptr_eq(&before, &s.doc));
     assert_eq!(history, (s.undo.len(), s.redo.len(), s.revision));
     s.execute("library.export", &json!({"path":file.0,"overwrite":true})).unwrap();
     assert_eq!(Catalog::read(&file.0).unwrap().format, FORMAT);
     s.execute("appearance.assign", &json!({"bodies":["Body1"],"color":"#b47846"})).unwrap();
-    s.execute("library.export", &json!({"path":file.0,"format":solidcraft_io::catalog::V1_FORMAT,"overwrite":true})).unwrap();
-    assert_eq!(Catalog::read(&file.0).unwrap().format, solidcraft_io::catalog::V1_FORMAT);
+    s.execute("library.export", &json!({"path":file.0,"format":forma_io::catalog::V1_FORMAT,"overwrite":true})).unwrap();
+    assert_eq!(Catalog::read(&file.0).unwrap().format, forma_io::catalog::V1_FORMAT);
     let rich = rich_catalog();
     file.write(&rich);
     s.execute("material.create", &json!({"name":"Timber density","density_g_cm3":0.8,"color":"#b47846"})).unwrap();
@@ -450,7 +449,7 @@ fn an_appearance_applied_to_a_component_replies_as_its_schema_says() {
 
 #[test]
 fn catalog_labels_matching_starter_ids_are_inert_and_scalar_copies_clear_pbr_on_all_targets() {
-    for format in [solidcraft_io::catalog::V1_FORMAT, FORMAT] {
+    for format in [forma_io::catalog::V1_FORMAT, FORMAT] {
         let mut s = Session::default();
         let component = s.execute("component.create", &json!({"name":"Part"})).unwrap()["component"].as_u64().unwrap();
         s.execute("solid.box", &json!({"body_name":"Specimen","length":10,"width":10,"height":10})).unwrap();
@@ -491,8 +490,8 @@ fn physical_catalog_import_respects_design_cap_and_builtin_names_without_partial
     let c = rich_catalog();
     file.write(&c);
     let mut s = session();
-    for i in 0..solidcraft_doc::MAX_USER_MATERIALS {
-        s.doc_mut().user_materials.push(solidcraft_doc::UserMaterial {
+    for i in 0..forma_doc::MAX_USER_MATERIALS {
+        s.doc_mut().user_materials.push(forma_doc::UserMaterial {
             name: format!("Existing {i}"),
             origin: None,
             density: 1.0,
@@ -518,7 +517,7 @@ fn physical_catalog_import_respects_design_cap_and_builtin_names_without_partial
 /// of a session reads and that opening or starting a design keeps. New sessions share the built-in one.
 #[test]
 fn a_sessions_library_places_are_shared_with_its_copies_and_kept_across_designs() {
-    use solidcraft_io::library::{Libraries, Place, PlaceRow, scan};
+    use forma_io::library::{Libraries, Place, PlaceRow, scan};
     let mut s = Session::default();
     assert!(Arc::ptr_eq(&s.libraries, &Session::default().libraries), "the built-in value is made once");
     assert_eq!(s.libraries.set().places().len(), 1);
@@ -533,20 +532,20 @@ fn a_sessions_library_places_are_shared_with_its_copies_and_kept_across_designs(
 }
 
 /// A session whose user has listed `rows`, none scanned yet.
-fn with_places(rows: Vec<solidcraft_io::library::PlaceRow>) -> Session {
-    use solidcraft_io::library::{Libraries, Place, scan};
+fn with_places(rows: Vec<forma_io::library::PlaceRow>) -> Session {
+    use forma_io::library::{Libraries, Place, scan};
     Session { libraries: Arc::new(Libraries::new(Arc::new(scan(&Place::BuiltIn)), None, rows, &[], &[])), ..Default::default() }
 }
 
 fn local_folder(name: &str) -> String {
-    solidcraft_io::vfs::temp_dir().join(format!("{name}-{}", std::process::id())).to_string_lossy().into_owned()
+    forma_io::vfs::temp_dir().join(format!("{name}-{}", std::process::id())).to_string_lossy().into_owned()
 }
 
 /// The place commands check a change by the rule the app applies it with, and echo it for the
 /// app. Nothing in the session changes, and nothing is read.
 #[test]
 fn the_library_place_commands_check_a_change_and_echo_it() {
-    use solidcraft_io::library::{Place, PlaceRow};
+    use forma_io::library::{Place, PlaceRow};
     let shop = local_folder("sc-places-shop");
     let mine = local_folder("sc-places-mine");
     let mut s = with_places(vec![PlaceRow { place: Place::Folder(shop.clone()), read_only: false }]);
@@ -602,8 +601,8 @@ fn a_library_place_that_is_no_folder_the_caller_may_reach_is_refused() {
     for folder in [&allowed, &elsewhere] {
         std::fs::create_dir_all(folder).unwrap();
     }
-    let scope = solidcraft_io::vfs::PathScope::new([std::path::PathBuf::from(&allowed)]);
-    solidcraft_io::vfs::scoped(Some(scope), || {
+    let scope = forma_io::vfs::PathScope::new([std::path::PathBuf::from(&allowed)]);
+    forma_io::vfs::scoped(Some(scope), || {
         assert!(add(&mut s, &allowed).is_ok());
         assert!(add(&mut s, &elsewhere).is_err(), "a place outside the caller's folders is refused");
     });
@@ -616,10 +615,10 @@ fn a_library_place_that_is_no_folder_the_caller_may_reach_is_refused() {
 /// that refuses every path.
 #[test]
 fn listing_the_library_places_reads_no_files() {
-    use solidcraft_io::library::{Place, PlaceRow};
+    use forma_io::library::{Place, PlaceRow};
     let shop = local_folder("sc-places-list");
     let mut s = with_places(vec![PlaceRow { place: Place::Library(shop.clone()), read_only: true }]);
-    let listed = solidcraft_io::vfs::scoped(Some(solidcraft_io::vfs::PathScope::default()), || s.execute("library.places.list", &json!({}))).unwrap();
+    let listed = forma_io::vfs::scoped(Some(forma_io::vfs::PathScope::default()), || s.execute("library.places.list", &json!({}))).unwrap();
     let places = listed["places"].as_array().unwrap();
     assert_eq!(places.len(), 2, "{listed}");
     assert_eq!((&places[0]["kind"], &places[0]["scan"]), (&json!("built_in"), &json!("scanned")));
@@ -632,8 +631,8 @@ fn listing_the_library_places_reads_no_files() {
 }
 
 /// A session whose places are scanned, as the app gives it once their scans are done.
-fn with_scanned(rows: Vec<solidcraft_io::library::PlaceRow>) -> Session {
-    use solidcraft_io::library::{Libraries, Place, Scanned, scan};
+fn with_scanned(rows: Vec<forma_io::library::PlaceRow>) -> Session {
+    use forma_io::library::{Libraries, Place, Scanned, scan};
     let scans: Vec<Arc<Scanned>> = rows.iter().map(|r| Arc::new(scan(&r.place))).collect();
     Session { libraries: Arc::new(Libraries::new(Arc::new(scan(&Place::BuiltIn)), None, rows, &scans, &[])), ..Default::default() }
 }
@@ -643,7 +642,7 @@ fn with_scanned(rows: Vec<solidcraft_io::library::PlaceRow>) -> Session {
 /// says why.
 #[test]
 fn the_library_write_commands_change_files_and_the_next_command_sees_them() {
-    use solidcraft_io::library::{Place, PlaceRow};
+    use forma_io::library::{Place, PlaceRow};
     let folder = local_folder("sc-library-writes");
     let _ = std::fs::remove_dir_all(&folder);
     let mut s = with_scanned(vec![PlaceRow { place: Place::Folder(folder.clone()), read_only: false }]);
@@ -666,7 +665,7 @@ fn the_library_write_commands_change_files_and_the_next_command_sees_them() {
     assert_ne!(edited["revision"], added["revision"]);
 
     // A copy of a built-in entry, found by listing the built-in library.
-    let built_in = run(&mut s, "library.entry.list", json!({"library": "solidcraft.builtin"}));
+    let built_in = run(&mut s, "library.entry.list", json!({"library": "forma.builtin"}));
     let source = built_in["entries"].as_array().and_then(|e| e.iter().find(|e| e["id"].is_string())).cloned().unwrap_or_default();
     let copied = run(&mut s, "library.entry.copy", json!({"entry": source["id"], "to": "user.shop"}));
     assert!(copied["entry"].as_str().is_some_and(|id| id.starts_with("user.shop/")), "{copied}");
@@ -675,7 +674,7 @@ fn the_library_write_commands_change_files_and_the_next_command_sees_them() {
         ("library.entry.edit", json!({"entry": added["entry"], "revision": added["revision"], "definition": firmer}), "changed since it was read"),
         ("library.entry.edit", json!({"entry": added["entry"], "revision": "0", "definition": firmer}), "64 hex digits"),
         ("library.entry.remove", json!({"entry": added["entry"], "revision": "g".repeat(64)}), "64 hex digits"),
-        ("library.entry.add", json!({"library": "solidcraft.builtin", "definition": steel}), "built-in library"),
+        ("library.entry.add", json!({"library": "forma.builtin", "definition": steel}), "built-in library"),
         (
             "library.entry.add",
             json!({"library": "user.shop", "definition": {"kind": "material", "value": {"name": "Bad", "density_g_cm3": -1}}}),
@@ -700,7 +699,7 @@ fn the_library_write_commands_change_files_and_the_next_command_sees_them() {
 /// A read-only place takes no write, and listing reads no files.
 #[test]
 fn a_read_only_place_takes_no_write_and_listing_entries_reads_no_files() {
-    use solidcraft_io::library::{Place, PlaceRow};
+    use forma_io::library::{Place, PlaceRow};
     let folder = local_folder("sc-library-read-only");
     let _ = std::fs::remove_dir_all(&folder);
     let mut open = with_scanned(vec![PlaceRow { place: Place::Library(folder.clone()), read_only: false }]);
@@ -710,9 +709,8 @@ fn a_read_only_place_takes_no_write_and_listing_entries_reads_no_files() {
     let e = s.execute("library.entry.add", &json!({"library": "user.shop", "definition": steel})).unwrap_err().to_string();
     assert!(e.contains("read-only place"), "{e}");
     assert_eq!(std::fs::read_dir(std::path::Path::new(&folder).join("materials")).unwrap().count(), 0);
-    let listed = solidcraft_io::vfs::scoped(Some(solidcraft_io::vfs::PathScope::default()), || {
-        s.execute("library.entry.list", &json!({"library": "user.shop"}))
-    });
+    let listed =
+        forma_io::vfs::scoped(Some(forma_io::vfs::PathScope::default()), || s.execute("library.entry.list", &json!({"library": "user.shop"})));
     assert_eq!(listed.unwrap()["entries"], json!([]));
     let _ = std::fs::remove_dir_all(&folder);
 }
@@ -735,7 +733,7 @@ impl Drop for Shop {
 const STEEL: &str = r#"{"kind": "material", "value": {"name": "Shop steel", "density_g_cm3": 7.85, "appearance": {"name": "Grey", "color": [90, 90, 90], "opacity": 1.0}}}"#;
 const BLUE: &str = r#"{"kind": "appearance", "value": {"name": "Shop blue", "color": [20, 40, 200], "opacity": 1.0}}"#;
 fn shop(name: &str) -> Shop {
-    use solidcraft_io::library::{Place, PlaceRow};
+    use forma_io::library::{Place, PlaceRow};
     let folder = local_folder(name);
     let _ = std::fs::remove_dir_all(&folder);
     let mut s = with_scanned(vec![PlaceRow { place: Place::Library(folder.clone()), read_only: false }]);
@@ -772,7 +770,7 @@ fn pair(kind: &str, state: &str) -> (String, String) {
 /// materials is named, never copied. The receipt's values hash is io's one rule, on both sides.
 #[test]
 fn a_library_material_is_copied_with_its_receipt_and_assigned_in_one_undo_step() {
-    use solidcraft_io::library::Located;
+    use forma_io::library::Located;
     let mut shop = shop("sc-copies-material");
     let (s, id) = (&mut shop.s, shop.steel["entry"].clone());
     let undo = s.undo.len();
@@ -797,13 +795,13 @@ fn a_library_material_is_copied_with_its_receipt_and_assigned_in_one_undo_step()
     assert_eq!((renamed["material"].clone(), renamed["reused"].clone(), s.doc.user_materials.len()), (json!("Renamed steel"), json!(true), 1));
 
     // An old built-in material is named; a curated card is copied with the built-in library's receipt.
-    let steel = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "solidcraft.builtin/material-steel"})).unwrap();
-    assert_eq!(steel, json!({"bodies": ["Specimen"], "material": "Steel", "entry": "solidcraft.builtin/material-steel"}));
+    let steel = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "forma.builtin/material-steel"})).unwrap();
+    assert_eq!(steel, json!({"bodies": ["Specimen"], "material": "Steel", "entry": "forma.builtin/material-steel"}));
     assert_eq!(s.doc.user_materials.len(), 1, "an old built-in material isn't copied");
-    let card = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "solidcraft.builtin/material-1-4016"})).unwrap();
+    let card = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "forma.builtin/material-1-4016"})).unwrap();
     assert_eq!((card["material"].clone(), card["reused"].clone()), (json!("1.4016"), json!(false)));
     let curated = s.doc.user_materials.iter().find(|m| m.name == "1.4016").and_then(|m| m.origin.clone()).unwrap();
-    assert_eq!(curated.library(), "solidcraft.builtin");
+    assert_eq!(curated.library(), "forma.builtin");
 
     // A design material of the same name with other values is never overwritten.
     s.execute("material.create", &json!({"name": "Bench steel", "density_g_cm3": 7.0})).unwrap();
@@ -817,7 +815,7 @@ fn a_library_material_is_copied_with_its_receipt_and_assigned_in_one_undo_step()
         (json!({"bodies": ["Specimen"], "entry": "Shop steel"}), "<library id>/<entry id>"),
         (json!({"bodies": ["Specimen"], "entry": 5}), "<library id>/<entry id>"),
         (json!({"bodies": ["Specimen"], "entry": id, "material": "Steel"}), "not both"),
-        (json!({"bodies": ["Nobody"], "entry": "solidcraft.builtin/material-1-4057"}), "existing bodies"),
+        (json!({"bodies": ["Nobody"], "entry": "forma.builtin/material-1-4057"}), "existing bodies"),
     ] {
         let e = s.execute("material.assign", &p).unwrap_err().to_string();
         assert!(e.contains(why), "{p}: {e}");
@@ -859,7 +857,7 @@ fn a_library_look_goes_on_bodies_faces_and_components_with_its_receipt() {
 /// no files and changes nothing.
 #[test]
 fn library_entry_status_says_how_each_copy_compares_with_its_entry() {
-    use solidcraft_io::library::{Place, PlaceRow};
+    use forma_io::library::{Place, PlaceRow};
     let mut shop = shop("sc-copies-status");
     let (steel, blue, folder) = (shop.steel.clone(), shop.blue.clone(), shop.folder.clone());
     let s = &mut shop.s;
@@ -906,7 +904,7 @@ fn library_entry_status_says_how_each_copy_compares_with_its_entry() {
     s.libraries = shop_libraries;
 
     // A receipt a file held in another shape is reported, not trusted.
-    let damaged: solidcraft_doc::UserMaterial = serde_json::from_value(json!({"name": "Odd", "density": 1.0, "origin": "user.shop/x"})).unwrap();
+    let damaged: forma_doc::UserMaterial = serde_json::from_value(json!({"name": "Odd", "density": 1.0, "origin": "user.shop/x"})).unwrap();
     s.doc_mut().user_materials.push(damaged);
     let odd = copies(s, json!({"materials": ["Odd"]}));
     assert_eq!((&odd[0]["state"], &odd[0]["entry"]), (&json!("receipt_damaged"), &Value::Null), "{odd:?}");
@@ -938,8 +936,7 @@ fn library_entry_update_brings_copies_up_to_date_and_keeps_changes_made_here_unl
     assert_eq!(r["copies"], expected);
     let a = &s.doc.appearances;
     let looks = [&a.bodies["Specimen"], &a.faces[0].look, &a.faces[1].look];
-    let new =
-        |l: &&solidcraft_doc::appearance::Look| l.color == [10, 20, 150] && l.origin.as_ref().map(|o| o.revision()) == edited["revision"].as_str();
+    let new = |l: &&forma_doc::appearance::Look| l.color == [10, 20, 150] && l.origin.as_ref().map(|o| o.revision()) == edited["revision"].as_str();
     assert!(looks.iter().all(new), "{looks:?}");
     assert_eq!(s.undo.len(), before.1 + 1);
     s.execute("edit.undo", &json!({})).unwrap();
@@ -987,7 +984,7 @@ fn library_apply_and_material_assign_copy_a_material_by_one_rule() {
     let from_file = applied.doc.user_materials[0].clone();
     let from_library = s.doc.user_materials[0].clone();
     assert!(from_file.origin.is_none() && from_library.origin.is_some());
-    assert_eq!(solidcraft_doc::UserMaterial { origin: None, ..from_library }, from_file);
+    assert_eq!(forma_doc::UserMaterial { origin: None, ..from_library }, from_file);
 }
 
 /// `library.entry.favorite` checks a star and echoes it for the app: only an entry the session's
@@ -996,7 +993,7 @@ fn library_apply_and_material_assign_copy_a_material_by_one_rule() {
 /// marks a starred material entry. Nothing in the design changes.
 #[test]
 fn library_entry_favorite_checks_a_star_and_echoes_it() {
-    use solidcraft_io::library::{MAX_FAVORITES, Picks};
+    use forma_io::library::{MAX_FAVORITES, Picks};
     let mut shop = shop("sc-picks-favorite");
     let (steel, blue) = (shop.steel["entry"].clone(), shop.blue["entry"].clone());
     let s = &mut shop.s;
@@ -1035,7 +1032,7 @@ fn library_entry_favorite_checks_a_star_and_echoes_it() {
 /// still being read is listed with why, never left out.
 #[test]
 fn library_entry_picks_lists_every_pick_with_its_state() {
-    use solidcraft_io::library::{Picks, Place, PlaceRow};
+    use forma_io::library::{Picks, Place, PlaceRow};
     let mut shop = shop("sc-picks-list");
     let (steel, blue, folder) = (shop.steel.clone(), shop.blue.clone(), shop.folder.clone());
     let s = &mut shop.s;

@@ -11,11 +11,11 @@ use serde::{Deserialize, Serialize};
 
 use super::dimension::SetKind;
 use super::line_maths::LineCoords;
-use solidcraft_geom::EPS;
-use solidcraft_geom::drawing_view::{Invalid, PARALLEL};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::section::{MAX_NUMBER, validate_plane};
-use solidcraft_kernel::api::record::{Plane, Vec2, Vec3};
+use forma_geom::EPS;
+use forma_geom::drawing_view::{Invalid, PARALLEL};
+use forma_geom::prelude::*;
+use forma_geom::section::{MAX_NUMBER, validate_plane};
+use forma_kernel::api::record::{Plane, Vec2, Vec3};
 
 type Result<T> = std::result::Result<T, Invalid>;
 

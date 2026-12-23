@@ -3,10 +3,10 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::rc::Rc;
 
+use forma_engine::panels::*;
+use forma_engine::plugin::{PanelSnapshot, ui as model};
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use solidcraft_engine::panels::*;
-use solidcraft_engine::plugin::{PanelSnapshot, ui as model};
 
 use super::*;
 
@@ -26,7 +26,7 @@ struct Snapshot {
     document: String,
     listener_failures: BTreeMap<String, String>,
     /// Each plugin's last failed run, as the window keeps it (#30451).
-    run_failures: solidcraft_engine::plugin::run_failures::RunFailures,
+    run_failures: forma_engine::plugin::run_failures::RunFailures,
     /// The failure banners the user closed since the last frame's sync: plugin and the `seq` of
     /// the failure the banner showed, so a later failure stays shown.
     dismissed: BTreeSet<(String, u64)>,
@@ -42,7 +42,7 @@ struct QueuedAction {
 pub(super) struct PluginState(Rc<RefCell<Snapshot>>);
 
 impl PluginState {
-    pub(super) fn initial(session: &solidcraft_engine::Session) -> PanelResult<Self> {
+    pub(super) fn initial(session: &forma_engine::Session) -> PanelResult<Self> {
         let panels = session.plugin_panels().into_iter().map(|panel| Ok((instance(&panel)?.0, panel))).collect::<PanelResult<BTreeMap<_, _>>>()?;
         Ok(Self(Rc::new(RefCell::new(Snapshot { panels, document: session.document_id.clone(), ..Default::default() }))))
     }
@@ -147,7 +147,7 @@ pub(crate) fn registration_for(plugin: &str, panel: &model::PanelSpec) -> PanelR
             model::DockZone::Bottom => Zone::Bottom,
         })
         .ok_or_else(|| error(Rule::Placement, "plugin panel requires a dock zone"))?;
-    let min_height = solidcraft_theme::Tokens::get().control_height;
+    let min_height = forma_theme::Tokens::get().control_height;
     Ok(PanelSpec {
         kind: PanelKind::new(instance_for(plugin, panel)?.0)?,
         title_key: "ui.plugin_panel_badge".into(),
@@ -670,7 +670,7 @@ fn draw_above(
 /// (`ui_kit::table_custom`'s outer margin), so text, buttons and tables share one left and right
 /// edge instead of only the tables being set in (#29501).
 fn inset<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    let side = solidcraft_theme::Tokens::get().space_12 as i8;
+    let side = forma_theme::Tokens::get().space_12 as i8;
     egui::Frame::NONE.inner_margin(egui::Margin::symmetric(side, 0)).show(ui, add).inner
 }
 

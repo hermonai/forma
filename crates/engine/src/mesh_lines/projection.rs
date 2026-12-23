@@ -1,11 +1,11 @@
 //! Vector hidden-line removal: intersect each projected edge with triangle half planes and
 //! its depth plane, then union occluded parameter intervals. A BVH bounds the candidate work.
 use cad_values::{Plane, Vec2, Vec3};
-use solidcraft_geom::Aabb3;
+use forma_geom::Aabb3;
 #[cfg(test)]
-use solidcraft_geom::Mesh;
-use solidcraft_geom::prelude::*;
-use solidcraft_viewport::Camera;
+use forma_geom::Mesh;
+use forma_geom::prelude::*;
+use forma_viewport::Camera;
 use std::collections::BTreeMap;
 
 use super::Refused;

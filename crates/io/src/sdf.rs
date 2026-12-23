@@ -12,9 +12,9 @@
 use std::collections::{HashMap, HashSet};
 
 use cad_values::Vec3;
-use solidcraft_doc::{Document, IDENTITY, ModelBody, ModelState};
-use solidcraft_geom::Mesh;
-use solidcraft_geom::prelude::*;
+use forma_doc::{Document, IDENTITY, ModelBody, ModelState};
+use forma_geom::Mesh;
+use forma_geom::prelude::*;
 
 use crate::urdf::{
     BodyMass, CollisionGeom, DECAL_LIFT_MM, Inertial, Names, Note, RobotOptions, RobotReport, Step, UrdfJoint, UrdfOptions, attr, image_kind, num,
@@ -90,9 +90,9 @@ fn distinct_files(files: Vec<(String, Vec<u8>)>) -> (Vec<(String, Vec<u8>)>, Has
 /// albedo map in `model.sdf`, so the quad names no material. `None` when the corners are not
 /// finite or give no plane.
 pub(crate) fn decal_obj(name: &str, corners: &[Vec3; 4]) -> Option<String> {
-    let (normal, front, back) = solidcraft_kernel::affine::offset_quad(corners.map(|p| [p.x, p.y, p.z]), DECAL_LIFT_MM)?;
+    let (normal, front, back) = forma_kernel::affine::offset_quad(corners.map(|p| [p.x, p.y, p.z]), DECAL_LIFT_MM)?;
     let normal = Vec3::new(normal[0], normal[1], normal[2]);
-    let mut obj = format!("# Exported by SolidCraft: decal {name}; units: m, Z up\no {name}\n");
+    let mut obj = format!("# Exported by FORMA: decal {name}; units: m, Z up\no {name}\n");
     for [x, y, z] in front.into_iter().chain(back) {
         obj += &format!("v {}\n", triple(Vec3::new(x, y, z) * 1e-3));
     }
@@ -262,7 +262,7 @@ pub fn sdf_model(doc: &Document, definitions: &ModelState, world: &ModelState, o
     let inertial_xml = if options.is_static {
         String::new()
     } else {
-        let i = solidcraft_geom::inertia::combine(&masses, &IDENTITY).unwrap_or_else(|| {
+        let i = forma_geom::inertia::combine(&masses, &IDENTITY).unwrap_or_else(|| {
             warnings.push("no closed body gives the model a mass: it has a token mass of 1 mg".into());
             token()
         });
@@ -286,7 +286,7 @@ pub fn sdf_model(doc: &Document, definitions: &ModelState, world: &ModelState, o
     );
     let gravity = gravity_text(options.gravity);
     let sdf = format!(
-        "<?xml version=\"1.0\"?>\n<!-- Exported by SolidCraft; units: m, kg -->\n<sdf version=\"{version}\">\n  <model name=\"{name_xml}\">\n    <static>{}</static>\n    <link name=\"link\">\n{gravity}{inertial_xml}{visuals}    </link>\n  </model>\n</sdf>\n",
+        "<?xml version=\"1.0\"?>\n<!-- Exported by FORMA; units: m, kg -->\n<sdf version=\"{version}\">\n  <model name=\"{name_xml}\">\n    <static>{}</static>\n    <link name=\"link\">\n{gravity}{inertial_xml}{visuals}    </link>\n  </model>\n</sdf>\n",
         options.is_static
     );
     out.files.push(("model.config".into(), config.into_bytes()));
@@ -296,10 +296,10 @@ pub fn sdf_model(doc: &Document, definitions: &ModelState, world: &ModelState, o
 }
 
 /// `b`'s definition body and the placement that took it to where `b` is.
-fn placed_from<'a>(definitions: &'a ModelState, b: &'a ModelBody) -> (&'a ModelBody, solidcraft_doc::Mat) {
+fn placed_from<'a>(definitions: &'a ModelState, b: &'a ModelBody) -> (&'a ModelBody, forma_doc::Mat) {
     definitions
         .body(b.definition_name())
-        .and_then(|d| Some((d, solidcraft_doc::mat_mul(&b.source_transform, &solidcraft_doc::mat_inverse(&d.source_transform)?))))
+        .and_then(|d| Some((d, forma_doc::mat_mul(&b.source_transform, &forma_doc::mat_inverse(&d.source_transform)?))))
         .unwrap_or((b, IDENTITY))
 }
 
@@ -307,7 +307,7 @@ fn placed_from<'a>(definitions: &'a ModelState, b: &'a ModelBody) -> (&'a ModelB
 const NO_MIMIC: &str = "SDFormat 1.9 has no motion link element: the followers are left free";
 
 /// A frame as an SDF `<pose>`: `x y z roll pitch yaw`, in m and rad.
-fn pose_text(m: &solidcraft_doc::Mat) -> String {
+fn pose_text(m: &forma_doc::Mat) -> String {
     let (xyz, rpy) = xyz_rpy(m);
     format!("{} {}", triple(xyz), triple(rpy))
 }
@@ -590,7 +590,7 @@ pub fn sdf_robot(doc: &Document, st: &ModelState, options: &SdfOptions, robot: &
         attr(&options.description)
     );
     let sdf = format!(
-        "<?xml version=\"1.0\"?>\n<!-- Exported by SolidCraft; units: m, kg, rad -->\n<sdf version=\"{version}\">\n  <model name=\"{name_xml}\">\n    <static>{}</static>\n{links}{joints}  </model>\n</sdf>\n",
+        "<?xml version=\"1.0\"?>\n<!-- Exported by FORMA; units: m, kg, rad -->\n<sdf version=\"{version}\">\n  <model name=\"{name_xml}\">\n    <static>{}</static>\n{links}{joints}  </model>\n</sdf>\n",
         options.is_static
     );
     let files = files.into_iter().map(|(file, bytes)| (in_sub(if is_image(&file) { TEXTURES } else { MESHES }, &file), bytes)).collect();
@@ -802,7 +802,7 @@ mod tests {
         let imp = crate::mesh_import_feature(obj_tet.as_bytes(), "tiny.obj").unwrap();
         let mut doc = Document::new("t");
         let id = doc.add_feature(imp.kind, Some(&imp.name)).unwrap();
-        let mut model = solidcraft_doc::Model::new();
+        let mut model = forma_doc::Model::new();
         model.evaluate(&doc);
         assert!(model.result(id).unwrap().error.is_none());
         let world = model.state();

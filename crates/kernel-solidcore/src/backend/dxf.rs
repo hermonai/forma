@@ -2,9 +2,9 @@
 //! before the interface existed, its values converted field for field and its refusals' words
 //! kept whole.
 
+use forma_kernel_api::dxf::{Bounds, Dxf, EllipseSupport, PathRefusal, PathShape, PathStyle, ScalarEncoding, Vertex};
 use solidcore_ops::dxf::{export, import};
 use solidcore_record::{Seg2, Vec2};
-use solidcraft_kernel_api::dxf::{Bounds, Dxf, EllipseSupport, PathRefusal, PathShape, PathStyle, ScalarEncoding, Vertex};
 
 use super::Solidcore;
 

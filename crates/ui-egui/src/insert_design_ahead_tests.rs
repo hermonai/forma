@@ -23,7 +23,7 @@ fn plate() -> Harness {
 
 /// A 10 mm block saved at `path`, for the plate's design to link.
 fn save_block(path: &Path) {
-    let mut block = solidcraft_engine::Session::default();
+    let mut block = forma_engine::Session::default();
     block.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
     block.execute("file.save", &json!({"path": path})).unwrap();
 }

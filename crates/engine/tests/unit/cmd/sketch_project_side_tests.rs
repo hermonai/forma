@@ -2,10 +2,10 @@
 //! 5 from a projected line stays on the side it was drawn on wherever a parameter takes the
 //! line, also past the place the point is stored at.
 
+use forma_derive::json;
+use forma_geom::prelude::*;
+use forma_kernel::api::record::Vec2;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec2;
 
 use crate::Session;
 
@@ -342,7 +342,7 @@ fn a_circle_held_from_a_projected_face_border_keeps_its_side_when_the_border_gro
             let st = s.model.state();
             let sk = &st.sketch(s.doc.find_feature("S").unwrap().id).unwrap().sketch;
             let radius = |id: &str| match sk.curves.iter().find(|c| c.id == id).map(|c| &c.kind) {
-                Some(solidcraft_sketch::CurveKind::Circle { r, .. }) => *r,
+                Some(forma_sketch::CurveKind::Circle { r, .. }) => *r,
                 other => panic!("{when}: {id} {other:?}"),
             };
             assert!((radius("c1") - dim / 2.0).abs() < 1e-9, "{when}: border {}", radius("c1"));

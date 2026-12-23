@@ -8,7 +8,7 @@
 use std::collections::VecDeque;
 use std::sync::{Mutex, PoisonError};
 
-use solidcraft_kernel::ErrorCode;
+use forma_kernel::ErrorCode;
 
 /// How many recent failures are kept.
 const KEPT: usize = 32;

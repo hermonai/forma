@@ -3,14 +3,14 @@
 //! resolution (shrunk to fit the sheet). A click places it there with `drawing.image.add`, one undo
 //! step, and the tool ends. The file is checked with the drawing's own reader before anything
 //! follows the pointer, so a file the drawing can't take says why at once.
-use serde_json::json;
-use solidcraft_engine::doc::{
+use forma_engine::doc::{
     drawing::image::{ImageFile, MAX_IMAGE_BYTES},
     ids,
 };
-use solidcraft_engine::geom::Aabb2;
-use solidcraft_kernel::api::record::Vec2;
-use solidcraft_theme::Tokens;
+use forma_engine::geom::Aabb2;
+use forma_kernel::api::record::Vec2;
+use forma_theme::Tokens;
+use serde_json::json;
 
 use super::close_panel;
 use crate::{SolveApp, drawing_sheet_page::OnScreen};
@@ -45,7 +45,7 @@ pub(super) fn start(app: &mut SolveApp) {
 /// `file`'s size in pixels, as the drawing reads it: its caps (bytes, pixels) and kind are the
 /// drawing's, so a file it would refuse is refused here in its words.
 fn pixels(file: &str) -> Result<[u32; 2], String> {
-    let bytes = solidcraft_engine::io::vfs::read(file, MAX_IMAGE_BYTES).map_err(|error| format!("{file}: {error}"))?;
+    let bytes = forma_engine::io::vfs::read(file, MAX_IMAGE_BYTES).map_err(|error| format!("{file}: {error}"))?;
     ImageFile::from_file(0, &bytes).map(|image| image.pixels).map_err(|error| format!("{file}: {error}"))
 }
 

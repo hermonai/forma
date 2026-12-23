@@ -3,13 +3,13 @@ use crate::schema::TypedContract;
 use crate::schema::render_stage::{BackdropKind, BackdropParams, ClearParams, GroundParams, StageSaved};
 use crate::{Result, Session, params::bad};
 use cad_geom::det::DetMath;
-use serde_json::Value;
-use solidcraft_doc::render_settings::{RenderJob, RenderSetup};
-use solidcraft_render::{
+use forma_doc::render_settings::{RenderJob, RenderSetup};
+use forma_render::{
     ProductScene,
     job::CancelToken,
     stage::{Stage, StagePanel},
 };
+use serde_json::Value;
 use std::sync::Arc;
 
 pub(super) const GROUND_CONTRACT: TypedContract<GroundParams> = TypedContract::new();
@@ -124,8 +124,8 @@ pub(super) fn backdrop(s: &mut Session, params: &Value) -> Result<Value> {
     }
     // Camera back projects toward the camera; the stage depth points away.
     let yaw = setup.camera.yaw;
-    let depth = solidcraft_kernel::api::record::Vec3::new(yaw.det_sin(), yaw.det_cos(), 0.);
-    let horizontal = solidcraft_kernel::api::record::Vec3::new(yaw.det_cos(), -yaw.det_sin(), 0.);
+    let depth = forma_kernel::api::record::Vec3::new(yaw.det_sin(), yaw.det_cos(), 0.);
+    let horizontal = forma_kernel::api::record::Vec3::new(yaw.det_cos(), -yaw.det_sin(), 0.);
     let extent = extent.max(1.0); // minimum one-mm stage envelope, never scales the subject
     let radius = extent * 0.5;
     let near = -2.5 * extent;

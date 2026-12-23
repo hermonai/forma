@@ -1,16 +1,16 @@
 //! solidcore's mesh fitting and repair ([`MeshFit`]): solidcore-ops' `mesh_fit` calls, their
 //! values copied into kernel-api's and their errors kept in solidcore's words.
 
+use forma_kernel_api::MeshFit;
+use forma_kernel_api::mesh_fit::{MeshFitError, MeshReconstruction, MeshRepair, MeshRepairReport, ReconstructionKind};
 use solidcore_ops::Error;
 use solidcore_ops::mesh_fit;
 use solidcore_record::Vec3;
-use solidcraft_kernel_api::MeshFit;
-use solidcraft_kernel_api::mesh_fit::{MeshFitError, MeshReconstruction, MeshRepair, MeshRepairReport, ReconstructionKind};
 
 use super::Solidcore;
 
 // The construction order kernel-api names is solidcore's.
-const _: () = assert!(solidcraft_kernel_api::mesh_fit::FACE_ORDER_VERSION == mesh_fit::FACE_ORDER_VERSION);
+const _: () = assert!(forma_kernel_api::mesh_fit::FACE_ORDER_VERSION == mesh_fit::FACE_ORDER_VERSION);
 
 /// solidcore's failure in its own words: a cancellation apart, everything else as it says it.
 fn failed(error: Error) -> MeshFitError {

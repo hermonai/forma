@@ -1,12 +1,12 @@
 //! Point clouds (#5151): scanned points (PLY, PCD, E57, XYZ, PTS or ASC files) kept in the design
 //! as a reference to model from. They are drawn as points and never become bodies.
 
-use serde_json::Value;
-use solidcraft_doc::Mat;
-use solidcraft_doc::ids::ObjectId;
-use solidcraft_doc::point_cloud::{
+use forma_doc::Mat;
+use forma_doc::ids::ObjectId;
+use forma_doc::point_cloud::{
     ColorBy, Colors, Complex, Filter, Keep, MAX_COORD, MAX_FILTERS, MAX_NAMES, MAX_POINTS, POINT_SIZE, PointCloud, Points, UNITS, Up, unit_scale,
 };
+use serde_json::Value;
 
 use super::CommandSpec;
 use crate::params::{bad, bool_, str_};
@@ -229,14 +229,14 @@ fn bounds(c: &PointCloud) -> Option<[[f64; 3]; 2]> {
 fn insert(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "pointcloud.insert";
     let path = str_(p, "path").filter(|x| !x.trim().is_empty() && x.len() < 4096).ok_or_else(|| bad(cmd, "`path` is required"))?;
-    if !solidcraft_io::is_point_cloud_path(path) {
+    if !forma_io::is_point_cloud_path(path) {
         return Err(bad(cmd, "only PLY, PCD, E57, XYZ, PTS and ASC files (.ply, .pcd, .e57, .xyz, .pts, .asc) can be inserted as point clouds"));
     }
     // An E57 file is always in metres; the others say nothing, so millimetres unless told.
     let default_units = if path.to_ascii_lowercase().ends_with(".e57") { ("m", 1000.0) } else { ("mm", 1.0) };
     let (units, scale) = units_of(p, cmd)?.unwrap_or(default_units);
     let max_points = match p.get("max_points") {
-        None | Some(Value::Null) => solidcraft_io::DEFAULT_MAX_POINTS,
+        None | Some(Value::Null) => forma_io::DEFAULT_MAX_POINTS,
         Some(v) => v
             .as_u64()
             .filter(|n| (1..=MAX_POINTS as u64).contains(n))
@@ -247,8 +247,8 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
     let colors = (color_by(p, cmd)?, color(p, cmd)?, height_range(p, cmd)?);
     let center = bool_(p, "center").unwrap_or(false);
     let up = up_of(p, cmd)?.unwrap_or_default();
-    let bytes = solidcraft_io::limits::read(path, solidcraft_io::limits::Kind::PointCloud).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    let read = solidcraft_io::read_point_cloud(&bytes, path, scale, max_points).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes = forma_io::limits::read(path, forma_io::limits::Kind::PointCloud).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let read = forma_io::read_point_cloud(&bytes, path, scale, max_points).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let warnings = read.warnings;
     drop(bytes);
     let file = std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.to_string());
@@ -268,7 +268,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
         source_points: read.source_points,
         units: units.into(),
         up: Up::Z,
-        transform: solidcraft_doc::IDENTITY,
+        transform: forma_doc::IDENTITY,
         point_size: size,
         color_by: ColorBy::File,
         color: None,
@@ -378,7 +378,7 @@ fn edit(s: &mut Session, p: &Value) -> Result<Value> {
 /// grew is thinned only past the limit. The counts cannot say this: a cloud has fewer points than
 /// its file when some could not be read, too, thinned or not.
 fn reload_limit(c: &PointCloud) -> usize {
-    c.max_points.map_or(solidcraft_io::DEFAULT_MAX_POINTS, |n| usize::try_from(n).unwrap_or(MAX_POINTS))
+    c.max_points.map_or(forma_io::DEFAULT_MAX_POINTS, |n| usize::try_from(n).unwrap_or(MAX_POINTS))
 }
 
 /// Read the cloud's file again where it was read from, keeping its name, placement, units, up
@@ -397,12 +397,12 @@ fn reload(s: &mut Session, p: &Value) -> Result<Value> {
     let max_points = reload_limit(&c);
     // The file is read up to the limit for point cloud files, which the preference raises
     // (#14548). The path comes from the design, so it is checked before anything is read.
-    let max = usize::try_from(solidcraft_io::limits::Kind::PointCloud.limit()).unwrap_or(usize::MAX);
-    let bytes = solidcraft_io::vfs::read_design_path(&path, s.path.as_deref(), max).map_err(|e| {
-        let e = solidcraft_io::limits::explain(solidcraft_io::limits::Kind::PointCloud, e);
+    let max = usize::try_from(forma_io::limits::Kind::PointCloud.limit()).unwrap_or(usize::MAX);
+    let bytes = forma_io::vfs::read_design_path(&path, s.path.as_deref(), max).map_err(|e| {
+        let e = forma_io::limits::explain(forma_io::limits::Kind::PointCloud, e);
         EngineError::Other(format!("{path}: {e}"))
     })?;
-    let read = solidcraft_io::read_point_cloud(&bytes, &path, scale, max_points).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let read = forma_io::read_point_cloud(&bytes, &path, scale, max_points).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     // The file is read as it has its points, then stood up as the cloud was.
     let up = c.up;
     c.up = Up::Z;
@@ -479,11 +479,7 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
                     },
                 })
                 .collect(),
-            color_range: solidcraft_doc::point_cloud_distribution::color_range(
-                c,
-                &solidcraft_doc::point_cloud_distribution::Geometry::of(c),
-                &c.filters,
-            ),
+            color_range: forma_doc::point_cloud_distribution::color_range(c, &forma_doc::point_cloud_distribution::Geometry::of(c), &c.filters),
             height_range: c.height_range_now(),
             height_auto: c.height_range.is_none(),
             bounds: bounds(c),
@@ -495,8 +491,8 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
+    use forma_doc::point_cloud::ColorBy;
     use serde_json::json;
-    use solidcraft_doc::point_cloud::ColorBy;
 
     use crate::Session;
 
@@ -524,7 +520,7 @@ mod tests {
     }
 
     fn dir(test: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("solidcraft-pointcloud-{test}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("forma-pointcloud-{test}-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         d
     }
@@ -568,9 +564,9 @@ mod tests {
         s.execute("edit.undo", &json!({})).unwrap();
         assert!(s.doc.point_clouds[0].visible);
         // A plain JSON design can't hold the points: saving one is refused, naming them.
-        assert!(solidcraft_io::write_design(&s.doc).unwrap_err().to_string().contains("point clouds"));
-        let file = solidcraft_io::write_design_container(&s.doc).unwrap();
-        let opened = solidcraft_io::read_design(&file).unwrap();
+        assert!(forma_io::write_design(&s.doc).unwrap_err().to_string().contains("point clouds"));
+        let file = forma_io::write_design_container(&s.doc).unwrap();
+        let opened = forma_io::read_design(&file).unwrap();
         assert_eq!(opened.point_clouds, s.doc.point_clouds);
         s.execute("pointcloud.delete", &json!({"cloud": id})).unwrap();
         assert!(s.doc.point_clouds.is_empty());
@@ -591,9 +587,9 @@ mod tests {
         let mut s = Session::default();
         s.execute("pointcloud.insert", &json!({"path": path})).unwrap();
         assert_eq!(s.doc.point_clouds[0].complex.columns.len(), 4, "nx, ny, nz and layer");
-        let compact = solidcraft_io::write_design_container_with_compression(&s.doc, solidcraft_io::DesignCompression::Compact).unwrap();
-        for file in [solidcraft_io::write_design_container(&s.doc).unwrap(), compact] {
-            let opened = solidcraft_io::read_design(&file).unwrap();
+        let compact = forma_io::write_design_container_with_compression(&s.doc, forma_io::DesignCompression::Compact).unwrap();
+        for file in [forma_io::write_design_container(&s.doc).unwrap(), compact] {
+            let opened = forma_io::read_design(&file).unwrap();
             assert_eq!(opened.point_clouds, s.doc.point_clouds);
         }
         let _ = std::fs::remove_dir_all(d);
@@ -709,7 +705,7 @@ mod tests {
     /// call, until the server is allowed.
     #[test]
     fn a_reload_reaches_no_network_location_until_its_server_is_allowed() {
-        use solidcraft_io::vfs::{allowing_hosts, file_calls};
+        use forma_io::vfs::{allowing_hosts, file_calls};
         let d = dir("reload-network");
         let path = d.join("scan.ply");
         layered(&path, 3, false);
@@ -926,11 +922,11 @@ mod tests {
         s.execute("pointcloud.reload", &json!({"cloud": id})).unwrap();
         assert_eq!(s.doc.point_clouds, before);
         // Saved with the design; a design that does not say reads as Z up.
-        let opened = solidcraft_io::read_design(&solidcraft_io::write_design_container(&s.doc).unwrap()).unwrap();
+        let opened = forma_io::read_design(&forma_io::write_design_container(&s.doc).unwrap()).unwrap();
         assert_eq!(opened.point_clouds, s.doc.point_clouds);
         s.execute("pointcloud.edit", &json!({"cloud": id, "up": "z"})).unwrap();
-        let file = solidcraft_io::write_design_container(&s.doc).unwrap();
-        assert_eq!(solidcraft_io::read_design(&file).unwrap().point_clouds[0].up, solidcraft_doc::point_cloud::Up::Z);
+        let file = forma_io::write_design_container(&s.doc).unwrap();
+        assert_eq!(forma_io::read_design(&file).unwrap().point_clouds[0].up, forma_doc::point_cloud::Up::Z);
         // Centred after the turn: the middle of its base, as it stands, at the origin.
         let r = s.execute("pointcloud.insert", &json!({"path": path, "up": "y", "center": true})).unwrap();
         assert_eq!(r["bounds"], json!([[-1.5, -4.5, 0.0], [1.5, 4.5, 8.0]]));

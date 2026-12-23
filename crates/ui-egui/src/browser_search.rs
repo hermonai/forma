@@ -11,15 +11,15 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Weak};
 
 use egui::{Pos2, vec2};
+use forma_engine::browser_find::{self, Kind, MAX_PATTERN_CHARS, Pattern, Search};
+use forma_engine::doc::ids::ObjectId;
+use forma_engine::doc::{Document, FeatureKind, ModelState, WorldNames};
+use forma_engine::{Sel, Session};
 use serde_json::json;
-use solidcraft_engine::browser_find::{self, Kind, MAX_PATTERN_CHARS, Pattern, Search};
-use solidcraft_engine::doc::ids::ObjectId;
-use solidcraft_engine::doc::{Document, FeatureKind, ModelState, WorldNames};
-use solidcraft_engine::{Sel, Session};
 
 use crate::SolveApp;
 use crate::ui_kit::{BackingTooltipExt as _, Item};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 /// The group a found group's key names: the key is its id as text.
 fn group_key(key: &str) -> Option<ObjectId> {
@@ -372,7 +372,7 @@ fn kind_label(kind: Kind) -> &'static str {
 /// drag's frame, every moved body again.
 pub(crate) fn body_count(app: &SolveApp) -> String {
     let count = crate::open_meshing::still_world(app).bodies.len();
-    solidcraft_ui_text::format(if count == 1 { "ui.browser_bodies_one" } else { "ui.browser_bodies_other" }, &[("count", &count.to_string())])
+    forma_ui_text::format(if count == 1 { "ui.browser_bodies_one" } else { "ui.browser_bodies_other" }, &[("count", &count.to_string())])
 }
 
 /// The narrowest the header's box gets (`field_row`): the magnifier, a field, the filter and the ×,
@@ -510,7 +510,7 @@ pub(crate) fn results(app: &mut SolveApp, ui: &mut egui::Ui) {
         return;
     }
     let count =
-        solidcraft_ui_text::format(if more { "ui.browser_search_found_more" } else { "ui.browser_search_found" }, &[("count", &total.to_string())]);
+        forma_ui_text::format(if more { "ui.browser_search_found_more" } else { "ui.browser_search_found" }, &[("count", &total.to_string())]);
     let hid = app.tree.search.hid(&app.session);
     // Wrapped, so a long translation moves a link to the next line rather than cutting it off; a
     // label stays on one line, so the whole link moves, never half its text.
@@ -520,11 +520,7 @@ pub(crate) fn results(app: &mut SolveApp, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing.x = t.space_12;
         if let Some(hid) = hid {
             let key = if hid == 1 { "ui.browser_search_hid_one" } else { "ui.browser_search_hid_other" };
-            crate::ui_kit::text(
-                ui,
-                &solidcraft_ui_text::format(key, &[("count", &hid.to_string())]),
-                crate::ui_kit::Text::Note("browser_search_hid"),
-            );
+            crate::ui_kit::text(ui, &forma_ui_text::format(key, &[("count", &hid.to_string())]), crate::ui_kit::Text::Note("browser_search_hid"));
             let r = crate::ui_kit::text_button(ui, tr!("ui.undo"), true);
             crate::scenario::publish_handle("browser:search:undo", r.rect.center());
             if r.clicked() {

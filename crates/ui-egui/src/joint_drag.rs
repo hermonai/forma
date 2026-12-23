@@ -31,12 +31,12 @@ use std::sync::Arc;
 
 use cad_values::Vec3;
 use egui::Pos2;
+use forma_engine::DragPreview;
+use forma_engine::doc::joints::JointKind;
+use forma_engine::doc::{Document, Mat, ModelState, apply_point, apply_vector, joints, mat_inverse, mat_mul};
+use forma_engine::geom::Aabb3;
+use forma_engine::geom::prelude::*;
 use serde_json::{Value, json};
-use solidcraft_engine::DragPreview;
-use solidcraft_engine::doc::joints::JointKind;
-use solidcraft_engine::doc::{Document, Mat, ModelState, apply_point, apply_vector, joints, mat_inverse, mat_mul};
-use solidcraft_engine::geom::Aabb3;
-use solidcraft_engine::geom::prelude::*;
 
 use crate::SolveApp;
 use crate::viewport::Proj;
@@ -176,7 +176,7 @@ fn on_the_design(app: &SolveApp) -> bool {
     let s = &app.session;
     s.doc.assembly.contact_enabled
         || !s.pending_moves.is_empty()
-        || s.doc.assembly.joints.iter().filter(|j| !j.kind.dofs().is_empty()).count() > solidcraft_engine::cmd::MAX_REACH_JOINTS
+        || s.doc.assembly.joints.iter().filter(|j| !j.kind.dofs().is_empty()).count() > forma_engine::cmd::MAX_REACH_JOINTS
         || app.viewport.joint_handles.is_some()
         || (s.active_component != 0 && s.active_occurrence_path.is_some())
 }
@@ -505,7 +505,7 @@ fn show(app: &mut SolveApp, occurrence: u64, path: &[u64], local: Vec3, scope: j
     let start = values(&sh.pose);
     let reach = joints::Reach { occurrence, path: path.to_vec(), point: local, to: aim.to, axis: aim.z.map(|z| (Vec3::Z, z)), joints: None, scope };
     // A reach that can't move (a limit, a loop) leaves the pose where it was.
-    let reached = solidcraft_engine::cmd::reach_preview(&mut sh.pose, &app.session.model.state(), &reach, &mut sh.carry);
+    let reached = forma_engine::cmd::reach_preview(&mut sh.pose, &app.session.model.state(), &reach, &mut sh.carry);
     sh.last = Some((start, aim));
     app.session.drag_preview = Some(DragPreview { design: sh.design.clone(), moves: moves(&sh.design, &sh.pose) });
     sh.observed = None;
@@ -518,7 +518,7 @@ fn show(app: &mut SolveApp, occurrence: u64, path: &[u64], local: Vec3, scope: j
     match reached {
         Ok(reached) => {
             sh.reported.extend(reached.values.keys().copied());
-            let joints = solidcraft_engine::cmd::posed_joints(&sh.design, &sh.pose, sh.reported.iter().copied());
+            let joints = forma_engine::cmd::posed_joints(&sh.design, &sh.pose, sh.reported.iter().copied());
             sh.reported.extend(joints.iter().map(|joint| joint.joint));
             sh.observed = app.preview.completed_joint_pose(Some("joint.reach"), joints);
         }
@@ -561,7 +561,7 @@ fn apply(app: &mut SolveApp, params: Value, pushed: bool) -> (bool, bool) {
 /// where it is going.
 fn stopped_short(reply: &Value) -> bool {
     let budget = &reply["stopped_by_budget"];
-    budget["budget"] == solidcraft_engine::cmd::FRAME_BUDGET
+    budget["budget"] == forma_engine::cmd::FRAME_BUDGET
         || ((budget["budget"] == "intersections" || budget["budget"] == "work") && budget["fraction"].as_f64().is_some_and(|f| f > 0.0))
 }
 
@@ -591,7 +591,7 @@ pub fn end(app: &mut SolveApp) {
     let shown = world_of(&sh.pose, d.occurrence, &d.path);
     let there = Aim { to: apply_point(&shown, d.local), z: aim.z.and_then(|_| apply_vector(&shown, Vec3::Z).normalized()) };
     let mut params = reach_params(d.occurrence, &d.path, at, there, d.scope);
-    let from = solidcraft_engine::cmd::reach_from(&sh.design, &values(&sh.pose));
+    let from = forma_engine::cmd::reach_from(&sh.design, &values(&sh.pose));
     if from.as_array().is_some_and(|f| !f.is_empty()) {
         params["from"] = from;
     }
@@ -633,10 +633,10 @@ pub(crate) fn leave(app: &mut SolveApp) {
 mod tests {
     use cad_geom::det::DetMath;
     use cad_values::Vec3;
+    use forma_engine::Sel;
+    use forma_engine::doc::{apply_point, joints};
+    use forma_engine::geom::prelude::*;
     use serde_json::{Value, json};
-    use solidcraft_engine::Sel;
-    use solidcraft_engine::doc::{apply_point, joints};
-    use solidcraft_engine::geom::prelude::*;
 
     use crate::scenario::Harness;
     use crate::test_support::play;
@@ -707,7 +707,7 @@ mod tests {
     /// joint alone.
     #[test]
     fn with_drag_set_to_nothing_a_drag_on_a_part_draws_a_selection_box() {
-        use solidcraft_engine::schema::drag_scope::DragScope;
+        use forma_engine::schema::drag_scope::DragScope;
         let (mut h, end, a, b) = hinged_arm();
         assert_eq!(h.app.ui.drag_scope, DragScope::Assembly, "Whole assembly is the default");
         run(&mut h, "assembly.drag_scope", json!({"scope": "none"}));
@@ -720,7 +720,7 @@ mod tests {
             crate::workspace::SECTIONS.iter().any(|s| s.tab == tab && s.ids.contains(&"assembly.drag_scope")),
             "Drag is on the Assemble Mode tab"
         );
-        let spec = solidcraft_engine::find_command("assembly.drag_scope").expect("the command");
+        let spec = forma_engine::find_command("assembly.drag_scope").expect("the command");
         assert_eq!(crate::render_workspace::interactive_command_info(&h.app, spec).icon, "drag_scope_none");
         let rows = crate::context_menu::items(&h.app, &crate::context_menu::Target::DragScope);
         let checked: Vec<_> = rows.iter().filter(|row| row.checked == Some(true)).map(|row| row.label.as_str()).collect();
@@ -778,7 +778,7 @@ mod tests {
     #[test]
     fn a_frame_out_of_intersections_or_work_past_its_start_goes_on_with_the_pointer_still() {
         let reply = |budget: &str, fraction: f64| json!({"moved": true, "stopped_by_budget": {"budget": budget, "fraction": fraction}});
-        for budget in [solidcraft_engine::cmd::FRAME_BUDGET, "intersections", "work"] {
+        for budget in [forma_engine::cmd::FRAME_BUDGET, "intersections", "work"] {
             assert!(super::stopped_short(&reply(budget, 0.4)), "{budget}");
         }
         for budget in ["intersections", "work"] {
@@ -940,7 +940,7 @@ mod tests {
         let doc = shown(h).map_or(&*h.app.session.doc, |sh| &sh.pose);
         let o = doc.find_component("Ball").and_then(|c| doc.occurrence_of(c)).map(|o| o.id).unwrap_or(0);
         let m = joints::occurrence_world(doc, o);
-        [Vec3::X, Vec3::Y, Vec3::Z].map(|v| solidcraft_engine::doc::apply_vector(&m, v))
+        [Vec3::X, Vec3::Y, Vec3::Z].map(|v| forma_engine::doc::apply_vector(&m, v))
     }
 
     /// The largest turn of the ball in one frame (degrees), and its whole turn, dragged from the
@@ -1484,7 +1484,7 @@ mod tests {
         h.frames(1);
         let motions = crate::viewport::joint_motions::motions(&h.app);
         assert_eq!(motions.len(), 3, "the arm, the rib and the bead move on the GPU");
-        assert_ne!(motions.of(slot), solidcraft_viewport_gpu::view::UNMOVED, "the bead, and its picture with it");
+        assert_ne!(motions.of(slot), forma_viewport_gpu::view::UNMOVED, "the bead, and its picture with it");
         release(&mut h, b);
     }
 
@@ -1542,7 +1542,7 @@ mod tests {
         // drawn again, it is still moved on the GPU.
         let doc = h.app.session.doc.clone();
         let part = doc.find_component("Arm").and_then(|c| doc.occurrence_of(c)).map(|o| o.id).expect("the arm placed");
-        for selected in [solidcraft_engine::Sel::Body { name: arm.clone() }, solidcraft_engine::Sel::Occurrence { path: vec![part] }] {
+        for selected in [forma_engine::Sel::Body { name: arm.clone() }, forma_engine::Sel::Occurrence { path: vec![part] }] {
             h.app.session.selection = vec![selected.clone()];
             h.frames(1);
             assert!(moved_to(&h).is_some(), "{selected:?} selected: the arm is still moved on the GPU");
@@ -1552,13 +1552,13 @@ mod tests {
         // arm is still moved on the GPU, and the pick places nothing (the timeline asks at every
         // frame which feature made a picked face).
         let base = before.bodies.iter().find(|b| b.name != arm).map(|b| b.name.clone()).expect("the base's body");
-        h.app.session.selection = vec![solidcraft_engine::Sel::Face { body: base, index: 0, point: end }];
+        h.app.session.selection = vec![forma_engine::Sel::Face { body: base, index: 0, point: end }];
         h.frames(2);
         assert!(moved_to(&h).is_some(), "a face lit on a body that stays leaves the arm moved on the GPU");
         assert!(h.app.session.cached_world_state().is_none(), "and places nothing");
         // A face lit on the moving arm is geometry of its own, built where the world has it: the
         // frame is drawn from the world.
-        h.app.session.selection = vec![solidcraft_engine::Sel::Face { body: arm.clone(), index: 0, point: end }];
+        h.app.session.selection = vec![forma_engine::Sel::Face { body: arm.clone(), index: 0, point: end }];
         h.frames(1);
         assert!(crate::viewport::joint_motions::motions(&h.app).is_empty(), "a face lit on the moving part draws the frame from the world");
         assert!(!std::sync::Arc::ptr_eq(&before, &crate::open_meshing::shown_world(&h.app)));
@@ -1728,7 +1728,7 @@ mod tests {
         let hinge = h.app.session.doc.assembly.joints[0].clone();
         let hinge = &hinge;
         let copies = |kind: joints::JointKind, from: u64| {
-            (0..=solidcraft_engine::cmd::MAX_REACH_JOINTS as u64).map(move |i| joints::Joint {
+            (0..=forma_engine::cmd::MAX_REACH_JOINTS as u64).map(move |i| joints::Joint {
                 id: from + i,
                 name: format!("Copy {i}"),
                 kind,
@@ -1739,7 +1739,7 @@ mod tests {
         let first = h.app.session.doc.assembly.joints.iter().map(|j| j.id).max().unwrap_or(0) + 1;
         h.app.session.doc_mut().assembly.joints.extend(copies(joints::JointKind::Rigid, first));
         assert!(!super::on_the_design(&h.app), "rigid joints past the limit leave the frames shown");
-        let next = first + solidcraft_engine::cmd::MAX_REACH_JOINTS as u64 + 1;
+        let next = first + forma_engine::cmd::MAX_REACH_JOINTS as u64 + 1;
         h.app.session.doc_mut().assembly.joints.extend(copies(joints::JointKind::Revolute, next));
         assert!(super::on_the_design(&h.app), "joints that can move past the limit run the frames on the design");
     }
@@ -2034,7 +2034,7 @@ mod tests {
         run(&mut h, "component.activate", json!({"component": "root"}));
         let (rail, carriage, block, cap) = (occurrence(&h, "Rail"), occurrence(&h, "Carriage"), occurrence(&h, "Block"), occurrence(&h, "Cap"));
         let carriage_comp = h.app.session.doc.find_component("Carriage").expect("Carriage component");
-        h.app.session.doc_mut().assembly.rigid_groups.push(solidcraft_engine::doc::joints::RigidGroup {
+        h.app.session.doc_mut().assembly.rigid_groups.push(forma_engine::doc::joints::RigidGroup {
             id: 1,
             name: "Carriage".into(),
             component: carriage_comp,
@@ -2191,7 +2191,7 @@ mod tests {
         run(&mut h, "component.activate", json!({"component": "root"}));
         let (hub, arm, tip) = (occurrence(&h, "Hub"), occurrence(&h, "Arm"), occurrence(&h, "Tip"));
         let arm_comp = h.app.session.doc.find_component("Arm").expect("Arm component");
-        h.app.session.doc_mut().assembly.rigid_groups.push(solidcraft_engine::doc::joints::RigidGroup {
+        h.app.session.doc_mut().assembly.rigid_groups.push(forma_engine::doc::joints::RigidGroup {
             id: 1,
             name: "Arm".into(),
             component: arm_comp,

@@ -1,7 +1,7 @@
 //! Delete Face: a fillet, a hole and a chamfer taken off, healed from the neighbouring planes.
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -195,7 +195,7 @@ fn a_delete_face_saved_without_grow_stays_refused() {
     assert!(s.model.result(id).is_some_and(|r| r.state.grown_faces(id).is_none()));
     let edit = json!({"feature": id, "command": "face.delete", "params": {"faces": wall, "body": "Plate"}});
     assert!(s.execute("timeline.redefine", &edit).is_err(), "an edit keeps growth off");
-    assert!(matches!(s.doc.feature(id).map(|f| &f.kind), Some(solidcraft_doc::FeatureKind::DeleteFace { grow: false, .. })));
+    assert!(matches!(s.doc.feature(id).map(|f| &f.kind), Some(forma_doc::FeatureKind::DeleteFace { grow: false, .. })));
 }
 
 /// The Delete key on the wall grows the same way, and its reply carries the note.
@@ -213,7 +213,7 @@ fn deleting_a_blind_holes_wall_from_the_selection_takes_its_floor() {
 /// the pick took, so the plane beside the picked one is seen to go with it.
 #[test]
 fn a_refused_pick_names_the_face_it_took_on_the_same_surface() {
-    let path = std::env::temp_dir().join(format!("solidcraft-delete-face-triangles-{}.step", std::process::id()));
+    let path = std::env::temp_dir().join(format!("forma-delete-face-triangles-{}.step", std::process::id()));
     let mut s = crate::session();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "B"}));
     run(&mut s, "solid.split_face", json!({"faces": [[7, 3, 10]], "plane": {"origin": [5, 5, 0], "normal": [1, -1, 0]}}));
@@ -279,7 +279,7 @@ fn deleting_one_piece_of_a_split_face_leaves_the_neighbours_split_lines_where_th
     }
 }
 
-/// `delete-face-split-piece-0.64.0.sc` was saved by the SolidCraft 0.64.0 release CLI from the
+/// `delete-face-split-piece-0.64.0.sc` was saved by the FORMA 0.64.0 release CLI from the
 /// two-sides script above (#32212), when the heal slanted the +Y side's split line: its pieces
 /// 300 and 100 mm². Opened now, the rebuild says the block came out differently and keeps it as
 /// saved; Undo shows it rebuilt, the +Y pieces 200 mm² each.

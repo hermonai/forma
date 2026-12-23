@@ -2,9 +2,9 @@
 //! No tessellated face names, centroids, or nearest-plane choices are used.
 use super::{Body, FaceSource};
 use crate::{KernelError, Result, guard};
+use forma_geom::prelude::*;
 use solidcore_record::brep::{self, Surface};
 use solidcore_record::{Plane, Vec3};
-use solidcraft_geom::prelude::*;
 use std::collections::HashMap;
 use std::sync::Arc;
 

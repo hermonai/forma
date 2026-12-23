@@ -9,7 +9,7 @@ fn other_faces(s: &mut Session) -> (u64, u64) {
 }
 
 /// T-7253: `fillet-run-out-onto-cone-frusta-0.67.1.sc` is the reporter's design (a public test
-/// case) saved by SolidCraft 0.67.1: two frusta 30 mm apart, radius 10 at the base, narrowing at
+/// case) saved by FORMA 0.67.1: two frusta 30 mm apart, radius 10 at the base, narrowing at
 /// 5 degrees, joined by a stadium 10 high round them, and the slab's top edge on the -Y side
 /// rounded 3, out onto both frusta. 0.67.1 capped each end of the round with a 3-edged spline
 /// face lying on the frustum's cone (13 faces in the kernel, 2 of them splines). This build caps

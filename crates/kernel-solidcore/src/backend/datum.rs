@@ -2,12 +2,12 @@
 //! module moves the record's values to ops and back; it computes nothing itself. A refusal stays
 //! typed ([`DatumRefused::Refused`]).
 
+use forma_geom::prelude::*;
+use forma_kernel_api::datum::{DatumRefused, Datums, Line};
+use forma_kernel_api::face_surface::FaceSurface;
 use solidcore_ops::datum as od;
 use solidcore_record::brep::{Brep, Curve, Frame};
 use solidcore_record::{Plane, Vec3};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::datum::{DatumRefused, Datums, Line};
-use solidcraft_kernel_api::face_surface::FaceSurface;
 
 use super::Solidcore;
 

@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use cad_values::Vec3;
+use forma_geom::paper::MAX_SIDE_MM;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::paper::MAX_SIDE_MM;
 
 use super::by_id::Record;
 use super::centre_mark::{ends_on_paper, set_end};
@@ -74,7 +74,7 @@ impl Document {
                 // A centre line names no crossing ([`ModelPoint::Crossing`]): it reads no section's cut.
                 let found = lookup.point(&line.a, Some(&basis), None, None).and_then(|a| {
                     lookup.point(&line.b, Some(&basis), None, None).and_then(|b| {
-                        if !solidcraft_feature_drawing::ops::paper_gaps::projected_endpoints_are_distinct(basis, [a.at, b.at]) {
+                        if !forma_feature_drawing::ops::paper_gaps::projected_endpoints_are_distinct(basis, [a.at, b.at]) {
                             Err(Status::Unmeasurable("the centre-line endpoints coincide in the view".into()))
                         } else {
                             Ok(([a.at, b.at], a.exact && b.exact))

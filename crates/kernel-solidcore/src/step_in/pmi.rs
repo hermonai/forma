@@ -2,8 +2,8 @@
 //! tolerances and dimensions `step_out::pmi` writes, on the faces, edges and vertices of the bodies
 //! the same file imports as.
 //!
-//! This is the entity reading only, the writer's mirror: which SolidCraft annotation each record
-//! becomes is decided above the kernel (`solidcraft-io`'s `step_pmi`). A record this reader does
+//! This is the entity reading only, the writer's mirror: which FORMA annotation each record
+//! becomes is decided above the kernel (`forma-io`'s `step_pmi`). A record this reader does
 //! not understand, or whose faces and edges did not come in, is listed in [`ReadPmi::not_read`]
 //! with why, and the rest is still read.
 //!
@@ -26,13 +26,13 @@ use crate::step_out::{
 use crate::{KernelError, Result};
 
 /// The PMI a STEP file holds, on the imported bodies, and what of it was not read.
-pub use solidcraft_kernel_api::step_export::ReadPmi;
+pub use forma_kernel_api::step_export::ReadPmi;
 
 /// The semantic PMI of `text`, the STEP file `bodies` were imported from
 /// ([`crate::step_import`]'s bodies). A file with none reads as an empty [`ReadPmi`]; refused only
 /// when the text does not parse.
 pub fn step_read_pmi(text: &str, bodies: &[ImportedBody]) -> Result<ReadPmi> {
-    let _span = solidcraft_profile::span("kernel", "step_read_pmi");
+    let _span = forma_profile::span("kernel", "step_read_pmi");
     let ex = p21::parse(text).map_err(|e| KernelError::Invalid(format!("STEP PMI: the file does not read: {e}")))?;
     let (by_id, mut not_read) = read_ids(&ex);
     let found = Found::new(&ex, bodies);

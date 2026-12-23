@@ -1,6 +1,6 @@
 //! Exact orthographic hidden lines for placed portable B-rep bodies, and the silhouettes of their
 //! curved faces: solidcore's (`solidcore_ops::hlr`), through the kernel adapter, in kernel-api's
-//! values (`solidcraft_kernel_api::hlr`). See `docs/drawing-hlr.md` for the contract and its
+//! values (`forma_kernel_api::hlr`). See `docs/drawing-hlr.md` for the contract and its
 //! measured limits. The kernel starts no threads; the application's [`hidden_lines`] runs its
 //! work on [`Threads`].
 
@@ -8,13 +8,13 @@ use solidcore_ops::hlr as k;
 use solidcore_record::Vec3;
 use solidcore_record::brep::Brep;
 
-pub use k::{PrepareReport, Prepared, SilhouetteClip, scaled};
-pub use solidcraft_kernel_api::hlr::{
+pub use forma_kernel_api::hlr::{
     CurveAccuracy, Drawing, EdgeKind, HlrError, Line, MAX_COORDINATE, MAX_ITEMS, MAX_THREADS, MAX_TRIM_SAMPLES, Options, Piece, Placement, Serial,
     Silhouette, Source, Stats, Unsupported, View, Visibility, Workers,
 };
+pub use k::{PrepareReport, Prepared, SilhouetteClip, scaled};
 
-/// Worker threads for the kernel's hidden lines, named `solidcraft-hlr`. The browser build has
+/// Worker threads for the kernel's hidden lines, named `forma-hlr`. The browser build has
 /// none: there the work runs on the calling thread.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Threads;
@@ -24,7 +24,7 @@ impl Workers for Threads {
     fn run(&self, count: usize, work: &(dyn Fn() + Sync)) -> bool {
         std::thread::scope(|scope| {
             let started: Vec<_> =
-                (0..count).filter_map(|_| std::thread::Builder::new().name("solidcraft-hlr".into()).spawn_scoped(scope, work).ok()).collect();
+                (0..count).filter_map(|_| std::thread::Builder::new().name("forma-hlr".into()).spawn_scoped(scope, work).ok()).collect();
             let any = !started.is_empty();
             for worker in started {
                 // A worker that panicked lost its items, which the kernel reports as an error.
@@ -269,7 +269,7 @@ pub fn silhouettes_on(def: &Prepared, p: &Placement, view: &View, opts: &Options
 
 /// A curve's accuracy on a view's paper: its deviation scaled as the view scales the curve
 /// ([`scaled`] by the paper map's scale).
-pub fn accuracy_on_paper(frame: &solidcraft_geom::drawing_view::ViewFrame, accuracy: CurveAccuracy) -> CurveAccuracy {
+pub fn accuracy_on_paper(frame: &forma_geom::drawing_view::ViewFrame, accuracy: CurveAccuracy) -> CurveAccuracy {
     scaled(accuracy, frame.paper_map().scale())
 }
 
@@ -291,7 +291,7 @@ mod tests {
     /// A drawing's hidden lines (solidcore's) take as many items as a section: one aggregate limit.
     #[test]
     fn hidden_lines_share_the_section_item_limit() {
-        use solidcraft_geom::section::MAX_ITEMS;
+        use forma_geom::section::MAX_ITEMS;
         assert_eq!(super::MAX_ITEMS, MAX_ITEMS);
         assert_eq!(super::Options::default().max_tracks, MAX_ITEMS);
     }
@@ -299,9 +299,9 @@ mod tests {
     /// On a 2:1 view a bound doubles, and an analytic curve stays analytic.
     #[test]
     fn an_accuracy_on_paper_scales_with_the_view() {
+        use forma_geom::drawing_view::{NamedView, ViewFrame};
+        use forma_geom::section::CurveAccuracy;
         use solidcore_record::Vec2;
-        use solidcraft_geom::drawing_view::{NamedView, ViewFrame};
-        use solidcraft_geom::section::CurveAccuracy;
         let frame = ViewFrame::new(NamedView::Front.basis(), "2:1".parse().unwrap(), Vec2::new(50.0, 10.0), Vec2::new(210.0, 148.5)).unwrap();
         let bounded = CurveAccuracy::Bounded { max_deviation_mm: 0.01 };
         assert_eq!(super::accuracy_on_paper(&frame, bounded), CurveAccuracy::Bounded { max_deviation_mm: 0.02 });
@@ -312,7 +312,7 @@ mod tests {
     /// solidcore's body of that record, and the read is counted where the preparing was asked.
     #[test]
     fn a_held_body_is_prepared_from_its_record_counted_where_asked() {
-        use solidcraft_kernel_api::{BackendError, BackendId, Exported, HeldBody};
+        use forma_kernel_api::{BackendError, BackendId, Exported, HeldBody};
         #[derive(Debug)]
         struct Gives(solidcore_record::brep::Brep);
         impl HeldBody for Gives {

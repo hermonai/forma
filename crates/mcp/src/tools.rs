@@ -4,12 +4,12 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+use forma_engine::io::vfs;
+use forma_engine::schema::ParamCheck;
+use forma_engine::timing;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::io::vfs;
-use solidcraft_engine::schema::ParamCheck;
-use solidcraft_engine::timing;
 
-use solidcraft_mcp_server::{Effect, object, string, tool};
+use forma_mcp_server::{Effect, object, string, tool};
 
 use crate::backend::{Backend, STILL_RUNNING};
 use crate::options::Options;
@@ -83,7 +83,7 @@ fn default_word(step_mode: bool) -> &'static str {
     if step_mode { "true: this server runs in step mode" } else { "false" }
 }
 
-/// The tools `solidcraft-cli mcp` lists by default ([`Options::core_tools`]): the command search
+/// The tools `forma mcp` lists by default ([`Options::core_tools`]): the command search
 /// and call pair, which reach every command, and the session tools an agent uses on most calls,
 /// `screenshot` among them: an agent asked for a picture of the design must see this server's own
 /// tool, or it reaches for another server's. The others still answer when called by name, and `--all-tools` lists them.
@@ -101,7 +101,7 @@ pub const CORE_TOOLS: &[&str] = &[
     "skill_reference",
 ];
 
-/// The tools `solidcraft-cli mcp --conjure` lists by default ([`Options::conjure`]): SolidCraft's
+/// The tools `forma mcp --conjure` lists by default ([`Options::conjure`]): FORMA's
 /// command search/execution and inspection core upgraded with Conjure's visual verification,
 /// milestone checkpointing, STEP opening, and round-trip STEP finalization tools.
 pub const CONJURE_TOOLS: &[&str] = &[
@@ -144,8 +144,8 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
     let mut defs = vec![
         tool(
             "version",
-            "SolidCraft version",
-            "The SolidCraft build answering this session: {version, commit, mode}. Connected to an app, reports that app's \
+            "FORMA version",
+            "The FORMA build answering this session: {version, commit, mode}. Connected to an app, reports that app's \
              version and source commit with mode app; otherwise reports this headless build with mode headless. \
              The commit is unknown when unavailable. Reads metadata without opening Help or returning diagnostics.",
             object(json!({}), &[]),
@@ -197,7 +197,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "find_commands",
             "Find commands",
-            "Search SolidCraft's commands (sketch, solid, surface, sheet metal, assembly joints, parameters, file, view…) by \
+            "Search FORMA's commands (sketch, solid, surface, sheet metal, assembly joints, parameters, file, view…) by \
              words. Returns the best matches, each {id, label, input, types, doc}: `input` is its parameters as a short \
              signature (`name?` optional, `a|b` the choices, `T[]` a list), `types` spells out each named type once, and \
              `doc` is the start of its parameter notes (`detail: true` for all of them). Run one with call_command or as a \
@@ -215,7 +215,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "call_command",
             "Call a command",
-            "Run any SolidCraft command by id (find_commands finds it) with JSON params, exactly as the toolbar does; never \
+            "Run any FORMA command by id (find_commands finds it) with JSON params, exactly as the toolbar does; never \
              opens a dialog. The params are checked against the command's schema first: a mismatch is refused, naming the \
              field, and nothing runs. Lengths are mm; numbers may be expressions (\"w / 2\", \"30 deg\"). Feature commands \
              return the feature's id and the bodies it created, changed and removed; sketch commands return the ids they \
@@ -250,7 +250,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
              and name, every body (bodies) and the bodies the feature created, changed and removed (created_bodies, changed_bodies, removed_bodies). \
              view.pick {rays: [{origin, dir}…]} answers, for each world ray, the body, face, exact world point, outward normal and depth where it first meets \
              the design (null where it meets nothing), headless too; all: true lists every body it meets, nearest first, and bodies: [names] picks among those bodies only. \
-             Connected to the running SolidCraft app, view.pick {pixels: [[x,y]…]} answers the same \
+             Connected to the running FORMA app, view.pick {pixels: [[x,y]…]} answers the same \
              under pixels of a screenshot; pixels are unavailable in headless MCP, including with frame: \"model\" (read-only; docs/control-protocol.md). \
              `expect` {volume_mm3, tol, bodies, bbox} checks the design after the command (as `batch` does) and flags a mismatch.",
             object(
@@ -303,7 +303,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                         "items": {"type": "object", "properties": {"command": {"type": "string"}, "params": {"type": "object"}}, "required": ["command"]},
                     },
                     "path": string("Instead of `commands`: a JSON file holding the steps, an array or {\"commands\": [...]} (as \
-                     `solidcraft-cli run` takes and `solidcraft-cli script` writes), read by this server within the folders the \
+                     `forma run` takes and `forma script` writes), read by this server within the folders the \
                      agent may use; the steps run as if they had been sent here"),
                     "rollback": {"type": "boolean", "description": "Undo completed steps when one fails (default true)"},
                     "dry_run": {"type": "boolean", "description": "Run all steps normally (including measure/inspect and `expect`), then unconditionally roll back all document, model and undo/redo history changes so the session is unchanged (`dry_run: true`, `rolled_back: true`). Refuses disk-writing/external steps such as save and export, layout steps and `rollback: false` before anything runs (default false)"},
@@ -451,11 +451,11 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "screenshot",
             "Look at the design",
-            "A picture of the SolidCraft design: renders it and returns the PNG in the reply as an image, to look at or show \
+            "A picture of the FORMA design: renders it and returns the PNG in the reply as an image, to look at or show \
              the user. Call it with no arguments whenever an image, render, preview or screenshot of the part is wanted; it needs \
              no window. Headless: the whole model fitted to a 960 x 600 picture from the iso view, drawn on a GPU \
              with the viewport's pipelines (a software GPU driver where there is no GPU), or by the CPU rasterizer, without \
-             analysis colours, where no GPU driver can draw it or SOLIDCRAFT_GPU=cpu. \
+             analysis colours, where no GPU driver can draw it or FORMA_GPU=cpu. \
              Connected to the app: a screenshot of the window (source \"window\", the default) or a render of the model \
              with the app's camera (source \"model\"). Both show an active section (inspect.section) with its cut face \
              capped. A model render's reply names what drew it in `renderer` (`gpu`, `gpu-software` or `cpu`, with a \
@@ -604,7 +604,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                     "path": string("Output file"),
                     "format": {"type": "string", "enum": ["step", "stp", "iges", "igs", "3mf", "3mf-tagged", "stl", "stla", "obj", "glb", "usd", "usda", "usdc", "usdz", "3dm", "urdf", "mjcf", "sdf"]},
                     "bodies": {"type": "array", "items": {"type": "string"}, "description": "Body names (default: all; not with urdf or mjcf)"},
-                    "writer": {"type": "string", "enum": ["solidcraft", "cadmpeg"], "description": "STEP and IGES only: SolidCraft's own writer (default), or cadmpeg's, which writes STEP AP242 with the components and colours but no solid names, and IGES 5.3 with each body where the design shows it; refused for other formats"},
+                    "writer": {"type": "string", "enum": ["solidcraft", "cadmpeg"], "description": "STEP and IGES only: FORMA's own writer (default), or cadmpeg's, which writes STEP AP242 with the components and colours but no solid names, and IGES 5.3 with each body where the design shows it; refused for other formats"},
                     "quality": {"type": "string", "enum": ["standard", "fine", "finest"], "description": "stl, stla, obj, 3mf, glb, usd, 3dm, urdf and sdf: how closely the mesh follows curved faces, a chord tolerance of 2e-4, 5e-5 or 1e-5 of each body's size (default standard)"},
                     "chord": {"type": "number", "minimum": 0.001, "maximum": 1000, "description": "Instead of quality, for the same formats: one chord tolerance for every body, in mm; coarser gives fewer triangles (a simulator's limit on triangles per mesh file). Refused with quality"},
                     "lay_on_print_faces": {"type": "boolean", "description": "stl, stla and 3mf: write each body that has a print face (body.print_face) laid on it, as a slicer export lays it; the reply's print_faces names the bodies laid (default false: as they lie in the design)"},
@@ -612,7 +612,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                     "place_meshes": {"type": "boolean", "description": "urdf: write the meshes where mesh_prefix points, making its folder (default false: next to the .urdf)"},
                     "effort": {"type": "number", "description": "urdf: effort limit for joints with none saved, N or N m (default 1000)"},
                     "velocity": {"type": "number", "description": "urdf: velocity limit for joints with none saved, m/s or rad/s (default 10)"},
-                    "hierarchy": {"type": "boolean", "description": "glb: false writes every body flat under the root in world coordinates, as SolidCraft 0.40 did (default true: a named node per occurrence)"},
+                    "hierarchy": {"type": "boolean", "description": "glb: false writes every body flat under the root in world coordinates, as FORMA 0.40 did (default true: a named node per occurrence)"},
                     "instance_suffix": {"type": "boolean", "description": "step: false omits the :1, :2 occurrence index suffix on exported STEP assembly occurrence names to preserve clean base names (default true: keep :n suffixes)"},
                     "images": {"type": "boolean", "description": "urdf and usd: also write each picture shown on the model as a textured visual; usd writes it only in a .usdz package (default false)"},
                     "physics": {"type": "boolean", "description": "usd: also write the joints, grounded parts and each component's mass as OpenUSD physics, for a simulator (default false)"},
@@ -639,7 +639,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
             "Machine-verify and export the final STEP part: confirms zero failing timeline features and a single closed, positive-volume \
              valid solid (unless `allow_multiple: true`), optionally transforms a temporary copy to canonical pose (bbox centered at the \
              origin with Lx >= Ly >= Lz via a proper rotation, plus optional `flip_z: true` 180 deg about X, leaving the live design \
-             untouched), writes the STEP file, and re-opens it in a completely fresh headless SolidCraft session to confirm round-trip \
+             untouched), writes the STEP file, and re-opens it in a completely fresh headless FORMA session to confirm round-trip \
              validity, volume agreement (0.5%) and bbox agreement (0.1 mm). Automatically falls back to the alternate STEP writer if \
              the default writer fails round-trip verification. Returns `ok: true` only when every check passes.",
             object(
@@ -648,7 +648,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                     "body": string("Optional body name to export (default: all bodies; strict single-solid check unless allow_multiple: true)"),
                     "canonical_pose": {"type": "boolean", "description": "Center bbox at origin and align Lx >= Ly >= Lz with a proper rotation (det=+1) for export without mutating the live model (default false)"},
                     "flip_z": {"type": "boolean", "description": "With canonical_pose: true, also rotate 180 deg about X so a mounting face sits on the bottom (default false)"},
-                    "writer": {"type": "string", "enum": ["solidcraft", "cadmpeg"], "description": "Force a specific STEP writer (default: solidcraft with automatic cadmpeg fallback on round-trip failure)"},
+                    "writer": {"type": "string", "enum": ["solidcraft", "cadmpeg"], "description": "Force a specific STEP writer (default: forma with automatic cadmpeg fallback on round-trip failure)"},
                     "allow_multiple": {"type": "boolean", "description": "Allow exporting more than one solid body (default false: requires strictly 1 closed solid)"},
                     "verify_views": {"type": "boolean", "description": "Attach a final isometric verification screenshot of the exported orientation (default true)"},
                     "max_bytes": {"type": "integer", "description": "Maximum allowed STEP file size in bytes (default 50000000 / 50 MB)"},
@@ -677,11 +677,11 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "crash_reports",
             "Crash reports",
-            "SolidCraft's crash reports on this computer (the app's when connected to it). Without `id`: the list, newest \
+            "FORMA's crash reports on this computer (the app's when connected to it). Without `id`: the list, newest \
              first (id, kind, time, message, command, count, version, path, replayable). With `id`: the whole report: \
              message, location, backtrace, app version and commit, system, the command that crashed and the recent ones, \
-             and design_path / replay_path when it can be replayed: `solidcraft-cli crashes replay <id>`, or \
-             `solidcraft-cli run <replay_path> --in <design_path>`. Reports never leave this computer.",
+             and design_path / replay_path when it can be replayed: `forma crashes replay <id>`, or \
+             `forma run <replay_path> --in <design_path>`. Reports never leave this computer.",
             object(
                 json!({
                     "id": string("A report id from the list"),
@@ -939,7 +939,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "checkpoint",
             "Save a named checkpoint",
-            "Save a named milestone checkpoint of the current design, undo history and section state (backed by SolidCraft's engine \
+            "Save a named milestone checkpoint of the current design, undo history and section state (backed by FORMA's engine \
              checkpoint stack). Bookmark known-good states such as \"base_solid\" or \"pre_fillets\" before risky operations, then \
              jump back instantly with `restore_checkpoint`.",
             object(
@@ -994,7 +994,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
              that has Y up opens lying on its back: `up: \"y\"` turns its component a quarter turn about X (Y becomes Z). glTF is Y up, \
              so it is turned by default (`up: \"z\"` keeps its axes). `names` picks what the bodies are named after when the solids' own names say nothing useful. \
              An OpenUSD file (.usd/.usda/.usdc/.usdz) opens as meshes, turned to Z up when the stage says Y is up; `geometry: \"exact\"` brings its exact B-rep \
-             where it has one (as SolidCraft's own OpenUSD exports carry) as B-rep bodies of an Import feature instead. \
+             where it has one (as FORMA's own OpenUSD exports carry) as B-rep bodies of an Import feature instead. \
              When the desktop app reuses an open tab, the reply includes `already_open: true`, `reloaded: false` and `dirty` (unsaved changes). \
              The counts describe the tab, which can differ from the file on disk even when clean. \
              A file of another kind opens with an installed importer plugin that claims its extension (the `<plugin>.<entry>` tools \
@@ -1022,7 +1022,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
             "Save the design to `path` or its current file (a design opened as .solidcraft keeps that name). New designs are .sc files. The default is a design container; a .json path selects plain JSON. Set format to container or json to override the path. \
              For `cache_level`, `compression`, `linked_bodies` and `preview`, call `execute` with `file.save`. \
              By default the path must lie in one of the agent's folders: the folder of a design opened or saved in this session (not its hidden files), \
-             SolidCraft's recovery folder, or a folder this server was started with `--allow-path DIR`. For a folder outside them, ask the user \
+             FORMA's recovery folder, or a folder this server was started with `--allow-path DIR`. For a folder outside them, ask the user \
              to add `--allow-path` and that folder to this server's arguments in their MCP client configuration.",
             object(
                 json!({
@@ -1039,8 +1039,8 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "skill_reference",
             "Skill reference",
-            "Read a document of SolidCraft's bundled agent skills (solidcraft-conjure, solidcraft-modeling, solidcraft-mechanisms, \
-             solidcraft-editing, solidcraft-checking, solidcraft-reporting, solidcraft-sheetmetal) from the copy built into SolidCraft. \
+            "Read a document of FORMA's bundled agent skills (solidcraft-conjure, solidcraft-modeling, solidcraft-mechanisms, \
+             solidcraft-editing, solidcraft-checking, solidcraft-reporting, solidcraft-sheetmetal) from the copy built into FORMA. \
              `file` defaults to reference.md, or SKILL.md for skills without reference.md; each skill also has SKILL.md. \
              Unknown skills or files are refused with the available ones.",
             object(
@@ -1220,11 +1220,11 @@ pub(crate) fn text_result(v: &Value, is_error: bool, opts: Options) -> Value {
         Value::String(s) => s.clone(),
         v => opts.json_text(v),
     };
-    let mut r = solidcraft_mcp_server::text_result(text, is_error);
+    let mut r = forma_mcp_server::text_result(text, is_error);
     if is_error
         && let Some(reason) = v
             .as_str()
-            .and_then(solidcraft_engine::panels::commands::structured_error)
+            .and_then(forma_engine::panels::commands::structured_error)
             .or_else(|| v.get("failed").and_then(|failed| failed.get("panel_error")).cloned())
     {
         r["structuredContent"] = json!({"panel_error":reason});
@@ -1248,7 +1248,7 @@ const AGENT_PREFERENCES: &[&str] =
 /// per-session named checkpoints (`checkpoint` / `restore_checkpoint`).
 #[derive(Clone, Default)]
 pub struct CallContext {
-    pub progress: Option<solidcraft_mcp_server::ProgressReporter>,
+    pub progress: Option<forma_mcp_server::ProgressReporter>,
     pub cancel: Option<Arc<AtomicBool>>,
     /// Where each step that gets a `delta` is logged (`--step-log`).
     pub step_log: Option<crate::StepLog>,
@@ -1309,10 +1309,10 @@ const READ_ONLY_COMMANDS: &[&str] = &[
 /// Whether `command` (resolved case-insensitively and trimmed as the engine does, or matched
 /// directly for control-only command names) is a pure read-only command.
 pub(crate) fn is_read_only_command(command: &str) -> bool {
-    let Some(trimmed) = solidcraft_engine::normalize_command_id(command) else {
+    let Some(trimmed) = forma_engine::normalize_command_id(command) else {
         return false;
     };
-    if let Some(spec) = solidcraft_engine::find_command(trimmed) {
+    if let Some(spec) = forma_engine::find_command(trimmed) {
         return READ_ONLY_COMMANDS.contains(&spec.id);
     }
     READ_ONLY_COMMANDS.iter().any(|candidate| candidate.eq_ignore_ascii_case(trimmed))
@@ -1387,7 +1387,7 @@ impl Backend for DocumentScopedBackend<'_> {
         self.inner.in_process()
     }
 
-    fn step_state(&mut self) -> Option<std::sync::Arc<solidcraft_engine::step_delta::StepState>> {
+    fn step_state(&mut self) -> Option<std::sync::Arc<forma_engine::step_delta::StepState>> {
         self.inner.step_state()
     }
 
@@ -1395,7 +1395,7 @@ impl Backend for DocumentScopedBackend<'_> {
         self.inner.notice()
     }
 
-    fn param_check(&self) -> solidcraft_engine::schema::ParamCheck {
+    fn param_check(&self) -> forma_engine::schema::ParamCheck {
         self.inner.param_check()
     }
 
@@ -1408,7 +1408,7 @@ impl Backend for DocumentScopedBackend<'_> {
         self.inner.side_channel()
     }
 
-    fn set_progress(&mut self, progress: Option<solidcraft_mcp_server::ProgressReporter>) {
+    fn set_progress(&mut self, progress: Option<forma_mcp_server::ProgressReporter>) {
         self.inner.set_progress(progress);
     }
 
@@ -1450,7 +1450,7 @@ pub fn call_tool_with_context(b: &mut dyn Backend, name: &str, args: &Value, opt
     }
     // A caller that did not come through the server's own check (the in-app assistant, a test)
     // gets its quoted booleans read here.
-    let read = solidcraft_mcp_server::has_quoted_boolean(args).then(|| {
+    let read = forma_mcp_server::has_quoted_boolean(args).then(|| {
         let mut args = args.clone();
         // A plugin's tool is not among the built-in ones: its own entry says which are flags.
         let definitions = if crate::plugin_tools::is_plugin_tool(name) {
@@ -1458,7 +1458,7 @@ pub fn call_tool_with_context(b: &mut dyn Backend, name: &str, args: &Value, opt
         } else {
             tool_definitions_with(opts)
         };
-        solidcraft_mcp_server::read_quoted_booleans(&definitions, name, &mut args);
+        forma_mcp_server::read_quoted_booleans(&definitions, name, &mut args);
         args
     });
     let args = read.as_ref().unwrap_or(args);
@@ -1500,10 +1500,10 @@ const LOST_PROJECTION_HINT: &str = "A sketch lost a projection: the face, edge o
      true}` reads every link again where its source is now.";
 
 /// A tool reply with [`LOST_PROJECTION_HINT`] after it when any of its text shows a lost projection
-/// ([`solidcraft_engine::doc::mentions_lost_projection`]); any other reply as it is.
+/// ([`forma_engine::doc::mentions_lost_projection`]); any other reply as it is.
 fn with_lost_projection_hint(mut reply: Value) -> Value {
     let Some(content) = reply.get_mut("content").and_then(Value::as_array_mut) else { return reply };
-    if content.iter().any(|c| c.get("text").and_then(Value::as_str).is_some_and(solidcraft_engine::doc::mentions_lost_projection)) {
+    if content.iter().any(|c| c.get("text").and_then(Value::as_str).is_some_and(forma_engine::doc::mentions_lost_projection)) {
         content.push(json!({"type": "text", "text": LOST_PROJECTION_HINT}));
     }
     reply
@@ -1532,7 +1532,7 @@ fn call_tool_inner(b: &mut dyn Backend, name: &str, args: &Value, a: &Map<String
         "run_script" => return crate::code_mode::run_script(b, a, opts, ctx),
         "check_parameters" => return check_parameters(b, a, opts),
         "execute" => return execute(b, a, opts, ctx),
-        "find_commands" => crate::find::find_commands(&solidcraft_engine::command_specs(), a),
+        "find_commands" => crate::find::find_commands(&forma_engine::command_specs(), a),
         "call_command" => return call_command(b, a, opts, ctx),
         "undo" if opts.conjure => return conjure_simple_mutation(b, "undo", "edit.undo", a, opts),
         "redo" if opts.conjure => return conjure_simple_mutation(b, "redo", "edit.redo", a, opts),
@@ -2152,7 +2152,7 @@ fn command_error(command: &str, error: String) -> String {
         return error;
     }
     let raw_id = command.split(['{', '(']).next().unwrap_or(command).trim();
-    let id = raw_id.strip_prefix("solidcraft.").or_else(|| raw_id.strip_prefix("SolidCraft.")).unwrap_or(raw_id);
+    let id = raw_id.strip_prefix("forma.").or_else(|| raw_id.strip_prefix("FORMA.")).unwrap_or(raw_id);
     // An id that is exactly a registered tool name confuses the two namespaces: name the
     // distinction and its recovery instead of offering unrelated closest-command suggestions.
     if raw_id == command.trim() && is_tool_name(id) {
@@ -2168,7 +2168,7 @@ fn command_error(command: &str, error: String) -> String {
     let verb = id.rsplit(['.', ' ', '-']).find(|s| !s.is_empty());
     let words: Vec<_> = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|s| !s.is_empty()).collect();
     let primary_verbs = ["assign", "set", "create", "add", "edit", "apply", "new"];
-    let mut closest: Vec<_> = solidcraft_engine::command_specs()
+    let mut closest: Vec<_> = forma_engine::command_specs()
         .into_iter()
         .filter_map(|spec| {
             let candidate = normalize(spec.id);
@@ -2210,7 +2210,7 @@ fn command_error(command: &str, error: String) -> String {
                 || (spec.id == "solid.move"
                     && words.iter().any(|w| w.eq_ignore_ascii_case("translate") || w.eq_ignore_ascii_case("move"))
                     && words.iter().any(|w| w.eq_ignore_ascii_case("solid") || w.eq_ignore_ascii_case("body")));
-            let alternative = solidcraft_engine::cmd::command_verb_alternative(id, spec.id) || cad_synonym;
+            let alternative = forma_engine::cmd::command_verb_alternative(id, spec.id) || cad_synonym;
             (alternative || dot_prefix || ns_primary || distance <= near || exact_verb || subword_verb || shared > 0).then_some((
                 normalized != candidate,
                 !alternative,
@@ -2247,7 +2247,7 @@ fn is_tool_name(name: &str) -> bool {
 /// tool namespace, not to a typo's closest-command suggestions. A tool that stands for one
 /// engine command (`undo` is `edit.undo`) names that command id.
 fn tool_name_error(requested: &str, tool: &str) -> String {
-    match solidcraft_engine::agent_tools::tool_command(tool) {
+    match forma_engine::agent_tools::tool_command(tool) {
         Some(command) => format!(
             "unknown command `{requested}`: `{tool}` is an MCP tool, not an engine command id. Its engine command id is `{command}` (describe_command {{\"id\": \"{command}\"}} gives its parameters), or call the `{tool}` tool itself."
         ),
@@ -2298,17 +2298,15 @@ fn command_distance(a: &str, b: &str) -> usize {
 /// own (the engine's `kicad_open_properties`, not a copy).
 fn open_properties(mut own: Value) -> Value {
     if let Some(map) = own.as_object_mut() {
-        map.extend(solidcraft_engine::schema::file::kicad_open_properties());
+        map.extend(forma_engine::schema::file::kicad_open_properties());
     }
     own
 }
 
 /// The arguments of `open` that `doc.open` takes.
 fn open_params(a: &Map<String, Value>) -> Value {
-    let keys: Vec<&str> = ["path", "new_tab", "up", "names", "geometry"]
-        .into_iter()
-        .chain(solidcraft_engine::schema::file::KICAD_OPEN_OPTIONS.iter().copied())
-        .collect();
+    let keys: Vec<&str> =
+        ["path", "new_tab", "up", "names", "geometry"].into_iter().chain(forma_engine::schema::file::KICAD_OPEN_OPTIONS.iter().copied()).collect();
     pick(a, &keys)
 }
 
@@ -2369,11 +2367,11 @@ fn dispatch(b: &mut dyn Backend, name: &str, a: &Map<String, Value>) -> Result<V
     match name {
         "version" => {
             let info = b.call("ui.help", json!({}))?;
-            let version = info.get("version").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or("SolidCraft did not report a version")?;
+            let version = info.get("version").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or("FORMA did not report a version")?;
             let commit = match info.get("commit") {
                 None | Some(Value::Null) => "unknown",
                 Some(Value::String(s)) if !s.is_empty() => s,
-                _ => return Err("SolidCraft reported an invalid source commit".into()),
+                _ => return Err("FORMA reported an invalid source commit".into()),
             };
             // Auto may have discovered the app while making this call.
             Ok(json!({"version": version, "commit": commit, "mode": if b.has_ui() { "app" } else { "headless" }}))
@@ -2448,7 +2446,7 @@ fn dispatch(b: &mut dyn Backend, name: &str, a: &Map<String, Value>) -> Result<V
             let mut result = json!({"body": a.get("body")});
             if let Some(filter) = normal_filter {
                 let normal = xyz(filter).ok_or("face_normal must have three finite coordinates")?;
-                let cosine = solidcraft_engine::kernel::direction_cosine;
+                let cosine = forma_engine::kernel::direction_cosine;
                 if cosine(normal, normal).is_none() {
                     return Err("normal must be a nonzero vector".into());
                 }
@@ -2782,7 +2780,7 @@ fn pending(b: &mut dyn Backend) -> Result<Value, String> {
 /// Replace raw JSON Schemas in an `engine.describe` reply with a compact typed signature unless
 /// the caller opted into `schemas: true`.
 fn compact_describe(id: &str, mut reply: Value) -> Value {
-    if let Some(spec) = solidcraft_engine::find_command(id)
+    if let Some(spec) = forma_engine::find_command(id)
         && let Some(obj) = reply.as_object_mut()
     {
         let sig_entry = crate::find::entry(spec, false);
@@ -2833,7 +2831,7 @@ pub(crate) fn batch_step_command(step: &Value) -> Option<(&'static str, Value)> 
     } else {
         (command.as_str(), params)
     };
-    solidcraft_engine::find_command(id).map(|spec| (spec.id, params))
+    forma_engine::find_command(id).map(|spec| (spec.id, params))
 }
 
 /// A `batch` step as the engine command it runs: an engine command as it is, or one of these
@@ -2987,23 +2985,23 @@ fn batch_step(step: &Value) -> Result<(String, Value, Option<Narrow>), String> {
 }
 
 /// `args` as tool `name` takes them, a quoted boolean read as the boolean
-/// ([`solidcraft_mcp_server::read_quoted_booleans`]), when its schema accepts them.
+/// ([`forma_mcp_server::read_quoted_booleans`]), when its schema accepts them.
 pub(crate) fn checked_arguments(opts: Options, name: &str, mut args: Value) -> Option<Value> {
     let defs = tool_definitions_with(opts);
-    solidcraft_mcp_server::read_quoted_booleans(&defs, name, &mut args);
-    solidcraft_mcp_server::check_arguments(&defs, name, &args).ok().map(|()| args)
+    forma_mcp_server::read_quoted_booleans(&defs, name, &mut args);
+    forma_mcp_server::check_arguments(&defs, name, &args).ok().map(|()| args)
 }
 
 /// A step that names a tool, with the quoted booleans in its `params` read as that tool's own
 /// call reads them. `None`: the step has none, or names no tool, and goes as it is.
 fn step_with_booleans(step: &Value, opts: Options, defs: &mut Option<Vec<Value>>) -> Option<Value> {
     let tool = step.get("command").or_else(|| step.get("id")).and_then(Value::as_str)?;
-    let params = step.get("params").filter(|p| solidcraft_mcp_server::has_quoted_boolean(p))?;
+    let params = step.get("params").filter(|p| forma_mcp_server::has_quoted_boolean(p))?;
     if tool.contains('.') || !TOOL_STEPS.contains(&tool) {
         return None;
     }
     let mut params = params.clone();
-    solidcraft_mcp_server::read_quoted_booleans(defs.get_or_insert_with(|| tool_definitions_with(opts)), tool, &mut params);
+    forma_mcp_server::read_quoted_booleans(defs.get_or_insert_with(|| tool_definitions_with(opts)), tool, &mut params);
     let mut step = step.clone();
     step.as_object_mut()?.insert("params".into(), params);
     Some(step)
@@ -3016,7 +3014,7 @@ fn step_with_booleans(step: &Value, opts: Options, defs: &mut Option<Vec<Value>>
 fn tool_step_arguments(step: &Value, defs: &[Value]) -> Result<(), String> {
     let tool = step.get("command").or_else(|| step.get("id")).and_then(Value::as_str).unwrap_or_default();
     let arguments = step.get("params").filter(|p| !p.is_null()).cloned().unwrap_or(json!({}));
-    solidcraft_mcp_server::check_arguments(defs, tool, &arguments)
+    forma_mcp_server::check_arguments(defs, tool, &arguments)
 }
 
 /// The tool names a `batch` step may not be (or is mapped from): `execute` must not wrap them.
@@ -3379,7 +3377,7 @@ impl BatchOutcome {
 /// Commands that write to disk, trigger external actions, or mutate state outside a document
 /// checkpoint, and therefore cannot run inside a `batch` with `dry_run: true`.
 pub(crate) fn dry_run_refusal(id: &str, params: Option<&Value>) -> Option<String> {
-    let Some(spec) = solidcraft_engine::find_command(id) else {
+    let Some(spec) = forma_engine::find_command(id) else {
         if id.eq_ignore_ascii_case("view.pick") {
             return None;
         }
@@ -3447,7 +3445,7 @@ pub(crate) fn dry_run_refusal(id: &str, params: Option<&Value>) -> Option<String
             | "diagnostics.crash_test"
     );
     let writes_file = always_side_effect
-        || solidcraft_engine::control_pending::command_effect(canonical, params.unwrap_or(&Value::Null)) == solidcraft_control::Effect::WritesFile
+        || forma_engine::control_pending::command_effect(canonical, params.unwrap_or(&Value::Null)) == forma_control::Effect::WritesFile
         || (canonical == "assembly.bom" && has_param("path"))
         || (canonical == "inspect.compare_picture" && has_param("overlay"))
         || (canonical == "doc.recover" && params.and_then(|p| p.get("discard")).and_then(Value::as_bool) == Some(true));
@@ -3649,7 +3647,7 @@ fn batch_steps_safe_for_outer_checkpoint(a: &Map<String, Value>) -> bool {
 /// not be the one it started on. A command this server does not know may do so in a newer app.
 fn changes_design(step: &Value) -> bool {
     let id = step.get("command").or_else(|| step.get("id")).and_then(Value::as_str).unwrap_or_default();
-    solidcraft_engine::find_command(id).is_none_or(|spec| {
+    forma_engine::find_command(id).is_none_or(|spec| {
         matches!(
             spec.id,
             "doc.open"
@@ -3718,8 +3716,8 @@ fn layout_step(step: &Value) -> bool {
     command.split('.').next().is_some_and(|area| area.eq_ignore_ascii_case("panel") || area.eq_ignore_ascii_case("layout"))
 }
 
-fn atomic_layout_refusal(count: usize, rule: solidcraft_engine::panels::Rule, detail: &str) -> BatchOutcome {
-    use solidcraft_engine::panels::{commands, error};
+fn atomic_layout_refusal(count: usize, rule: forma_engine::panels::Rule, detail: &str) -> BatchOutcome {
+    use forma_engine::panels::{commands, error};
     let mut reply = commands::sequential_failure(0, None, commands::error_text(error(rule, detail)), Vec::new());
     reply["ok"] = json!(false);
     reply["applied"] = json!([]);
@@ -3732,7 +3730,7 @@ fn atomic_layout_refusal(count: usize, rule: solidcraft_engine::panels::Rule, de
     BatchOutcome::err(reply)
 }
 
-fn preflight_refusal(refusal: solidcraft_engine::batch_preflight::Refusal, steps: &[Value], rollback: bool, dry_run: bool) -> BatchOutcome {
+fn preflight_refusal(refusal: forma_engine::batch_preflight::Refusal, steps: &[Value], rollback: bool, dry_run: bool) -> BatchOutcome {
     let mut reply = refusal.reply(steps.len(), rollback);
     reply["ok"] = json!(false);
     reply["applied"] = json!([]);
@@ -3771,7 +3769,7 @@ fn batch_run(
     let rollback = dry_run || a.get("rollback").and_then(Value::as_bool).unwrap_or(true);
     if steps.len() > MAX_BATCH {
         if rollback && steps.iter().any(layout_step) {
-            return atomic_layout_refusal(steps.len(), solidcraft_engine::panels::Rule::CollectionLimit, "atomic layout batch step count cap");
+            return atomic_layout_refusal(steps.len(), forma_engine::panels::Rule::CollectionLimit, "atomic layout batch step count cap");
         }
         return BatchOutcome::err(json!(format!("batch too long ({} steps, at most {MAX_BATCH})", steps.len())));
     }
@@ -3801,7 +3799,7 @@ fn batch_run(
             if dry_run && let Some(reason) = dry_run_refusal(id, command_params) {
                 return Err(reason);
             }
-            match solidcraft_engine::find_command(id).map(|spec| spec.id) {
+            match forma_engine::find_command(id).map(|spec| spec.id) {
                 Some(c @ ("component.edit_in_place" | "component.finish_edit")) => {
                     Err(format!("`{c}` goes to another design's tab: send it on its own, not in a batch"))
                 }
@@ -3856,9 +3854,9 @@ fn batch_run(
     // and `strict` refuses it here or in the app, as before.
     let level = b.param_check();
     let refusal = match (b.in_process(), level) {
-        (true, ParamCheck::Off) => solidcraft_engine::batch_preflight::check(steps, ParamCheck::Strict, &[]),
-        (true, level) => solidcraft_engine::batch_preflight::check(steps, level, &[]),
-        (false, ParamCheck::Off) => solidcraft_engine::batch_preflight::contracts(steps),
+        (true, ParamCheck::Off) => forma_engine::batch_preflight::check(steps, ParamCheck::Strict, &[]),
+        (true, level) => forma_engine::batch_preflight::check(steps, level, &[]),
+        (false, ParamCheck::Off) => forma_engine::batch_preflight::contracts(steps),
         (false, _) => None,
     };
     if let Some(refusal) = refusal {
@@ -3892,13 +3890,13 @@ fn batch_run(
     {
         o.insert("discard".into(), Value::Bool(true));
     }
-    let fits_transport = params.to_string().len().saturating_add(64 * 1024) <= solidcraft_engine::MAX_LINE;
+    let fits_transport = params.to_string().len().saturating_add(64 * 1024) <= forma_engine::MAX_LINE;
     let one_request = fits_transport && !step_deltas;
     // Oversized bridged dry runs go step by step: refuse unrecognized commands before taking a checkpoint.
     if dry_run
         && !one_request
         && b.has_ui()
-        && let Some(mut refusal) = solidcraft_engine::batch_preflight::check(steps, solidcraft_engine::schema::ParamCheck::Off, &[])
+        && let Some(mut refusal) = forma_engine::batch_preflight::check(steps, forma_engine::schema::ParamCheck::Off, &[])
     {
         if let Some(command) = &refusal.command {
             refusal.error = format!("this MCP server does not recognize `{command}`. Run it separately or use `rollback: false`");
@@ -3919,7 +3917,7 @@ fn batch_run(
                 if e.starts_with(crate::backend::NOT_RUNNING)
                     || e.starts_with(STILL_RUNNING)
                     || e.contains(crate::backend::REFUSED_UNRUN)
-                    || e.starts_with(solidcraft_control::NOT_RUN) =>
+                    || e.starts_with(forma_control::NOT_RUN) =>
             {
                 return BatchOutcome::err(Value::String(e));
             }
@@ -4020,7 +4018,7 @@ fn batch_run(
         forget_checkpoint(b, dry_checkpoint);
         return atomic_layout_refusal(
             steps.len(),
-            if fits_transport { solidcraft_engine::panels::Rule::Capability } else { solidcraft_engine::panels::Rule::CollectionLimit },
+            if fits_transport { forma_engine::panels::Rule::Capability } else { forma_engine::panels::Rule::CollectionLimit },
             if fits_transport {
                 "authoritative atomic layout batch capability is unavailable"
             } else {
@@ -4032,7 +4030,7 @@ fn batch_run(
     // Check IDs here and leave parameter checking to the app that executes the steps.
     if rollback
         && b.has_ui()
-        && let Some(mut refusal) = solidcraft_engine::batch_preflight::check(steps, solidcraft_engine::schema::ParamCheck::Off, &[])
+        && let Some(mut refusal) = forma_engine::batch_preflight::check(steps, forma_engine::schema::ParamCheck::Off, &[])
     {
         forget_checkpoint(b, dry_checkpoint);
         if let Some(command) = &refusal.command {
@@ -4055,16 +4053,16 @@ fn batch_run(
     let mut last: Option<crate::step_delta::Snapshot> = None;
     // With `coalesce_parameters`, each run of plain parameter edits as one edit (#5822); a run
     // whose combined edit is refused goes step by step.
-    for run in solidcraft_engine::batch_params::plan(steps, coalesce) {
+    for run in forma_engine::batch_params::plan(steps, coalesce) {
         let singles = match run {
-            solidcraft_engine::batch_params::BatchRun::Step(i) => vec![i],
-            solidcraft_engine::batch_params::BatchRun::Params { steps: indices, changes } => {
+            forma_engine::batch_params::BatchRun::Step(i) => vec![i],
+            forma_engine::batch_params::BatchRun::Params { steps: indices, changes } => {
                 if ctx.is_cancelled() {
                     let at = indices.first().copied().unwrap_or(results.len());
                     return cancel_batch(b, start, dry_checkpoint, rollback, timed, rows, clock.ms(), steps, results, at);
                 }
                 let watch = step_deltas.then(|| step_before(b, &mut last));
-                let combined = solidcraft_engine::batch_params::combined_params(&changes);
+                let combined = forma_engine::batch_params::combined_params(&changes);
                 let (r, took) = timing::time(profile, || exec(b, "parameters.change", combined.clone()));
                 match r {
                     Ok(v) => {
@@ -4072,7 +4070,7 @@ fn batch_run(
                             rows.push(took.to_json(indices.first().copied().unwrap_or(0), "parameters.change"));
                         }
                         let d = watch.map(|ms| step_after(b, &mut last, "parameters.change", &v, ms));
-                        let mut run: Vec<Value> = solidcraft_engine::batch_params::step_results(steps, &indices, &v)
+                        let mut run: Vec<Value> = forma_engine::batch_params::step_results(steps, &indices, &v)
                             .into_iter()
                             .map(|v| if verbose { v } else { compact(v) })
                             .collect();
@@ -4771,7 +4769,7 @@ fn try_parameters(b: &mut dyn Backend, changes: &Map<String, Value>, reports: &[
 /// name instead; any other refusal (an expression that does not evaluate) is the error. Returns
 /// each parameter's value now and the features rebuilt.
 fn apply_parameters(b: &mut dyn Backend, changes: &Map<String, Value>) -> Result<(Map<String, Value>, Value), String> {
-    let combined = solidcraft_engine::batch_params::combined_params(changes);
+    let combined = forma_engine::batch_params::combined_params(changes);
     match exec(b, "parameters.change", combined) {
         Ok(v) => Ok((v["changed"].as_object().cloned().unwrap_or_default(), v["recomputed"].clone())),
         Err(e) if e.contains("`name`") || e.contains("`changes`") => {
@@ -4869,7 +4867,7 @@ static SHOT: AtomicU64 = AtomicU64::new(0);
 /// `screenshot`: render or capture to a file, return it as an MCP image content block.
 fn screenshot(b: &mut dyn Backend, a: &Map<String, Value>) -> Value {
     match capture(b, a) {
-        Ok((png, info)) => solidcraft_mcp_server::image_result(&png, "image/png", info.to_string()),
+        Ok((png, info)) => forma_mcp_server::image_result(&png, "image/png", info.to_string()),
         Err(e) => text_result(&Value::String(e), true, Options::default()),
     }
 }
@@ -4897,7 +4895,7 @@ fn compare_picture(b: &mut dyn Backend, a: &Map<String, Value>, opts: Options) -
                 obj.remove("overlay");
             }
             match png {
-                Ok(png) => solidcraft_mcp_server::image_result(&png, "image/png", info.to_string()),
+                Ok(png) => forma_mcp_server::image_result(&png, "image/png", info.to_string()),
                 Err(e) => {
                     info["overlay_error"] = json!(format!("{path}: {e} (is the app on another machine?)"));
                     json!({"content": [{"type": "text", "text": info.to_string()}]})
@@ -4925,7 +4923,7 @@ fn capture(b: &mut dyn Backend, a: &Map<String, Value>) -> Result<(Vec<u8>, Valu
     let targeted_document = a.get("document").is_some_and(|v| !v.is_null());
     // Bodies hidden, isolated or faded in this picture only: a model render of a copy.
     let shown: Vec<(&str, Value)> =
-        solidcraft_engine::view::PICTURE_SHOWN_KEYS.into_iter().filter_map(|k| a.get(k).filter(|v| !v.is_null()).map(|v| (k, v.clone()))).collect();
+        forma_engine::view::PICTURE_SHOWN_KEYS.into_iter().filter_map(|k| a.get(k).filter(|v| !v.is_null()).map(|v| (k, v.clone()))).collect();
     let window = match str_arg(a, "source") {
         Some("model") => false,
         Some("window") if labels => return Err("screenshot: `labels` applies to model renders; use source \"model\"".into()),

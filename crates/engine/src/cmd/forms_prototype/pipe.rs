@@ -2,7 +2,7 @@
 use super::*;
 use crate::doc::forms::{Definition, Generator, Pipe, PipeSource, Placement};
 use crate::forms_prototype::validation::{authoring_frame, pipe_source_state};
-use solidcraft_feature_forms::{
+use forma_feature_forms::{
     pipe_network::{PipeSettings, SegmentOverride},
     primitives::Parameters,
 };
@@ -137,7 +137,7 @@ pub(super) fn install(
     s: &mut Session,
     frame: &crate::doc::Mat,
     mut pipe: Pipe,
-    built: solidcraft_feature_forms::pipe_network::BuiltPipe,
+    built: forma_feature_forms::pipe_network::BuiltPipe,
     size: f64,
 ) -> Result<Value> {
     pipe.source.transform_picks(frame);

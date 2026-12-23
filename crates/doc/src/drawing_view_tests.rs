@@ -1,6 +1,6 @@
 use cad_values::Vec3;
+use forma_geom::Vec3Geom;
 use serde_json::json;
-use solidcraft_geom::Vec3Geom;
 
 use super::*;
 

@@ -18,16 +18,16 @@
 //! through the workspace's own Esc.
 use cad_geom::det::DetMath;
 use cad_values::{Seg2, Vec2};
-use serde_json::{Value, json};
-use solidcraft_engine::sketch::{LinearAxis, in_sector, linear_axis};
-use solidcraft_engine::{
+use forma_engine::sketch::{LinearAxis, in_sector, linear_axis};
+use forma_engine::{
     doc::{
         drawing::{dimension::RoundFace, flat_ref::FlatRef},
         ids,
     },
     geom::{Seg2Geom, Vec2Geom},
 };
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
+use serde_json::{Value, json};
 
 use super::close_panel;
 use super::edge_pick::{Of, Picked, RELAYOUT_PX, Shape, at_scale, hovered_with_flat, paint_pick, pick_with_flat, with_outline};
@@ -150,7 +150,7 @@ fn stroke_centre(stroke: &[Seg2]) -> Option<Vec2> {
         [only] => only.point_at(0.5),
         _ => stroke.get(stroke.len() / 2)?.point_at(0.0),
     };
-    solidcraft_kernel::planar::circumcentre(first.into(), middle.into(), last.into()).map(Into::into)
+    forma_kernel::planar::circumcentre(first.into(), middle.into(), last.into()).map(Into::into)
 }
 
 /// A linear dimension's direction as `drawing.dimension.add` takes it, square to a line running
@@ -252,7 +252,7 @@ pub(crate) fn kind_for(app: &SolveApp, picks: &[Picked], at: Vec2) -> Option<Val
 /// picked (#27328); an outline of any other surface (a torus) is never picked (`no_size` in
 /// [`on_sheet`]). Two outlines of different cylinders, parallel on paper, are the distance across
 /// them, each by the silhouette it is
-/// ([`DrawingOutline::sides`](solidcraft_engine::cmd::DrawingOutline::sides)). An outline with an
+/// ([`DrawingOutline::sides`](forma_engine::cmd::DrawingOutline::sides)). An outline with an
 /// edge measures nothing.
 fn outline_kind(picks: &[Picked], at: Vec2) -> Option<Value> {
     // A face that couldn't be read goes as a cylinder's, as before the tool read surfaces, so the
@@ -330,8 +330,8 @@ pub(super) fn panel(app: &mut SolveApp, ui: &mut egui::Ui) {
         (false, _) => "ui.drawing_dimension_tool.pick",
     };
     let text = match &refused {
-        Some(reason) => solidcraft_ui_text::format(key, &[("reason", reason)]),
-        None => solidcraft_ui_text::tr_by_id(key).to_owned(),
+        Some(reason) => forma_ui_text::format(key, &[("reason", reason)]),
+        None => forma_ui_text::tr_by_id(key).to_owned(),
     };
     // The option is for a lone straight edge: what it picks stays the edge's own length without it.
     let straight = app.drawing_workspace.dimension.as_ref().is_some_and(Draft::offers_overall);
@@ -355,7 +355,7 @@ pub(crate) fn refusal(app: &SolveApp) -> Option<&str> {
 }
 
 /// The engine's reason without the command's name in front, in the user's language where known.
-fn reason(error: &solidcraft_engine::EngineError) -> String {
+fn reason(error: &forma_engine::EngineError) -> String {
     let text = error.to_string();
     let prefix = format!("invalid parameters for `{COMMAND}`: ");
     crate::i18n::tr_diagnostic(text.strip_prefix(&prefix).unwrap_or(&text))
@@ -427,7 +427,7 @@ impl Draft {
             *kind != params["kind"] || snap.as_ref().is_some_and(|s| s.crossed(point) || s.left_its_line(point))
         };
         if self.snap.as_ref().is_none_or(stale) {
-            let snaps = solidcraft_engine::cmd::drawing_dimension_preview_snaps(&app.session, &params).ok();
+            let snaps = forma_engine::cmd::drawing_dimension_preview_snaps(&app.session, &params).ok();
             self.snap = Some((params["kind"].clone(), snaps.and_then(|read| TextSnap::of_reply(&read, point))));
         }
         self.snap.as_mut().and_then(|(_, snap)| snap.as_mut()).map_or(point, |snap| snap.pointer(point, at, free))
@@ -438,7 +438,7 @@ impl Draft {
 /// group from the same layout, at its paper size, so the preview is what the click places.
 fn preview(app: &mut SolveApp, draft: &Draft, at: Vec2) -> Option<Preview> {
     let params = params_for(app, draft, at)?;
-    Some(match solidcraft_engine::cmd::drawing_dimension_preview(&app.session, &params) {
+    Some(match forma_engine::cmd::drawing_dimension_preview(&app.session, &params) {
         Ok(scene) => Preview { at, marks: Some(crate::drawing_sheet_page::Marks::of(&scene, 0, PREVIEW_TOLERANCE_MM)), refused: None },
         Err(error) => Preview { at, marks: None, refused: Some(reason(&error)) },
     })
@@ -592,13 +592,13 @@ mod tests {
     use cad_geom::det;
     use cad_geom::det::DetMath;
     use cad_values::Vec3;
-    use solidcraft_engine::drawing_dimension_paper::Turn;
+    use forma_engine::drawing_dimension_paper::Turn;
 
     use super::*;
 
     /// A box with a 6 mm hole through it inside component Block, and a front view of it.
     fn block_in_a_component() -> (SolveApp, Value, u64) {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         let block = s.execute("component.create", &json!({"name": "Block"})).unwrap()["occurrence"].as_u64().unwrap();
         s.execute("solid.box", &json!({"length": 20, "width": 30, "height": 10, "body_name": "Block", "operation": "new"})).unwrap();
         s.execute("solid.hole", &json!({"position": [10, 15, 10], "direction": [0, 0, -1], "diameter": 6})).unwrap();
@@ -668,7 +668,7 @@ mod tests {
     /// edges instead of a bare point, avoiding "is a corner of more than one body" (#25108).
     #[test]
     fn touching_bodies_at_a_shared_corner_can_be_dimensioned() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 30, "height": 10, "corner": [0, 0, 0], "body_name": "Lower", "operation": "new"}))
             .unwrap();
         s.execute("solid.hole", &json!({"position": [10, 0, 5], "direction": [0, 1, 0], "diameter": 4, "targets": ["Lower"]})).unwrap();
@@ -723,7 +723,7 @@ mod tests {
     /// Touching component occurrences sharing a world corner can also be dimensioned across (#25108).
     #[test]
     fn touching_component_occurrences_at_a_shared_corner_can_be_dimensioned() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         let occ1 = s.execute("component.create", &json!({"name": "Board"})).unwrap()["occurrence"].as_u64().unwrap();
         s.execute("solid.box", &json!({"length": 20, "width": 30, "height": 10, "corner": [0, 0, 0], "body_name": "Board", "operation": "new"}))
             .unwrap();
@@ -776,7 +776,7 @@ mod tests {
     /// perpendicular edge (90° angle), and a face-on hole's centre (15 mm) (#25581).
     #[test]
     fn round_edge_seen_edge_on_can_be_dimensioned_against_another_edge() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 80, "width": 50, "height": 6, "body_name": "Plate"})).unwrap();
         s.execute("solid.cylinder", &json!({"radius": 12, "height": 12, "base": [40, 25, 6], "operation": "join", "targets": ["Plate"]})).unwrap();
         s.execute(
@@ -848,7 +848,7 @@ mod tests {
     /// with two holes, at (20, 10) and (50, 30).
     #[test]
     fn a_turned_views_picks_make_the_dimension_they_make_unturned() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 80, "width": 10, "height": 40, "body_name": "Plate"})).unwrap();
         for (x, z) in [(20, 10), (50, 30)] {
             let hole = json!({"radius": 3, "height": 12, "base": [x, -1, z], "axis": "Y", "operation": "cut", "targets": ["Plate"]});
@@ -889,8 +889,8 @@ mod tests {
                 // Where the view draws the part's point (x, z) of its front face on the sheet.
                 let d = &app.session.doc.drawings[0];
                 let (id, centre) = (d.views[0].id, d.view_centre(d.views[0].id).unwrap());
-                let on = solidcraft_engine::drawing_view::on_sheet(&app.session, d, id, "test").unwrap();
-                let frame = solidcraft_engine::drawing_view::view_frame(&d.resolve_view(id).unwrap(), &on.extents.model, centre, "test").unwrap();
+                let on = forma_engine::drawing_view::on_sheet(&app.session, d, id, "test").unwrap();
+                let frame = forma_engine::drawing_view::view_frame(&d.resolve_view(id).unwrap(), &on.extents.model, centre, "test").unwrap();
                 let paper = |(x, z): (f64, f64)| frame.to_paper(Vec3::new(x, 0.0, z));
                 let what = format!("turned {turn}: {over:?}, the pointer at {pointer:?}");
                 let picks: Vec<Picked> = over
@@ -918,8 +918,8 @@ mod tests {
     /// a whole cylinder, gives the distance to the boss's near side; the boss's outline alone, its Ø.
     #[test]
     fn outlines_of_rounded_corners_are_dimensioned_between() {
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = forma_engine_app::session();
+        s.run_script(&forma_engine::sample::script()).unwrap();
         s.execute("drawing.create", &json!({})).unwrap();
         let view = s.execute("drawing.view.base", &json!({"sheet": "Sheet 1", "view": "front", "scale": "1:1", "position_mm": [200, 150]})).unwrap()
             ["view"]
@@ -959,8 +959,8 @@ mod tests {
     /// they stay as they were: the boss's Ø, and nothing for the corner until a second line.
     #[test]
     fn one_outline_beside_it_gives_its_length() {
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = forma_engine_app::session();
+        s.run_script(&forma_engine::sample::script()).unwrap();
         s.execute("drawing.create", &json!({})).unwrap();
         let view = s.execute("drawing.view.base", &json!({"sheet": "Sheet 1", "view": "front", "scale": "1:1", "position_mm": [200, 150]})).unwrap()
             ["view"]
@@ -995,8 +995,8 @@ mod tests {
     /// shows the lines turned, while the engine measures on the view as it is before its turn.
     #[test]
     fn outlines_in_a_turned_view_read_the_same_distance() {
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = forma_engine_app::session();
+        s.run_script(&forma_engine::sample::script()).unwrap();
         s.execute("drawing.create", &json!({})).unwrap();
         let view = s.execute("drawing.view.base", &json!({"sheet": "Sheet 1", "view": "front", "scale": "1:1", "position_mm": [200, 150]})).unwrap()
             ["view"]
@@ -1008,8 +1008,8 @@ mod tests {
             // Where the turned view draws the part's point (x, z) on the sheet.
             let d = &app.session.doc.drawings[0];
             let (id, centre) = (d.views[0].id, d.view_centre(d.views[0].id).unwrap());
-            let on = solidcraft_engine::drawing_view::on_sheet(&app.session, d, id, "test").unwrap();
-            let frame = solidcraft_engine::drawing_view::view_frame(&d.resolve_view(id).unwrap(), &on.extents.model, centre, "test").unwrap();
+            let on = forma_engine::drawing_view::on_sheet(&app.session, d, id, "test").unwrap();
+            let frame = forma_engine::drawing_view::view_frame(&d.resolve_view(id).unwrap(), &on.extents.model, centre, "test").unwrap();
             let mut picked = |x: f64, z: f64| {
                 let at = frame.to_paper(Vec3::new(x, 25.0, z));
                 let (picked_view, picked) = pick(&mut app, sheet, at, 1.0, true).unwrap().unwrap_or_else(|| panic!("{turn}: nothing at {at:?}"));

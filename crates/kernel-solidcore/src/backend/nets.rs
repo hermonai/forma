@@ -3,6 +3,12 @@
 //! (`surface_cvs::edit_faces`), the record they make taken back as a body whose faces and edges
 //! are the input's, each in its place.
 
+use forma_kernel_api::nets::{
+    BoxSide, Continuity, CreaseRun, EdgeEdit, EdgeEdited, EditLimits, FaceEdit, FaceEdited, FaceField, FieldLock, FieldLocks, GapLaw, GapOutlier,
+    GapTrend, KnotCheck, KnotSkip, NearPair, NetCheck, NetCrease, NetDirection, NetEdit, NetEditRefused, NetEdited, NetInput, NetShape, NetSheet,
+    NetSheetRefused, PointMove, RemovedKnot, RunGap,
+};
+use forma_kernel_api::{ControlNets, FaceNet, NetRefused};
 use solidcore_ops::continuity::ContinuityTolerances as OpsTolerances;
 use solidcore_ops::net_sheet::{NetSheet as OpsNetSheet, NetSheetRefusal as OpsSheetRefusal, Side as OpsSide};
 use solidcore_ops::surface_cvs::{
@@ -11,12 +17,6 @@ use solidcore_ops::surface_cvs::{
     RemovedKnot as OpsRemoved, edit_faces, face_edit_net, face_net_check, face_surface_net, field_face as ops_field_face, field_of_moves,
     offset_field,
 };
-use solidcraft_kernel_api::nets::{
-    BoxSide, Continuity, CreaseRun, EdgeEdit, EdgeEdited, EditLimits, FaceEdit, FaceEdited, FaceField, FieldLock, FieldLocks, GapLaw, GapOutlier,
-    GapTrend, KnotCheck, KnotSkip, NearPair, NetCheck, NetCrease, NetDirection, NetEdit, NetEditRefused, NetEdited, NetInput, NetShape, NetSheet,
-    NetSheetRefused, PointMove, RemovedKnot, RunGap,
-};
-use solidcraft_kernel_api::{ControlNets, FaceNet, NetRefused};
 
 use super::Solidcore;
 use crate::body::Body;
@@ -224,7 +224,7 @@ fn edit_body(body: &Body, edits: &[FaceEdit], l: &EditLimits) -> Result<(Body, N
         crate::KernelError::Stopped(words) => NetEditRefused::Stopped(words),
         e => NetEditRefused::Failed(e.to_string()),
     };
-    let smlib = solidcraft_smlib::Brep::from_record(&record, true).map_err(|e| failed(crate::smlib_error("net edit: SMLib", e)))?;
+    let smlib = forma_smlib::Brep::from_record(&record, true).map_err(|e| failed(crate::smlib_error("net edit: SMLib", e)))?;
     let (result, order) = crate::native::body_from_smlib_ordered(&smlib).map_err(failed)?;
     // The topology is the body's own, so the order is the body's: anything else is a failure,
     // not a result with no history.
@@ -298,7 +298,7 @@ fn sheet_body(net: &NetInput) -> Result<(Body, NetSheet), NetSheetRefused> {
         e => NetSheetRefused::Failed(e.to_string()),
     };
     let made = crate::guard("sheet from net", || {
-        solidcraft_smlib::Brep::sheet_from_net(net.degree, net.knots.clone(), &net.points, net.weights.as_deref())
+        forma_smlib::Brep::sheet_from_net(net.degree, net.knots.clone(), &net.points, net.weights.as_deref())
             .map_err(|e| crate::smlib_error("sheet from net: SMLib", e))
     })
     .map_err(failed)?;
@@ -323,7 +323,7 @@ fn field_body(body: &Body, face: usize, field: &FaceField) -> Result<Body, NetEd
     let made = crate::guard("edit face", || Ok(crate::watch::under_stop(|| ops_field_face(body.record(), face, &kept))))
         .map_err(|e| NetEditRefused::Failed(e.to_string()))?;
     let record = made.map_err(field_refused(body, face))?;
-    let smlib = solidcraft_smlib::Brep::from_record(&record, true).map_err(|e| failed(crate::smlib_error("edit face: SMLib", e)))?;
+    let smlib = forma_smlib::Brep::from_record(&record, true).map_err(|e| failed(crate::smlib_error("edit face: SMLib", e)))?;
     let (result, order) = crate::native::body_from_smlib_ordered(&smlib).map_err(failed)?;
     let same = order.is_some_and(|o| o.faces.iter().enumerate().all(|(i, f)| i == *f) && o.edges.iter().enumerate().all(|(i, e)| i == *e));
     if !same || result.face_count() != body.face_count() || result.edge_count() != body.edge_count() {
@@ -437,9 +437,9 @@ impl ControlNets for Solidcore {
 
 #[cfg(test)]
 mod tests {
+    use forma_kernel_api::nets::MAX_NET_POINTS;
+    use forma_kernel_api::{ControlNets, NetRefused};
     use solidcore_record::Vec3;
-    use solidcraft_kernel_api::nets::MAX_NET_POINTS;
-    use solidcraft_kernel_api::{ControlNets, NetRefused};
 
     use crate::backend::Solidcore;
 
@@ -448,7 +448,7 @@ mod tests {
     #[test]
     fn the_net_limits_are_the_kernels() {
         assert_eq!(MAX_NET_POINTS, solidcore_ops::net_sheet::MAX_NET_POINTS);
-        assert_eq!(solidcraft_kernel_api::nets::MAX_NET_LINE_POINTS, solidcore_ops::net_sheet::MAX_LINE_POINTS);
+        assert_eq!(forma_kernel_api::nets::MAX_NET_LINE_POINTS, solidcore_ops::net_sheet::MAX_LINE_POINTS);
     }
 
     /// A box's faces are planes: each is refused by its kind, and a face past the six by its
@@ -467,12 +467,12 @@ mod tests {
         assert_eq!(Solidcore.check_net(&mesh, 0, MAX_NET_POINTS, 0.2), Err(NetRefused::NoRecord));
     }
 
-    /// solidcraft#32946's review: an edge that would not even meet (no order reached) is passed on
+    /// forma#32946's review: an edge that would not even meet (no order reached) is passed on
     /// as such, not as G0; an order reached is passed on as it is.
     #[test]
     fn a_continuity_lost_past_g0_is_not_read_as_g0() {
+        use forma_kernel_api::nets::NetEditRefused;
         use solidcore_ops::surface_cvs::EditRefusal;
-        use solidcraft_kernel_api::nets::NetEditRefused;
         let lost = |after| EditRefusal::ContinuityLost { edge: 3, before: 1, after, angle_before_deg: 0.0, angle_after_deg: 2.0 };
         let after = |r: NetEditRefused| match r {
             NetEditRefused::ContinuityLost { after, .. } => after,
@@ -482,12 +482,12 @@ mod tests {
         assert_eq!(after(super::edit_refused(lost(Some(0)))), Some(0));
     }
 
-    /// solidcraft#32569's review: a cancelled or out-of-fuel edit is passed on as stopped work,
+    /// forma#32569's review: a cancelled or out-of-fuel edit is passed on as stopped work,
     /// with its own code, not as a failure; another failure stays `failed`.
     #[test]
     fn a_stopped_edit_is_passed_on_as_stopped() {
+        use forma_kernel_api::nets::NetEditRefused;
         use solidcore_ops::surface_cvs::EditRefusal;
-        use solidcraft_kernel_api::nets::NetEditRefused;
         for e in [solidcore_ops::Error::Cancelled, solidcore_ops::Error::OutOfFuel { op: "edit_faces", spent: 10, limit: 5 }] {
             let words = e.to_string();
             let r = super::edit_refused(EditRefusal::Failed(e));
@@ -497,13 +497,13 @@ mod tests {
         assert!(matches!(super::edit_refused(EditRefusal::Failed(solidcore_ops::Error::Degenerate)), NetEditRefused::Failed(_)));
     }
 
-    /// solidcraft#32946's review: a cancelled or out-of-fuel sheet is passed on as stopped work,
+    /// forma#32946's review: a cancelled or out-of-fuel sheet is passed on as stopped work,
     /// with its own code, not as a failure; another failure, and a surface that is not a spline,
     /// stay `failed`.
     #[test]
     fn a_stopped_sheet_refusal_is_passed_on_as_stopped() {
+        use forma_kernel_api::nets::NetSheetRefused;
         use solidcore_ops::net_sheet::NetSheetRefusal;
-        use solidcraft_kernel_api::nets::NetSheetRefused;
         for e in [solidcore_ops::Error::Cancelled, solidcore_ops::Error::OutOfFuel { op: "sheet_from_net", spent: 10, limit: 5 }] {
             let r = super::sheet_refused(NetSheetRefusal::Failed(e));
             assert!(matches!(r, NetSheetRefused::Stopped(_)), "{r:?}");
@@ -513,13 +513,13 @@ mod tests {
         assert!(matches!(super::sheet_refused(NetSheetRefusal::NotSpline), NetSheetRefused::Failed(_)));
     }
 
-    /// solidcraft#32946's review: a valid net under a stopped job is stopped work wherever the
+    /// forma#32946's review: a valid net under a stopped job is stopped work wherever the
     /// stop falls: before the kernel starts (an already stopped scope) and at each of the
     /// kernel's checks short of the one the sheet is made within, never a failure or a refusal.
     #[test]
     fn a_sheet_stopped_anywhere_is_passed_on_as_stopped() {
-        use solidcraft_kernel_api::nets::{NetInput, NetSheetRefused};
-        use solidcraft_smlib::stop;
+        use forma_kernel_api::nets::{NetInput, NetSheetRefused};
+        use forma_smlib::stop;
         let net = NetInput {
             degree: [1, 1],
             knots: None,

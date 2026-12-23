@@ -1,8 +1,8 @@
 //! Forms editor fields and topology actions. Geometry changes go through engine commands.
 use super::*;
 use crate::ui_kit::BackingTooltipExt as _;
-use solidcraft_engine::doc::expr::Kind;
-use solidcraft_engine::schema::forms_prototype::FinishOptions;
+use forma_engine::doc::expr::Kind;
+use forma_engine::schema::forms_prototype::FinishOptions;
 
 const OPERATIONS: [&str; 5] = ["new", "join", "cut", "intersect", "new_component"];
 const NEW_COMPONENT: usize = crate::dialogs_new_component::NEW_COMPONENT;
@@ -89,7 +89,7 @@ fn array(app: &SolveApp, values: &[String; 3], kind: Kind) -> Option<[f64; 3]> {
 }
 pub(super) fn load(app: &mut SolveApp) {
     let Some(form) = app.session.forms_prototype.as_ref() else { return };
-    if let Some(solidcraft_engine::doc::FeatureKind::Form { tolerance, .. }) =
+    if let Some(forma_engine::doc::FeatureKind::Form { tolerance, .. }) =
         form.editing_feature.and_then(|id| app.session.doc.feature(id)).map(|feature| &feature.kind)
     {
         app.forms_prototype.controls.tolerance = tolerance.as_str().to_owned();
@@ -119,11 +119,11 @@ pub(super) fn load_operation(app: &mut SolveApp) {
             return Some(NEW_COMPONENT);
         }
         match &doc.feature(id)?.kind {
-            solidcraft_engine::doc::FeatureKind::Form { operation, .. } => Some(match operation {
-                solidcraft_engine::doc::Operation::NewBody => 0,
-                solidcraft_engine::doc::Operation::Join => 1,
-                solidcraft_engine::doc::Operation::Cut => 2,
-                solidcraft_engine::doc::Operation::Intersect => 3,
+            forma_engine::doc::FeatureKind::Form { operation, .. } => Some(match operation {
+                forma_engine::doc::Operation::NewBody => 0,
+                forma_engine::doc::Operation::Join => 1,
+                forma_engine::doc::Operation::Cut => 2,
+                forma_engine::doc::Operation::Intersect => 3,
             }),
             _ => None,
         }
@@ -207,7 +207,7 @@ pub(super) fn transform_frame(app: &mut SolveApp, ui: &mut egui::Ui) {
 /// The choice in the symmetry row that only shows another plane or a circular symmetry.
 const OTHER_SYMMETRY: usize = 4;
 /// The symmetry row's choice: 0 off, 1 to 3 the Form's own YZ, XZ and XY planes.
-fn symmetry_choice(symmetry: Option<&solidcraft_feature_forms::symmetry::Symmetry>) -> usize {
+fn symmetry_choice(symmetry: Option<&forma_feature_forms::symmetry::Symmetry>) -> usize {
     symmetry.map_or(0, |s| s.own_plane().map_or(OTHER_SYMMETRY, |axis| axis + 1))
 }
 pub(super) fn symmetry(app: &mut SolveApp, ui: &mut egui::Ui) {
@@ -413,7 +413,7 @@ pub(super) fn output(app: &mut SolveApp, ui: &mut egui::Ui) {
 /// tab's on Surface. A Form saved before the choice shows what its cage makes. Shown at the top of
 /// the card, under the selection modes and the insertion switches, so the entry's choice is in view.
 pub(super) fn result(app: &mut SolveApp, ui: &mut egui::Ui) {
-    use solidcraft_engine::doc::forms::FormResult;
+    use forma_engine::doc::forms::FormResult;
     let closed = source_closed(app);
     let Some(form) = app.session.forms_prototype.as_ref() else { return };
     let now = form.result.unwrap_or(if closed == Some(false) { FormResult::Surface } else { FormResult::Solid });
@@ -524,7 +524,7 @@ pub(super) fn topology(app: &mut SolveApp, ui: &mut egui::Ui) {
                     }
                 };
                 let direction = app.forms_prototype.axis.vector(constraint_axes(app, dirs)).unwrap_or(dirs[2]);
-                let d = solidcraft_kernel::form_maths::translate(Vec3::ZERO, direction, distance);
+                let d = forma_kernel::form_maths::translate(Vec3::ZERO, direction, distance);
                 // Numeric extrusion has the same evaluated-surface displacement
                 // contract as dragging. Keep legacy raw topology commands intact.
                 let (faces, edges) = if tool == "extrude_faces" { (faces, Vec::new()) } else { (Vec::new(), edges) };
@@ -665,7 +665,7 @@ fn transform(app: &mut SolveApp, ctx: &egui::Context) {
         .points
         .iter()
         .zip(&targets.weights)
-        .map(|(&point, &weight)| solidcraft_kernel::form_maths::numeric(point, center, dirs, t, r, s, weight).map(|p| [p.x, p.y, p.z]))
+        .map(|(&point, &weight)| forma_kernel::form_maths::numeric(point, center, dirs, t, r, s, weight).map(|p| [p.x, p.y, p.z]))
         .collect();
     let Some(positions) = positions else {
         app.set_status(tr!(app, "forms.prototype.invalid_number").to_owned(), true);
@@ -874,7 +874,7 @@ mod tests {
         let leaf = f.hierarchy.as_ref().unwrap().leaves.iter().position(|leaf| leaf.active && leaf.root == 4).unwrap();
         app.run("form.prototype.topology", json!({"tool":"delete_faces","faces":[leaf]})).unwrap();
         let hole = app.session.forms_prototype.as_ref().unwrap().definition();
-        let rims = solidcraft_engine::doc::forms::match_openings(&hole.cage, hole.hierarchy.as_ref()).unwrap();
+        let rims = forma_engine::doc::forms::match_openings(&hole.cage, hole.hierarchy.as_ref()).unwrap();
         let rim = rims.iter().find(|rim| rim.len() == 4).unwrap();
         let edge = [rim[0].min(rim[1]), rim[0].max(rim[1])];
         app.forms_prototype.elements.insert(Element::Edge(edge));
@@ -943,10 +943,7 @@ mod tests {
                 .unwrap();
             if fixture == "placed" {
                 app.session
-                    .execute(
-                        "form.prototype.transform",
-                        &json!({"matrix":solidcraft_engine::doc::rigid(Vec3::new(11.0,-7.0,3.0),Vec3::ZERO,Vec3::Y,0.4)}),
-                    )
+                    .execute("form.prototype.transform", &json!({"matrix":forma_engine::doc::rigid(Vec3::new(11.0,-7.0,3.0),Vec3::ZERO,Vec3::Y,0.4)}))
                     .unwrap();
             }
             if fixture == "refined_mirror" {
@@ -990,10 +987,10 @@ mod tests {
             app.forms_prototype.pivot = Some(Vec3::new(3.0, 4.0, 5.0));
             app.forms_prototype.axis = Axis::Z;
             app.forms_prototype.controls.distance = "0.2 cm".into();
-            let before = solidcraft_engine::recovery::capture_bytes(&app.session).unwrap();
+            let before = forma_engine::recovery::capture_bytes(&app.session).unwrap();
             click_topology(&mut app, &egui::Context::default(), "extrude_faces");
             assert!(app.forms_prototype.pending.is_some(), "{fixture}: {:?}", app.status);
-            assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), before, "queued work cannot author a partial source");
+            assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), before, "queued work cannot author a partial source");
             finish::flush_for_test(&mut app).unwrap();
             let form = app.session.forms_prototype.as_ref().unwrap();
             assert_eq!(form.definition(), drag.forms_prototype.as_ref().unwrap().definition(), "{fixture}: numeric/drag parity");
@@ -1076,14 +1073,14 @@ mod tests {
         selection::sync(&mut app);
         app.forms_prototype.pivot = Some(Vec3::new(3.0, 4.0, 5.0));
         app.forms_prototype.controls.distance = "invalid distance".into();
-        let source = solidcraft_engine::recovery::capture_bytes(&app.session).unwrap();
+        let source = forma_engine::recovery::capture_bytes(&app.session).unwrap();
         let selected = app.forms_prototype.selected.clone();
         let elements = app.forms_prototype.elements.clone();
         let pivot = app.forms_prototype.pivot;
         click_topology(&mut app, &egui::Context::default(), "extrude_faces");
         assert!(app.forms_prototype.pending.is_none());
         assert!(app.status.as_ref().is_some_and(|(_, _, error)| *error));
-        assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), source);
+        assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), source);
         assert_eq!(app.forms_prototype.selected, selected);
         assert_eq!(app.forms_prototype.elements, elements);
         assert_eq!(app.forms_prototype.pivot, pivot);
@@ -1096,7 +1093,7 @@ mod tests {
         assert!(app.forms_prototype.pending.is_some());
         finish::flush_for_test(&mut app).unwrap();
         assert!(app.status.as_ref().is_some_and(|(_, _, error)| *error));
-        assert_eq!(solidcraft_engine::recovery::capture_bytes(&app.session).unwrap(), source);
+        assert_eq!(forma_engine::recovery::capture_bytes(&app.session).unwrap(), source);
         assert_eq!(app.forms_prototype.selected, selected);
         assert_eq!(app.forms_prototype.elements, elements);
         assert_eq!(app.forms_prototype.pivot, pivot);
@@ -1323,7 +1320,7 @@ mod soft_transform_tests {
             app.forms_prototype.selected = BTreeSet::from([point]);
             app.forms_prototype.elements = BTreeSet::from([Element::Vertex(point)]);
             app.forms_prototype.soft.radius = radius.into();
-            assert_eq!(soft_selection::targets(&app, false).err().as_deref(), Some(solidcraft_ui_text::tr_by_id("forms.soft.trim_wall")));
+            assert_eq!(soft_selection::targets(&app, false).err().as_deref(), Some(forma_ui_text::tr_by_id("forms.soft.trim_wall")));
             transform(&mut app, &egui::Context::default());
             let form = app.session.forms_prototype.as_ref().unwrap();
             assert_eq!(form.definition(), before);

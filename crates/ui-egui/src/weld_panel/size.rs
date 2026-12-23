@@ -2,7 +2,7 @@
 use super::*;
 use crate::tool_form::Field;
 
-use solidcraft_ui_intent::form::weld::{SizeRow, SizeSection};
+use forma_ui_intent::form::weld::{SizeRow, SizeSection};
 
 fn equal_leg(source: &str, by_leg: bool) -> Option<f64> {
     let source = crate::ui_kit::parse_number(source).filter(|v| *v > 0.0)?;
@@ -209,7 +209,7 @@ fn surfacing_rows(state: &mut WeldPanelState) {
 /// radius, each box showing what ISO 9692-1:2004 gives the groove while it is empty. The width and
 /// the angle set each other.
 fn groove_sizes(sink: &mut FieldsSink<'_>, state: &mut WeldPanelState) {
-    use solidcraft_engine::doc::weld_float::angle_for_width;
+    use forma_engine::doc::weld_float::angle_for_width;
     let dims = state.groove_dims();
     // the dimensions are mm; the boxes show the design's unit (item 18)
     let (scale, unit) = (state.unit.1, state.unit.0.clone());
@@ -235,7 +235,7 @@ fn groove_sizes(sink: &mut FieldsSink<'_>, state: &mut WeldPanelState) {
         state.float_angle = tidy(angle);
         state.width_from = format!("{} {:?} {:?}", state.groove, state.float_depth(), state.groove_asked());
     }
-    let own = |read: fn(&solidcraft_engine::doc::weld_float::GrooveDims) -> Option<f64>| shown(dims.as_ref().and_then(read));
+    let own = |read: fn(&forma_engine::doc::weld_float::GrooveDims) -> Option<f64>| shown(dims.as_ref().and_then(read));
     let gap = own(|d| Some(d.gap));
     render(sink, [Field::text("root_gap", &gap_label, &mut state.root_gap, &gap)]);
     if angled {
@@ -287,7 +287,7 @@ pub(super) fn show(host: &mut impl ToolBody, state: &mut WeldPanelState, event: 
         let figure_state = crate::weld_figures::from_panel(state);
         // what an empty leg box, or a floating groove's empty thickness box, stands for
         let leg = match state.weld_type {
-            WeldType::Butt => tidy(solidcraft_engine::doc::weld_float::basic_depth(state.groove_name())),
+            WeldType::Butt => tidy(forma_engine::doc::weld_float::basic_depth(state.groove_name())),
             _ => kept_leg_text(state),
         };
         let before = (state.weld_type == WeldType::Fillet).then(|| equal_size(state).to_owned());
@@ -332,8 +332,8 @@ pub(super) fn show(host: &mut impl ToolBody, state: &mut WeldPanelState, event: 
                 // its own colour; the pick made while it is active is measured and taken out again
                 let active = state.size_target_active;
                 let help = "Pick the joint, click this box, then pick the edge, face or corner the weld should reach. The size is measured once and does not follow that pick.";
-                let pick = solidcraft_ui_intent::form::GeometryPick {
-                    label: solidcraft_ui_text::tr_label("Size up to"),
+                let pick = forma_ui_intent::form::GeometryPick {
+                    label: forma_ui_text::tr_label("Size up to"),
                     prompt: if active { "Pick an edge, face or corner" } else { "Click, then pick what the weld reaches" },
                     help,
                     active,
@@ -345,7 +345,7 @@ pub(super) fn show(host: &mut impl ToolBody, state: &mut WeldPanelState, event: 
                     listed: None,
                     colour: Some(crate::weld_panel::pick_ink(2)),
                 };
-                let mut outcome = solidcraft_ui_intent::form::PickOutcome::default();
+                let mut outcome = forma_ui_intent::form::PickOutcome::default();
                 render(
                     sink,
                     [Field::accessory("size_up_to", crate::tool_form::Accessory::GeometryPick(&pick, &mut outcome))
@@ -373,7 +373,7 @@ pub(super) fn show(host: &mut impl ToolBody, state: &mut WeldPanelState, event: 
             WeldType::Surfacing if state.surfacing_rows => {
                 // what one bead lays with this process and position, from the standard
                 let position = (!state.position.trim().is_empty()).then_some(state.position.trim());
-                let limits = solidcraft_engine::doc::weld_passes::pass_limits(Some(&state.process), position, false);
+                let limits = forma_engine::doc::weld_passes::pass_limits(Some(&state.process), position, false);
                 let hint = match limits {
                     Some(l) => format!(
                         "Beads of this width lie side by side, each lapping over the one before. One bead lays up to {:.0} mm high{} ({}).",

@@ -1,11 +1,11 @@
 //! A Cable feature's body ([`FeatureKind::CableBody`]): its saved route's outside diameter swept
 //! along the cable where the parts are placed now. A route that holds its cable's lengths lays
 //! the cable as the least-bending curve of those lengths through its anchors
-//! ([`solidcraft_feature_route::shape`]), swept along tangent circular arcs fitted to it; a route
+//! ([`forma_feature_route::shape`]), swept along tangent circular arcs fitted to it; a route
 //! without lays it along its anchors, straight between them and round at the corners it rounds
-//! ([`solidcraft_feature_route::laid_arcs`]); a Cable feature with a corner radius also rounds
+//! ([`forma_feature_route::laid_arcs`]); a Cable feature with a corner radius also rounds
 //! the corners the route leaves sharp, for its body only
-//! ([`solidcraft_feature_route::body_corners`]).
+//! ([`forma_feature_route::body_corners`]).
 //!
 //! Every shape is solved afresh from the anchors where they are, without the pose before: the
 //! body is the same wherever the design was moved from. A motion study that follows a loop from
@@ -15,8 +15,8 @@
 use super::*;
 use crate::routes::{AcceptedInstallation, CableRoute, RouteAnchor, RouteSection};
 use cad_geom::ribbon::{Lay, Station};
-use solidcraft_feature_route::shape::{Hold, SWEEP_ARC_TURN, Shape, ShapeAnchor, ShapeError, ShapeOptions, shape};
-use solidcraft_feature_route::{LaidError, RibbonLaidError, RoundedOutcome, Unrounded, body_corners, laid_arcs};
+use forma_feature_route::shape::{Hold, SWEEP_ARC_TURN, Shape, ShapeAnchor, ShapeError, ShapeOptions, shape};
+use forma_feature_route::{LaidError, RibbonLaidError, RoundedOutcome, Unrounded, body_corners, laid_arcs};
 
 fn invalid(why: impl Into<String>) -> DocError {
     DocError::Invalid(why.into())
@@ -71,7 +71,7 @@ const RIBBON_SECTION_TURN: f64 = std::f64::consts::PI / 18.0;
 const RIBBON_SECTIONS: usize = 50;
 
 /// The body of a flat cable along `route`: its rectangle swept along the route as laid along its
-/// anchors, its face turned as [`solidcraft_feature_route::laid_ribbon`] lays it. With
+/// anchors, its face turned as [`forma_feature_route::laid_ribbon`] lays it. With
 /// `corner_radius` it also rounds the corners the route leaves sharp, as a round cable's body
 /// does ([`laid`]); the ribbon lies flat around each of those unless an anchor there holds its face.
 fn ribbon_tool(
@@ -110,7 +110,7 @@ fn laid_ribbon(
     let pose: Vec<Vec3> = placed.iter().map(|&(p, _)| p).collect();
     let corners = corners(route, &pose, corner_radius, warning)?;
     let name = &route.name;
-    match solidcraft_feature_route::laid_ribbon(&pose, &corners, normals) {
+    match forma_feature_route::laid_ribbon(&pose, &corners, normals) {
         Ok(laid) => Ok((laid.path, laid.lay)),
         Err(RibbonLaidError::Laid(e)) => Err(laid_error(name, e)),
         Err(RibbonLaidError::Unheld) => Err(invalid(format!(

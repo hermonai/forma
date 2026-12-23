@@ -10,7 +10,7 @@ use crate::{
     job::{self, CancelToken, DielectricBoundary, DielectricOptions, ErrorCode, ImageRequest, JobError, RaytraceOptions},
 };
 use cad_values::Vec3;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::mem::size_of;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

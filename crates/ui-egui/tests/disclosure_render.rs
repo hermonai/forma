@@ -2,13 +2,13 @@
 use crate::raster;
 
 use egui::{ColorImage, Rect, TextureId};
-use serde_json::json;
-use solidcraft_engine::panels::LogicalRect;
-use solidcraft_ui_egui::{
+use forma_engine::panels::LogicalRect;
+use forma_ui_egui::{
     panel_runtime::HostSection,
     scenario::{self, Harness},
     ui_kit::LayoutMode,
 };
+use serde_json::json;
 use std::collections::HashMap;
 
 fn panel<'a>(h: &'a Harness, id: &str) -> &'a HostSection {
@@ -21,7 +21,7 @@ fn rect(value: LogicalRect) -> Rect {
 
 #[test]
 fn appearance_and_browser_folds_keep_handles_and_render_both_states() {
-    let previous = solidcraft_theme::is_dark();
+    let previous = forma_theme::is_dark();
     let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/disclosure-review");
     std::fs::create_dir_all(&dir).unwrap();
     for dark in [false, true] {
@@ -31,7 +31,7 @@ fn appearance_and_browser_folds_keep_handles_and_render_both_states() {
         h.call("ui.set", json!({"dark":dark}));
         h.app.ui.layout = LayoutMode::Floating;
         h.app.run("solid.box", json!({"length":10,"width":10,"height":10})).unwrap();
-        h.app.session.selection = vec![solidcraft_engine::Sel::Body { name: "Body1".into() }];
+        h.app.session.selection = vec![forma_engine::Sel::Body { name: "Body1".into() }];
         h.app.start("appearance.assign");
         h.frames(3);
         for open in [true, false] {
@@ -46,8 +46,8 @@ fn appearance_and_browser_folds_keep_handles_and_render_both_states() {
             assert_eq!(scenario::handle_at("appearance:search").is_some(), open);
             // Fresh context transfers all textures to the software renderer, including fonts.
             h.ctx = egui::Context::default();
-            solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-            solidcraft_theme::apply(&h.ctx);
+            forma_ui_egui::fonts::setup_fonts(&h.ctx);
+            forma_theme::apply(&h.ctx);
             let mut textures: HashMap<TextureId, ColorImage> = HashMap::new();
             for _ in 0..8 {
                 raster::paint(&mut h, &mut textures, vec![]);
@@ -66,16 +66,17 @@ fn appearance_and_browser_folds_keep_handles_and_render_both_states() {
             }
         }
     }
-    solidcraft_theme::set_dark(previous);
+    forma_theme::set_dark(previous);
 }
 
 #[test]
 fn trim_cutting_sheet_and_missing_inputs_render_at_full_and_small_sizes() {
     use cad_values::Vec3;
-    use solidcraft_engine::Sel;
-    use solidcraft_ui_egui::dialogs;
+    use forma_engine::Sel;
+    use forma_ui_egui::dialogs;
 
-    let dir = std::env::var_os("SOLIDCRAFT_SCENARIO_SHOTS")
+    let dir = std::env::var_os("FORMA_SCENARIO_SHOTS")
+        .or_else(|| std::env::var_os("SOLIDCRAFT_SCENARIO_SHOTS"))
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/trim-review"));
     std::fs::create_dir_all(&dir).unwrap();
@@ -99,8 +100,8 @@ fn trim_cutting_sheet_and_missing_inputs_render_at_full_and_small_sizes() {
         h.app.run("view.fit", json!({})).unwrap();
         h.app.start("surface.trim");
         h.ctx = egui::Context::default();
-        solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-        solidcraft_theme::apply(&h.ctx);
+        forma_ui_egui::fonts::setup_fonts(&h.ctx);
+        forma_theme::apply(&h.ctx);
         let mut textures = HashMap::new();
         let size = egui::vec2(width as f32, height as f32);
         for state in ["missing", "ready"] {
@@ -144,7 +145,7 @@ fn render_browser_uses_shared_rows_in_both_lenses_and_themes() {
     for dark in [false, true] {
         let mut h = Harness::new();
         h.app.home.open = false;
-        h.app.session.run_script(&solidcraft_engine::sample::script()).unwrap();
+        h.app.session.run_script(&forma_engine::sample::script()).unwrap();
         h.app.run("solid.box", json!({"corner":[60,0,0],"length":10,"width":10,"height":10,"body_name":"Detail block"})).unwrap();
         h.app.run("appearance.assign", json!({"bodies":["Plate"],"appearance":"ABS - Red"})).unwrap();
         h.app.run("appearance.assign", json!({"bodies":["Detail block"],"appearance":"ABS - Blue"})).unwrap();
@@ -162,8 +163,8 @@ fn render_browser_uses_shared_rows_in_both_lenses_and_themes() {
         h.app.run("render.settings.set", json!({"name":"Detail","set":{"job":{"method":"raster"}}})).unwrap();
         h.call("ui.workspace", json!({"workspace":"render"}));
         h.ctx = egui::Context::default();
-        solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-        solidcraft_theme::apply(&h.ctx);
+        forma_ui_egui::fonts::setup_fonts(&h.ctx);
+        forma_theme::apply(&h.ctx);
         let mut textures: HashMap<TextureId, ColorImage> = HashMap::new();
         for _ in 0..8 {
             raster::paint(&mut h, &mut textures, vec![]);
@@ -194,7 +195,7 @@ fn render_browser_uses_shared_rows_in_both_lenses_and_themes() {
             for action in ["render:tree:lights:add", "render:tree:light:0:solo", "render:tree:light:0:mute", "render:tree:shots:add"] {
                 assert!(scenario::rect_of(action).is_some(), "{action}");
             }
-            assert_eq!(solidcraft_theme::is_dark(), dark);
+            assert_eq!(forma_theme::is_dark(), dark);
             assert_eq!(scenario::rect_of("render:tree:look:0").is_some(), lens == "look");
             let browser = rect(panel(&h, "render-browser").outer);
             let screenshot = raster::raster(&mut h, &textures, output);
@@ -215,7 +216,7 @@ fn render_browser_uses_shared_rows_in_both_lenses_and_themes() {
 
 #[test]
 fn stand_up_memory_controls_apply_and_forget_with_visible_evidence() {
-    use solidcraft_ui_egui::stand_up::Answer;
+    use forma_ui_egui::stand_up::Answer;
     let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/stand-up-memory-review");
     std::fs::create_dir_all(&dir).unwrap();
     let mut h = Harness::new();
@@ -228,10 +229,7 @@ fn stand_up_memory_controls_apply_and_forget_with_visible_evidence() {
     let reveal = |h: &mut Harness, handles: &[&str]| {
         for _ in 0..32 {
             let page = scenario::rect_of("dialog:page_body").unwrap();
-            if handles
-                .iter()
-                .all(|name| scenario::handle_at(name).is_some_and(|at| page.shrink(solidcraft_theme::Tokens::get().space_16).contains(at)))
-            {
+            if handles.iter().all(|name| scenario::handle_at(name).is_some_and(|at| page.shrink(forma_theme::Tokens::get().space_16).contains(at))) {
                 return;
             }
             h.call("ui.scroll", json!({"x":page.center().x,"y":page.center().y,"delta":-100}));
@@ -260,8 +258,8 @@ fn stand_up_memory_controls_apply_and_forget_with_visible_evidence() {
     assert_eq!(h.app.preferences.stand_up_answers.get(&digest), None);
     let capture = |h: &mut Harness, name: &str| {
         h.ctx = egui::Context::default();
-        solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-        solidcraft_theme::apply(&h.ctx);
+        forma_ui_egui::fonts::setup_fonts(&h.ctx);
+        forma_theme::apply(&h.ctx);
         let mut textures: HashMap<TextureId, ColorImage> = HashMap::new();
         for _ in 0..8 {
             raster::paint(h, &mut textures, vec![]);
@@ -294,24 +292,24 @@ fn stand_up_memory_controls_apply_and_forget_with_visible_evidence() {
         // The raster pass keeps its own clock; the harness goes on with a fresh context, so its
         // later frames are not earlier than the ones the raster pass ran.
         h.ctx = egui::Context::default();
-        solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-        solidcraft_theme::apply(&h.ctx);
+        forma_ui_egui::fonts::setup_fonts(&h.ctx);
+        forma_theme::apply(&h.ctx);
     };
     capture(&mut h, "preferences.png");
     h.call("ui.prefs", json!({"button":"ok", "stand_up_unknown":"ask"}));
     let path = dir.join("plate.step").to_string_lossy().to_string();
     h.app.run("solid.box", json!({"length":10,"width":40,"height":5})).unwrap();
     h.app.run("file.export", json!({"path":path})).unwrap();
-    let text = std::fs::read_to_string(&path).unwrap().replace("'SolidCraft','SolidCraft'", "'SolidCraft','Example CAD'");
+    let text = std::fs::read_to_string(&path).unwrap().replace("'FORMA','FORMA'", "'FORMA','Example CAD'");
     std::fs::write(&path, text).unwrap();
     h.app.open_path_with(&path, &Default::default()).unwrap();
     assert!(h.app.stand_up.is_some());
     capture(&mut h, "first-offer.png");
     h.step(&json!({"click":{"handle":"stand_up:stand"}})).unwrap();
-    let stood = solidcraft_engine::view::bounds(&h.app.session).unwrap();
+    let stood = forma_engine::view::bounds(&h.app.session).unwrap();
     h.app.open_path_with(&path, &Default::default()).unwrap();
     assert!(h.app.stand_up.is_none());
-    assert_eq!(solidcraft_engine::view::bounds(&h.app.session).unwrap(), stood);
+    assert_eq!(forma_engine::view::bounds(&h.app.session).unwrap(), stood);
     capture(&mut h, "reopened.png");
 }
 
@@ -319,8 +317,8 @@ fn stand_up_memory_controls_apply_and_forget_with_visible_evidence() {
 /// `browser_color_tabs` independently in both Light and Dark themes (#27671).
 #[test]
 fn browser_nested_tree_renders_indent_guides_in_both_themes() {
-    let previous = solidcraft_theme::is_dark();
-    let shots_dir = std::env::var_os("SOLIDCRAFT_SCENARIO_SHOTS").map(std::path::PathBuf::from);
+    let previous = forma_theme::is_dark();
+    let shots_dir = std::env::var_os("FORMA_SCENARIO_SHOTS").or_else(|| std::env::var_os("SOLIDCRAFT_SCENARIO_SHOTS")).map(std::path::PathBuf::from);
     if let Some(dir) = &shots_dir {
         std::fs::create_dir_all(dir).unwrap();
     }
@@ -375,8 +373,8 @@ fn browser_nested_tree_renders_indent_guides_in_both_themes() {
             h.call("ui.prefs", json!({"open": "Layout"}));
             h.frames(3);
             h.ctx = egui::Context::default();
-            solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-            solidcraft_theme::apply(&h.ctx);
+            forma_ui_egui::fonts::setup_fonts(&h.ctx);
+            forma_theme::apply(&h.ctx);
             let size = egui::vec2(width as f32, height as f32);
             let mut textures: HashMap<TextureId, ColorImage> = HashMap::new();
             for _ in 0..6 {
@@ -390,9 +388,7 @@ fn browser_nested_tree_renders_indent_guides_in_both_themes() {
                 ) else {
                     break;
                 };
-                if page.shrink(solidcraft_theme::Tokens::get().space_16).contains(a)
-                    && page.shrink(solidcraft_theme::Tokens::get().space_16).contains(b)
-                {
+                if page.shrink(forma_theme::Tokens::get().space_16).contains(a) && page.shrink(forma_theme::Tokens::get().space_16).contains(b) {
                     break;
                 }
                 raster::paint_at(
@@ -434,8 +430,8 @@ fn browser_nested_tree_renders_indent_guides_in_both_themes() {
             assert_eq!(h.app.preferences.browser_indent_guides, guides);
             assert_eq!(h.app.preferences.browser_color_tabs, tabs);
             h.ctx = egui::Context::default();
-            solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-            solidcraft_theme::apply(&h.ctx);
+            forma_ui_egui::fonts::setup_fonts(&h.ctx);
+            forma_theme::apply(&h.ctx);
             let size = egui::vec2(width as f32, height as f32);
             let mut textures: HashMap<TextureId, ColorImage> = HashMap::new();
             for _ in 0..6 {
@@ -496,7 +492,7 @@ fn browser_nested_tree_renders_indent_guides_in_both_themes() {
             }
         }
     }
-    solidcraft_theme::set_dark(previous);
+    forma_theme::set_dark(previous);
 }
 
 #[test]
@@ -522,14 +518,14 @@ fn forms_tool_actions_stay_visible_while_settings_scroll() {
     }
 
     fn capture(h: &mut Harness, name: &str) {
-        let Some(dir) = std::env::var_os("SOLIDCRAFT_SCENARIO_SHOTS") else { return };
+        let Some(dir) = std::env::var_os("FORMA_SCENARIO_SHOTS").or_else(|| std::env::var_os("SOLIDCRAFT_SCENARIO_SHOTS")) else { return };
         let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir).unwrap();
         let original_context = std::mem::take(&mut h.ctx);
         let size = original_context.viewport_rect().size();
         h.ctx.memory_mut(|memory| *memory = original_context.memory(Clone::clone));
-        solidcraft_ui_egui::fonts::setup_fonts(&h.ctx);
-        solidcraft_theme::apply(&h.ctx);
+        forma_ui_egui::fonts::setup_fonts(&h.ctx);
+        forma_theme::apply(&h.ctx);
         let mut textures = HashMap::new();
         for _ in 0..8 {
             raster::paint_at(h, &mut textures, vec![], size);

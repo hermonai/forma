@@ -7,11 +7,11 @@
 //! the drawing refuses is said on the status line in its own words.
 use std::borrow::Cow;
 
-use serde_json::{Map, Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     doc::{drawing::table::Kind, ids},
     geom::revision::{Field, RevisionRecord, RevisionRow},
 };
+use serde_json::{Map, Value, json};
 
 use crate::{
     SolveApp,
@@ -40,7 +40,7 @@ fn field(col: usize) -> Option<Field> {
 }
 
 fn tr(key: &'static str) -> &'static str {
-    solidcraft_ui_text::tr(key)
+    forma_ui_text::tr(key)
 }
 
 /// The rows a revision table lists, for the grid: hidden ones too, since Shown is how a row is
@@ -107,7 +107,7 @@ impl GridSource for Rows<'_> {
     fn draw(&mut self, ui: &mut egui::Ui, row: usize, col: usize) -> Option<egui::Response> {
         let r = *self.rows.get(row)?;
         if field(col) == Some(Field::Date) {
-            let locale = solidcraft_ui_text::system_locale();
+            let locale = forma_ui_text::system_locale();
             let text = r.field(Field::Date.key()).unwrap_or_default();
             let selected = crate::revision_dialog::date_from(locale.as_deref(), text).map(crate::revision_dialog::Date::day);
             let today = crate::revision_dialog::Date::today().day();
@@ -188,7 +188,7 @@ pub(super) fn editor(app: &mut SolveApp, ui: &mut egui::Ui, table: u64) -> f32 {
     let rows: Vec<&RevisionRow> = record.rows().iter().filter(|r| r.sheet == scope).collect();
     // Each text column shows its heading and its longest text in full, so nothing is cut off; one
     // very long text stops at its widest and elides, so it can't push the other columns away.
-    let card = solidcraft_theme::Tokens::get().form_card_width;
+    let card = forma_theme::Tokens::get().form_card_width;
     let floors: [f32; Field::ALL.len()] = std::array::from_fn(|i| {
         let heading = headings.get(i).map_or(0.0, |heading| ui_kit::ContentWidth::label(ui, heading));
         let field = Field::ALL.get(i).copied();

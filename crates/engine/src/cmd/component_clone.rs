@@ -1,13 +1,13 @@
 //! Independent copies of a component definition graph, assembled and evaluated atomically.
-use solidcraft_doc::BodyName;
-use solidcraft_geom::prelude::*;
+use forma_doc::BodyName;
+use forma_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::params::bad;
 use crate::schema::component::PasteNewResult;
 use crate::{Result, Sel, Session};
+use forma_doc::{Document, Feature, FeatureKind, Mat, Occurrence};
 use serde_json::Value;
-use solidcraft_doc::{Document, Feature, FeatureKind, Mat, Occurrence};
 
 #[path = "component_clone_external.rs"]
 mod external;
@@ -29,7 +29,7 @@ fn proof_work(triangles_a: usize, triangles_b: usize) -> Result<()> {
     Ok(())
 }
 
-fn mesh_distance(mesh: &solidcraft_geom::Mesh, point: cad_values::Vec3) -> f64 {
+fn mesh_distance(mesh: &forma_geom::Mesh, point: cad_values::Vec3) -> f64 {
     mesh.triangles
         .iter()
         .filter_map(|triangle| mesh.tri(triangle))
@@ -52,7 +52,7 @@ fn mesh_distance(mesh: &solidcraft_geom::Mesh, point: cad_values::Vec3) -> f64 {
         .fold(f64::INFINITY, f64::min)
 }
 
-fn material_probe_matches(a: &solidcraft_geom::Mesh, b: &solidcraft_geom::Mesh, point: cad_values::Vec3, tol_a: f64, tol_b: f64) -> bool {
+fn material_probe_matches(a: &forma_geom::Mesh, b: &forma_geom::Mesh, point: cad_values::Vec3, tol_a: f64, tol_b: f64) -> bool {
     if !point.is_finite() || !tol_a.is_finite() || !tol_b.is_finite() || tol_a <= 0. || tol_b <= 0. {
         return false;
     }
@@ -111,7 +111,7 @@ fn cloned_path(source: &Document, path: &[u64], root: u64, destination: &[u64], 
 /// A name for a copy of `base` that isn't in `used` (and then is): numbered, or with `keep`
 /// (pasting into another design, where the original isn't) `base` itself while it is free.
 fn unique(base: &str, used: &mut BTreeSet<String>, keep: bool) -> String {
-    let name = if keep && !used.contains(base.trim()) { base.trim().to_string() } else { solidcraft_doc::copy_name(base, |n| used.contains(n)) };
+    let name = if keep && !used.contains(base.trim()) { base.trim().to_string() } else { forma_doc::copy_name(base, |n| used.contains(n)) };
     used.insert(name.clone());
     name
 }
@@ -210,22 +210,22 @@ pub(crate) fn graph(doc: &Document, root: u64) -> Result<Vec<u64>> {
     Ok(sorted)
 }
 
-/// Evaluated model view used by [`Source`]: either a live session's [`solidcraft_doc::Model`]
+/// Evaluated model view used by [`Source`]: either a live session's [`forma_doc::Model`]
 /// or the slim [`crate::CopiedModel`] stored inside a [`crate::ForeignCopy`].
 pub(super) enum SourceModel<'a> {
-    Live(&'a solidcraft_doc::Model),
+    Live(&'a forma_doc::Model),
     Copied(&'a crate::CopiedModel),
 }
 
 impl SourceModel<'_> {
-    fn state(&self) -> std::sync::Arc<solidcraft_doc::ModelState> {
+    fn state(&self) -> std::sync::Arc<forma_doc::ModelState> {
         match self {
             SourceModel::Live(model) => model.state(),
             SourceModel::Copied(copied) => copied.state(),
         }
     }
 
-    fn body_count(&self, state: &solidcraft_doc::ModelState) -> usize {
+    fn body_count(&self, state: &forma_doc::ModelState) -> usize {
         match self {
             SourceModel::Live(_) => state.bodies.len(),
             SourceModel::Copied(copied) => copied.source_body_count,
@@ -264,14 +264,14 @@ impl SourceModel<'_> {
         Some(names)
     }
 
-    fn result_state(&self, id: u64) -> Option<std::sync::Arc<solidcraft_doc::ModelState>> {
+    fn result_state(&self, id: u64) -> Option<std::sync::Arc<forma_doc::ModelState>> {
         match self {
             SourceModel::Live(model) => model.result(id).map(|r| r.state.clone()),
             SourceModel::Copied(copied) => copied.results.get(&id).map(|r| r.external_after.clone().unwrap_or_default()),
         }
     }
 
-    fn state_before(&self, id: u64) -> std::sync::Arc<solidcraft_doc::ModelState> {
+    fn state_before(&self, id: u64) -> std::sync::Arc<forma_doc::ModelState> {
         match self {
             SourceModel::Live(model) => model.state_before(id),
             SourceModel::Copied(copied) => copied.results.get(&id).map_or_else(|| copied.state(), |r| r.external_before.clone().unwrap_or_default()),
@@ -373,7 +373,7 @@ fn bring_sheet_rules(
         // The user parameters it reads have come along; another feature's parameter has not,
         // and a parameter of that name here is a different one.
         for (field, expr, _) in rule.fields() {
-            let outside = solidcraft_doc::sheet::rule_references(field, expr)
+            let outside = forma_doc::sheet::rule_references(field, expr)
                 .into_iter()
                 .find(|name| !parameters.contains_key(name) && generated.contains(name.as_str()));
             if let Some(name) = outside {
@@ -386,7 +386,7 @@ fn bring_sheet_rules(
                 // Outside the thickness itself, `Thickness` is the rule's own.
                 map.remove("Thickness");
             }
-            *expr = solidcraft_doc::clone_expression(expr, &map);
+            *expr = forma_doc::clone_expression(expr, &map);
         }
         if scratch.doc.sheet_rule(pick.as_deref()) == rule {
             continue;
@@ -409,11 +409,11 @@ fn bring_sheet_rules(
                 let doc = scratch.doc_mut();
                 // The first rule is the default of a design with no active one: keep it so.
                 if doc.sheet.rules.is_empty() {
-                    doc.sheet.rules.push(solidcraft_doc::sheet::SheetRule::steel());
+                    doc.sheet.rules.push(forma_doc::sheet::SheetRule::steel());
                 }
                 let taken = |name: &str| held.contains(name) || doc.sheet.rules.iter().any(|r| r.name == name);
                 if taken(&rule.name) {
-                    rule.name = solidcraft_doc::copy_name(&rule.name, taken);
+                    rule.name = forma_doc::copy_name(&rule.name, taken);
                 }
                 let name = rule.name.clone();
                 doc.sheet.rules.push(rule);
@@ -454,7 +454,7 @@ pub(super) fn bring_materials(scratch: &mut Session, source: &Document, assigned
                         .and_then(|rest| rest.strip_suffix(')'))
                         .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
                 };
-                let same_values = |m: &&solidcraft_doc::UserMaterial| {
+                let same_values = |m: &&forma_doc::UserMaterial| {
                     m.density == definition.density && m.appearance == definition.appearance && m.physical_card == definition.physical_card
                 };
                 let materials = &scratch.doc.user_materials;
@@ -467,12 +467,12 @@ pub(super) fn bring_materials(scratch: &mut Session, source: &Document, assigned
                 let name = match same {
                     Some(material) => material.name.clone(),
                     None => {
-                        if scratch.doc.user_materials.len() >= solidcraft_doc::MAX_USER_MATERIALS {
-                            return Err(bad(CMD, format!("a design defines at most {} materials", solidcraft_doc::MAX_USER_MATERIALS)));
+                        if scratch.doc.user_materials.len() >= forma_doc::MAX_USER_MATERIALS {
+                            return Err(bad(CMD, format!("a design defines at most {} materials", forma_doc::MAX_USER_MATERIALS)));
                         }
                         let mut material = definition.clone();
                         if scratch.doc.material_name(&material.name).is_some() {
-                            material.name = solidcraft_doc::copy_name(&stem, |name| scratch.doc.material_name(name).is_some());
+                            material.name = forma_doc::copy_name(&stem, |name| scratch.doc.material_name(name).is_some());
                         }
                         let name = material.name.clone();
                         scratch.doc_mut().user_materials.push(material);
@@ -508,7 +508,7 @@ fn copy_body_settings(scratch: &mut Session, source: &Document, old: &str, new: 
                     // Outside the thickness itself, `Thickness` is the rule's own.
                     map.remove("Thickness");
                 }
-                *expr = solidcraft_doc::clone_expression(expr, &map);
+                *expr = forma_doc::clone_expression(expr, &map);
             }
             scratch.doc_mut().plastic.rules.push(rule);
         }
@@ -520,7 +520,7 @@ fn copy_body_settings(scratch: &mut Session, source: &Document, old: &str, new: 
 fn copy_print_face(scratch: &mut Session, source: &Document, old: &str, new: &str, features: &BTreeMap<u64, u64>, bodies: &BTreeMap<String, String>) {
     let Some(mut face) = source.print_faces.get(old).cloned() else { return };
     face.body = new.to_string();
-    face.name = solidcraft_doc::remap_topology(&face.name, features, bodies);
+    face.name = forma_doc::remap_topology(&face.name, features, bodies);
     face.origin_feature = features.get(&face.origin_feature).copied().unwrap_or(face.origin_feature);
     if let Some(certificate) = &mut face.certificate {
         certificate.remap_features(features);
@@ -581,7 +581,7 @@ pub(super) fn build(
 /// its name, part properties, placements and looks. For Break Link, which brings a linked
 /// design's history in.
 pub(super) fn build_into(s: &Session, origin: &Source<'_>, component: u64, into: u64, path: Vec<u64>) -> Result<(Session, Value, Copied)> {
-    build_to_retried(s, origin, component, None, solidcraft_doc::IDENTITY, Destination::Into { component: into, path }, &Value::Null)
+    build_to_retried(s, origin, component, None, forma_doc::IDENTITY, Destination::Into { component: into, path }, &Value::Null)
 }
 
 /// The body of a feature that edits one body at its picked faces, where it names none: it edits the
@@ -605,7 +605,7 @@ fn picked_face_body(kind: &mut FeatureKind) -> Option<&mut Option<BodyName>> {
 }
 
 /// The one body feature `id` changed, from the model just before it and just after it.
-pub(crate) fn edited_body_live(model: &solidcraft_doc::Model, id: u64) -> Option<String> {
+pub(crate) fn edited_body_live(model: &forma_doc::Model, id: u64) -> Option<String> {
     let after = &model.result(id)?.state;
     let before = model.state_before(id);
     let mut changed = before.bodies.iter().filter(|b| after.body(&b.name).is_some_and(|a| !a.body.same(&b.body)));
@@ -615,7 +615,7 @@ pub(crate) fn edited_body_live(model: &solidcraft_doc::Model, id: u64) -> Option
 
 #[derive(Clone)]
 enum ExternalBodyChange {
-    Freeze { body: Box<solidcraft_doc::ModelBody>, src_idx: usize, feat_name: String },
+    Freeze { body: Box<forma_doc::ModelBody>, src_idx: usize, feat_name: String },
     Remove(u64),
 }
 
@@ -663,7 +663,7 @@ fn freeze_body_snapshot(
     scratch: &mut Session,
     source: &Document,
     origin: &Source<'_>,
-    base: &solidcraft_doc::ModelBody,
+    base: &forma_doc::ModelBody,
     new_name: String,
     into: u64,
     used_features: &mut BTreeSet<String>,
@@ -674,11 +674,11 @@ fn freeze_body_snapshot(
     if base.body.is_mesh() {
         return Err(bad(CMD, mesh_error));
     }
-    let offset = source.model_body_offset(base).copied().unwrap_or(solidcraft_doc::IDENTITY);
-    let geometry = solidcraft_kernel::transform_matrix(&base.body, offset)?;
-    let exported = solidcraft_kernel::step_export_with_face_ids(&[&geometry], "SolidCraft independent reassigned body")?;
+    let offset = source.model_body_offset(base).copied().unwrap_or(forma_doc::IDENTITY);
+    let geometry = forma_kernel::transform_matrix(&base.body, offset)?;
+    let exported = forma_kernel::step_export_with_face_ids(&[&geometry], "FORMA independent reassigned body")?;
     let step: std::sync::Arc<str> = exported.text.into();
-    let imported = solidcraft_kernel::step_import_shared(&step)?;
+    let imported = forma_kernel::step_import_shared(&step)?;
     // From another design it is named as what it is there, an imported body, numbered as
     // the timeline numbers its features ("BodyImport1").
     let feature_name = if origin.other_design {
@@ -715,7 +715,7 @@ fn freeze_body_snapshot(
     }
     let mut destinations = BTreeMap::new();
     for (index, history) in geometry.history().into_iter().flat_map(|h| &h.faces).enumerate() {
-        if let [solidcraft_kernel::history::FaceOrigin::Face { operand: 0, face }] = history.origins.as_slice() {
+        if let [forma_kernel::history::FaceOrigin::Face { operand: 0, face }] = history.origins.as_slice() {
             let mapped = written_faces
                 .get(index)
                 .filter(|entity| **entity != 0)
@@ -727,11 +727,11 @@ fn freeze_body_snapshot(
         }
     }
     let mut face_map = BTreeMap::new();
-    for (index, name) in solidcraft_doc::naming::face_names(base).iter().enumerate() {
+    for (index, name) in forma_doc::naming::face_names(base).iter().enumerate() {
         if name.is_empty() {
             continue;
         }
-        let mapped = if solidcraft_doc::naming::face_name_exact(base, index) { destinations.get(&index).cloned().flatten() } else { None };
+        let mapped = if forma_doc::naming::face_name_exact(base, index) { destinations.get(&index).cloned().flatten() } else { None };
         face_map
             .entry(name.clone())
             .and_modify(|previous| {
@@ -988,7 +988,7 @@ fn build_to(
         }
     }
     let source_feature_components: std::collections::HashMap<u64, u64> = source.features.iter().map(|f| (f.id, f.component)).collect();
-    let source_body_comp = |b: &solidcraft_doc::ModelBody| source.model_body_component_with(b, |id| source_feature_components.get(&id).copied());
+    let source_body_comp = |b: &forma_doc::ModelBody| source.model_body_component_with(b, |id| source_feature_components.get(&id).copied());
     let mut frozen_info_by_body: BTreeMap<String, FrozenBodyInfo> = BTreeMap::new();
     let mut live_in_scratch: BTreeSet<String> = BTreeSet::new();
     let mut externally_removed: BTreeSet<String> = BTreeSet::new();
@@ -1214,7 +1214,7 @@ fn build_to(
                     && let Some(p) = source_parameters.get(name.as_str())
                     && p.model
                 {
-                    if scratch.doc.params.len() >= solidcraft_doc::MAX_PARAMS {
+                    if scratch.doc.params.len() >= forma_doc::MAX_PARAMS {
                         return Err(bad(CMD, "too many copied parameters"));
                     }
                     let new = scratch.doc_mut().new_model_param(&p.expr, &p.unit)?;
@@ -1261,14 +1261,13 @@ fn build_to(
         let rule_expressions = rules.iter().flat_map(|rule| rule.fields().map(|(_, e, _)| e.clone()));
         // So do the planes of the images that come along.
         let image_expressions =
-            source.canvases.iter().filter(|c| components.contains_key(&c.component)).flat_map(|c| solidcraft_doc::plane_expressions(&c.plane));
+            source.canvases.iter().filter(|c| components.contains_key(&c.component)).flat_map(|c| forma_doc::plane_expressions(&c.plane));
         // So do the quantities and built part numbers of the components that come along.
         // A component copied into keeps its own, so the source root's are not read (Break Link).
         let copied_records = definitions.iter().filter(|old| into.is_none() || **old != component).filter_map(|old| definition_records.get(old));
         let part_expressions = copied_records.flat_map(|c| {
-            let quantity = c.metadata.bom_quantity().map(solidcraft_doc::expr::references).unwrap_or_default();
-            let number =
-                c.metadata.text(solidcraft_doc::metadata::PART_NUMBER_EXPRESSION).map(solidcraft_doc::text_params::references).unwrap_or_default();
+            let quantity = c.metadata.bom_quantity().map(forma_doc::expr::references).unwrap_or_default();
+            let number = c.metadata.text(forma_doc::metadata::PART_NUMBER_EXPRESSION).map(forma_doc::text_params::references).unwrap_or_default();
             quantity.into_iter().chain(number)
         });
         copy_user_parameters(
@@ -1284,10 +1283,10 @@ fn build_to(
             }
             let Some(c) = scratch.doc_mut().components.iter_mut().find(|c| c.id == *new) else { continue };
             let (quantity, number) = (
-                c.metadata.bom_quantity().map(|q| solidcraft_doc::clone_expression(q, &parameters)),
-                c.metadata.text(solidcraft_doc::metadata::PART_NUMBER_EXPRESSION).map(|e| renamed_words(e, &parameters)),
+                c.metadata.bom_quantity().map(|q| forma_doc::clone_expression(q, &parameters)),
+                c.metadata.text(forma_doc::metadata::PART_NUMBER_EXPRESSION).map(|e| renamed_words(e, &parameters)),
             );
-            use solidcraft_doc::metadata::{BOM_QUANTITY, Owner, PART_NUMBER_EXPRESSION};
+            use forma_doc::metadata::{BOM_QUANTITY, Owner, PART_NUMBER_EXPRESSION};
             for (key, text) in [(BOM_QUANTITY, quantity), (PART_NUMBER_EXPRESSION, number)] {
                 if let Some(text) = text {
                     c.metadata.set(Owner::Component, key, Value::String(text)).map_err(|e| bad(CMD, e.to_string()))?;
@@ -1302,7 +1301,7 @@ fn build_to(
         if let Some(p) = source_parameters.get(old.as_str())
             && p.model
         {
-            let expr = solidcraft_doc::clone_expression(&p.expr, &parameters);
+            let expr = forma_doc::clone_expression(&p.expr, &parameters);
             if let Some(p) = scratch.doc_mut().params.iter_mut().find(|p| p.name == *new) {
                 p.expr = expr;
                 p.comment = source_parameters.get(old.as_str()).map(|p| p.comment.clone()).unwrap_or_default();
@@ -1346,7 +1345,7 @@ fn build_to(
         } else if f.body_names.is_empty() {
             f.body_names = outputs.get(&old.id).cloned().unwrap_or_default();
         }
-        let placements = solidcraft_doc::ClonePlacements {
+        let placements = forma_doc::ClonePlacements {
             occurrences: &occurrences,
             source_roots: &source_roots,
             root_path: &clone_path,
@@ -1378,7 +1377,7 @@ fn build_to(
         {
             f.profile_frame = None;
         }
-        if solidcraft_doc::feature_face_anchor_targets(old).into_iter().any(|(body, origin_feat)| {
+        if forma_doc::feature_face_anchor_targets(old).into_iter().any(|(body, origin_feat)| {
             frozen_info.get(&body).is_some_and(|info| source.feature_index(origin_feat).is_none_or(|idx| idx <= info.source_cut_idx))
         }) {
             pending_anchor_rebinds.push((f.id, feat_index));
@@ -1396,14 +1395,14 @@ fn build_to(
         {
             face.author_path = cloned_path(source, &face.author_path, component, &clone_path, &occurrences)?;
         }
-        let remap_anchor_author = |anchor: &mut solidcraft_doc::FaceAnchor, original: &solidcraft_doc::FaceAnchor, feature_comp: u64| -> Result<()> {
+        let remap_anchor_author = |anchor: &mut forma_doc::FaceAnchor, original: &forma_doc::FaceAnchor, feature_comp: u64| -> Result<()> {
             if let Some(info) = brought.get(&old.id) {
                 let cloned_author = *components.get(&info.target_comp).ok_or_else(|| bad(CMD, "missing target component"))?;
                 anchor.author_path = if cloned_author == root { clone_path.clone() } else { scratch.doc.first_path(cloned_author) };
                 if let Some(delta) = info.frame_delta {
-                    anchor.reframe_placement(&delta, &solidcraft_doc::IDENTITY)?;
+                    anchor.reframe_placement(&delta, &forma_doc::IDENTITY)?;
                 }
-                if anchor.component == feature_comp && anchor.placement.is_some_and(|m| solidcraft_doc::is_identity(&m)) {
+                if anchor.component == feature_comp && anchor.placement.is_some_and(|m| forma_doc::is_identity(&m)) {
                     anchor.placement = None;
                 }
             } else {
@@ -1430,8 +1429,8 @@ fn build_to(
         // A revolve To a planar face: the face's anchor moves to the copy with its body, as a
         // sketch's on that face does; a face the copy does not take stays where it is.
         if let (
-            FeatureKind::Revolve { to_ref: Some(solidcraft_doc::ObjectRef(solidcraft_doc::construct::GeoRef::Plane { plane })), .. },
-            FeatureKind::Revolve { to_ref: Some(solidcraft_doc::ObjectRef(solidcraft_doc::construct::GeoRef::Plane { plane: old_plane })), .. },
+            FeatureKind::Revolve { to_ref: Some(forma_doc::ObjectRef(forma_doc::construct::GeoRef::Plane { plane })), .. },
+            FeatureKind::Revolve { to_ref: Some(forma_doc::ObjectRef(forma_doc::construct::GeoRef::Plane { plane: old_plane })), .. },
         ) = (&mut f.kind, &old.kind)
             && let (Some(anchor), Some(original)) = (super::sketch::face::anchor_mut(plane), super::sketch::face::anchor(old_plane))
         {
@@ -1443,7 +1442,7 @@ fn build_to(
             remap_anchor_author(anchor, original, feature_comp)?;
         }
         {
-            let end_planes: Vec<(&mut solidcraft_doc::PlaneRef, &solidcraft_doc::PlaneRef)> = match (&mut f.kind, &old.kind) {
+            let end_planes: Vec<(&mut forma_doc::PlaneRef, &forma_doc::PlaneRef)> = match (&mut f.kind, &old.kind) {
                 (FeatureKind::FrameEndCap { ends, .. }, FeatureKind::FrameEndCap { ends: originals, .. }) => {
                     ends.iter_mut().zip(originals).map(|(e, o)| (&mut e.plane, &o.plane)).collect()
                 }
@@ -1465,8 +1464,7 @@ fn build_to(
         }
         if let (FeatureKind::FrameTrim { to, .. }, FeatureKind::FrameTrim { to: originals, .. }) = (&mut f.kind, &old.kind) {
             for (target, original) in to.iter_mut().zip(originals) {
-                if let (solidcraft_doc::frame::TrimTarget::Plane { plane }, solidcraft_doc::frame::TrimTarget::Plane { plane: original }) =
-                    (target, original)
+                if let (forma_doc::frame::TrimTarget::Plane { plane }, forma_doc::frame::TrimTarget::Plane { plane: original }) = (target, original)
                     && let (Some(anchor), Some(original)) = (super::sketch::face::anchor_mut(plane), super::sketch::face::anchor(original))
                 {
                     if bodies.contains_key(&original.target.body) {
@@ -1519,7 +1517,7 @@ fn build_to(
         }
     }
     // A cloned Endplate Connector is a type of its own: a mark another has goes to the next free one.
-    solidcraft_doc::end_plate::fresh_marks(scratch.doc_mut(), &features.values().copied().collect::<Vec<_>>());
+    forma_doc::end_plate::fresh_marks(scratch.doc_mut(), &features.values().copied().collect::<Vec<_>>());
     for (old, new) in &bodies {
         if let Some(mat) = source.materials.get(old) {
             scratch.doc_mut().materials.insert(new.clone(), mat.clone());
@@ -1603,21 +1601,21 @@ fn build_to(
                     continue;
                 };
                 if let Some(name) = &face.name {
-                    let Some(hit) = solidcraft_doc::naming::locate_face_on_body(&state, Some(&face.body), name, face.point)
+                    let Some(hit) = forma_doc::naming::locate_face_on_body(&state, Some(&face.body), name, face.point)
                         .filter(|hit| state.bodies.get(hit.body).is_some_and(|body| body.name == face.body))
                     else {
                         left_out_face_appearances.insert(face.body.clone());
                         continue;
                     };
                     face.point = hit.point;
-                } else if solidcraft_doc::appearance::face_index_at(source_body, face.point).is_none() {
+                } else if forma_doc::appearance::face_index_at(source_body, face.point).is_none() {
                     left_out_face_appearances.insert(face.body.clone());
                     continue;
                 }
-                face.point = solidcraft_doc::apply_point(source.model_body_offset(source_body).unwrap_or(&solidcraft_doc::IDENTITY), face.point);
+                face.point = forma_doc::apply_point(source.model_body_offset(source_body).unwrap_or(&forma_doc::IDENTITY), face.point);
                 face.name = None;
             } else if let Some(name) = &mut face.name {
-                *name = solidcraft_doc::remap_topology(name, &features, &bodies);
+                *name = forma_doc::remap_topology(name, &features, &bodies);
             }
             face.body = new.clone();
             if let Some(certificate) = &mut face.certificate {
@@ -1634,7 +1632,7 @@ fn build_to(
     for image in source.canvases.iter().filter(|c| components.get(&c.component).is_some_and(|new| into != Some(*new))) {
         let Some(&new_component) = components.get(&image.component) else { continue };
         let copy = (|| -> Result<_> {
-            let placements = solidcraft_doc::ClonePlacements {
+            let placements = forma_doc::ClonePlacements {
                 occurrences: &occurrences,
                 source_roots: &source_roots,
                 root_path: &clone_path,
@@ -1650,8 +1648,7 @@ fn build_to(
                 let FeatureKind::Sketch { plane, .. } = kind else { return Err(bad(CMD, "image plane")) };
                 copy.plane = plane;
             }
-            solidcraft_doc::remap_plane_clone(&mut copy.plane, &features, &bodies, &parameters, Some(&placements))
-                .map_err(|e| bad(CMD, e.to_string()))?;
+            forma_doc::remap_plane_clone(&mut copy.plane, &features, &bodies, &parameters, Some(&placements)).map_err(|e| bad(CMD, e.to_string()))?;
             if let (Some(anchor), Some(original)) = (super::sketch::face::anchor_mut(&mut copy.plane), super::sketch::face::anchor(&image.plane)) {
                 anchor.component =
                     *components.get(&original.component).ok_or_else(|| bad(CMD, "anchored source component is outside copied graph"))?;
@@ -1675,19 +1672,19 @@ fn build_to(
     // Typed configuration and assembly helpers preserve original targets (another design's
     // configurations stay with it: this design's table has its own targets).
     let config_columns_before = scratch.doc.configs.columns.len();
-    let cloned_config_sources: Vec<(usize, solidcraft_doc::config::ConfigFaceTarget)> = if !origin.other_design {
-        let mut expected_targets: BTreeMap<(String, u64, String), solidcraft_doc::config::ConfigFaceTarget> = BTreeMap::new();
+    let cloned_config_sources: Vec<(usize, forma_doc::config::ConfigFaceTarget)> = if !origin.other_design {
+        let mut expected_targets: BTreeMap<(String, u64, String), forma_doc::config::ConfigFaceTarget> = BTreeMap::new();
         for col in &source.configs.columns {
-            if let solidcraft_doc::config::Column::FaceAppearance(target) = col
+            if let forma_doc::config::Column::FaceAppearance(target) = col
                 && frozen_info_by_body.contains_key(&target.body)
                 && let Some(cloned_body) = bodies.get(&target.body)
                 && let Some(&cloned_origin) = features.get(&target.origin_feature)
             {
-                let cloned_name = solidcraft_doc::persistent_name::map_features(&target.name, &features).unwrap_or_else(|| target.name.clone());
+                let cloned_name = forma_doc::persistent_name::map_features(&target.name, &features).unwrap_or_else(|| target.name.clone());
                 expected_targets.insert((cloned_body.clone(), cloned_origin, cloned_name), target.clone());
             }
         }
-        scratch.doc_mut().configs.clone_targets(&solidcraft_doc::config::ConfigCloneMaps {
+        scratch.doc_mut().configs.clone_targets(&forma_doc::config::ConfigCloneMaps {
             features: features.clone(),
             components: components.clone(),
             bodies: bodies.clone(),
@@ -1696,7 +1693,7 @@ fn build_to(
         let mut sources = Vec::new();
         if !expected_targets.is_empty() {
             for (column_index, col) in scratch.doc.configs.columns.iter().enumerate().skip(config_columns_before) {
-                if let solidcraft_doc::config::Column::FaceAppearance(cloned_target) = col
+                if let forma_doc::config::Column::FaceAppearance(cloned_target) = col
                     && let Some(old_target) =
                         expected_targets.get(&(cloned_target.body.clone(), cloned_target.origin_feature, cloned_target.name.clone()))
                 {
@@ -1743,7 +1740,7 @@ fn build_to(
             notices.push(format!("{} retains external selected occurrence path {:?}", feature.name, face.path));
         }
         if let FeatureKind::Sketch { sketch, .. } = &feature.kind {
-            use solidcraft_sketch::LinkSource as L;
+            use forma_sketch::LinkSource as L;
             let mut pending: Vec<_> = sketch.links.iter().map(|l| &l.source).collect();
             let mut work = 0;
             while let Some(link) = pending.pop() {
@@ -1799,11 +1796,11 @@ fn build_to(
                 }
             }
         }
-        let (sketch_plane, attached): (_, Vec<&solidcraft_doc::PlaneRef>) = match &feature.kind {
+        let (sketch_plane, attached): (_, Vec<&forma_doc::PlaneRef>) = match &feature.kind {
             FeatureKind::Sketch { plane, .. } | FeatureKind::ConstructionPlane { plane } | FeatureKind::FramePlate { plane, .. } => {
                 (Some(plane), Vec::new())
             }
-            FeatureKind::Revolve { to_ref: Some(solidcraft_doc::ObjectRef(solidcraft_doc::construct::GeoRef::Plane { plane })), .. } => {
+            FeatureKind::Revolve { to_ref: Some(forma_doc::ObjectRef(forma_doc::construct::GeoRef::Plane { plane })), .. } => {
                 (Some(plane), Vec::new())
             }
             FeatureKind::FrameGusset { supports, .. } => (None, supports.iter().map(|support| &support.plane).collect()),
@@ -1823,7 +1820,7 @@ fn build_to(
         // A cap closes the end of a member it does not copy: that member, and the face it was
         // picked on, stay outside.
         {
-            let ends: Vec<(&solidcraft_doc::end_cap::Member, &solidcraft_doc::PlaneRef)> = match &feature.kind {
+            let ends: Vec<(&forma_doc::end_cap::Member, &forma_doc::PlaneRef)> = match &feature.kind {
                 FeatureKind::FrameEndCap { ends, .. } => ends.iter().map(|e| (&e.member, &e.plane)).collect(),
                 FeatureKind::FrameEndPlate { ends, .. } => ends.iter().map(|e| (&e.member, &e.plane)).collect(),
                 _ => Vec::new(),
@@ -1851,12 +1848,12 @@ fn build_to(
         // A trim of members it does not copy, or to a face it does not copy, keeps them outside.
         if let FeatureKind::FrameTrim { members, to, .. } = &feature.kind {
             let targets = to.iter().filter_map(|t| match t {
-                solidcraft_doc::frame::TrimTarget::Member { member, .. } => Some(member),
-                solidcraft_doc::frame::TrimTarget::Plane { .. }
-                | solidcraft_doc::frame::TrimTarget::Point { .. }
-                | solidcraft_doc::frame::TrimTarget::Line { .. }
-                | solidcraft_doc::frame::TrimTarget::Surface { .. }
-                | solidcraft_doc::frame::TrimTarget::Body { .. } => None,
+                forma_doc::frame::TrimTarget::Member { member, .. } => Some(member),
+                forma_doc::frame::TrimTarget::Plane { .. }
+                | forma_doc::frame::TrimTarget::Point { .. }
+                | forma_doc::frame::TrimTarget::Line { .. }
+                | forma_doc::frame::TrimTarget::Surface { .. }
+                | forma_doc::frame::TrimTarget::Body { .. } => None,
             });
             for member in members.iter().chain(targets) {
                 if source.feature(member.feature.0).is_some() && !features.contains_key(&member.feature.0) {
@@ -1864,7 +1861,7 @@ fn build_to(
                 }
             }
             for target in to {
-                if let solidcraft_doc::frame::TrimTarget::Plane { plane } = target
+                if let forma_doc::frame::TrimTarget::Plane { plane } = target
                     && let Some(anchor) = super::sketch::face::anchor(plane)
                     && !bodies.contains_key(&anchor.target.body)
                 {
@@ -1893,7 +1890,7 @@ fn build_to(
             }
         }
         for expression in feature.kind.expressions() {
-            for name in solidcraft_doc::expr::references(expression) {
+            for name in forma_doc::expr::references(expression) {
                 reference_work += 1;
                 if reference_work > 100_000 {
                     return Err(bad(CMD, "expression references exceed copy work limit"));
@@ -1932,7 +1929,7 @@ fn build_to(
                 scratch.refresh();
                 dirty_since_refresh = false;
             }
-            let anchored = solidcraft_doc::feature_face_anchor_bodies(old);
+            let anchored = forma_doc::feature_face_anchor_bodies(old);
             let before_source = origin.model.state_before(old.id);
             let before_cloned = scratch.model.state_before(*cloned_feat_id);
             for (old_body, info) in frozen_info {
@@ -1963,7 +1960,7 @@ fn build_to(
         }
         let mut updated_config = false;
         if !cloned_config_sources.is_empty() {
-            let mut updates: Vec<(usize, solidcraft_doc::config::ConfigFaceTarget)> = Vec::new();
+            let mut updates: Vec<(usize, forma_doc::config::ConfigFaceTarget)> = Vec::new();
             for (column_index, old_target) in &cloned_config_sources {
                 let Some(info) = frozen_info_by_body.get(&old_target.body) else {
                     continue;
@@ -1985,7 +1982,7 @@ fn build_to(
             }
             updated_config = !updates.is_empty();
             for (column_index, updated) in updates {
-                if let Some(solidcraft_doc::config::Column::FaceAppearance(slot)) = scratch.doc_mut().configs.columns.get_mut(column_index) {
+                if let Some(forma_doc::config::Column::FaceAppearance(slot)) = scratch.doc_mut().configs.columns.get_mut(column_index) {
                     *slot = updated;
                 }
             }
@@ -2007,11 +2004,11 @@ fn build_to(
     for (index, face) in scratch.doc.appearances.faces.iter().enumerate() {
         if let Some((old, _)) = bodies.iter().find(|&(old, new)| frozen.contains(old) && *new == face.body) {
             let body = resolved.body(&face.body).ok_or_else(|| bad(CMD, "missing frozen face body"))?;
-            let Some(face_index) = solidcraft_doc::appearance::face_index_at(body, face.point) else {
+            let Some(face_index) = forma_doc::appearance::face_index_at(body, face.point) else {
                 dropped_faces.push((index, old.clone()));
                 continue;
             };
-            let Some(name) = solidcraft_doc::naming::face_names(body).get(face_index).cloned() else {
+            let Some(name) = forma_doc::naming::face_names(body).get(face_index).cloned() else {
                 dropped_faces.push((index, old.clone()));
                 continue;
             };
@@ -2081,16 +2078,16 @@ fn build_to(
     for body in state.bodies.iter().filter(|b| selected.contains(&source.model_body_component(b))) {
         let new = bodies.get(&body.name).ok_or_else(|| bad(CMD, format!("body {} has no clone identity", body.name)))?;
         let cloned = copied_bodies.get(new.as_str()).ok_or_else(|| bad(CMD, format!("copy did not reproduce body {}", body.name)))?;
-        let a = solidcraft_kernel::transform_matrix(&body.body, *source.model_body_offset(body).unwrap_or(&solidcraft_doc::IDENTITY))?;
-        let b = solidcraft_kernel::transform_matrix(&cloned.body, *scratch.doc.model_body_offset(cloned).unwrap_or(&solidcraft_doc::IDENTITY))?;
-        let ma = solidcraft_kernel::measure(&a)?;
-        let mb = solidcraft_kernel::measure(&b)?;
+        let a = forma_kernel::transform_matrix(&body.body, *source.model_body_offset(body).unwrap_or(&forma_doc::IDENTITY))?;
+        let b = forma_kernel::transform_matrix(&cloned.body, *scratch.doc.model_body_offset(cloned).unwrap_or(&forma_doc::IDENTITY))?;
+        let ma = forma_kernel::measure(&a)?;
+        let mb = forma_kernel::measure(&b)?;
         let tolerance = 1e-5 * (1.0 + (ma.bbox.max - ma.bbox.min).len()) + 64.0 * f64::EPSILON * (ma.bbox.min.len() + ma.bbox.max.len());
         let mut material_matches = true;
         let tol_a = (a.size() * 1e-3).max(1e-3).max(a.size() * 1e-6);
         let tol_b = (b.size() * 1e-3).max(1e-3).max(b.size() * 1e-6);
-        let mesh_a = a.mesh(&solidcraft_kernel::MeshTolerance::chord(tol_a))?;
-        let mesh_b = b.mesh(&solidcraft_kernel::MeshTolerance::chord(tol_b))?;
+        let mesh_a = a.mesh(&forma_kernel::MeshTolerance::chord(tol_a))?;
+        let mesh_b = b.mesh(&forma_kernel::MeshTolerance::chord(tol_b))?;
         // Precharge all 27 candidates, six possible replacements, their triangle
         // distances and the three containment rays before any proof traversal.
         proof_work(mesh_a.triangles.len(), mesh_b.triangles.len())?;
@@ -2108,7 +2105,7 @@ fn build_to(
         // chord-volume biases after STEP. Only independently certified current
         // sections may replace that volume comparison; shape mismatches still
         // refuse even when their volumes happen to agree.
-        let volume_matches = match solidcraft_kernel::certified_prism_equivalent(&a, &b)? {
+        let volume_matches = match forma_kernel::certified_prism_equivalent(&a, &b)? {
             Some(same) => same,
             None => (ma.volume - mb.volume).abs() <= 1e-5 * (1.0 + ma.volume.abs()),
         };
@@ -2157,7 +2154,7 @@ fn build_to(
             let Some(new) = occurrences.get(&old.id).and_then(|id| scratch.doc_mut().occurrences.iter_mut().find(|o| o.id == *id)) else { continue };
             new.expressed_moves = old.expressed_moves.iter().filter(|m| !m.world).cloned().collect();
             for e in new.expressed_moves.iter_mut().flat_map(|m| m.exprs_mut()) {
-                *e = solidcraft_doc::clone_expression(e, &parameters);
+                *e = forma_doc::clone_expression(e, &parameters);
             }
         }
     }
@@ -2218,7 +2215,7 @@ fn seed_cloned_capture_bases(
     let (vals, _) = scratch.doc.param_values();
     let marker = scratch.doc.marker.unwrap_or(usize::MAX);
     let mat_close = |a: &Mat, b: &Mat| a.iter().flatten().zip(b.iter().flatten()).all(|(x, y)| (x - y).abs() < 1e-10);
-    let max_passes = (touched.len() + 1).clamp(8, solidcraft_doc::MAX_PLACEMENT_DEPTH);
+    let max_passes = (touched.len() + 1).clamp(8, forma_doc::MAX_PLACEMENT_DEPTH);
     let mut converged = false;
     for _ in 0..max_passes {
         let mut sim = (*scratch.doc).clone();
@@ -2246,9 +2243,9 @@ fn seed_cloned_capture_bases(
             let after = sim.occurrences.iter().find(|o| o.id == id).map_or(base, |o| o.transform);
             if !mat_close(&after, &target) {
                 converged = false;
-                let next_base = solidcraft_doc::mat_inverse(&after)
-                    .map(|inv| solidcraft_doc::mat_mul(&base, &solidcraft_doc::mat_mul(&inv, &target)))
-                    .filter(solidcraft_doc::is_placement)
+                let next_base = forma_doc::mat_inverse(&after)
+                    .map(|inv| forma_doc::mat_mul(&base, &forma_doc::mat_mul(&inv, &target)))
+                    .filter(forma_doc::is_placement)
                     .ok_or_else(|| bad(CMD, "copied Capture Position produced an invalid base placement"))?;
                 bases.insert(id, next_base);
             }
@@ -2277,7 +2274,7 @@ fn transfer_into_copy(kind: &mut FeatureKind, components: &BTreeMap<u64, u64>, o
             *from = *mapped;
         } else {
             *from = *to;
-            *transform = solidcraft_doc::IDENTITY;
+            *transform = forma_doc::IDENTITY;
         }
     }
     if let FeatureKind::Pattern { components: patterned, occurrences: copies, seeds, .. } = kind {
@@ -2311,7 +2308,7 @@ fn outside_references(notices: &[String], feats: &[Feature], bodies: &BTreeMap<S
 
 /// A words expression with each parameter renamed as `parameters` says, all at once.
 fn renamed_words(source: &str, parameters: &BTreeMap<String, String>) -> String {
-    let used = solidcraft_doc::text_params::references(source);
+    let used = forma_doc::text_params::references(source);
     let used: Vec<_> = parameters.iter().filter(|(old, _)| used.contains(old)).collect();
     let mut out = source.to_string();
     let mut temporary = Vec::with_capacity(used.len());
@@ -2321,11 +2318,11 @@ fn renamed_words(source: &str, parameters: &BTreeMap<String, String>) -> String 
         while source.contains(&token) || used.iter().any(|(_, n)| **n == token) {
             token.push('_');
         }
-        out = solidcraft_doc::text_params::rename_reference(&out, old, &token);
+        out = forma_doc::text_params::rename_reference(&out, old, &token);
         temporary.push((token, new));
     }
     for (token, new) in temporary {
-        out = solidcraft_doc::text_params::rename_reference(&out, &token, new);
+        out = forma_doc::text_params::rename_reference(&out, &token, new);
     }
     out
 }
@@ -2340,7 +2337,7 @@ fn copy_user_parameters(
     others: Vec<String>,
     parameters: &mut BTreeMap<String, String>,
 ) -> Result<()> {
-    let user: BTreeMap<&str, &solidcraft_doc::Param> = source.params.iter().filter(|p| !p.model).map(|p| (p.name.as_str(), p)).collect();
+    let user: BTreeMap<&str, &forma_doc::Param> = source.params.iter().filter(|p| !p.model).map(|p| (p.name.as_str(), p)).collect();
     let mut pending: Vec<String> = feats.iter().flat_map(|f| f.kind.expressions()).map(str::to_string).collect();
     // The expressions a sketch keeps outside its dimensions: those placing its points (#33452), in
     // 3D too (#10608), and its texts' and equation curves', which `remap_clone` renames with the
@@ -2355,20 +2352,20 @@ fn copy_user_parameters(
         for eq in &sketch.equations {
             let variable = eq.variable();
             // A name alone is an expression that refers to it.
-            pending.extend(eq.list().into_iter().flat_map(|(_, e)| solidcraft_doc::expr::references(e)).filter(|name| name != variable));
+            pending.extend(eq.list().into_iter().flat_map(|(_, e)| forma_doc::expr::references(e)).filter(|name| name != variable));
         }
     }
     pending.extend(parameters.keys().filter_map(|old| source.params.iter().find(|p| p.model && p.name == *old)).map(|p| p.expr.clone()));
     // The parameters read by the sheet metal rules that come along.
     for pick in feats.iter().filter_map(|f| sheet_rule_pick(&f.kind)) {
         let rule = source.sheet_rule(pick.as_deref());
-        pending.extend(rule.fields().into_iter().flat_map(|(field, e, _)| solidcraft_doc::sheet::rule_references(field, e)));
+        pending.extend(rule.fields().into_iter().flat_map(|(field, e, _)| forma_doc::sheet::rule_references(field, e)));
     }
     pending.extend(others);
     let mut used: BTreeSet<&str> = BTreeSet::new();
     let mut work = 0usize;
     while let Some(expr) = pending.pop() {
-        for name in solidcraft_doc::expr::references(&expr) {
+        for name in forma_doc::expr::references(&expr) {
             work += 1;
             if work > 100_000 {
                 return Err(bad(CMD, "parameter references exceed copy work limit"));
@@ -2380,8 +2377,8 @@ fn copy_user_parameters(
             }
         }
     }
-    let copied: Vec<&solidcraft_doc::Param> = source.params.iter().filter(|p| used.contains(p.name.as_str())).collect();
-    if scratch.doc.params.len() + copied.len() > solidcraft_doc::MAX_PARAMS {
+    let copied: Vec<&forma_doc::Param> = source.params.iter().filter(|p| used.contains(p.name.as_str())).collect();
+    if scratch.doc.params.len() + copied.len() > forma_doc::MAX_PARAMS {
         return Err(bad(CMD, "too many copied parameters"));
     }
     let mut taken = super::clipboard_foreign::copy_parameter_names(&scratch.doc);
@@ -2392,8 +2389,8 @@ fn copy_user_parameters(
     }
     for p in copied {
         let name = parameters.get(&p.name).cloned().unwrap_or_default();
-        let expr = solidcraft_doc::clone_expression(&p.expr, parameters);
-        scratch.doc_mut().params.push(solidcraft_doc::Param { name, expr, unit: p.unit.clone(), comment: p.comment.clone(), model: false });
+        let expr = forma_doc::clone_expression(&p.expr, parameters);
+        scratch.doc_mut().params.push(forma_doc::Param { name, expr, unit: p.unit.clone(), comment: p.comment.clone(), model: false });
     }
     Ok(())
 }

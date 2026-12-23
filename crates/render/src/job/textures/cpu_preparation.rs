@@ -8,8 +8,8 @@ use crate::{
     texture_sampling::{TextureView, mips},
 };
 use cad_values::Vec3;
-use solidcraft_geom::prelude::*;
-use solidcraft_viewport::surface::{MIN_ROUGHNESS, srgb8_to_linear};
+use forma_geom::prelude::*;
+use forma_viewport::surface::{MIN_ROUGHNESS, srgb8_to_linear};
 use std::{
     io::{self, BufRead, Read, Seek, SeekFrom},
     sync::Arc,
@@ -530,9 +530,9 @@ impl PreparedMap {
         rgb: [f64; 3],
         minification: f64,
     ) -> Result<ShadingSurface> {
-        let shading = solidcraft_viewport::surface::unit_direction(original.shading_normal).map_err(|error| invalid(error.to_string()))?;
-        let geometric = solidcraft_viewport::surface::unit_direction(point.geometric_normal).map_err(|error| invalid(error.to_string()))?;
-        let view = solidcraft_viewport::surface::unit_direction(point.view_direction).map_err(|error| invalid(error.to_string()))?;
+        let shading = forma_viewport::surface::unit_direction(original.shading_normal).map_err(|error| invalid(error.to_string()))?;
+        let geometric = forma_viewport::surface::unit_direction(point.geometric_normal).map_err(|error| invalid(error.to_string()))?;
+        let view = forma_viewport::surface::unit_direction(point.view_direction).map_err(|error| invalid(error.to_string()))?;
         if geometric.dot(view) <= 0.0 {
             return Err(invalid("CPU mapped surface view crosses its oriented geometric surface"));
         }

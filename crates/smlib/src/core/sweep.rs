@@ -56,7 +56,7 @@ use crate::sweeps::{Affine, Curve as Profile, DraftCorner, Ends, MAX_CURVES, MAX
 use crate::sweeps::{CURVE_MAX_DEGREE, CURVE_MAX_POINTS};
 use crate::{Error, Result};
 
-/// The capi's statuses as SolidCraft errors: an operation's own result.
+/// The capi's statuses as FORMA errors: an operation's own result.
 type Out<T> = std::result::Result<T, Error>;
 
 /// A coordinate no larger than this (mm, 1000 km), so that SMLib's tolerances stay meaningful.
@@ -780,7 +780,7 @@ pub(crate) fn sweep_placed(profile: &[Profile], path: &[Profile], frame: SweepFr
 /// `smlib_loft`: a skin through `sections` (`SmApiCreateSkinPrimitive`), `degree` across them:
 /// solidcore's loft ([`solidcore_ops::sweep::loft`]), which builds two sections of lines whose
 /// sides are all flat as planar faces (the skin would make each side a B-spline surface, which
-/// nothing downstream takes for the plane it is, solidcraft#13331), and a side whose two lines
+/// nothing downstream takes for the plane it is, forma#13331), and a side whose two lines
 /// are one (sections sharing an edge on their planes' common line, T-156) as no side.
 pub(crate) fn loft(sections: &[Vec<Profile>], degree: u32, cap: bool) -> Result<Body> {
     if sections.len() < 2 || sections.len() > MAX_CURVES || !(1..=3).contains(&degree) {

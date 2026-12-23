@@ -3,9 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use forma_geom::revision::{self, RevisionRow, Tag};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, value::RawValue};
-use solidcraft_geom::revision::{self, RevisionRow, Tag};
 
 use super::image::{self, ImageFile, SheetImage};
 use super::table::{Kind, SheetTable};
@@ -140,10 +140,7 @@ impl NewerDrawing {
 
     /// What to tell the user.
     pub fn notice(&self) -> String {
-        format!(
-            "Saved by a newer SolidCraft (format {}, this version reads up to {}). If something's missing, update.",
-            self.format, self.reads_up_to
-        )
+        format!("Saved by a newer FORMA (format {}, this version reads up to {}). If something's missing, update.", self.format, self.reads_up_to)
     }
 
     pub(super) fn salvage(&mut self, value: &mut Value, text: Option<&str>) -> Result<()> {
@@ -228,7 +225,7 @@ impl NewerDrawing {
         })?;
         plan.read(value, image::FILES, "image", image::MAX_IMAGES, |_: ImageFile| [None, None])?;
         plan.read(value, image::PLACED, "placed image", image::MAX_SHEET_IMAGES, |image: SheetImage| [Some(image.sheet), Some(image.image)])?;
-        plan.read(value, image::LOGOS, "title block logo", super::MAX_SHEETS * solidcraft_geom::title_block::MAX_CELLS, |logo: image::LogoCell| {
+        plan.read(value, image::LOGOS, "title block logo", super::MAX_SHEETS * forma_geom::title_block::MAX_CELLS, |logo: image::LogoCell| {
             [Some(logo.sheet), Some(logo.image)]
         })?;
         plan.read(value, "/revisions/rows", "revision row", revision::MAX_ROWS, |row: RevisionRow| [row.sheet, None])?;
@@ -284,24 +281,24 @@ impl NewerDrawing {
     pub(super) fn check_edits(&self, drawing: &Drawing, visible: &BTreeSet<u64>) -> Result<()> {
         if let Some(id) = self.protected.difference(visible).next() {
             return Err(DocError::Invalid(format!(
-                "object {} is referenced by data saved by a newer SolidCraft. Update SolidCraft to remove it",
+                "object {} is referenced by data saved by a newer FORMA. Update FORMA to remove it",
                 ids::encode(*id)
             )));
         }
         if let Some(id) = self.reserved.intersection(visible).next() {
-            return Err(DocError::Invalid(format!("object {} is already used by data saved by a newer SolidCraft", ids::encode(*id))));
+            return Err(DocError::Invalid(format!("object {} is already used by data saved by a newer FORMA", ids::encode(*id))));
         }
         if self.fields.iter().any(|(field, _)| field == "revisions") && !super::no_revisions(&drawing.revisions) {
-            return Err(DocError::Invalid("the revision record was saved by a newer SolidCraft. Update SolidCraft to edit it".into()));
+            return Err(DocError::Invalid("the revision record was saved by a newer FORMA. Update FORMA to edit it".into()));
         }
         if self.has_unread_profile() && drawing.drafting_profile.is_some() {
-            return Err(DocError::Invalid("the drafting profile was saved by a newer SolidCraft; update SolidCraft to edit it".into()));
+            return Err(DocError::Invalid("the drafting profile was saved by a newer version; update FORMA to edit it".into()));
         }
         for (&path, list) in &self.elements {
             let count = editable_count(drawing, path) + list.held.len();
             if count > list.limit {
                 return Err(DocError::Invalid(format!(
-                    "{path} must be a list of at most {} records, including those from a newer SolidCraft",
+                    "{path} must be a list of at most {} records, including those from a newer FORMA",
                     list.limit
                 )));
             }

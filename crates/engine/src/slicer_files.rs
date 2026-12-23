@@ -15,12 +15,12 @@ const MAX_TEMP_NAMES: u32 = 32;
 /// Most version numbers tried when other sends took them first.
 const MAX_VERSION_TRIES: u32 = 64;
 
-/// The per-user folder: `%LOCALAPPDATA%\SolidCraft\slicer`, `~/Library/Caches/SolidCraft/slicer`
-/// or `$XDG_CACHE_HOME/solidcraft/slicer` (`~/.cache/solidcraft/slicer`).
+/// The per-user folder: `%LOCALAPPDATA%\FORMA\slicer`, `~/Library/Caches/FORMA/slicer`
+/// or `$XDG_CACHE_HOME/forma/slicer` (`~/.cache/forma/slicer`).
 pub fn dir() -> Option<PathBuf> {
     // Tests never touch the user's real folder.
     if cfg!(test) {
-        return Some(solidcraft_io::vfs::temp_dir().join(format!("solidcraft-test-slicer-{}", std::process::id())));
+        return Some(forma_io::vfs::temp_dir().join(format!("forma-test-slicer-{}", std::process::id())));
     }
     Some(crate::recovery::cache_dir()?.join("slicer"))
 }
@@ -256,7 +256,7 @@ mod tests {
     use super::*;
 
     fn scratch(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("solidcraft-slicer-files-{tag}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("forma-slicer-files-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
     }

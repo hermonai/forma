@@ -980,12 +980,12 @@ fn context_and_history_menus_only_use_kit_surfaces_without_allowances() {
     assert!(ALLOWED.is_empty());
 }
 
-/// SolidCraft's dialogs, Preferences and menus draw the kit's checkbox exactly as the kit does.
+/// FORMA's dialogs, Preferences and menus draw the kit's checkbox exactly as the kit does.
 mod checkbox_in_use {
     use crate::ui_kit::{self, checkbox, test_checkbox_shapes as checkbox_shapes, test_raster as raster, test_textures_update as textures_update};
     use egui::{Rect, Shape, Ui, vec2};
+    use forma_theme::Tokens;
     use serde_json::json;
-    use solidcraft_theme::Tokens;
     use std::collections::HashMap;
 
     fn surface(
@@ -1016,10 +1016,11 @@ mod checkbox_in_use {
 
     #[test]
     fn actual_config_appearance_preferences_and_menu_boxes_and_ticks_match_at_1x_2x() {
-        let previous = solidcraft_theme::is_dark();
-        let evidence = std::env::var_os("SOLIDCRAFT_CHECKBOX_EVIDENCE").map(std::path::PathBuf::from);
+        let previous = forma_theme::is_dark();
+        let evidence =
+            std::env::var_os("FORMA_CHECKBOX_EVIDENCE").or_else(|| std::env::var_os("SOLIDCRAFT_CHECKBOX_EVIDENCE")).map(std::path::PathBuf::from);
         for dark in [false, true] {
-            solidcraft_theme::set_dark(dark);
+            forma_theme::set_dark(dark);
             for ppp in [1.0, 2.0] {
                 let reference_ctx = crate::fonts::test_context();
                 reference_ctx.set_pixels_per_point(ppp);
@@ -1057,7 +1058,7 @@ mod checkbox_in_use {
                     };
                     appearance.pbr = Some(Default::default());
                     appearance.local.overwrite = true;
-                    app.ui.pick_mode = solidcraft_engine::PickMode::Bodies;
+                    app.ui.pick_mode = forma_engine::PickMode::Bodies;
                     if name == "preferences" {
                         // Find the redesigned Layout checkbox by its current visible label.
                         crate::prefs::open_at(&mut app, crate::prefs::PAGE_LAYOUT);
@@ -1139,15 +1140,15 @@ mod checkbox_in_use {
                 }
             }
         }
-        solidcraft_theme::set_dark(previous);
+        forma_theme::set_dark(previous);
     }
 }
 
-/// The kit's disclosures draw SolidCraft's chevron artwork (the host's icon set) at token size.
+/// The kit's disclosures draw FORMA's chevron artwork (the host's icon set) at token size.
 mod disclosure_artwork {
     use crate::{icon_svg, scenario, ui_kit::*};
     use egui::{ColorImage, Pos2, Rect, vec2};
-    use solidcraft_theme::Tokens;
+    use forma_theme::Tokens;
 
     fn assert_glyph(
         ctx: &egui::Context,
@@ -1166,7 +1167,7 @@ mod disclosure_artwork {
         let master = icon_svg::resolve(id).master;
         let image = icon_svg::render(
             icon_svg::doc_for(master, px).unwrap(),
-            icon_svg::Look { dark: true, accent: None, vision: solidcraft_theme::vision(), palette: None },
+            icon_svg::Look { dark: true, accent: None, vision: forma_theme::vision(), palette: None },
             px,
         )
         .unwrap();
@@ -1194,9 +1195,9 @@ mod disclosure_artwork {
 
     #[test]
     fn section_card_and_floating_window_folds_render_down_when_open_right_when_closed() {
-        let previous = solidcraft_theme::is_dark();
+        let previous = forma_theme::is_dark();
         for dark in [false, true] {
-            solidcraft_theme::set_dark(dark);
+            forma_theme::set_dark(dark);
             for open in [false, true] {
                 for surface in ["section", "card", "window"] {
                     let ctx = crate::fonts::test_context();
@@ -1247,7 +1248,7 @@ mod disclosure_artwork {
                 }
             }
         }
-        solidcraft_theme::set_dark(previous);
+        forma_theme::set_dark(previous);
     }
 
     #[test]
@@ -1263,7 +1264,7 @@ mod disclosure_artwork {
             let size = icon.width().round() as u32;
             let expected = icon_svg::render(
                 icon_svg::doc_for(icon_svg::resolve("chevron").master, size).unwrap(),
-                icon_svg::Look { dark: true, accent: None, vision: solidcraft_theme::vision(), palette: None },
+                icon_svg::Look { dark: true, accent: None, vision: forma_theme::vision(), palette: None },
                 size,
             )
             .unwrap();
@@ -1394,11 +1395,11 @@ fn host_names_in(source: &str, names: &std::collections::BTreeSet<String>) -> Ve
     guard.found
 }
 
-/// SolidCraft's tab names and every command id in the engine's registry: what a shared crate
+/// FORMA's tab names and every command id in the engine's registry: what a shared crate
 /// (the theme) and the kit and its components must take from the host as data.
 fn host_names() -> std::collections::BTreeSet<String> {
     let mut names: std::collections::BTreeSet<String> = crate::workspace::TAB_ACCENTS.names().map(str::to_owned).collect();
-    names.extend(solidcraft_engine_app::command_specs().into_iter().map(|spec| spec.id.to_owned()));
+    names.extend(forma_engine_app::command_specs().into_iter().map(|spec| spec.id.to_owned()));
     names
 }
 
@@ -1466,13 +1467,13 @@ fn host_name_guard_finds_tab_names_and_command_ids_but_skips_tests() {
 /// navigation bar customiser's. Every other id in the host's catalogs names the host's screens.
 const KIT_MESSAGE_PREFIXES: &[&str] = &["color.", "navbar.custom.", "search.", "ui."];
 
-/// The message ids (`area.thing`) of SolidCraft's English catalog outside the kit's vocabulary:
+/// The message ids (`area.thing`) of FORMA's English catalog outside the kit's vocabulary:
 /// labels the kit must take from the host as data. The shared catalogue's ids
 /// (`crates/ui-text/locales/en.json`, the words of the kit's Preferences pages) are the kit's own:
 /// every host gets them with the kit.
 fn host_message_ids() -> std::collections::BTreeSet<String> {
     let shared: serde_json::Map<String, serde_json::Value> =
-        serde_json::from_str(solidcraft_ui_text::SHARED_ENGLISH).expect("the shared English catalogue is a JSON object");
+        serde_json::from_str(forma_ui_text::SHARED_ENGLISH).expect("the shared English catalogue is a JSON object");
     all_message_ids()
         .into_iter()
         .filter(|key| !KIT_MESSAGE_PREFIXES.iter().any(|prefix| key.starts_with(prefix)) && !shared.contains_key(key))
@@ -1518,8 +1519,8 @@ fn message_id_guard_finds_host_ids_but_skips_kit_vocabulary_and_tests() {
     let names = host_message_ids();
     assert!(names.contains("prefs.blur_off") && !names.contains("ui.undo") && !names.contains("Invert"));
     let source = r#"
-        fn host() -> &'static str { solidcraft_ui_text::tr_by_id("prefs.blur_off") }
-        fn kit() -> &'static str { solidcraft_ui_text::tr_by_id("ui.undo") }
+        fn host() -> &'static str { forma_ui_text::tr_by_id("prefs.blur_off") }
+        fn kit() -> &'static str { forma_ui_text::tr_by_id("ui.undo") }
         fn handle() -> String { format!("prefs:blur_cost:{}", "ai.prefs.pointer_preview_hidden") }
         #[cfg(test)]
         mod tests { fn sample() -> &'static str { "sketch_text.bold" } }
@@ -1527,7 +1528,7 @@ fn message_id_guard_finds_host_ids_but_skips_kit_vocabulary_and_tests() {
     assert_eq!(host_names_in(source, &names), ["prefs.blur_off", "ai.prefs.pointer_preview_hidden"]);
 }
 
-/// English-label keys of SolidCraft's English catalog (`Bends`, `Collapse`): older tables read
+/// English-label keys of FORMA's English catalog (`Bends`, `Collapse`): older tables read
 /// them through the label adapter. Everything else in the catalog is a message id.
 fn english_label_keys() -> std::collections::BTreeSet<String> {
     let english = crate::i18n::LOCALES.first().expect("the English catalog");
@@ -1535,7 +1536,7 @@ fn english_label_keys() -> std::collections::BTreeSet<String> {
     english.messages().keys().filter(|key| !ids.contains(*key)).map(|key| key.to_string()).collect()
 }
 
-/// Every dotted message id (`area.thing`) of SolidCraft's English catalog, the kit's included.
+/// Every dotted message id (`area.thing`) of FORMA's English catalog, the kit's included.
 fn all_message_ids() -> std::collections::BTreeSet<String> {
     let english = crate::i18n::LOCALES.first().expect("the English catalog");
     english
@@ -1650,7 +1651,7 @@ struct ToolDefinitionGuard {
 
 impl<'ast> Visit<'ast> for ToolDefinitionGuard {
     fn visit_ident(&mut self, ident: &'ast syn::Ident) {
-        if named("egui ui_kit solidcraft_ui_kit kit Painter painter Ui", ident) || (!self.controller && named("render SolveApp", ident)) {
+        if named("egui ui_kit forma_ui_kit kit Painter painter Ui", ident) || (!self.controller && named("render SolveApp", ident)) {
             self.violations.push(ident.to_string());
         }
     }
@@ -1872,7 +1873,7 @@ fn desktop_tool_panels_route_to_the_complete_description() {
 #[test]
 fn package_tool_description_drives_export_options_without_desktop_widgets() {
     use crate::dialogs::tool_body::{Picks, ToolBody, describe};
-    use solidcraft_ui_intent::form::{Element, Field};
+    use forma_ui_intent::form::{Element, Field};
 
     struct ExportBody;
     impl ToolBody for ExportBody {
@@ -1889,7 +1890,7 @@ fn package_tool_description_drives_export_options_without_desktop_widgets() {
             }
         }
     }
-    let mut app = crate::SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+    let mut app = crate::SolveApp::new(forma_engine::Session::default(), Default::default());
     app.run("solid.box", serde_json::json!({"length":10,"width":10,"height":10,"body_name":"Cube"})).unwrap();
     crate::toolbar::run_file_row(&mut app, "package");
     let mut dialog = app.dialog.take().unwrap();
@@ -1972,7 +1973,7 @@ impl<'ast> Visit<'ast> for DirectControls<'_> {
             // can legitimately return a semantic field.
             && !p.path.get_ident().is_some_and(|s| self.local_functions.contains(&s.to_string()))
             && let Some(s) = p.path.segments.last()
-            && (p.path.segments.iter().any(|part| named("ui_kit solidcraft_ui_kit kit", &part.ident) || self.aliases.contains(&part.ident.to_string()))
+            && (p.path.segments.iter().any(|part| named("ui_kit forma_ui_kit kit", &part.ident) || self.aliases.contains(&part.ident.to_string()))
                 || named(KIT_FIELDS, &s.ident))
             && call.args.first().is_some_and(|a| self.is_ui(a))
         {
@@ -2089,7 +2090,7 @@ struct Boundary {
 }
 impl<'a> Visit<'a> for Boundary {
     fn visit_use_rename(&mut self, r: &'a syn::UseRename) {
-        if named("ui_kit solidcraft_ui_kit kit", &r.ident) || named(KIT_FIELDS, &r.ident) {
+        if named("ui_kit forma_ui_kit kit", &r.ident) || named(KIT_FIELDS, &r.ident) {
             self.kit_aliases.insert(r.rename.to_string());
         }
     }
@@ -2185,11 +2186,7 @@ fn new_tool_panel_bodies_use_the_shared_renderer() {
             violations.push(format!("{name}: {count} direct layout calls (limit {allowed})"));
         }
     }
-    assert!(
-        violations.is_empty(),
-        "define tool fields in solidcraft_ui_intent::form and present them with tool_form::render:\n{}",
-        violations.join("\n")
-    );
+    assert!(violations.is_empty(), "define tool fields in forma_ui_intent::form and present them with tool_form::render:\n{}", violations.join("\n"));
 }
 
 #[test]

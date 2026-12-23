@@ -7,7 +7,7 @@
 //! edits it, and a right-click opens the item's menu ([`crate::context_menu`]).
 
 use crate::ui_kit::BackingTooltipExt as _;
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 
 #[path = "browser_cache.rs"]
 mod cache;
@@ -60,7 +60,7 @@ pub(crate) fn panel_open(app: &SolveApp) -> bool {
 
 /// Reveal a production panel and its tab so an explicit Find can reach the real rows.
 pub(crate) fn reveal_shared_panel(app: &mut SolveApp, name: &str) {
-    use solidcraft_engine::panels::{LayoutAction, Mutation};
+    use forma_engine::panels::{LayoutAction, Mutation};
 
     let Some(layout) = app.panel_runtime().map(|runtime| runtime.layout().layout()) else { return };
     let Some(panel) = layout.instances.iter().find(|panel| panel.id.0 == name) else { return };
@@ -87,7 +87,7 @@ pub(crate) fn reveal_shared_panel(app: &mut SolveApp, name: &str) {
 /// Close a production panel in the layout, so the panel state follows the window's flag (#16058).
 /// A layout without that panel keeps the flag alone.
 pub(crate) fn close_shared_panel(app: &mut SolveApp, name: &str) {
-    use solidcraft_engine::panels::{LayoutAction, Mutation};
+    use forma_engine::panels::{LayoutAction, Mutation};
 
     let Some(layout) = app.panel_runtime().map(|runtime| runtime.layout().layout()) else { return };
     let Some(panel) = layout.instances.iter().find(|panel| panel.id.0 == name) else { return };
@@ -278,7 +278,7 @@ pub(crate) fn reveal_construction(app: &mut SolveApp, id: u64) {
     if !f.kind.is_construction() {
         return;
     }
-    let (component, sel) = (f.component, solidcraft_engine::browser_find::construction_sel(f));
+    let (component, sel) = (f.component, forma_engine::browser_find::construction_sel(f));
     let _ = app.run("select.set", json!({ "items": [sel] }));
     // With the Construction folder hidden ("Hide the Construction folder"), the History lists it:
     // in the Browser, or in its own panel, as Find in History goes.
@@ -364,7 +364,7 @@ fn body_placement(app: &SolveApp, body: &str) -> Option<(u64, String, Vec<u64>)>
 pub(crate) fn placement_named(app: &SolveApp, source: &str, component: u64, body: &str) -> Option<Vec<u64>> {
     let state = app.session.model.state();
     let doc = &app.session.doc;
-    let names = solidcraft_engine::doc::WorldNames::new(doc, &state);
+    let names = forma_engine::doc::WorldNames::new(doc, &state);
     doc.placements().into_iter().find(|(owner, path, _)| *owner == component && names.name(source, component, path) == body).map(|(_, path, _)| path)
 }
 
@@ -385,15 +385,15 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Weak};
 
 use egui::{Color32, Pos2, Rect, Sense, Stroke, pos2, vec2};
+use forma_engine::Sel;
+use forma_engine::doc::ids::ObjectId;
+use forma_engine::doc::{BrowserEntry, Document, FeatureKind};
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::ids::ObjectId;
-use solidcraft_engine::doc::{BrowserEntry, Document, FeatureKind};
 
 use crate::browser_search::Placed;
 use crate::context_menu::{Target, isolate_bodies_item};
 use crate::ui_kit::Item;
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 use crate::SolveApp;
 
@@ -476,7 +476,7 @@ pub struct TreeState {
     /// Motion links picked in the tree, as `joint.list` numbers them (#6825).
     pub picked_links: Vec<usize>,
     /// Folders picked in the feature history (features use the engine selection).
-    pub picked_timeline_groups: Vec<solidcraft_engine::doc::ids::ObjectId>,
+    pub picked_timeline_groups: Vec<forma_engine::doc::ids::ObjectId>,
     /// Last feature-history item clicked, for Shift ranges (`f:<id>` or `g:<id>`).
     pub timeline_anchor: Option<String>,
     /// Which part of the design the History bar shows (`timeline_scope`).
@@ -503,7 +503,7 @@ pub struct TreeState {
     pub view_pick: Option<u64>,
     /// The sketch open when its curves, points or constraints now picked were picked, with those
     /// picks: they name no sketch, so the History lights that sketch only while it is the open one.
-    pub(crate) open_sketch_pick: Option<(u64, Vec<solidcraft_engine::Sel>)>,
+    pub(crate) open_sketch_pick: Option<(u64, Vec<forma_engine::Sel>)>,
     /// The Edit Canvas / Calibrate panel.
     pub canvas_panel: Option<CanvasPanel>,
     /// The Edit Point Cloud panel.
@@ -514,7 +514,7 @@ pub struct TreeState {
     pub capture_prompt: Option<String>,
     /// The design, undo depth and visibility when the button last went down: a drag over the eyes
     /// merges the steps it made into one (`eye_drag_frame`).
-    eye_press: Option<(u64, Arc<Document>, usize, solidcraft_engine::Visibility)>,
+    eye_press: Option<(u64, Arc<Document>, usize, forma_engine::Visibility)>,
     pub(crate) content: crate::semantic_content::Frame,
     cache: Option<cache::Cache>,
     /// The tree key of each item row the panel has seen, by its id: a Shift range comes back as ids.
@@ -650,7 +650,7 @@ impl TreeState {
 // ---------------------------------------------------------------------------------------------
 
 /// Is a sketch shown itself (its eye)? A hidden Sketches folder or component still keeps it out
-/// of the viewport (`solidcraft_engine::view::sketch_shown`). A used sketch the open dialog
+/// of the viewport (`forma_engine::view::sketch_shown`). A used sketch the open dialog
 /// shows for its feature counts as shown, so one click on its eye hides it, and nothing is kept
 /// shown after the dialog closes.
 pub fn sketch_visible(app: &SolveApp, id: u64) -> bool {
@@ -659,7 +659,7 @@ pub fn sketch_visible(app: &SolveApp, id: u64) -> bool {
     }
     app.session.feature_edit_sketch == Some(id)
         || app.session.visibility.shown_sketches.contains(&id)
-        || !solidcraft_engine::view::sketch_consumed(&app.session, id)
+        || !forma_engine::view::sketch_consumed(&app.session, id)
 }
 
 pub fn set_sketch_visible(app: &mut SolveApp, id: u64, on: bool) {
@@ -672,7 +672,7 @@ pub fn redefine_sketch(app: &mut SolveApp, id: u64) {
     app.tree.redefine_draft = Some(crate::sketch_attachment_ui::Draft::new(app, id));
 }
 
-fn find_group(app: &SolveApp, id: ObjectId) -> Option<&solidcraft_engine::doc::BrowserGroup> {
+fn find_group(app: &SolveApp, id: ObjectId) -> Option<&forma_engine::doc::BrowserGroup> {
     app.session.doc.browser_groups.iter().find(|g| g.id == id)
 }
 
@@ -790,7 +790,7 @@ fn offer_bodies(app: &mut SolveApp, names: &[String], take: Take) -> bool {
 /// The bodies in a group (none for sketch and plane groups). In a placement (`placed`) they are
 /// the bodies that placement shows, under their placed names; `state` is the one `placed` was
 /// indexed from.
-fn group_bodies(app: &SolveApp, state: &solidcraft_engine::doc::ModelState, id: ObjectId, placed: Placed<'_>) -> Vec<String> {
+fn group_bodies(app: &SolveApp, state: &forma_engine::doc::ModelState, id: ObjectId, placed: Placed<'_>) -> Vec<String> {
     if find_group(app, id).is_none_or(|g| g.folder != "bodies") {
         return Vec::new();
     }
@@ -807,7 +807,7 @@ pub(crate) fn group_contents_shown(app: &SolveApp, id: ObjectId, scope: &str) ->
     let path = scope_path(scope);
     let state = app.session.model.state();
     // In a placement, one index names every body (`WorldNames`), not a scan of the design each.
-    let names = (!path.is_empty()).then(|| solidcraft_engine::doc::WorldNames::new(&app.session.doc, &state));
+    let names = (!path.is_empty()).then(|| forma_engine::doc::WorldNames::new(&app.session.doc, &state));
     group_contents_shown_placed(app, id, scope, names.as_ref().map(|names| (names, path.as_slice())))
 }
 
@@ -823,7 +823,7 @@ fn group_contents_shown_placed(app: &SolveApp, id: ObjectId, scope: &str, placed
 /// Whether a group's item shows itself (its own eye), by the key the group lists it under. In a
 /// placement (`placed`: the design's names and the placement's path) a body is the one that
 /// placement shows, under its placed name.
-fn group_item_shown(app: &SolveApp, g: &solidcraft_engine::doc::BrowserGroup, key: &str, placed: Placed<'_>) -> bool {
+fn group_item_shown(app: &SolveApp, g: &forma_engine::doc::BrowserGroup, key: &str, placed: Placed<'_>) -> bool {
     let v = &app.session.visibility;
     match (g.folder.as_str(), placed) {
         ("bodies", Some((names, path))) => !v.hidden_bodies.contains(&names.name(key, g.component, path)),
@@ -864,7 +864,7 @@ pub(crate) fn bodies_folder_shown(app: &SolveApp, component: u64, scope: &str) -
     }
     let path = scope_path(scope);
     let state = app.session.model.state();
-    let names = (!path.is_empty()).then(|| solidcraft_engine::doc::WorldNames::new(doc, &state));
+    let names = (!path.is_empty()).then(|| forma_engine::doc::WorldNames::new(doc, &state));
     let hidden: std::collections::HashSet<&str> = app.session.visibility.hidden_bodies.iter().map(String::as_str).collect();
     model_body_indices(app, component).into_iter().filter_map(|i| state.bodies.get(i)).filter(|b| !app.session.body_removed_later(&b.name)).all(|b| {
         match &names {
@@ -941,7 +941,7 @@ pub fn group_items(app: &SolveApp, id: ObjectId, scope: &str) -> Vec<Item> {
         v.push(paste_item(app, g.component, scope, &g.folder, Some(id)));
     }
     // A group inside this one, unless it is already as deep as groups go.
-    if app.session.doc.group_level(id) < solidcraft_engine::doc::MAX_GROUP_NESTING {
+    if app.session.doc.group_level(id) < forma_engine::doc::MAX_GROUP_NESTING {
         v.push(
             Item::action("ui.newGroup", "New Group", "folder")
                 .with(json!({ "component": g.component, "folder": g.folder, "parent": id, "path": scope_path(scope) })),
@@ -963,7 +963,7 @@ pub fn group_items(app: &SolveApp, id: ObjectId, scope: &str) -> Vec<Item> {
     // One index of the design's names serves both the label and Isolate below.
     let path = scope_path(scope);
     let state = app.session.model.state();
-    let names = (!path.is_empty()).then(|| solidcraft_engine::doc::WorldNames::new(&app.session.doc, &state));
+    let names = (!path.is_empty()).then(|| forma_engine::doc::WorldNames::new(&app.session.doc, &state));
     let placed = names.as_ref().map(|names| (names, path.as_slice()));
     // Everything in the group at once; Alt-click on the group's eye does the same (#26012).
     let label =
@@ -1153,7 +1153,7 @@ pub(crate) fn discard_eye_press(app: &mut SolveApp) {
 
 /// The Origin's own eye is not an undo step (`set_origin_shown`), so the drag's steps do not hold it:
 /// it is left out of the comparison.
-fn without_origin(mut visibility: solidcraft_engine::Visibility) -> solidcraft_engine::Visibility {
+fn without_origin(mut visibility: forma_engine::Visibility) -> forma_engine::Visibility {
     visibility.origin_hidden = None;
     visibility
 }
@@ -1247,7 +1247,7 @@ pub fn selection_group(app: &SolveApp, target: &Target) -> Option<Value> {
 fn group_chain(app: &SolveApp, component: u64, folder: &str, key: &str) -> Vec<ObjectId> {
     let doc = &app.session.doc;
     std::iter::successors(doc.group_of_item(component, folder, key).map(|g| g.id), |id| doc.browser_group(*id).and_then(|g| g.parent))
-        .take(solidcraft_engine::doc::MAX_GROUP_NESTING + 1)
+        .take(forma_engine::doc::MAX_GROUP_NESTING + 1)
         .collect()
 }
 
@@ -1609,7 +1609,7 @@ fn sel_of_key(k: &str) -> Option<Sel> {
             _ => None,
         };
     }
-    if let Some((_, item)) = solidcraft_engine::origins::item(k) {
+    if let Some((_, item)) = forma_engine::origins::item(k) {
         return match item {
             "O" => Some(Sel::ConstructionPoint { name: k.to_string(), feature: None }),
             "X" | "Y" | "Z" => Some(Sel::Axis { name: k.to_string(), feature: None }),
@@ -2014,7 +2014,7 @@ impl Lit {
 
     /// The mark of a placement row: a faint bar when a lit body is placed in it or below it, or
     /// a lit sketch or plane belongs to its component or one inside it.
-    fn placement(&self, doc: &solidcraft_engine::doc::Document, path: &[u64], component: u64) -> Mark {
+    fn placement(&self, doc: &forma_engine::doc::Document, path: &[u64], component: u64) -> Mark {
         let below = self.paths.iter().any(|p| p.starts_with(path)) || self.components.iter().any(|c| doc.component_within(*c, component));
         if below { Mark::Branch } else { Mark::None }
     }
@@ -2205,7 +2205,7 @@ pub(crate) fn placed_body_path(app: &SolveApp, body: &str) -> Option<Vec<u64>> {
     app.tree.model.as_ref().filter(|model| model.matches(&app.session))?.placed_path(body)
 }
 
-fn model_placement(app: &mut SolveApp, path: &[u64]) -> Option<std::sync::Arc<solidcraft_engine::occurrences::OccurrencePlacement>> {
+fn model_placement(app: &mut SolveApp, path: &[u64]) -> Option<std::sync::Arc<forma_engine::occurrences::OccurrencePlacement>> {
     prepare_model(app);
     app.tree.model.as_mut()?.placement(&app.session, path)
 }
@@ -2469,7 +2469,7 @@ fn component_colour_at(app: &SolveApp, pos: usize) -> Option<Color32> {
     let rgb = match c.identification_color {
         Some(rgb) => rgb,
         None if app.session.colored_components.is_some() => {
-            solidcraft_engine::doc::component_color::automatic_color(c.identification_color_index.unwrap_or(pos as u64))
+            forma_engine::doc::component_color::automatic_color(c.identification_color_index.unwrap_or(pos as u64))
         }
         None => return None,
     };
@@ -2489,7 +2489,7 @@ fn component_colour_bar(app: &SolveApp, component: u64) -> Option<Color32> {
     if let Some(pos) = app.session.doc.components.iter().position(|c| c.id == component) {
         return component_colour_at(app, pos);
     }
-    app.session.colored_components.as_ref().map(|_| document_colour(solidcraft_engine::doc::component_color::automatic_color(0)))
+    app.session.colored_components.as_ref().map(|_| document_colour(forma_engine::doc::component_color::automatic_color(0)))
 }
 
 /// Theme-tuned colour for a component and its nested Browser rows' vertical colour tab (#27671):
@@ -2506,9 +2506,9 @@ fn component_tab_color(app: &SolveApp, cache: &cache::Cache, component: u64) -> 
             return Some(colour);
         }
     } else if component != 0 && app.session.colored_components.is_some() {
-        return Some(document_colour(solidcraft_engine::doc::component_color::automatic_color(0)));
+        return Some(document_colour(forma_engine::doc::component_color::automatic_color(0)));
     }
-    let highlights = solidcraft_theme::Tokens::get().library_highlights;
+    let highlights = forma_theme::Tokens::get().library_highlights;
     const ORDER: [usize; 5] = [1, 2, 4, 3, 0];
     let slot = if component == 0 { 0 } else { pos.map_or(1, |i| i + 1) };
     Some(highlights[ORDER[slot % ORDER.len()]])
@@ -2774,7 +2774,7 @@ fn component_level(
         let level_of = app.session.doc.group_level(id);
         let fits = |d: &ItemDrag, parent_level: usize| {
             let doc = &app.session.doc;
-            d.groups.iter().all(|g| !doc.group_within(id, *g) && parent_level + doc.group_height(*g) <= solidcraft_engine::doc::MAX_GROUP_NESTING)
+            d.groups.iter().all(|g| !doc.group_within(id, *g) && parent_level + doc.group_height(*g) <= forma_engine::doc::MAX_GROUP_NESTING)
         };
         let accept = |d: &Dragged, zone: Zone| {
             same_document(app, d)
@@ -3133,7 +3133,7 @@ fn occurrence_rows_inner(
                                 && !d.groups.is_empty()
                                 && d.groups.iter().all(|g| {
                                     holder.is_none_or(|h| !app.session.doc.group_within(h, *g))
-                                        && holder_level + app.session.doc.group_height(*g) <= solidcraft_engine::doc::MAX_GROUP_NESTING
+                                        && holder_level + app.session.doc.group_height(*g) <= forma_engine::doc::MAX_GROUP_NESTING
                                 })
                         })
                 }
@@ -3481,7 +3481,7 @@ fn origin_rows_at(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, acts: &
         return;
     }
     let component = !path.is_empty();
-    let folder = solidcraft_engine::origins::folder(path);
+    let folder = forma_engine::origins::folder(path);
     let key = if component { folder.as_str() } else { "origin" };
     let shown = if component { !app.session.folder_hidden(key) } else { app.origin_shown() };
     let faded = !shown || (component && !app.session.occurrence_visible(path));
@@ -3490,7 +3490,7 @@ fn origin_rows_at(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, acts: &
     let items: Vec<_> = origin_things()
         .into_iter()
         .map(|(k, icon, thing)| {
-            let name = if component { solidcraft_engine::origins::key(path, k) } else { k.into() };
+            let name = if component { forma_engine::origins::key(path, k) } else { k.into() };
             let thing = if component {
                 Some(match icon {
                     "plane" => Thing::Plane(name.clone()),
@@ -3540,7 +3540,7 @@ fn origin_rows_at(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, acts: &
             Target::Folder {
                 component: app.session.occurrence_placement(path).map_or(0, |p| p.component),
                 folder: "origin".into(),
-                scope: solidcraft_engine::Session::folder_scope(path),
+                scope: forma_engine::Session::folder_scope(path),
             }
         } else {
             Target::Origin
@@ -3725,7 +3725,7 @@ fn named_selection_rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, a
     let r = node_row(
         rows,
         Spec { key, ..Default::default() },
-        Row { depth, fold: Some(open), icon: "folder", label: solidcraft_ui_text::tr("ui.named_selections"), ..Default::default() },
+        Row { depth, fold: Some(open), icon: "folder", label: forma_ui_text::tr("ui.named_selections"), ..Default::default() },
     );
     if r.fold || r.clicked {
         toggle(app, key, true);
@@ -3733,8 +3733,8 @@ fn named_selection_rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, a
     if !open {
         return;
     }
-    let select = solidcraft_ui_text::tr("ui.named_selection_select");
-    let update = solidcraft_ui_text::tr("ui.named_selection_update");
+    let select = forma_ui_text::tr("ui.named_selection_select");
+    let update = forma_ui_text::tr("ui.named_selection_update");
     let names: Vec<String> = app.session.doc.named_selections.iter().map(|x| x.name.clone()).collect();
     for (i, name) in names.into_iter().enumerate() {
         let row_key = format!("namedselection:{i}");
@@ -3794,7 +3794,7 @@ fn exploded_view_rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, act
         return;
     }
     // A dialog's preview is no view of the design's, even with the same placements.
-    let shown = solidcraft_engine::shown_exploded_view(&app.session).filter(|_| !motion_preview_open(app));
+    let shown = forma_engine::shown_exploded_view(&app.session).filter(|_| !motion_preview_open(app));
     // A view's placements stay shown after the view is deleted (#30315): Assembled is marked only
     // once the parts are back where the design places them.
     let apart = !app.session.exploded.is_empty();
@@ -3881,7 +3881,7 @@ pub fn exploded_views_items(app: &SolveApp) -> Vec<Item> {
 
 /// The menu of one exploded view in the Exploded Views folder.
 pub fn exploded_view_items(app: &SolveApp, id: u64) -> Vec<Item> {
-    let shown = solidcraft_engine::shown_exploded_view(&app.session) == Some(id);
+    let shown = forma_engine::shown_exploded_view(&app.session) == Some(id);
     vec![
         Item::action("explode.show", "Show", "explode").with(json!({ "view": id })).on_if(!shown && !motion_preview_open(app)),
         Item::sep(),
@@ -3918,8 +3918,8 @@ pub fn selection_savable(app: &SolveApp, target: &Target) -> bool {
 pub fn named_selection_items(app: &SolveApp, name: &str) -> Vec<Item> {
     let something = selection_savable(app, &Target::Viewport);
     vec![
-        Item::action("named_selection.apply", solidcraft_ui_text::tr("ui.named_selection_select"), "select").with(json!({ "selection": name })),
-        Item::action("named_selection.update", solidcraft_ui_text::tr("ui.named_selection_update"), "refresh")
+        Item::action("named_selection.apply", forma_ui_text::tr("ui.named_selection_select"), "select").with(json!({ "selection": name })),
+        Item::action("named_selection.update", forma_ui_text::tr("ui.named_selection_update"), "refresh")
             .with(json!({ "selection": name }))
             .on_if(something),
         Item::sep(),
@@ -3945,7 +3945,7 @@ pub fn restore_view(app: &mut SolveApp, name: &str) {
 pub fn restore_saved_view(app: &mut SolveApp, name: &str) {
     let frame = app.session.doc.view_frame;
     let saved = app.session.doc.named_views.iter().find(|v| v.name == name);
-    let Some(camera) = saved.map(|v| solidcraft_engine::named_view_camera(v).in_frame(frame)) else { return };
+    let Some(camera) = saved.map(|v| forma_engine::named_view_camera(v).in_frame(frame)) else { return };
     app.session.camera = Some(camera);
     app.follow_view_request(true);
 }
@@ -4103,9 +4103,9 @@ pub(crate) fn weld_top(app: &SolveApp, folder: &str) -> Vec<BrowserEntry> {
 
 /// The group a weld is listed in by type and size (W41): "Fillet a4", the size its type is
 /// given by first; the type alone for a weld with no size.
-pub(crate) fn weld_kind_label(w: &solidcraft_engine::doc::weld::WeldRecord) -> String {
+pub(crate) fn weld_kind_label(w: &forma_engine::doc::weld::WeldRecord) -> String {
     let kind = crate::i18n::tr_dyn(&format!("ui.weld.type.{}", w.settings.weld_type));
-    let size = solidcraft_engine::doc::weld::size_keys(&w.settings.weld_type).iter().find_map(|k| w.settings.size.get(*k).map(|v| (*k, *v)));
+    let size = forma_engine::doc::weld::size_keys(&w.settings.weld_type).iter().find_map(|k| w.settings.size.get(*k).map(|v| (*k, *v)));
     match size {
         // `{}` writes 4 for 4.0; to the thousandth, as sizes are typed
         Some((k, v)) => format!("{kind} {k}{}", (v * 1000.0).round() / 1000.0),
@@ -4158,7 +4158,7 @@ pub(crate) fn weld_tree(
         return;
     }
     let top = weld_top(app, folder);
-    weld_level(app, rows, folder, &top, None, &top, ids, depth, faded, acts, item, solidcraft_engine::doc::MAX_GROUP_NESTING);
+    weld_level(app, rows, folder, &top, None, &top, ids, depth, faded, acts, item, forma_engine::doc::MAX_GROUP_NESTING);
 }
 
 /// One level of a weld folder's user groups: `entries` (a group's, or the top level's), groups
@@ -4200,7 +4200,7 @@ fn weld_level(
         let level_of = app.session.doc.group_level(id);
         let fits = |d: &ItemDrag, parent_level: usize| {
             let doc = &app.session.doc;
-            d.groups.iter().all(|g| !doc.group_within(id, *g) && parent_level + doc.group_height(*g) <= solidcraft_engine::doc::MAX_GROUP_NESTING)
+            d.groups.iter().all(|g| !doc.group_within(id, *g) && parent_level + doc.group_height(*g) <= forma_engine::doc::MAX_GROUP_NESTING)
         };
         // the top of the row puts the drop before the group; the rest puts it inside
         let accept = |d: &Dragged, zone: Zone| {
@@ -4302,7 +4302,7 @@ pub(crate) fn weld_item_row(
         let level = group.map_or(0, |g| doc.group_level(g));
         d.groups
             .iter()
-            .all(|g| group.is_none_or(|h| !doc.group_within(h, *g)) && level + doc.group_height(*g) <= solidcraft_engine::doc::MAX_GROUP_NESTING)
+            .all(|g| group.is_none_or(|h| !doc.group_within(h, *g)) && level + doc.group_height(*g) <= forma_engine::doc::MAX_GROUP_NESTING)
     };
     let accept = |d: &Dragged, zone: Zone| {
         zone == Zone::Before && same_document(app, d) && item_drag(d).is_some_and(|d| d.folder == folder && !d.keys.contains(&key) && fits(d))
@@ -4510,7 +4510,7 @@ pub(crate) fn delete_selected_weld(app: &mut SolveApp) -> bool {
 /// when it is one of them ([`welds_acted_on`]).
 pub fn weld_items(app: &SolveApp, id: u64) -> Vec<Item> {
     let ids = welds_acted_on(app, id);
-    let welds: Vec<&solidcraft_engine::doc::weld::WeldRecord> = app.session.doc.welds.iter().filter(|w| ids.contains(&w.id)).collect();
+    let welds: Vec<&forma_engine::doc::weld::WeldRecord> = app.session.doc.welds.iter().filter(|w| ids.contains(&w.id)).collect();
     let suppressed = !welds.is_empty() && welds.iter().all(|w| w.suppressed);
     let deleted: Vec<u64> = welds.iter().filter(|w| w.symbol_deleted).map(|w| w.id).collect();
     let mut items = vec![
@@ -4585,7 +4585,7 @@ pub fn weld_symbol_items(app: &SolveApp, id: u64) -> Vec<Item> {
 }
 
 fn analysis_rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, acts: &mut Actions) {
-    let mut planes: Vec<(solidcraft_engine::SectionPlane, bool)> =
+    let mut planes: Vec<(forma_engine::SectionPlane, bool)> =
         app.session.section.iter().map(|c| (*c, true)).chain(app.session.section_hidden.iter().map(|c| (*c, false))).collect();
     planes.sort_unstable_by_key(|(c, _)| c.id);
     let saved: Vec<String> = app.session.doc.saved_sections.iter().map(|s| s.name.clone()).collect();
@@ -5135,7 +5135,7 @@ struct Entry {
 }
 
 impl Entry {
-    fn body(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, world: String) -> Self {
+    fn body(app: &SolveApp, b: &forma_engine::doc::ModelBody, world: String) -> Self {
         let form_editing = crate::forms_prototype::editing(app) == Some(b.feature);
         // A mesh body (an imported STL, 3MF, OBJ, …) has no faces to model on; an open shell is a
         // surface body, not a solid.
@@ -5178,12 +5178,12 @@ impl Entry {
         }
     }
 
-    fn sketch(app: &SolveApp, f: &solidcraft_engine::doc::Feature) -> Self {
+    fn sketch(app: &SolveApp, f: &forma_engine::doc::Feature) -> Self {
         let t = Tokens::get();
         let active = app.session.active_sketch == Some(f.id);
         let sketch_state = app.session.model.state().sketch(f.id).map(crate::sketch_state::SketchState::of);
         let lost = app.session.model.result(f.id).is_some_and(|result| result.error.is_some())
-            && matches!(app.session.doc.sketch_face_attachment(f.id, &app.session.model), solidcraft_engine::doc::FaceAttachmentStatus::Lost { .. });
+            && matches!(app.session.doc.sketch_face_attachment(f.id, &app.session.model), forma_engine::doc::FaceAttachmentStatus::Lost { .. });
         Self {
             key: f.id.to_string(),
             row_key: format!("s:{}", f.id),
@@ -5214,8 +5214,8 @@ impl Entry {
         }
     }
 
-    fn plane(app: &SolveApp, f: &solidcraft_engine::doc::Feature) -> Self {
-        let sel = solidcraft_engine::browser_find::construction_sel(f);
+    fn plane(app: &SolveApp, f: &forma_engine::doc::Feature) -> Self {
+        let sel = forma_engine::browser_find::construction_sel(f);
         let thing = match &sel {
             Sel::Axis { name, .. } => Thing::Axis(name.clone()),
             Sel::ConstructionPoint { name, .. } => Thing::Point(name.clone()),
@@ -5308,9 +5308,9 @@ fn entries(app: &SolveApp, comp: u64, folder: &str) -> Vec<Entry> {
 /// A folder's rows in browser order (see `Document::ordered_entries`), then the items in no list
 /// in their natural order. A group's rows are ordered the same way by its own list. `prefix` is
 /// the scope the groups' tree keys start with.
-fn arrange(doc: &solidcraft_engine::doc::Document, comp: u64, folder: &str, prefix: &str, all: Vec<Entry>) -> Vec<cache::Row> {
+fn arrange(doc: &forma_engine::doc::Document, comp: u64, folder: &str, prefix: &str, all: Vec<Entry>) -> Vec<cache::Row> {
     use cache::Row;
-    use solidcraft_engine::doc::BrowserEntry;
+    use forma_engine::doc::BrowserEntry;
     let mut index: std::collections::HashMap<String, usize> = std::collections::HashMap::with_capacity(all.len());
     for (i, e) in all.iter().enumerate() {
         index.entry(e.key.clone()).or_insert(i);
@@ -5318,7 +5318,7 @@ fn arrange(doc: &solidcraft_engine::doc::Document, comp: u64, folder: &str, pref
     let mut pool: Vec<Option<Entry>> = all.into_iter().map(Some).collect();
     let mut take = |key: &str| index.get(key).and_then(|i| pool[*i].take()).map(|e| Row::Item(Box::new(e)));
     fn build(
-        doc: &solidcraft_engine::doc::Document,
+        doc: &forma_engine::doc::Document,
         comp: u64,
         folder: &str,
         prefix: &str,
@@ -5343,7 +5343,7 @@ fn arrange(doc: &solidcraft_engine::doc::Document, comp: u64, folder: &str, pref
     let mut groups: std::collections::HashMap<ObjectId, cache::Group> = std::collections::HashMap::new();
     for e in &order {
         if let BrowserEntry::Group(id) = e {
-            groups.extend(build(doc, comp, folder, prefix, *id, solidcraft_engine::doc::MAX_GROUP_NESTING, &mut take).map(|g| (*id, g)));
+            groups.extend(build(doc, comp, folder, prefix, *id, forma_engine::doc::MAX_GROUP_NESTING, &mut take).map(|g| (*id, g)));
         }
     }
     let mut rows = Vec::new();
@@ -5393,7 +5393,7 @@ fn folder_label(folder: &str) -> &'static str {
 pub(crate) fn hidden_by_folder(app: &SolveApp, key: &str) -> String {
     let last = key.rsplit_once('/').map_or(key, |(_, last)| last);
     let group = last.strip_prefix('g').and_then(|id| id.parse::<u64>().ok()).and_then(|id| find_group(app, ObjectId::numbered(id)));
-    let folder = group.map_or_else(|| solidcraft_ui_text::tr_label(folder_label(last)), |g| g.name.as_str());
+    let folder = group.map_or_else(|| forma_ui_text::tr_label(folder_label(last)), |g| g.name.as_str());
     tr!("browser.hidden_by_folder", folder = folder)
 }
 
@@ -5617,7 +5617,7 @@ fn folder_level(
         let level_of = app.session.doc.group_level(id);
         let fits = |d: &ItemDrag, parent_level: usize| {
             let doc = &app.session.doc;
-            d.groups.iter().all(|g| !doc.group_within(id, *g) && parent_level + doc.group_height(*g) <= solidcraft_engine::doc::MAX_GROUP_NESTING)
+            d.groups.iter().all(|g| !doc.group_within(id, *g) && parent_level + doc.group_height(*g) <= forma_engine::doc::MAX_GROUP_NESTING)
         };
         let accept = |d: &Dragged, zone: Zone| {
             same_document(app, d)
@@ -5794,9 +5794,9 @@ fn entry_row(
     let visible = e.is_visible(app);
     // The open sketch is drawn even in a hidden folder.
     let drawn_open =
-        folder == "sketches" && e.key.parse().is_ok_and(|id| solidcraft_engine::view::open_sketch_drawn_at(&app.session, id, path.unwrap_or(&[])));
+        folder == "sketches" && e.key.parse().is_ok_and(|id| forma_engine::view::open_sketch_drawn_at(&app.session, id, path.unwrap_or(&[])));
     let eye_note = (visible && parent_hidden && !drawn_open && (comp == 0 || path.is_some()))
-        .then(|| app.session.item_hiding_folder(&solidcraft_engine::Session::folder_scope(path.unwrap_or(&[])), comp, folder, &e.key))
+        .then(|| app.session.item_hiding_folder(&forma_engine::Session::folder_scope(path.unwrap_or(&[])), comp, folder, &e.key))
         .flatten()
         .map(|key| hidden_by_folder(app, &key));
     let locked = match &e.sel {
@@ -5822,7 +5822,7 @@ fn entry_row(
         let level = group.map_or(0, |g| doc.group_level(g));
         d.groups
             .iter()
-            .all(|g| group.is_none_or(|h| !doc.group_within(h, *g)) && level + doc.group_height(*g) <= solidcraft_engine::doc::MAX_GROUP_NESTING)
+            .all(|g| group.is_none_or(|h| !doc.group_within(h, *g)) && level + doc.group_height(*g) <= forma_engine::doc::MAX_GROUP_NESTING)
     };
     let accept = |d: &Dragged, zone: Zone| {
         zone == Zone::Before
@@ -6087,9 +6087,9 @@ fn grouped_children_of(app: &SolveApp, d: &PlacementDrag, parent: u64) -> Option
 
 /// Placement keys in `ids`, ordered as they appear in `parent`'s `"components"` tree (top level
 /// and groups in displayed order, with any remaining ids appended in their given order).
-fn displayed_placement_keys(doc: &solidcraft_engine::doc::Document, parent: u64, ids: &[u64], top: &[BrowserEntry]) -> Vec<String> {
+fn displayed_placement_keys(doc: &forma_engine::doc::Document, parent: u64, ids: &[u64], top: &[BrowserEntry]) -> Vec<String> {
     fn walk_group(
-        doc: &solidcraft_engine::doc::Document,
+        doc: &forma_engine::doc::Document,
         parent: u64,
         group: ObjectId,
         left: usize,
@@ -6110,7 +6110,7 @@ fn displayed_placement_keys(doc: &solidcraft_engine::doc::Document, parent: u64,
     for e in top {
         match e {
             BrowserEntry::Item(k) if wanted.contains(k) && !out.contains(k) => out.push(k.clone()),
-            BrowserEntry::Group(g) => walk_group(doc, parent, *g, solidcraft_engine::doc::MAX_GROUP_NESTING, &wanted, &mut out),
+            BrowserEntry::Group(g) => walk_group(doc, parent, *g, forma_engine::doc::MAX_GROUP_NESTING, &wanted, &mut out),
             _ => {}
         }
     }
@@ -6265,7 +6265,7 @@ fn sketch_shadow(
     app: &SolveApp,
     painter: &egui::Painter,
     proj: &crate::viewport::Proj,
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &forma_engine::sketch::Sketch,
     plane: &cad_values::Plane,
 ) {
     let tk = Tokens::get();
@@ -6293,14 +6293,14 @@ pub(crate) fn sketch_dims(
     painter: &egui::Painter,
     proj: &crate::viewport::Proj,
     id: u64,
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &forma_engine::sketch::Sketch,
     plane: &cad_values::Plane,
     failing: &[String],
     annotation: bool,
     drawn: &mut Vec<crate::dim_view::ModelDim>,
 ) {
     use cad_values::Vec2;
-    use solidcraft_engine::sketch::{DimFrame, chain_centres, default_text, dim_layout_reaching, dim_reach};
+    use forma_engine::sketch::{DimFrame, chain_centres, default_text, dim_layout_reaching, dim_reach};
     let rect = painter.clip_rect();
     let tk = Tokens::get();
     let to = |p: Vec2| proj.to_screen(plane.to_world(p));
@@ -6310,13 +6310,13 @@ pub(crate) fn sketch_dims(
     let middle = centres.iter().fold(Vec2::ZERO, |a, p| a + *p) * (1.0 / n);
     let hidden = crate::sketch_group_canvas::hidden_set(sk);
     let units = &app.session.doc.units;
-    let unit_scale = solidcraft_engine::doc::display_units::unit_scale(units).0;
+    let unit_scale = forma_engine::doc::display_units::unit_scale(units).0;
     let fade = if annotation { crate::model_annotations::edge_on_fade(proj, plane) } else { 1.0 };
     if fade <= 0.0 {
         return;
     }
     let doc = &app.session.doc;
-    let asme = doc.annotations.standard_in_use(doc.sketch_component(id), units) == solidcraft_engine::geom::gdt::Standard::AsmeY14_5_2018;
+    let asme = doc.annotations.standard_in_use(doc.sketch_component(id), units) == forma_engine::geom::gdt::Standard::AsmeY14_5_2018;
     for c in sk.constraints.iter().filter(|c| !hidden.contains(c.id.as_str())) {
         let Some(frame) = crate::dim_view::shown_frame(app.preferences.ellipse_axes, sk, &c.kind, c.text) else { continue };
         let anchor = match frame {
@@ -6328,8 +6328,8 @@ pub(crate) fn sketch_dims(
         let expr = c.param.as_ref().and_then(|p| app.session.doc.param(p)).map(|p| p.expr.as_str());
         // An auxiliary dimension reads in parentheses as a reference one does; an exact (basic) one
         // is boxed below.
-        let reference = (c.driven && !annotation) || c.role == solidcraft_engine::sketch::DimensionRole::Auxiliary;
-        let basic = c.role == solidcraft_engine::sketch::DimensionRole::Exact;
+        let reference = (c.driven && !annotation) || c.role == forma_engine::sketch::DimensionRole::Auxiliary;
+        let basic = c.role == forma_engine::sketch::DimensionRole::Exact;
         let col = if failing.contains(&c.id) {
             crate::viewport::Conflict::glyph_colour(app, &tk)
         } else {
@@ -6434,8 +6434,8 @@ pub fn save_as_question(name: &str, extension: &str) -> String {
 /// commands that add no undo step still ask: some end a mode that moved parts (Finish Assemble)
 /// or write the shown model out (Save, the exports).
 pub fn needs_capture(app: &SolveApp, what: &str) -> bool {
-    let reads = solidcraft_engine_app::find_command(what).is_some_and(|spec| {
-        spec.effect == solidcraft_engine::plugin::Effect::Read
+    let reads = forma_engine_app::find_command(what).is_some_and(|spec| {
+        spec.effect == forma_engine::plugin::Effect::Read
             || (!spec.undoable && (spec.id.starts_with("inspect.") || matches!(spec.id, "component.properties" | "contact.check")))
     });
     app.session.has_uncaptured_positions()

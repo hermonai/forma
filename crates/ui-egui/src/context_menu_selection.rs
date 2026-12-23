@@ -4,10 +4,10 @@ use crate::SolveApp;
 use crate::context_menu::{COPY_TO_SHEET, MOVE_TO_SHEET, TITLE_LOGO, TITLE_LOGO_REMOVE, id_of, restore_picked, strs, title_logo, to_sheet};
 use crate::ui_kit::Item;
 use egui::Pos2;
+use forma_engine::Sel;
+use forma_engine::doc::ids::ObjectId;
+use forma_engine::geom::MeshGeom;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::ids::ObjectId;
-use solidcraft_engine::geom::MeshGeom;
 
 pub(crate) fn run(app: &mut SolveApp, item: &Item, p: &Value, _bodies: &[String], at: Pos2) -> bool {
     match item.id.as_str() {
@@ -91,19 +91,18 @@ pub(crate) fn run(app: &mut SolveApp, item: &Item, p: &Value, _bodies: &[String]
             }
         }
         "ui.drawingEdit" => {
-            if let Some(object) = p.get("object").and_then(Value::as_str).and_then(solidcraft_engine::doc::ids::decode) {
+            if let Some(object) = p.get("object").and_then(Value::as_str).and_then(forma_engine::doc::ids::decode) {
                 crate::drawing_workspace::edit(app, object, at);
             }
         }
         "ui.drawingRenameView" => {
-            if let Some(view) = p.get("object").and_then(Value::as_str).and_then(solidcraft_engine::doc::ids::decode) {
+            if let Some(view) = p.get("object").and_then(Value::as_str).and_then(forma_engine::doc::ids::decode) {
                 crate::drawing_workspace::rename_view(app, view);
             }
         }
         "ui.drawingHideBody" => {
-            if let Some(view) = p.get("view").and_then(Value::as_str).and_then(solidcraft_engine::doc::ids::decode)
-                && let Ok(body) =
-                    serde_json::from_value::<solidcraft_engine::doc::drawing_view::HiddenBody>(json!({"path": p["path"], "body": p["body"]}))
+            if let Some(view) = p.get("view").and_then(Value::as_str).and_then(forma_engine::doc::ids::decode)
+                && let Ok(body) = serde_json::from_value::<forma_engine::doc::drawing_view::HiddenBody>(json!({"path": p["path"], "body": p["body"]}))
                 && let Err(error) = crate::drawing_workspace::hide_body_in_view(app, view, body)
             {
                 app.set_status(error, true);
@@ -112,12 +111,12 @@ pub(crate) fn run(app: &mut SolveApp, item: &Item, p: &Value, _bodies: &[String]
         TITLE_LOGO | TITLE_LOGO_REMOVE => title_logo(app, item.id == TITLE_LOGO_REMOVE, p.clone()),
         MOVE_TO_SHEET | COPY_TO_SHEET if item.params.is_some() => to_sheet(app, &item.id, p.clone()),
         "drawing.view.projected.planned" if item.params.is_some() => {
-            if let Some(parent) = p.get("parent").and_then(Value::as_str).and_then(solidcraft_engine::doc::ids::decode) {
+            if let Some(parent) = p.get("parent").and_then(Value::as_str).and_then(forma_engine::doc::ids::decode) {
                 crate::drawing_workspace::start_projected(app, parent);
             }
         }
         "drawing.view.section.planned" if item.params.is_some() => {
-            if let Some(parent) = p.get("parent").and_then(Value::as_str).and_then(solidcraft_engine::doc::ids::decode) {
+            if let Some(parent) = p.get("parent").and_then(Value::as_str).and_then(forma_engine::doc::ids::decode) {
                 crate::drawing_workspace::start_section(app, parent);
             }
         }
@@ -173,7 +172,7 @@ fn tangent_chain(app: &mut SolveApp) {
         let Sel::Edge { body, index, .. } = s else { continue };
         let Some(b) = st.body(body) else { continue };
         let m = b.mesh();
-        for i in m.tangent_chain(*index, solidcraft_engine::geom::TANGENT_CHAIN) {
+        for i in m.tangent_chain(*index, forma_engine::geom::TANGENT_CHAIN) {
             let Some(e) = m.edges.get(i) else { continue };
             let Some(mid) = e.get(e.len() / 2).copied() else { continue };
             let x = Sel::Edge { body: body.clone(), index: i, point: mid };

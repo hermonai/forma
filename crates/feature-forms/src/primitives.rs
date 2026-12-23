@@ -1,9 +1,9 @@
 //! Parametric all-quad layouts for the Forms primitive families.
 use super::{Cage, Result, bad};
 use cad_values::Vec3;
-use serde::{Deserialize, Serialize};
 #[cfg(test)]
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
+use serde::{Deserialize, Serialize};
 #[cfg(test)]
 use std::f64::consts::TAU;
 
@@ -23,8 +23,8 @@ impl Default for Parameters {
     }
 }
 impl Parameters {
-    fn family(&self) -> Result<solidcraft_kernel::form_services::form_cage::Primitive> {
-        use solidcraft_kernel::form_services::form_cage::Primitive;
+    fn family(&self) -> Result<forma_kernel::form_services::form_cage::Primitive> {
+        use forma_kernel::form_services::form_cage::Primitive;
         Ok(match self.kind.as_str() {
             "box" => Primitive::Box,
             "plane" | "face" => Primitive::Plane,
@@ -38,14 +38,14 @@ impl Parameters {
         })
     }
     pub fn validate(&self) -> Result<()> {
-        solidcraft_kernel::form_services::form_cage::validate(self.dimensions, self.segments, self.radii, &self.path)
+        forma_kernel::form_services::form_cage::validate(self.dimensions, self.segments, self.radii, &self.path)
             .map_err(|error| bad(&error.to_string()))?;
         self.family()?;
         Ok(())
     }
     pub fn build(&self) -> Result<Cage> {
-        let solidcraft_kernel::form_services::form_cage::CageGeometry { points, faces } =
-            solidcraft_kernel::form_services::form_cage::build(self.family()?, self.dimensions, self.segments, self.radii, &self.path)
+        let forma_kernel::form_services::form_cage::CageGeometry { points, faces } =
+            forma_kernel::form_services::form_cage::build(self.family()?, self.dimensions, self.segments, self.radii, &self.path)
                 .map_err(|error| bad(&error.to_string()))?;
         let cage = Cage { points, faces, ..Default::default() };
         cage.validate()?;
@@ -103,7 +103,7 @@ mod tests {
     fn independent_box_dimensions_and_caps() {
         let c = Parameters { dimensions: [10., 20., 30.], segments: [2, 3, 4], ..Default::default() }.build().unwrap();
         assert_eq!(c.faces.len(), 2 * (2 * 3 + 3 * 4 + 4 * 2));
-        let b: solidcraft_geom::Aabb3 = c.points.iter().copied().collect();
+        let b: forma_geom::Aabb3 = c.points.iter().copied().collect();
         assert_eq!(b.size(), Vec3::new(10., 20., 30.));
         assert!(Parameters { kind: "tube".into(), radii: [5., 8.], ..Default::default() }.build().is_err());
         assert!(Parameters { radii: [f64::NAN, 1.0], ..Default::default() }.build().is_err());

@@ -4,9 +4,9 @@
 //! (`each_sketch_command_goes_through_the_store`) keeps every sketch read and write in the
 //! commands here, apart from the design's own, each marked `// design-only:`.
 
+use forma_doc::{Document, FeatureKind};
+use forma_sketch::Sketch;
 use serde_json::Value;
-use solidcraft_doc::{Document, FeatureKind};
-use solidcraft_sketch::Sketch;
 
 use crate::params::bad;
 use crate::{EngineError, Result, Session};
@@ -123,7 +123,7 @@ pub(super) fn sheet_target(s: &Session, p: &Value, cmd: &str) -> Result<std::syn
     if let Some(given) = p.get("sketch").filter(|value| !value.is_null()) {
         let target = match given {
             Value::Number(number) => number.as_u64(),
-            Value::String(text) => solidcraft_doc::ids::decode(text),
+            Value::String(text) => forma_doc::ids::decode(text),
             _ => None,
         }
         .ok_or_else(|| bad(cmd, "a sheet sketch target must be its exact id"))?;
@@ -187,7 +187,7 @@ mod tests {
         let guide = malformed.curves.iter().position(|c| c.spline_handle_of.as_deref() == Some(spline)).unwrap();
         malformed.curves.remove(guide);
         assert!(matches!(&malformed.curves[malformed.curve_index(spline).unwrap()].kind,
-            solidcraft_sketch::CurveKind::Spline { pts, handles, .. } if pts.len() == 3 && handles.len() == 3));
+            forma_sketch::CurveKind::Spline { pts, handles, .. } if pts.len() == 3 && handles.len() == 3));
         assert_eq!(malformed.curves.iter().filter(|c| c.spline_handle_of.as_deref() == Some(spline)).count(), 2);
         let before = s.doc.to_json();
         assert!(super::checked(&malformed).is_err());
@@ -313,9 +313,9 @@ mod tests {
     mod one_design_copy {
         use std::sync::Arc;
 
+        use forma_doc::Document;
+        use forma_sketch::Sketch;
         use serde_json::json;
-        use solidcraft_doc::Document;
-        use solidcraft_sketch::Sketch;
 
         use crate::tests::doc_copies;
         use crate::{Result, Session};

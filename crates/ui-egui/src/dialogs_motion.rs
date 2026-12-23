@@ -7,11 +7,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use cad_values::Vec3;
+use forma_engine::doc::joints::{JointKind, PlacedPose};
+use forma_engine::doc::{Document, Mat, Model, ModelState};
+use forma_engine::{AutomaticExplode, Session};
+use forma_ui_intent::form::CardDelete;
 use serde_json::{Value, json};
-use solidcraft_engine::doc::joints::{JointKind, PlacedPose};
-use solidcraft_engine::doc::{Document, Mat, Model, ModelState};
-use solidcraft_engine::{AutomaticExplode, Session};
-use solidcraft_ui_intent::form::CardDelete;
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::ToolBody;
@@ -19,7 +19,7 @@ use crate::dialogs::{Dialog, Kind};
 use crate::selection::{BODIES, SelInput};
 use crate::tool_form::{Control, Field, Numeric};
 #[cfg(test)]
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 #[path = "configurations_ui.rs"]
 mod configurations_ui;
@@ -40,7 +40,7 @@ pub struct Track {
     /// (step, value expression), in step order.
     pub points: Vec<(u32, String)>,
     /// Per-segment easing preserved across dialog edits.
-    pub easings: Vec<solidcraft_engine::doc::motion::StudyEasing>,
+    pub easings: Vec<forma_engine::doc::motion::StudyEasing>,
     /// Per-segment `step`/`t` formulas preserved across dialog edits.
     pub curves: Vec<Option<String>>,
     /// Each target keeps its key values and timing rather than changing the units of existing keys.
@@ -58,12 +58,12 @@ impl PartialEq for Track {
 #[derive(Clone, Debug, Default, PartialEq)]
 struct KeyDraft {
     points: Vec<(u32, String)>,
-    easings: Vec<solidcraft_engine::doc::motion::StudyEasing>,
+    easings: Vec<forma_engine::doc::motion::StudyEasing>,
     curves: Vec<Option<String>>,
 }
 
 impl Track {
-    pub(crate) fn length_fields(&mut self, doc: &solidcraft_engine::doc::Document) -> Vec<&mut String> {
+    pub(crate) fn length_fields(&mut self, doc: &forma_engine::doc::Document) -> Vec<&mut String> {
         let mut fields = Vec::new();
         for ((joint, index), points) in std::iter::once(((self.joint, self.index), &mut self.points))
             .chain(self.drafts.iter_mut().map(|(target, draft)| (*target, &mut draft.points)))
@@ -101,14 +101,14 @@ impl Track {
         let idx = self.points.partition_point(|(s, _)| *s < step);
         let new_segs = self.points.len(); // points.len() + 1 - 1 after insertion
         if !self.easings.is_empty() {
-            self.easings.resize(old_segs, solidcraft_engine::doc::motion::StudyEasing::Linear);
+            self.easings.resize(old_segs, forma_engine::doc::motion::StudyEasing::Linear);
             if idx == 0 {
-                self.easings.insert(0, solidcraft_engine::doc::motion::StudyEasing::Linear);
+                self.easings.insert(0, forma_engine::doc::motion::StudyEasing::Linear);
             } else if idx < self.points.len() {
                 let inherited = self.easings[idx - 1];
                 self.easings.insert(idx, inherited);
             } else {
-                self.easings.resize(new_segs, solidcraft_engine::doc::motion::StudyEasing::Linear);
+                self.easings.resize(new_segs, forma_engine::doc::motion::StudyEasing::Linear);
             }
         }
         if !self.curves.is_empty() {
@@ -140,7 +140,7 @@ impl Track {
         }
         let seg = idx.min(old_segs.saturating_sub(1));
         if !self.easings.is_empty() {
-            self.easings.resize(old_segs, solidcraft_engine::doc::motion::StudyEasing::Linear);
+            self.easings.resize(old_segs, forma_engine::doc::motion::StudyEasing::Linear);
             self.easings.remove(seg);
         }
         if !self.curves.is_empty() {
@@ -166,8 +166,8 @@ pub enum Mo {
         study: Option<String>,
         steps: String,
         tracks: Vec<Track>,
-        configs: Vec<solidcraft_engine::doc::motion::StudyConfigKey>,
-        params: Vec<solidcraft_engine::doc::motion::StudyParamKey>,
+        configs: Vec<forma_engine::doc::motion::StudyConfigKey>,
+        params: Vec<forma_engine::doc::motion::StudyParamKey>,
         step: f64,
         playing: bool,
         /// Playback starts over at the end (else it stops there).
@@ -245,8 +245,8 @@ struct StudyCopy {
     session: Arc<Session>,
     study: Value,
     /// The pose the last step solved left, for a nearer step to start from
-    /// ([`solidcraft_engine::study_step_copy`]).
-    warm: Option<solidcraft_engine::WarmStart>,
+    /// ([`forma_engine::study_step_copy`]).
+    warm: Option<forma_engine::WarmStart>,
     /// The steps played on this copy from the shown one on, filled ahead of the dialog by a
     /// `study poses` thread while any clone of the copy is kept ([`fill_step_poses`]).
     poses: Arc<StepPoses>,
@@ -283,7 +283,7 @@ struct ListedSteps {
     poses: BTreeMap<u32, Arc<StepPose>>,
     /// Where the thread's last step left the copy, for the dialog's next step to start from when
     /// it is nearer than the dialog's own ([`nearer`]).
-    warm: Option<solidcraft_engine::WarmStart>,
+    warm: Option<forma_engine::WarmStart>,
 }
 
 /// What a study copy's thread does next ([`StepPoses::next`]).
@@ -398,28 +398,24 @@ fn over(base: &BTreeMap<u64, Mat>, pose: &StepPose) -> StudyPose {
 }
 
 /// Play `step` of `study` on the copy `session`, made of `design`, from `warm` when it may stand
-/// in for the design ([`solidcraft_engine::study_step_copy`]); with where the step leaves the
+/// in for the design ([`forma_engine::study_step_copy`]); with where the step leaves the
 /// copy, for the next step to start from.
 fn play_step(
     design: &Document,
     session: &Session,
     study: &Value,
     step: u32,
-    warm: Option<&solidcraft_engine::WarmStart>,
-) -> Result<(StepPose, Option<solidcraft_engine::WarmStart>), String> {
-    let mut sc = solidcraft_engine::study_step_copy(session, study, f64::from(step), warm);
+    warm: Option<&forma_engine::WarmStart>,
+) -> Result<(StepPose, Option<forma_engine::WarmStart>), String> {
+    let mut sc = forma_engine::study_step_copy(session, study, f64::from(step), warm);
     let reply = sc.execute("motion.play", &json!({"study": study, "step": step})).map_err(|e| e.to_string())?;
-    let next = solidcraft_engine::warm_start_after(session, study, f64::from(step), &sc, &reply);
+    let next = forma_engine::warm_start_after(session, study, f64::from(step), &sc, &reply);
     Ok((step_pose(design, &sc.doc), next))
 }
 
 /// Of the warm starts `a` and `b`, the one posed nearer `step`.
-fn nearer<'a>(
-    a: Option<&'a solidcraft_engine::WarmStart>,
-    b: Option<&'a solidcraft_engine::WarmStart>,
-    step: u32,
-) -> Option<&'a solidcraft_engine::WarmStart> {
-    let off = |w: &solidcraft_engine::WarmStart| (w.step() - f64::from(step)).abs();
+fn nearer<'a>(a: Option<&'a forma_engine::WarmStart>, b: Option<&'a forma_engine::WarmStart>, step: u32) -> Option<&'a forma_engine::WarmStart> {
+    let off = |w: &forma_engine::WarmStart| (w.step() - f64::from(step)).abs();
     match (a, b) {
         (Some(a), Some(b)) => Some(if off(b) < off(a) { b } else { a }),
         (a, b) => a.or(b),
@@ -551,7 +547,7 @@ fn show_as_frame(app: &mut SolveApp, saved: &mut Option<BTreeMap<u64, Mat>>, pre
     }
     let base = &app.session.pending_moves;
     let moves = m.iter().filter(|(o, t)| base.get(o) != Some(t)).map(|(o, t)| (*o, *t)).collect();
-    app.session.drag_preview = Some(solidcraft_engine::DragPreview { design: app.session.doc.clone(), moves });
+    app.session.drag_preview = Some(forma_engine::DragPreview { design: app.session.doc.clone(), moves });
     true
 }
 
@@ -736,10 +732,7 @@ pub fn study_tracks(s: &Session, key: &str, id_first: bool) -> Result<(u64, Stri
     Ok((m.id, m.name.clone(), m.steps.to_string(), tracks))
 }
 
-fn study_model_keys(
-    s: &Session,
-    id: u64,
-) -> (Vec<solidcraft_engine::doc::motion::StudyConfigKey>, Vec<solidcraft_engine::doc::motion::StudyParamKey>) {
+fn study_model_keys(s: &Session, id: u64) -> (Vec<forma_engine::doc::motion::StudyConfigKey>, Vec<forma_engine::doc::motion::StudyParamKey>) {
     s.doc.assembly.studies.iter().find(|m| m.id == id).map_or_else(Default::default, |m| (m.configs.clone(), m.params.clone()))
 }
 
@@ -773,9 +766,9 @@ struct StudyInputs {
     name: String,
     study: Option<String>,
     steps: String,
-    tracks: Vec<(u64, usize, Vec<(u32, String)>, Vec<solidcraft_engine::doc::motion::StudyEasing>, Vec<Option<String>>)>,
-    configs: Vec<solidcraft_engine::doc::motion::StudyConfigKey>,
-    model_params: Vec<solidcraft_engine::doc::motion::StudyParamKey>,
+    tracks: Vec<(u64, usize, Vec<(u32, String)>, Vec<forma_engine::doc::motion::StudyEasing>, Vec<Option<String>>)>,
+    configs: Vec<forma_engine::doc::motion::StudyConfigKey>,
+    model_params: Vec<forma_engine::doc::motion::StudyParamKey>,
 }
 
 /// A study command's parameters (or why there are none), as [`study_params_now`] shares them.
@@ -798,8 +791,8 @@ fn study_params_now(
     study: Option<&str>,
     steps: &str,
     tracks: &[Track],
-    configs: &[solidcraft_engine::doc::motion::StudyConfigKey],
-    model_params: &[solidcraft_engine::doc::motion::StudyParamKey],
+    configs: &[forma_engine::doc::motion::StudyConfigKey],
+    model_params: &[forma_engine::doc::motion::StudyParamKey],
 ) -> (StudyParams, u64) {
     let design = (s.design_token(), Arc::as_ptr(&s.doc) as usize);
     let same = |m: &StudyInputs, design: &(craft_plugin::DesignToken, usize)| {
@@ -841,8 +834,8 @@ pub fn study_params(
     study: Option<&str>,
     steps: &str,
     tracks: &[Track],
-    configs: &[solidcraft_engine::doc::motion::StudyConfigKey],
-    model_params: &[solidcraft_engine::doc::motion::StudyParamKey],
+    configs: &[forma_engine::doc::motion::StudyConfigKey],
+    model_params: &[forma_engine::doc::motion::StudyParamKey],
 ) -> Result<Value, String> {
     let steps: u32 = steps.trim().parse().map_err(|_| "steps must be a whole number".to_string())?;
     let keys: Vec<Value> = tracks
@@ -851,7 +844,7 @@ pub fn study_params(
         .map(|t| {
             let j =
                 s.doc.joint(t.joint).filter(|joint| t.index < joint.kind.dofs().len()).ok_or_else(|| tr!("motion.missing_track_joint").to_owned())?;
-            let kind = if j.kind.is_angle(t.index) { solidcraft_engine::doc::expr::Kind::Angle } else { solidcraft_engine::doc::expr::Kind::Length };
+            let kind = if j.kind.is_angle(t.index) { forma_engine::doc::expr::Kind::Angle } else { forma_engine::doc::expr::Kind::Length };
             let points: Vec<_> = t.points.iter().map(|(st, v)| json!([st, crate::length_input::expression(&s.doc, v, kind)])).collect();
             let segs = t.points.len().saturating_sub(1);
             let mut obj = json!({"joint": j.id, "index": t.index, "points": points});
@@ -921,10 +914,10 @@ pub fn table(v: &Value) -> Table {
 }
 
 /// The unit a value of this kind is shown in.
-fn unit_of(k: solidcraft_engine::doc::expr::Kind) -> Option<&'static str> {
+fn unit_of(k: forma_engine::doc::expr::Kind) -> Option<&'static str> {
     match k {
-        solidcraft_engine::doc::expr::Kind::Length => Some("mm"),
-        solidcraft_engine::doc::expr::Kind::Angle => Some("deg"),
+        forma_engine::doc::expr::Kind::Length => Some("mm"),
+        forma_engine::doc::expr::Kind::Angle => Some("deg"),
         _ => None,
     }
 }
@@ -1005,7 +998,7 @@ enum Start {
 
 /// Where to take `step` of the study from: the list of the copy kept for the study's parameters of
 /// `generation` (made first when there is none), else a copy of that copy, posed where a step left
-/// it when that is the same pose and nearer ([`solidcraft_engine::study_step_copy`]): the dialog's
+/// it when that is the same pose and nearer ([`forma_engine::study_step_copy`]): the dialog's
 /// last step or its thread's, whichever is nearer.
 fn study_start(app: &SolveApp, params: &Value, generation: u64, step: u32, total: u32, copy: &mut Option<StudyCopy>) -> Result<Start, String> {
     let s = &app.session;
@@ -1036,7 +1029,7 @@ fn study_start(app: &SolveApp, params: &Value, generation: u64, step: u32, total
     }
     let listed = made.poses.listed();
     let warm = nearer(made.warm.as_ref(), listed.warm.as_ref(), step);
-    let sc = solidcraft_engine::study_step_copy(&made.session, &made.study, f64::from(step), warm);
+    let sc = forma_engine::study_step_copy(&made.session, &made.study, f64::from(step), warm);
     drop(listed);
     Ok(Start::Play(Box::new(sc), made.study.clone(), made.session.doc.clone()))
 }
@@ -1049,7 +1042,7 @@ pub(crate) type Played = (Session, Value);
 /// played from (`origin`).
 fn keep_warm(copy: &mut Option<StudyCopy>, origin: &Arc<Document>, step: u32, played: &Played) {
     let Some(c) = copy.as_mut().filter(|c| Arc::ptr_eq(&c.session.doc, origin)) else { return };
-    c.warm = solidcraft_engine::warm_start_after(&c.session, &c.study, f64::from(step), &played.0, &played.1);
+    c.warm = forma_engine::warm_start_after(&c.session, &c.study, f64::from(step), &played.0, &played.1);
     c.poses.put(step, step_pose(&c.design, &played.0.doc));
 }
 
@@ -1100,8 +1093,8 @@ fn design_token_hash(app: &SolveApp) -> u64 {
 fn study_model_preview(
     app: &SolveApp,
     params: &Value,
-    configs: &[solidcraft_engine::doc::motion::StudyConfigKey],
-    model_params: &[solidcraft_engine::doc::motion::StudyParamKey],
+    configs: &[forma_engine::doc::motion::StudyConfigKey],
+    model_params: &[forma_engine::doc::motion::StudyParamKey],
     step: u32,
     preview: &mut StudyPreview,
 ) -> Result<StudyFrame, String> {
@@ -1120,7 +1113,7 @@ fn study_model_preview(
     sorted_configs.sort_by_key(|c| c.step);
     let mut sorted_params = model_params.to_vec();
     sorted_params.sort_by_key(|p| p.step);
-    let probe = solidcraft_engine::doc::motion::MotionStudy {
+    let probe = forma_engine::doc::motion::MotionStudy {
         id: 0,
         name: String::new(),
         steps: 0,
@@ -1302,14 +1295,14 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                     .get("name")
                     .and_then(Value::as_str)
                     .filter(|name| !name.trim().is_empty())
-                    .unwrap_or_else(|| solidcraft_ui_text::tr_label("Contact sets"));
+                    .unwrap_or_else(|| forma_ui_text::tr_label("Contact sets"));
                 let off = s.get("suppressed").and_then(Value::as_bool).unwrap_or(false);
                 let count = s.get("occurrences").and_then(Value::as_array).map_or(0, Vec::len);
                 let count_label = tr!("contact.components_count", count = &count.to_string());
                 let section_id = format!("contact:{id}");
                 let suppress_id = format!("contact:{id}:suppress");
                 let delete_id = format!("contact:{id}:delete");
-                let delete_help = solidcraft_ui_text::tr_label("Delete the set");
+                let delete_help = forma_ui_text::tr_label("Delete the set");
                 let (mut suppress, mut delete) = (false, false);
                 let children = vec![
                     Field::hint("components_count", &count_label),
@@ -1336,11 +1329,11 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                 && host.expanded("contact_collisions", "Collisions", true)
             {
                 let hits = c.get("collisions").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
-                use solidcraft_ui_intent::form::{ResultGroup, ResultRow, ResultSeverity};
+                use forma_ui_intent::form::{ResultGroup, ResultRow, ResultSeverity};
                 let body = if let Some(e) = c.get("error").and_then(Value::as_str) {
-                    Field::error_status("error", solidcraft_ui_text::tr_label(e))
+                    Field::error_status("error", forma_ui_text::tr_label(e))
                 } else if hits.is_empty() {
-                    Field::hint("empty", solidcraft_ui_text::tr_label("none"))
+                    Field::hint("empty", forma_ui_text::tr_label("none"))
                 } else {
                     let rows = hits
                         .iter()
@@ -1357,7 +1350,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                             columns: [tr!("ui.bodies"), tr!("ui.depth")],
                             groups: vec![ResultGroup {
                                 key: "hits".into(),
-                                label: solidcraft_ui_text::tr_label("Collisions").to_owned(),
+                                label: forma_ui_text::tr_label("Collisions").to_owned(),
                                 severity: ResultSeverity::Error,
                                 rows,
                             }],
@@ -1407,7 +1400,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                 host.request_frame_after(std::time::Duration::ZERO);
             }
             if let Some(e) = error {
-                host.show([Field::error_status("explode_error", solidcraft_ui_text::tr_label(e))]);
+                host.show([Field::error_status("explode_error", forma_ui_text::tr_label(e))]);
             }
         }
         Mo::Configurations { .. } => {}
@@ -1471,13 +1464,13 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
     let total = steps.trim().parse::<u32>().unwrap_or(100).clamp(1, 100_000);
     let moving = joints_moving(app);
     if moving.is_empty() {
-        host.show([Field::hint("ms_no_moving_joints", solidcraft_ui_text::tr_label("no joint that moves yet"))]);
+        host.show([Field::hint("ms_no_moving_joints", forma_ui_text::tr_label("no joint that moves yet"))]);
         if tracks.is_empty() {
             return enter;
         }
     }
     // Playback: to start, step back, play/stop, step on, to end; loop and speed.
-    use solidcraft_ui_intent::form::Transport;
+    use forma_ui_intent::form::Transport;
     let mut action = None;
     let speeds = SPEEDS.map(|(_, label)| label);
     host.show([Field::section(
@@ -1539,8 +1532,8 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
         let card = tr.card.key("motion_track");
         // Retargeting a track or scrubbing the timeline changes which key the value editor addresses.
         let value_id = format!("value:{}:{}:{now}", tr.joint, tr.index);
-        let add_help = solidcraft_ui_text::tr_label("Add a key at this step with the joint's value now");
-        let remove_help = solidcraft_ui_text::tr_label("Remove the track");
+        let add_help = forma_ui_text::tr_label("Add a key at this step with the joint's value now");
+        let remove_help = forma_ui_text::tr_label("Remove the track");
         let resolved = before < moving.len();
         let options = if resolved { &joint_names[..moving.len()] } else { &joint_names };
         let mut fields = vec![Field::choice("joint", "Joint", &mut pos, options)];
@@ -1588,9 +1581,9 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
     let mut export = false;
     host.show([
         Field::action("ms_add_track", "Add Key", !moving.is_empty(), &mut add_track)
-            .with_help(solidcraft_ui_text::tr_label("Key a joint's value at this step")),
+            .with_help(forma_ui_text::tr_label("Key a joint's value at this step")),
         Field::action("ms_export_animation", "Export Animation…", true, &mut export)
-            .with_help(solidcraft_ui_text::tr_label("Save the study as an animated GIF, seen as the viewport shows it")),
+            .with_help(forma_ui_text::tr_label("Save the study as an animated GIF, seen as the viewport shows it")),
     ]);
     if add_track && let Some((ji, _, kind)) = moving.first() {
         let unit = if kind.is_angle(0) { "deg" } else { crate::length_input::unit(&app.session.doc) };
@@ -1695,7 +1688,7 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
         fill_step_poses(copy, *playing);
     }
     if let Some(e) = error {
-        host.show([Field::error_status("motion_error", solidcraft_ui_text::tr_label(e))]);
+        host.show([Field::error_status("motion_error", forma_ui_text::tr_label(e))]);
     }
     enter
 }
@@ -1711,7 +1704,7 @@ pub fn commands(app: &SolveApp, k: &Mo, inputs: &[SelInput]) -> Result<Vec<(Stri
         Mo::ContactSet { name, .. } => {
             let mut occs: Vec<u64> = Vec::new();
             for x in inputs.first().map(|i| i.items.as_slice()).unwrap_or(&[]) {
-                if let solidcraft_engine::Sel::Body { name } = x
+                if let forma_engine::Sel::Body { name } = x
                     && let Some(b) = crate::open_meshing::session_world(&app.session).body(name)
                 {
                     let comp = app.session.doc.model_body_component(b);
@@ -2118,9 +2111,9 @@ mod tests {
     #[test]
     fn shown_poses_are_put_back() {
         let mut app = SolveApp::new(Session::default(), crate::Services::default());
-        app.session.pending_moves.insert(9, solidcraft_engine::doc::IDENTITY);
+        app.session.pending_moves.insert(9, forma_engine::doc::IDENTITY);
         let before = app.session.pending_moves.clone();
-        let mut m = solidcraft_engine::doc::IDENTITY;
+        let mut m = forma_engine::doc::IDENTITY;
         m[3] = [5.0, 0.0, 0.0, 1.0];
         let shown: BTreeMap<u64, Mat> = [(3, m)].into_iter().collect();
         for (kind, applied, kept) in [("study", true, false), ("explode", false, false), ("explode", true, true)] {
@@ -2324,7 +2317,7 @@ mod tests {
         click_config_handle(&mut h, "config:save_rule");
         assert!(!h.app.session.doc.configs.rules.is_empty(), "{:?}", h.app.dialog);
         assert!(
-            matches!(&h.app.session.doc.configs.rules[0].condition,solidcraft_engine::doc::config::RuleCondition::All{conditions} if matches!(&conditions[0],solidcraft_engine::doc::config::RuleCondition::Parameter{..})),
+            matches!(&h.app.session.doc.configs.rules[0].condition,forma_engine::doc::config::RuleCondition::All{conditions} if matches!(&conditions[0],forma_engine::doc::config::RuleCondition::Parameter{..})),
             "{:?}",
             h.app.dialog
         );
@@ -2402,7 +2395,7 @@ mod tests {
         assert_eq!(h.app.session.doc, before);
         configuration_steps(&mut h, &json!([{"widget":"Apply"}])).unwrap();
         assert_eq!(h.app.session.doc.param("length").unwrap().expr, "10");
-        assert_eq!(h.app.session.doc.eval("length", solidcraft_engine::doc::expr::Kind::Length).unwrap(), 10.0);
+        assert_eq!(h.app.session.doc.eval("length", forma_engine::doc::expr::Kind::Length).unwrap(), 10.0);
         assert!(h.app.session.doc.configuration_matches());
         configuration_steps(
             &mut h,
@@ -2489,8 +2482,8 @@ mod tests {
         assert!(h.widget("side:outer").is_some());
         assert!(h.widget("side:inner").is_some());
         h.run(&json!([{"widget":"side:outer"},{"widget":"Library"},{"widget":"ABS - Red"},{"widget":"Apply"}])).unwrap();
-        let solidcraft_engine::doc::config::Column::FaceAppearance(target) = &h.app.session.doc.configs.columns[0] else { panic!() };
-        assert!(matches!(&target.certificate, Some(solidcraft_engine::doc::config::FaceCertificate::ExtrudeSide { curve, .. }) if curve == "outer"));
+        let forma_engine::doc::config::Column::FaceAppearance(target) = &h.app.session.doc.configs.columns[0] else { panic!() };
+        assert!(matches!(&target.certificate, Some(forma_engine::doc::config::FaceCertificate::ExtrudeSide { curve, .. }) if curve == "outer"));
         let state = h.app.session.model.state();
         let body = state.body("Ring").unwrap();
         // The outer circle, one closed curve, is one wall face.
@@ -2627,10 +2620,10 @@ mod tests {
     fn export_animation_saves_the_dialogs_study_as_a_gif() {
         // Drawn as the CLI draws (the headless device), as scenario shots are.
         #[cfg(not(target_arch = "wasm32"))]
-        if solidcraft_engine::capture::installed().is_none() {
-            solidcraft_engine::capture::install(std::sync::Arc::new(|scene, cam, w, h| {
-                let (rgba, renderer) = solidcraft_gpu::env::headless_rgba(scene, cam, w, h)?;
-                Ok(solidcraft_engine::capture::Picture { rgba, renderer })
+        if forma_engine::capture::installed().is_none() {
+            forma_engine::capture::install(std::sync::Arc::new(|scene, cam, w, h| {
+                let (rgba, renderer) = forma_gpu::env::headless_rgba(scene, cam, w, h)?;
+                Ok(forma_engine::capture::Picture { rgba, renderer })
             }));
         }
         let mut h = crate::scenario::Harness::new();
@@ -2695,14 +2688,14 @@ mod tests {
         // are kept, from this test's thread only (the renderer is the process's).
         let seen: Arc<Mutex<Vec<(usize, bool)>>> = Arc::new(Mutex::new(Vec::new()));
         let me = std::thread::current().id();
-        let mine: Arc<solidcraft_engine::capture::Renderer> = Arc::new({
+        let mine: Arc<forma_engine::capture::Renderer> = Arc::new({
             let seen = Arc::clone(&seen);
             move |scene, cam, w, h| {
                 if std::thread::current().id() == me {
                     seen.lock().unwrap().push((scene.clip.len(), scene.plain_cap));
                 }
-                let (rgba, renderer) = solidcraft_gpu::env::headless_rgba(scene, cam, w, h)?;
-                Ok(solidcraft_engine::capture::Picture { rgba, renderer })
+                let (rgba, renderer) = forma_gpu::env::headless_rgba(scene, cam, w, h)?;
+                Ok(forma_engine::capture::Picture { rgba, renderer })
             }
         });
         let mut h = crate::scenario::Harness::new();
@@ -2737,12 +2730,12 @@ mod tests {
         // export runs again. A frame this renderer saw is still the export's own scene.
         let mut drawn = Vec::new();
         for _ in 0..5 {
-            solidcraft_engine::capture::install(Arc::clone(&mine));
+            forma_engine::capture::install(Arc::clone(&mine));
             h.step(&json!({"widget": "Export Animation…"})).unwrap();
             h.frames(3);
             assert!(h.app.status.as_ref().is_some_and(|s| !s.2), "{:?}", h.app.status);
             drawn = std::mem::take(&mut *seen.lock().unwrap());
-            if !drawn.is_empty() && solidcraft_engine::capture::installed().is_some_and(|r| Arc::ptr_eq(&r, &mine)) {
+            if !drawn.is_empty() && forma_engine::capture::installed().is_some_and(|r| Arc::ptr_eq(&r, &mine)) {
                 break;
             }
         }
@@ -2752,7 +2745,7 @@ mod tests {
 
     #[test]
     fn study_keys_by_joint_id() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         for (name, x) in [("A", 0), ("B", 30)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -2782,7 +2775,7 @@ mod tests {
 
     #[test]
     fn the_dialog_makes_the_study_parameters_again_only_when_they_may_change() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         for (name, x) in [("A", 0), ("B", 30)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -2871,7 +2864,7 @@ mod tests {
 
     #[test]
     fn study_tracks_keeps_parametric_expressions_through_round_trip() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         for (name, x) in [("A", 0), ("B", 30)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -2933,7 +2926,9 @@ mod tests {
         let Mo::MotionStudy { step, .. } = mo else { panic!() };
         *step = 20.;
         h.frames(3);
-        if let Some(path) = std::env::var_os("SOLIDCRAFT_MOTION_TRACK_CARDS_EVIDENCE") {
+        if let Some(path) =
+            std::env::var_os("FORMA_MOTION_TRACK_CARDS_EVIDENCE").or_else(|| std::env::var_os("SOLIDCRAFT_MOTION_TRACK_CARDS_EVIDENCE"))
+        {
             crate::test_support::capture_tool_panel(&mut h.app, path);
             h.frames(2);
         }
@@ -3004,7 +2999,7 @@ mod tests {
             joint: 0,
             index: 0,
             points: vec![(0, "0 deg".into()), (10, "90 deg".into())],
-            easings: vec![solidcraft_engine::doc::motion::StudyEasing::EaseIn],
+            easings: vec![forma_engine::doc::motion::StudyEasing::EaseIn],
             curves: vec![Some("t * 90 deg".into())],
             drafts: BTreeMap::new(),
         };
@@ -3020,7 +3015,7 @@ mod tests {
 
     #[test]
     fn track_insert_and_remove_point_keep_segment_easings_and_curves_aligned() {
-        use solidcraft_engine::doc::motion::StudyEasing;
+        use forma_engine::doc::motion::StudyEasing;
         let mut tr = Track {
             card: Default::default(),
             drafts: BTreeMap::new(),
@@ -3069,7 +3064,7 @@ mod tests {
 
     #[test]
     fn motion_study_preview_swaps_config_geometry_and_restores_on_close() {
-        use solidcraft_engine::geom::Vec3Geom;
+        use forma_engine::geom::Vec3Geom;
 
         let mut h = crate::scenario::Harness::new();
         h.app.run("parameters.add", json!({"name": "span", "expression": "50 mm"})).unwrap();

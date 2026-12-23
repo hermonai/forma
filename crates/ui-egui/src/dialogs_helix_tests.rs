@@ -4,10 +4,10 @@
 //! link in place.
 
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
+use forma_engine::sketch::{HelixEnd, HelixInput, LinkSource};
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::{HelixEnd, HelixInput, LinkSource};
 
 use super::*;
 use crate::dialogs::{Kind, apply_commands};

@@ -2,10 +2,10 @@
 //! a line and a circle or arc measures the gap to the edge (or how far the edge reaches past a
 //! line that cuts it), drives it, follows its parameter, and survives undo and reopening.
 
+use forma_derive::json;
+use forma_geom::prelude::*;
+use forma_kernel::api::record::Vec2;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec2;
 
 use crate::Session;
 
@@ -16,7 +16,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
     }
 }
 
-fn sketch(s: &Session) -> solidcraft_sketch::Sketch {
+fn sketch(s: &Session) -> forma_sketch::Sketch {
     s.model.state().sketch(s.active_sketch.unwrap()).unwrap().sketch.clone()
 }
 
@@ -85,7 +85,7 @@ fn the_dimension_undoes_and_reopens() {
     run(&mut s, "sketch.dimension", json!({"entities": ["l1", "c1"], "value": 6}));
     let saved = s.doc.to_json();
     assert!(saved.contains("\"line_circle_distance\""), "not saved");
-    let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = crate::session_new(forma_doc::Document::from_json(&saved).unwrap());
     run(&mut reopened, "sketch.edit", json!({"sketch": "Sketch1"}));
     assert!(point(&reopened, "c1.center").dist(Vec2::new(20.0, 11.0)) < 1e-7, "{:?}", point(&reopened, "c1.center"));
     let kinds = |s: &Session| sketch(s).constraints.iter().map(|c| c.kind.clone()).collect::<Vec<_>>();

@@ -1,11 +1,11 @@
 //! solidcore's planar projection ([`Projections`]): each the solidcore-ops call this crate's
 //! callers made before the interface existed, its refusal's words kept whole.
 
+use forma_kernel_api::{ProjectionRefused, Projections};
 use solidcore_ops::{conic_projection as conic, outline, spline_projection as spline};
 use solidcore_record::brep::{Brep, Curve};
 use solidcore_record::projection::{OutlinePiece, PlanarPiece, PlanarSpline, PlaneRelation, Projection};
 use solidcore_record::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_kernel_api::{ProjectionRefused, Projections};
 
 use super::Solidcore;
 

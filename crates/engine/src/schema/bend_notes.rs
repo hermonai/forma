@@ -1,8 +1,8 @@
 //! Typed contracts for the bend note commands (RFC 0025, §4.6).
 
+use forma_doc::ids::ObjectId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use solidcraft_doc::ids::ObjectId;
 
 /// Add a note on every bend of a sheet-metal body, as one undo step.
 #[derive(Debug, Deserialize, JsonSchema)]

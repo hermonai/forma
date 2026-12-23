@@ -14,8 +14,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cad_values::Vec3;
-use solidcraft_doc::{Mat, mat_mul, rigid};
-use solidcraft_geom::prelude::*;
+use forma_doc::{Mat, mat_mul, rigid};
+use forma_geom::prelude::*;
 
 use crate::{IoError, Result};
 
@@ -72,7 +72,7 @@ pub fn read_vrml(bytes: &[u8], file: &str) -> Result<VrmlMesh> {
     }
     let mut reader = Reader { mesh: VrmlMesh::default(), bumped: 0 };
     for node in &roots {
-        reader.walk(node, &solidcraft_doc::IDENTITY, 0);
+        reader.walk(node, &forma_doc::IDENTITY, 0);
     }
     if reader.mesh.positions.is_empty() {
         return Err(IoError::Invalid(format!("VRML model `{file}` has no geometry")));
@@ -453,7 +453,7 @@ impl Reader {
                     (axis.len2() > 1e-12 && angle.is_finite()).then_some((axis, angle))
                 };
                 let (center, orientation) = (vec3("center"), rotation("scaleOrientation"));
-                let mut local = solidcraft_doc::IDENTITY;
+                let mut local = forma_doc::IDENTITY;
                 if let Some(c) = center {
                     local = mat_mul(&rigid(Vec3::ZERO - c, Vec3::ZERO, Vec3::Z, 0.0), &local);
                 }
@@ -567,7 +567,7 @@ impl Reader {
                 self.warn("VRML model has a non-finite point");
                 return;
             }
-            local.push(solidcraft_doc::apply_point(transform, p));
+            local.push(forma_doc::apply_point(transform, p));
         }
         let Some(indices) = node.numbers("coordIndex") else {
             self.warn("VRML IndexedFaceSet has no coordIndex");
@@ -624,7 +624,7 @@ impl Reader {
                 self.warn("VRML model has a non-finite point");
                 return;
             }
-            local.push(solidcraft_doc::apply_point(transform, p));
+            local.push(forma_doc::apply_point(transform, p));
         }
         if self.mesh.positions.len().saturating_add(local.len()) > MAX_VERTICES {
             self.warn("VRML model exceeds the vertex limit");
@@ -668,7 +668,7 @@ impl Reader {
         }
         let base = self.mesh.positions.len() as u32;
         for p in [a, b, c] {
-            self.mesh.positions.push(solidcraft_doc::apply_point(transform, p));
+            self.mesh.positions.push(forma_doc::apply_point(transform, p));
         }
         self.mesh.triangles.push([base, base + 1, base + 2]);
     }
@@ -731,7 +731,7 @@ impl Reader {
 }
 
 fn diag(x: f64, y: f64, z: f64) -> Mat {
-    let mut m = solidcraft_doc::IDENTITY;
+    let mut m = forma_doc::IDENTITY;
     m[0][0] = x;
     m[1][1] = y;
     m[2][2] = z;

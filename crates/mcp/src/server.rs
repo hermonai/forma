@@ -1,5 +1,5 @@
-//! SolidCraft's MCP server: its tools, instructions and resources over the shared server
-//! (`solidcraft-mcp-server`), with the agent's folders and the output options around each call.
+//! FORMA's MCP server: its tools, instructions and resources over the shared server
+//! (`forma-mcp-server`), with the agent's folders and the output options around each call.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
@@ -11,11 +11,11 @@ use std::sync::{Mutex, mpsc};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant};
 
-use serde_json::{Value, json};
-use solidcraft_engine::io::vfs::{self, PathScope};
-use solidcraft_mcp_server::{Contents, Info, ProgressReporter, Reference, ResourceError, Tools, notification};
+use forma_engine::io::vfs::{self, PathScope};
+use forma_mcp_server::{Contents, Info, ProgressReporter, Reference, ResourceError, Tools, notification};
 #[cfg(not(target_arch = "wasm32"))]
-use solidcraft_mcp_server::{Incoming, cancelled_notification, read_message, response};
+use forma_mcp_server::{Incoming, cancelled_notification, read_message, response};
+use serde_json::{Value, json};
 
 use crate::backend::{Backend, DesignState};
 #[cfg(not(target_arch = "wasm32"))]
@@ -122,7 +122,7 @@ fn is_active_document_revision_call(name: &str, args: &Value) -> bool {
         "call_command" => args.get("id").and_then(Value::as_str),
         _ => None,
     };
-    cmd.and_then(solidcraft_engine::normalize_command_id).is_some_and(|id| id == "document.revision")
+    cmd.and_then(forma_engine::normalize_command_id).is_some_and(|id| id == "document.revision")
 }
 
 /// Extract `(document_id, revision)` from a tool's first JSON text content block, if present.
@@ -160,10 +160,10 @@ const TAB_TURNING_COMMANDS: &[&str] = &[
 /// Whether command `id` (resolved as the engine resolves it) with `params` turns the app to another
 /// design tab: one of [`TAB_TURNING_COMMANDS`], or `document.close` told which tab to show next.
 fn turns_tab_command(id: Option<&str>, params: Option<&Value>) -> bool {
-    let Some(id) = id.and_then(solidcraft_engine::normalize_command_id) else {
+    let Some(id) = id.and_then(forma_engine::normalize_command_id) else {
         return false;
     };
-    let id = solidcraft_engine::find_command(id).map_or(id, |spec| spec.id);
+    let id = forma_engine::find_command(id).map_or(id, |spec| spec.id);
     TAB_TURNING_COMMANDS.iter().any(|c| c.eq_ignore_ascii_case(id))
         || (id.eq_ignore_ascii_case("document.close") && params.and_then(|p| p.get("then_activate")).is_some_and(|t| !t.is_null()))
 }
@@ -235,7 +235,7 @@ fn say_own_tab_gone(result: &mut Value, own_args: Option<&Value>) {
 /// version-neutral (no workaround for a quirk of the current kernel or solver: those belong in
 /// `skills/solidcraft-modeling/reference.md`, which `skill_reference` serves per release), and
 /// `tests::instructions_name_only_real_tools` checks every tool and command id it names.
-const INSTRUCTIONS: &str = "SolidCraft is an independent parametric 3D CAD app, and these tools drive it: when its window is \
+const INSTRUCTIONS: &str = "FORMA is an independent parametric 3D CAD app, and these tools drive it: when its window is \
 open the user watches the model appear, otherwise a headless session builds it. When asked to design or build a part, do it \
 with these tools straight away. Units are millimetres and degrees in expressions, Z is up.\n\n\
 Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"solidcraft-modeling\"}` first (command shapes, \
@@ -286,16 +286,16 @@ others against each other, so it does not replace the full check. A result with 
 another way or say which were not checked.\n\n\
 Fix, don't rebuild: `set_parameter` is for user parameters only (a feature's field is not a parameter: use `timeline.edit`). To change a feature's field in place, call `execute` with command `timeline.inspect` (params {feature}) to see its stored keys, then `execute` with command `timeline.edit` (params {feature, set: {...}}; Cylinder stores radius, Extrude stores extent.distance, Box stores corner/centred), or `parameters.change` on its input \
 (`parameters.list {\"filter\":\"feature\"}` names them); `edit.checkpoint` and `edit.restore_checkpoint` go back exactly.\n\n\
-Python: where you can run Python, the solidcraft package from PyPI (`pip install solidcraft`, then `import solidcraft as sc`) \
+Python: where you can run Python, the forma package from PyPI (`pip install forma`, then `import forma as sc`) \
 drives these same commands and tools as typed methods; a script with loops or computed positions costs fewer tokens than \
-separate calls. It needs an installed SolidCraft or downloads its CLI once.\n\n\
+separate calls. It needs an installed FORMA or downloads its CLI once.\n\n\
 The user's current selection comes with every reply; when they say 'this', 'these' or 'the selected', use it.\n\n\
 A call whose error starts `still running:` was not cancelled: don't send it again; `pending` waits for its result.";
 
 /// [`INSTRUCTIONS`] for the core tool listing ([`Options::core_tools`]): the same guidance, with
 /// commands found by `find_commands` and run by `call_command`, and only tools the listing has.
 /// `tests::core_instructions_name_only_listed_tools` checks the names.
-const CORE_INSTRUCTIONS: &str = "SolidCraft is an independent parametric 3D CAD app, and these tools drive it: when its window is \
+const CORE_INSTRUCTIONS: &str = "FORMA is an independent parametric 3D CAD app, and these tools drive it: when its window is \
 open the user watches the model appear, otherwise a headless session builds it. When asked to design or build a part, do it \
 with these tools straight away. Units are millimetres and degrees in expressions, Z is up.\n\n\
 Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"solidcraft-modeling\"}` first (command shapes, \
@@ -344,12 +344,12 @@ others against each other, so it does not replace the full check. A result with 
 another way or say which were not checked.\n\n\
 Fix, don't rebuild: `set_parameter` is for user parameters only (a feature's field is not a parameter: use `timeline.edit`). To change a feature's field in place, call `call_command` with id `timeline.inspect` (params {feature}) to see its stored keys, then `call_command` with id `timeline.edit` (params {feature, set: {...}}; Cylinder stores radius, Extrude stores extent.distance, Box stores corner/centred), or `parameters.change` on its input \
 (`parameters.list {\"filter\":\"feature\"}` names them); `edit.checkpoint` and `edit.restore_checkpoint` go back exactly.\n\n\
-Python: where you can run Python, the solidcraft package from PyPI (`pip install solidcraft`, then `import solidcraft as sc`) \
+Python: where you can run Python, the forma package from PyPI (`pip install forma`, then `import forma as sc`) \
 drives these same commands and tools as typed methods; a script with loops or computed positions costs fewer tokens than \
-separate calls. It needs an installed SolidCraft or downloads its CLI once.\n\n\
+separate calls. It needs an installed FORMA or downloads its CLI once.\n\n\
 The user's current selection comes with every reply; when they say 'this', 'these' or 'the selected', use it.\n\n\
 A call whose error starts `still running:` was not cancelled: don't send it again; `pending` waits for its result.\n\n\
-These are the core tools: every other SolidCraft action is a command, found with `find_commands` and run with `call_command` or \
+These are the core tools: every other FORMA action is a command, found with `find_commands` and run with `call_command` or \
 as a `batch` step.";
 
 /// [`INSTRUCTIONS`] for Conjure mode ([`Options::conjure`]): closed visual + numeric CAD loop
@@ -357,7 +357,7 @@ as a `batch` step.";
 /// auto-roll back with corrective hints, and multi-view, cross-section, silhouette-overlay and
 /// round-trip STEP finalization tools are first-class.
 /// `tests::conjure_instructions_name_only_listed_tools` checks every backticked name.
-pub(crate) const CONJURE_INSTRUCTIONS: &str = "SolidCraft Conjure mode (active via `conjure_mode` or `--conjure`): a closed visual + numeric parametric CAD loop. Units are millimetres \
+pub(crate) const CONJURE_INSTRUCTIONS: &str = "FORMA Conjure mode (active via `conjure_mode` or `--conjure`): a closed visual + numeric parametric CAD loop. Units are millimetres \
 and degrees, Z is up.\n\n\
 You have two eyes on every step — use both:\n\
 1. Pictures: every geometry-mutating call automatically returns an isometric model render PNG alongside its JSON result \
@@ -616,7 +616,7 @@ enum WatchMode {
     Backoff { target: Option<String>, since: Instant },
 }
 
-/// SolidCraft's tools as the shared server serves them: the backend they run on, the files they
+/// FORMA's tools as the shared server serves them: the backend they run on, the files they
 /// may reach and the options that shape what they return.
 struct Agent {
     backend: Box<dyn Backend>,
@@ -1003,6 +1003,7 @@ impl Tools for Agent {
 
     fn resources(&self) -> Vec<Value> {
         vec![
+            json!({"uri": "forma://review", "name": "FORMA Agent review", "description": "Read-only measurements and selected objects with a checked document revision", "mimeType": "application/json"}),
             json!({"uri": "solidcraft://design", "name": "Active design", "description": "document.inspect with measurements", "mimeType": "application/json"}),
             json!({"uri": "solidcraft://selection", "name": "Active selection", "description": "Active selection and picked context", "mimeType": "application/json"}),
             json!({"uri": "solidcraft://commands", "name": "Command catalog", "description": "every command with its parameter docs", "mimeType": "application/json"}),
@@ -1015,6 +1016,7 @@ impl Tools for Agent {
 
     fn read_resource(&mut self, uri: &str) -> Option<Result<Contents, String>> {
         match uri {
+            "forma://review" => Some(crate::resources::review(self.backend.as_mut()).map(|v| Contents::json(&v))),
             "solidcraft://design" => Some(self.backend.call("document.inspect", json!({"measure": true})).map(|v| Contents::json(&v))),
             "solidcraft://selection" => Some(self.backend.call("document.selection", json!({})).map(|v| Contents::json(&v))),
             "solidcraft://commands" => Some(self.backend.call("engine.commands", json!({})).map(|v| Contents::json(&v))),
@@ -1136,7 +1138,7 @@ fn run_stdin_reader(
 ) -> std::io::Result<()> {
     let _done = EventDoneGuard(reader_tx, || ServeEvent::ReaderClosed);
     std::thread::scope(|scope| {
-        while let Some(incoming) = read_message(&mut input, solidcraft_engine::MAX_LINE)? {
+        while let Some(incoming) = read_message(&mut input, forma_engine::MAX_LINE)? {
             if shutdown.load(Ordering::SeqCst) {
                 break;
             }
@@ -1232,9 +1234,9 @@ fn run_stdin_reader(
     })
 }
 
-/// SolidCraft's MCP server over a [`Backend`].
+/// FORMA's MCP server over a [`Backend`].
 pub struct Server {
-    inner: solidcraft_mcp_server::Server<Agent>,
+    inner: forma_mcp_server::Server<Agent>,
     #[cfg(not(target_arch = "wasm32"))]
     poll_interval: Duration,
     #[cfg(not(target_arch = "wasm32"))]
@@ -1247,7 +1249,7 @@ pub struct Server {
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        let info = Info { name: "solidcraft", title: "SolidCraft", version: env!("CARGO_PKG_VERSION"), max_line: solidcraft_engine::MAX_LINE };
+        let info = Info { name: "forma", title: "FORMA Agent", version: env!("CARGO_PKG_VERSION"), max_line: forma_engine::MAX_LINE };
         let agent = Agent {
             backend,
             scope: None,
@@ -1269,7 +1271,7 @@ impl Server {
             remote_call_succeeded: false,
         };
         Self {
-            inner: solidcraft_mcp_server::Server::new(info, agent),
+            inner: forma_mcp_server::Server::new(info, agent),
             #[cfg(not(target_arch = "wasm32"))]
             poll_interval: DEFAULT_POLL_INTERVAL,
             #[cfg(not(target_arch = "wasm32"))]
@@ -1283,14 +1285,14 @@ impl Server {
         self.inner = self.inner.with_notifier(emit);
         self
     }
-    /// Confine the files tool calls may reach to `scope` (`None`: anywhere). `solidcraft-cli mcp`
+    /// Confine the files tool calls may reach to `scope` (`None`: anywhere). `forma mcp`
     /// always sets one unless started with `--allow-any-path` (docs/mcp.md).
     pub fn with_path_scope(mut self, scope: Option<PathScope>) -> Self {
         self.inner.tools().scope = scope;
         self
     }
-    /// Shape tool output with `options` (default: as always; `solidcraft-cli mcp --compact` or
-    /// `SOLIDCRAFT_MCP_COMPACT=1` turn on compact output, docs/mcp.md). The app's Preferences can
+    /// Shape tool output with `options` (default: as always; `forma mcp --compact` or
+    /// `FORMA_MCP_COMPACT=1` turn on compact output, docs/mcp.md). The app's Preferences can
     /// turn an option on too ([`Server::options`]).
     pub fn with_options(mut self, options: Options) -> Self {
         let agent = self.inner.tools();
@@ -1414,7 +1416,7 @@ impl Server {
         self.inner.tools().defer_remote_baseline = false;
         result
     }
-    /// Like [`Server::serve`] for owned stdio handles (`solidcraft-cli mcp`): if the client closes
+    /// Like [`Server::serve`] for owned stdio handles (`forma mcp`): if the client closes
     /// stdout while leaving stdin open, this releases every control connection and returns at once
     /// instead of hanging forever in `stdin` (#32652).
     #[cfg(not(target_arch = "wasm32"))]
@@ -1730,9 +1732,8 @@ impl Server {
     /// Bind a loopback-only TCP listener on `addr` and serve MCP Streamable HTTP (`POST /mcp`,
     /// `GET /mcp`, `DELETE /mcp`) until `config.shutdown` is triggered.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn serve_http(&mut self, addr: std::net::SocketAddr, config: solidcraft_mcp_server::HttpConfig) -> std::io::Result<()> {
-        let config =
-            if config.session_id_generator.is_none() { config.with_session_id_generator(solidcraft_control::server::new_token) } else { config };
+    pub fn serve_http(&mut self, addr: std::net::SocketAddr, config: forma_mcp_server::HttpConfig) -> std::io::Result<()> {
+        let config = if config.session_id_generator.is_none() { config.with_session_id_generator(forma_control::server::new_token) } else { config };
         self.share_session();
         self.inner.serve_http(addr, config)
     }
@@ -1749,20 +1750,18 @@ impl Server {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn serve_http_sessions(
         listener: std::net::TcpListener,
-        config: solidcraft_mcp_server::HttpConfig,
+        config: forma_mcp_server::HttpConfig,
         idle: Duration,
         mut make: impl FnMut() -> std::io::Result<Self>,
     ) -> std::io::Result<()> {
-        let config =
-            if config.session_id_generator.is_none() { config.with_session_id_generator(solidcraft_control::server::new_token) } else { config };
-        solidcraft_mcp_server::Server::serve_http_sessions(listener, config, idle, || make().map(|server| server.inner))
+        let config = if config.session_id_generator.is_none() { config.with_session_id_generator(forma_control::server::new_token) } else { config };
+        forma_mcp_server::Server::serve_http_sessions(listener, config, idle, || make().map(|server| server.inner))
     }
     /// Serve MCP Streamable HTTP on an already-bound loopback `listener` until `config.shutdown`
     /// is triggered. Multiple local MCP clients share this warm session in strict FIFO order.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn serve_http_listener(&mut self, listener: std::net::TcpListener, config: solidcraft_mcp_server::HttpConfig) -> std::io::Result<()> {
-        let config =
-            if config.session_id_generator.is_none() { config.with_session_id_generator(solidcraft_control::server::new_token) } else { config };
+    pub fn serve_http_listener(&mut self, listener: std::net::TcpListener, config: forma_mcp_server::HttpConfig) -> std::io::Result<()> {
+        let config = if config.session_id_generator.is_none() { config.with_session_id_generator(forma_control::server::new_token) } else { config };
         self.share_session();
         self.inner.serve_http_listener(listener, config)
     }

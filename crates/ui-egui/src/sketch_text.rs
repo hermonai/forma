@@ -2,15 +2,15 @@
 //! sketch text's outlines; OK runs `sketch.edit_text`. The canvas follows the fields as they
 //! change (live `sketch.edit_text`); the whole edit is one undo step and Cancel puts the text
 //! back. The Text tool places a text and opens this dialog on it, so a new text is typed here too.
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 use std::sync::{Arc, OnceLock};
 
-use serde_json::{Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     Sel,
     doc::expr::Kind as ValueKind,
     sketch::{LinkKind, LinkSource, TextAlign, TextStyle, TextVerticalAlign},
 };
+use serde_json::{Value, json};
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::{ToolBody, render};
@@ -128,7 +128,7 @@ pub(crate) fn one_letter() -> bool {
 /// The profiles a pointer on profile `index` of `sketch` stands for as one text: [`text_profiles`],
 /// unless Shift is held (it picks one letter). A click picks them and the hover lights them, so
 /// the two cannot drift apart.
-pub(crate) fn whole_text(s: &solidcraft_engine::Session, sketch: u64, index: usize) -> Option<Vec<usize>> {
+pub(crate) fn whole_text(s: &forma_engine::Session, sketch: u64, index: usize) -> Option<Vec<usize>> {
     if one_letter() { None } else { text_profiles(s, sketch, index) }
 }
 
@@ -139,7 +139,7 @@ pub(crate) fn whole_text(s: &solidcraft_engine::Session, sketch: u64, index: usi
 /// whole. The letters' counters (the inside of an O) are left out, and a click inside one picks
 /// that counter alone (#4753); inside one, a letter is a letter again. The picked profile comes
 /// first.
-pub(crate) fn text_profiles(s: &solidcraft_engine::Session, sketch: u64, index: usize) -> Option<Vec<usize>> {
+pub(crate) fn text_profiles(s: &forma_engine::Session, sketch: u64, index: usize) -> Option<Vec<usize>> {
     match classify(s, sketch, index, true)? {
         Part::Letters(letters) => Some(letters),
         Part::Counter | Part::Other => None,
@@ -149,7 +149,7 @@ pub(crate) fn text_profiles(s: &solidcraft_engine::Session, sketch: u64, index: 
 /// Whether profile `index` of `sketch` is a counter of a text, or a piece of one: inside an even
 /// number of the text's outlines, but not none (the inside of an O, also where a line crosses it).
 /// A marquee leaves it out, as a click on a letter does (#32588).
-pub(crate) fn is_counter(s: &solidcraft_engine::Session, sketch: u64, index: usize) -> bool {
+pub(crate) fn is_counter(s: &forma_engine::Session, sketch: u64, index: usize) -> bool {
     matches!(classify(s, sketch, index, false), Some(Part::Counter))
 }
 
@@ -164,11 +164,11 @@ enum Part {
 }
 
 /// `list_letters` false leaves a letter's list empty, for a caller that only asks what it is.
-fn classify(s: &solidcraft_engine::Session, sketch: u64, index: usize, list_letters: bool) -> Option<Part> {
+fn classify(s: &forma_engine::Session, sketch: u64, index: usize, list_letters: bool) -> Option<Part> {
     let state = crate::open_meshing::session_world(s);
     let ss = state.sketch(sketch)?;
     // The one text bounding a profile, with or without other curves.
-    let text_of = |profile: &solidcraft_engine::sketch::Profile| -> Option<String> {
+    let text_of = |profile: &forma_engine::sketch::Profile| -> Option<String> {
         let mut link: Option<&str> = None;
         for id in profile.curve_ids() {
             let curve = ss.sketch.curves.iter().find(|curve| curve.id == id)?;
@@ -189,7 +189,7 @@ fn classify(s: &solidcraft_engine::Session, sketch: u64, index: usize, list_lett
             curve.construction = true;
         }
     }
-    let outlines = solidcraft_engine::sketch::find_profiles(&own);
+    let outlines = forma_engine::sketch::find_profiles(&own);
     let around = |i: usize| {
         ss.profiles.get(i).map_or(0, |p| {
             let at = p.region.interior_point();
@@ -460,7 +460,7 @@ pub(crate) fn preview(app: &mut SolveApp, k: &mut Tx) -> Option<Result<(), Strin
 
 /// A field typed as `name = value`, as just its value.
 fn value_of_definition(v: &mut Value) {
-    if let Some((_, rhs)) = v.as_str().and_then(solidcraft_engine::doc::expr::definition) {
+    if let Some((_, rhs)) = v.as_str().and_then(forma_engine::doc::expr::definition) {
         *v = json!(rhs);
     }
 }
@@ -536,7 +536,7 @@ pub(crate) fn refresh(app: &SolveApp, k: &mut Tx) -> bool {
 fn font_has_bold_face(name: &str) -> bool {
     let trimmed = name.trim();
     let font = if trimmed.is_empty() { None } else { Some(trimmed) };
-    solidcraft_engine::sketch::font_data_styled(font, true, false).is_ok()
+    forma_engine::sketch::font_data_styled(font, true, false).is_ok()
 }
 
 /// The dialog's rows; true when Enter was pressed in a value field or in the text (Shift+Enter
@@ -547,11 +547,11 @@ pub(crate) fn rows(host: &mut impl ToolBody, k: &mut Tx, inputs: &mut [SelInput]
     const HORIZONTAL: [TextAlign; 3] = [TextAlign::Left, TextAlign::Center, TextAlign::Right];
     let mut horizontal = HORIZONTAL.iter().position(|v| *v == k.style.align).unwrap_or(0);
     let mut vertical = VERTICAL.iter().position(|v| *v == k.style.vertical_align).unwrap_or(0);
-    let horizontal_names = ["sketch_text.align_left", "sketch_text.align_center", "sketch_text.align_right"].map(solidcraft_ui_text::tr_by_id);
+    let horizontal_names = ["sketch_text.align_left", "sketch_text.align_center", "sketch_text.align_right"].map(forma_ui_text::tr_by_id);
     let vertical_names = ["sketch_text.valign_baseline", "sketch_text.valign_top", "sketch_text.valign_middle", "sketch_text.valign_bottom"]
-        .map(solidcraft_ui_text::tr_by_id);
+        .map(forma_ui_text::tr_by_id);
 
-    let builtin = tr!("sketch_text.builtin_font", family = solidcraft_engine::sketch::DEFAULT_FONT_FAMILY);
+    let builtin = tr!("sketch_text.builtin_font", family = forma_engine::sketch::DEFAULT_FONT_FAMILY);
     let current = if k.font.trim().is_empty() { &builtin } else { &k.font };
     let families = host.font_families();
     let mut fonts = vec![("", builtin.as_str(), Some("dialog:Font built-in"))];
@@ -566,7 +566,7 @@ pub(crate) fn rows(host: &mut impl ToolBody, k: &mut Tx, inputs: &mut [SelInput]
     }
     let font_arg = (!k.font.trim().is_empty()).then_some(k.font.trim());
     let font_note = (!k.text.trim_start().starts_with(FORMULA))
-        .then(|| solidcraft_engine::sketch::sketch_text_font_note(font_arg, &k.text, k.style.bold, k.style.italic))
+        .then(|| forma_engine::sketch::sketch_text_font_note(font_arg, &k.text, k.style.bold, k.style.italic))
         .flatten();
     let font_status = font_note.as_ref().and_then(|note| {
         if !note.missing_scripts.is_empty() {
@@ -701,7 +701,7 @@ pub(crate) fn families(ctx: &egui::Context) -> Option<Arc<Vec<String>>> {
         {
             let ctx = ctx.clone();
             let spawned = std::thread::Builder::new().name("font list".into()).spawn(move || {
-                let _ = FAMILIES.set(Arc::new(solidcraft_engine::sketch::installed_families()));
+                let _ = FAMILIES.set(Arc::new(forma_engine::sketch::installed_families()));
                 ctx.request_repaint();
             });
             if spawned.is_err() {
@@ -751,8 +751,7 @@ fn edit_params(app: &SolveApp, k: &Tx) -> Result<Value, String> {
             v
         };
         // A field that names parameters, or names its value (`h = 10`, #4071), goes as typed.
-        let names_parameters =
-            !solidcraft_engine::doc::expr::references(value).is_empty() || solidcraft_engine::doc::expr::definition(value).is_some();
+        let names_parameters = !forma_engine::doc::expr::references(value).is_empty() || forma_engine::doc::expr::definition(value).is_some();
         *out = match given {
             Some(e) => json!(e),
             None if value != initial && names_parameters => json!(value.trim()),
@@ -973,7 +972,7 @@ mod tests {
         assert_eq!(sk.link(&link).unwrap().source, expected);
         assert!(!h.app.session.world_state().unwrap().sketch(sid).unwrap().profiles.is_empty());
         let changed = h.app.session.doc.to_json();
-        let reopened = solidcraft_engine::Session::new(solidcraft_engine::doc::Document::from_json(&changed).unwrap());
+        let reopened = forma_engine::Session::new(forma_engine::doc::Document::from_json(&changed).unwrap());
         assert_eq!(reopened.doc.sketch(sid).unwrap().link(&link).unwrap().source, expected);
         h.app.run("edit.undo", json!({})).unwrap();
         assert_eq!(h.app.session.doc.to_json(), before);
@@ -1126,7 +1125,7 @@ mod tests {
         h.app.session.selection = vec![Sel::SketchCurve { id: curve, sketch: None }];
         h.app.start("sketch.edit_text");
         assert!(editing(&h.app));
-        crate::documents::open_tab(&mut h.app, solidcraft_engine::Session::default()).unwrap();
+        crate::documents::open_tab(&mut h.app, forma_engine::Session::default()).unwrap();
         assert!(!editing(&h.app));
     }
 
@@ -1189,7 +1188,7 @@ mod tests {
         h.frames(3);
     }
 
-    fn exprs_of(h: &Harness, link: &str) -> solidcraft_engine::sketch::TextExprs {
+    fn exprs_of(h: &Harness, link: &str) -> forma_engine::sketch::TextExprs {
         let sid = h.app.session.active_sketch.unwrap();
         let LinkSource::Text { exprs, .. } = h.app.session.doc.sketch(sid).unwrap().link(link).unwrap().source.clone() else { panic!("text source") };
         *exprs
@@ -1617,12 +1616,12 @@ mod tests {
         h.app.run("sketch.rectangle.two_point", json!({"p0":[-5,-5],"p1":[40,8]})).unwrap();
         let state = h.app.session.world_state().unwrap();
         let profiles = &state.sketch(sid).unwrap().profiles;
-        let below = solidcraft_engine::sketch::profile_at_point(profiles, stem).unwrap();
+        let below = forma_engine::sketch::profile_at_point(profiles, stem).unwrap();
         let picked = text_profiles(&h.app.session, sid, below).unwrap();
         assert_eq!(picked[0], below);
         assert!(picked.len() > 2, "the letters are cut in pieces: {picked:?}");
         assert!((area(&h, &picked) - whole).abs() < 1e-5 * whole, "{} {whole}", area(&h, &picked));
-        let round = solidcraft_engine::sketch::profile_at_point(profiles, cad_values::Vec2::new(-3.0, -3.0)).unwrap();
+        let round = forma_engine::sketch::profile_at_point(profiles, cad_values::Vec2::new(-3.0, -3.0)).unwrap();
         assert!(text_profiles(&h.app.session, sid, round).is_none());
     }
 
@@ -1693,7 +1692,7 @@ mod tests {
     /// The start of every line the hover highlight draws in the profile-outline colour.
     fn hover_points(h: &Harness) -> Vec<(f64, f64)> {
         let scene = crate::viewport::build_highlight(&h.app).merged();
-        let hover = crate::viewport::c4(solidcraft_theme::Tokens::get().hover_profile_edge);
+        let hover = crate::viewport::c4(forma_theme::Tokens::get().hover_profile_edge);
         let float = |line: &[u8], at: usize| line.get(at..at + 4).and_then(|b| b.try_into().ok()).map_or(0.0, |b| f64::from(f32::from_le_bytes(b)));
         [&scene.overlay, &scene.lines]
             .into_iter()

@@ -5,10 +5,10 @@
 use std::sync::Arc;
 
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::doc::FeatureKind;
+use forma_engine::geom::PlaneGeom as _;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::FeatureKind;
-use solidcraft_engine::geom::PlaneGeom as _;
 
 use crate::dialogs::Kind;
 use crate::scenario::Harness;

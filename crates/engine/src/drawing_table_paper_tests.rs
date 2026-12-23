@@ -1,7 +1,7 @@
-use solidcraft_doc::drawing::SheetComponent;
-use solidcraft_doc::drawing::table::PartsList;
-use solidcraft_geom::cell::Content;
-use solidcraft_geom::table::Heading;
+use forma_doc::drawing::SheetComponent;
+use forma_doc::drawing::table::PartsList;
+use forma_geom::cell::Content;
+use forma_geom::table::Heading;
 
 use super::*;
 

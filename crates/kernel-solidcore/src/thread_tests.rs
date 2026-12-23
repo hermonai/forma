@@ -3,8 +3,8 @@
 use cad_geom::det::DetMath;
 use std::f64::consts::PI;
 
+use forma_geom::MeshGeom;
 use solidcore_record::{Plane, Vec2, Vec3};
-use solidcraft_geom::MeshGeom;
 
 use crate::{BoolOp, cylinder, faceted_boolean, sweep_helix_mesh};
 

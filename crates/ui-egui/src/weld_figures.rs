@@ -7,10 +7,10 @@
 
 use cad_geom::det::DetMath;
 use egui::{Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, TextFormat, Vec2, pos2, vec2};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
-use solidcraft_ui_intent::form::weld::Face;
-pub(crate) use solidcraft_ui_intent::form::weld::{FigureState, SizeFigure};
+use forma_ui_intent::form::weld::Face;
+pub(crate) use forma_ui_intent::form::weld::{FigureState, SizeFigure};
 
 /// Outlines of parts and welds.
 const OUTLINE: f32 = 1.2;
@@ -117,7 +117,7 @@ pub(crate) fn paint_size_figure(ui: &mut egui::Ui, tokens: &Tokens, figure: Size
     for (letter, bounds) in drawing.labels.into_inner() {
         let hit = bounds.expand(tokens.space_3).intersect(rect);
         let button = ui.interact(hit, ui.make_persistent_id(("dimension", letter)), Sense::click());
-        solidcraft_ui_registry::publish_target(&format!("weld:dimension:{letter}"), hit);
+        forma_ui_registry::publish_target(&format!("weld:dimension:{letter}"), hit);
         if button.clicked() {
             focus = Some(letter);
         }
@@ -328,7 +328,7 @@ impl Drawing<'_> {
         let font_id = self.letter_font();
         let mut job = egui::text::LayoutJob::default();
         job.append(
-            solidcraft_ui_text::tr_by_id(&format!("ui.weld.dim.{letter}")),
+            forma_ui_text::tr_by_id(&format!("ui.weld.dim.{letter}")),
             0.0,
             TextFormat { font_id, color: self.tokens.text, italics: true, ..Default::default() },
         );

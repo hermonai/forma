@@ -9,14 +9,14 @@
 //! ([`Layer`]), so a step of the triad's drag builds and uploads nothing. Building every moved
 //! triangle again at each step, with the ghost of where the bodies were, took a large assembly
 //! to ten frames a second.
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 use std::sync::Arc;
 
 use cad_values::Vec3;
+use forma_engine::doc::{Document, IDENTITY, Mat, apply_point, apply_vector, expr::Kind, mat_inverse, mat_mul, rigid};
+use forma_engine::geom::{Aabb3, Mesh};
+use forma_engine::weld_beads::CarriedWeld;
 use serde_json::Value;
-use solidcraft_engine::doc::{Document, IDENTITY, Mat, apply_point, apply_vector, expr::Kind, mat_inverse, mat_mul, rigid};
-use solidcraft_engine::geom::{Aabb3, Mesh};
-use solidcraft_engine::weld_beads::CarriedWeld;
 
 use crate::{
     SolveApp,
@@ -206,7 +206,7 @@ impl Cached {
     /// The carried welds' beads moved by `motion`: in their own look where they still fit, in the
     /// error red where not. No ghost and no picked outline: the beads are not what was picked.
     fn draw_welds(&self, scene: &mut GpuScene, motion: &Mat, colors: Colors, fits: &[bool], bounds: &mut Aabb3) {
-        let red: Look = (crate::viewport::c4(solidcraft_theme::Tokens::get().error), Vec::new());
+        let red: Look = (crate::viewport::c4(forma_theme::Tokens::get().error), Vec::new());
         for ((weld, looks), fits) in self.welds.iter().zip(fits) {
             for (bead, look) in weld.beads.iter().zip(looks) {
                 draw(scene, &bead.mesh(), if *fits { look } else { &red }, motion, colors, None, bounds);
@@ -251,7 +251,7 @@ impl MovePreview {
                         // Copies can use a captured placement or legacy local geometry, neither
                         // necessarily where today's source mesh is shown. Evaluate the saved move.
                         let feat = app.session.doc.find_feature(&key);
-                        if feat.is_some_and(|f| matches!(&f.kind, solidcraft_engine::doc::FeatureKind::Move { copy: true, .. })) {
+                        if feat.is_some_and(|f| matches!(&f.kind, forma_engine::doc::FeatureKind::Move { copy: true, .. })) {
                             return None;
                         }
                         (feat.map(|f| f.id), params.get("params")?)
@@ -371,7 +371,7 @@ impl MovePreview {
                 || c.copy != copy
         }) {
             let state = crate::open_meshing::session_world(&app.session);
-            let drawn: Vec<&solidcraft_engine::doc::ModelBody> = names.iter().map(|n| state.body(n)).collect::<Option<_>>()?;
+            let drawn: Vec<&forma_engine::doc::ModelBody> = names.iter().map(|n| state.body(n)).collect::<Option<_>>()?;
             let meshes: Vec<Arc<Mesh>> = drawn.iter().map(|b| b.mesh()).collect();
             let looks: Vec<Look> = drawn.iter().map(|b| crate::viewport::body_face_rgba(app, b)).collect();
             let triangles = meshes.iter().map(|m| m.triangles.len()).sum();
@@ -563,14 +563,14 @@ mod tests {
     use serde_json::json;
 
     fn app() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "body_name": "Plate"})).unwrap();
         SolveApp::new(s, Services::default())
     }
 
     fn colors(app: &SolveApp) -> Colors {
         let _ = app;
-        Colors::from_tokens(&solidcraft_theme::Tokens::get())
+        Colors::from_tokens(&forma_theme::Tokens::get())
     }
 
     fn near(a: Vec3, b: Vec3) -> bool {
@@ -598,7 +598,7 @@ mod tests {
 
     /// A plate and a pin beside it, both at the root.
     fn plate_and_pin() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 30, "width": 20, "height": 10, "body_name": "Plate"})).unwrap();
         s.execute("solid.cylinder", &json!({"radius": 6, "height": 25, "base": [45, 10, 0], "operation": "new", "body_name": "Pin"})).unwrap();
         let mut app = SolveApp::new(s, Services::default());
@@ -750,12 +750,12 @@ mod tests {
         assert!(built(&plate_and_pin(), &cmds).layer.is_none(), "no GPU");
         let mut curves = on_gpu(plate_and_pin());
         assert!(layered(&curves) && built(&curves, &cmds).layer.is_some());
-        curves.session.isocurves.push(solidcraft_engine::IsoPick { body: "Plate".into(), at: Vec3::new(15.0, 10.0, 10.0), count: 3 });
+        curves.session.isocurves.push(forma_engine::IsoPick { body: "Plate".into(), at: Vec3::new(15.0, 10.0, 10.0), count: 3 });
         assert!(!layered(&curves));
         let whole = built(&curves, &cmds);
         assert!(whole.layer.is_none() && !whole.scene.tris.is_empty() && !whole.scene.ghost.is_empty(), "isocurves shown");
         // Two placements of a part, one turned: a turn about each body's own origin differs.
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         let part = s.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap()["occurrence"].as_u64().unwrap();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 15, "body_name": "Peg"})).unwrap();
         s.execute("component.activate", &json!({"component": "root"})).unwrap();
@@ -784,7 +784,7 @@ mod tests {
     #[test]
     fn bodies_far_from_the_origin_are_built_where_they_land() {
         let pin_at = |base: [f64; 3]| {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = forma_engine_app::session();
             s.execute("solid.cylinder", &json!({"radius": 6, "height": 25, "base": base, "operation": "new", "body_name": "Pin"})).unwrap();
             on_gpu(SolveApp::new(s, Services::default()))
         };
@@ -912,7 +912,7 @@ mod tests {
         let mut app = plate_and_pin();
         app.run("appearance.assign", json!({"bodies": ["Plate"], "color": "#3fa66a"})).unwrap();
         app.run("appearance.assign", json!({"faces": [[45.0, 10.0, 25.0]], "body": "Pin", "color": "#d9483b"})).unwrap();
-        let t = solidcraft_theme::Tokens::get();
+        let t = forma_theme::Tokens::get();
         let cmds = [("solid.move".to_string(), json!({"bodies": ["Plate", "Pin"], "translate": ["30 mm", "0 mm", "0 mm"]}))];
         let check = |palette: &[[u8; 4]], how: &str| {
             for (rgba, what) in [
@@ -955,7 +955,7 @@ mod tests {
     /// vanishes, built where it lands and as a layer alike.
     #[test]
     fn a_moved_sphere_shows_in_wireframe() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.sphere", &json!({"radius": 8, "body_name": "Ball"})).unwrap();
         let mut app = SolveApp::new(s, Services::default());
         app.ui.visual_style = 2;
@@ -988,7 +988,7 @@ mod tests {
     /// where a given origin is in the world too.
     #[test]
     fn a_turn_about_a_given_origin_is_previewed_where_the_move_puts_it() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20, "corner": [100, 0, 0], "body_name": "Plate"})).unwrap();
         let made = s.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 15, "body_name": "Peg"})).unwrap();
@@ -1013,7 +1013,7 @@ mod tests {
     /// previewed about the world's, it was drawn far from where the feature puts it.
     #[test]
     fn a_placed_body_is_previewed_where_the_feature_puts_it() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         s.execute("occurrence.move", &json!({"occurrence": "Part:1", "axis": [0, 0, 1], "angle": "30 deg", "translate": [130, 20, 20]})).unwrap();
@@ -1053,7 +1053,7 @@ mod tests {
     /// component itself left where it was, so the preview is not the scratch design's.
     #[test]
     fn a_component_copy_is_previewed_where_the_copy_lands() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "body_name": "Plate"})).unwrap();
         let made = s.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 15, "body_name": "Peg"})).unwrap();
@@ -1080,7 +1080,7 @@ mod tests {
     /// turns it, not about the origin of the component's frame as a body of it would.
     #[test]
     fn a_turned_component_copy_is_previewed_where_the_copy_lands() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         let made = s.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 15, "body_name": "Peg"})).unwrap();
         s.execute("component.activate", &json!({"component": "root"})).unwrap();
@@ -1102,7 +1102,7 @@ mod tests {
     /// the world vector: drawn with the first body's frame, the other moved along its own axes.
     #[test]
     fn bodies_in_differently_turned_frames_are_previewed_where_the_move_puts_them() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "body_name": "Plate"})).unwrap();
         let made = s.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 15, "body_name": "Peg"})).unwrap();
@@ -1122,7 +1122,7 @@ mod tests {
 
     /// A T joint's stem welded to its plate with a fillet, its bead built.
     fn welded_tee() -> SolveApp {
-        let mut s = solidcraft_engine::Session::default();
+        let mut s = forma_engine::Session::default();
         s.execute("solid.box", &json!({"length":200,"width":60,"height":8,"corner":[-100,-30,-8],"operation":"new","body_name":"Plate"})).unwrap();
         s.execute("solid.box", &json!({"length":100,"width":8,"height":40,"corner":[-50,-4,0],"operation":"new","body_name":"Stem"})).unwrap();
         let state = s.world_state().unwrap();

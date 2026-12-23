@@ -2,8 +2,8 @@
 //! same with a payload that moves the centre of mass, and inputs it must refuse.
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 

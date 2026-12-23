@@ -18,7 +18,7 @@ fn box_exported_here(name: &str) -> (Harness, std::path::PathBuf, String) {
     h.app.apply_off_thread = Some(std::time::Duration::ZERO);
     assert!(h.app.preferences.agent_off_thread, "an agent's export runs on a copy by default");
     h.app.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).expect("box");
-    let dir = solidcraft_engine::io::vfs::temp_dir().join(format!("sc-{name}-{}", std::process::id()));
+    let dir = forma_engine::io::vfs::temp_dir().join(format!("sc-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     for sub in ["here", "held"] {
         std::fs::create_dir_all(dir.join(sub)).expect("export folder");

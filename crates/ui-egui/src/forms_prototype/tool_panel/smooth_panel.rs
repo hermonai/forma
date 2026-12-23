@@ -1,6 +1,6 @@
 //! Smooth and Even out: mode, strength and iterations for the shared modal preview.
 use super::*;
-use solidcraft_engine::doc::expr::Kind;
+use forma_engine::doc::expr::Kind;
 
 const MODES: [&str; 2] = ["smooth", "even_out"];
 

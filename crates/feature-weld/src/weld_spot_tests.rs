@@ -8,8 +8,8 @@
 use cad_geom::det::DetMath;
 use std::f64::consts::PI;
 
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_kernel::{SmlibCheck, affine, box_solid, join_apart, transform_matrix, validity};
+use forma_kernel::api::record::Vec3;
+use forma_kernel::{SmlibCheck, affine, box_solid, join_apart, transform_matrix, validity};
 
 use super::*;
 
@@ -335,7 +335,7 @@ fn finite_sizes_the_model_cannot_hold_are_refused() {
         }
     }
     // far from the origin: the spot passes the limit though each piece is small
-    refused(&SpotWeld { at: [2.0 * solidcraft_kernel::profiles::MAX_COORD, 0.0, 0.0], ..spot(STYLES[0]) });
+    refused(&SpotWeld { at: [2.0 * forma_kernel::profiles::MAX_COORD, 0.0, 0.0], ..spot(STYLES[0]) });
 }
 
 /// The proposed diameter is `5 √t` of the thinnest sheet; fewer than two sheets, or a thickness
@@ -606,7 +606,7 @@ fn a_tilted_sheet_builds_as_found_with_its_marks_on_the_tilted_face() {
     close(volume(&up.body), volume(&down.body), "tilted edge ring");
     let (lo, hi) = extent(&up.body);
     assert!(hi - lo >= 1.05 * D * 5f64.to_radians().det_sin(), "{lo} {hi}");
-    let ball = solidcraft_kernel::profiles::ball([0.0, 0.0, 10.0], 5.0, None).unwrap();
+    let ball = forma_kernel::profiles::ball([0.0, 0.0, 10.0], 5.0, None).unwrap();
     assert_eq!(spot_site_as_found(&[&ball, &lower], 0, 0, [0.0, 0.0, 15.0], D), Err(SpotRefusal::FaceNotFlat { sheet: 0, face: 0 }));
 }
 
@@ -664,7 +664,7 @@ fn a_sheet_crossed_twice_apart_is_welded_at_its_first_wall() {
 /// A curved picked face is not flat; a sheet tilted 5° under the line is not square to it.
 #[test]
 fn a_face_not_flat_or_not_square_is_refused() {
-    let ball = solidcraft_kernel::profiles::ball([0.0, 0.0, 10.0], 5.0, None).unwrap();
+    let ball = forma_kernel::profiles::ball([0.0, 0.0, 10.0], 5.0, None).unwrap();
     let lower = sheet(0.0, 1.5);
     assert_eq!(spot_site(&[&ball, &lower], 0, 0, [0.0, 0.0, 15.0], D), Err(SpotRefusal::FaceNotFlat { sheet: 0, face: 0 }));
     // a sheet whose lower face passes through (0, 0, 1.5), tilted 5° about the y axis
@@ -735,13 +735,13 @@ fn bad_site_input_is_refused_as_invalid_input() {
 
 // ---- on curved sheets (#21144) ----
 
-fn pline(a: [f64; 3], b: [f64; 3]) -> solidcraft_kernel::profiles::ProfileCurve {
-    solidcraft_kernel::profiles::ProfileCurve::Line { start: a, end: b }
+fn pline(a: [f64; 3], b: [f64; 3]) -> forma_kernel::profiles::ProfileCurve {
+    forma_kernel::profiles::ProfileCurve::Line { start: a, end: b }
 }
 
 /// A sphere-shell cap about +Z between radii `ri` and `ro`, out to polar angle `cap`.
 fn dome(ri: f64, ro: f64, cap: f64) -> Body {
-    let arc = |r: f64| solidcraft_kernel::profiles::ProfileCurve::Arc {
+    let arc = |r: f64| forma_kernel::profiles::ProfileCurve::Arc {
         center: [0.0; 3],
         axis: [0.0, 1.0, 0.0],
         reference: [0.0, 0.0, 1.0],
@@ -751,7 +751,7 @@ fn dome(ri: f64, ro: f64, cap: f64) -> Body {
     };
     let at = |r: f64| [r * cap.det_sin(), 0.0, r * cap.det_cos()];
     let p = [pline([0.0, 0.0, ri], [0.0, 0.0, ro]), arc(ro), pline(at(ro), at(ri)), arc(ri)];
-    solidcraft_kernel::profiles::revolve_curves(&p, [0.0; 3], [0.0, 0.0, 1.0], std::f64::consts::TAU, true, None).unwrap()
+    forma_kernel::profiles::revolve_curves(&p, [0.0; 3], [0.0, 0.0, 1.0], std::f64::consts::TAU, true, None).unwrap()
 }
 
 /// A cylinder-shell sector about Z between radii `ri` and `ro`, `z` from -15 to 15, from angle 0
@@ -763,7 +763,7 @@ fn shell(ri: f64, ro: f64, angle: f64) -> Body {
         pline([ro, 0.0, 15.0], [ri, 0.0, 15.0]),
         pline([ri, 0.0, 15.0], [ri, 0.0, -15.0]),
     ];
-    solidcraft_kernel::profiles::revolve_curves(&p, [0.0; 3], [0.0, 0.0, 1.0], angle, true, None).unwrap()
+    forma_kernel::profiles::revolve_curves(&p, [0.0; 3], [0.0, 0.0, 1.0], angle, true, None).unwrap()
 }
 
 /// The near-side volume between the spheres of radii `a < b` about the origin within `rho` of a
@@ -1049,7 +1049,7 @@ fn near_a_dome_s_rim_the_marks_held_to_the_room_build() {
 #[test]
 fn a_face_curling_over_within_the_footprint_is_not_single_valued() {
     let lower = block([-30.0, -20.0, -1.0], [60.0, 40.0, 1.0]);
-    let top = solidcraft_kernel::profiles::ProfileCurve::Nurbs {
+    let top = forma_kernel::profiles::ProfileCurve::Nurbs {
         degree: 3,
         points: [(-30.0, 1.0), (-10.0, 1.0), (1.0, 1.0), (3.0, 1.0), (3.0, 4.0), (0.0, 4.0), (1.0, 5.5), (30.0, 5.5)]
             .iter()
@@ -1063,7 +1063,7 @@ fn a_face_curling_over_within_the_footprint_is_not_single_valued() {
         top,
         pline([30.0, -20.0, 5.5], [30.0, -20.0, 0.0]),
     ];
-    let upper = solidcraft_kernel::profiles::extrude_curves(&profile, [0.0, 1.0, 0.0], 40.0, true).unwrap();
+    let upper = forma_kernel::profiles::extrude_curves(&profile, [0.0, 1.0, 0.0], 40.0, true).unwrap();
     let both: &[&Body] = &[&lower, &upper];
     let p = [0.0, 0.0, -1.0];
     let face = face_at(&lower, p);
@@ -1119,7 +1119,7 @@ fn every_look_builds_on(sheets: &[&Body], site: &SpotSite, what: &str) {
 #[test]
 fn a_spot_on_an_extruded_spline_face_builds_every_look() {
     let lower = block([-30.0, -20.0, -1.5], [60.0, 40.0, 1.5]);
-    let top = solidcraft_kernel::profiles::ProfileCurve::Nurbs {
+    let top = forma_kernel::profiles::ProfileCurve::Nurbs {
         degree: 3,
         points: [(-30.0, 1.0), (-15.0, 1.0), (-5.0, 2.0), (5.0, 2.0), (15.0, 1.0), (30.0, 1.0)].iter().map(|&(x, z)| [x, -20.0, z, 1.0]).collect(),
         knots: vec![0.0, 0.0, 0.0, 0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 1.0, 1.0, 1.0],
@@ -1130,7 +1130,7 @@ fn a_spot_on_an_extruded_spline_face_builds_every_look() {
         top,
         pline([30.0, -20.0, 1.0], [30.0, -20.0, 0.0]),
     ];
-    let upper = solidcraft_kernel::profiles::extrude_curves(&profile, [0.0, 1.0, 0.0], 40.0, true).unwrap();
+    let upper = forma_kernel::profiles::extrude_curves(&profile, [0.0, 1.0, 0.0], 40.0, true).unwrap();
     let both: &[&Body] = &[&lower, &upper];
     let (face, p) = first_hit(&upper, [4.0, 3.0, 10.0], [0.0, 0.0, -1.0]);
     let site = spot_site_curved(both, 1, face, p, D).unwrap_or_else(|e| panic!("{e:?}"));
@@ -1146,7 +1146,7 @@ fn a_spot_on_an_extruded_spline_face_builds_every_look() {
 /// thickness along the vertical line is the bump's height there, and every look builds.
 #[test]
 fn a_spot_across_b_spline_faying_faces_builds_every_look() {
-    use solidcraft_geom::bspline::{HPoint, NurbsSurface};
+    use forma_geom::bspline::{HPoint, NurbsSurface};
     let xs = [-30.0, -10.0, 10.0, 30.0];
     let ctrl = xs
         .iter()
@@ -1154,7 +1154,7 @@ fn a_spot_across_b_spline_faying_faces_builds_every_look() {
         .collect();
     let knots = || vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
     let surface = NurbsSurface::from_homogeneous([3, 3], [knots(), knots()], ctrl).unwrap();
-    let cutter = solidcraft_kernel::nurbs_sheet(&surface).unwrap();
+    let cutter = forma_kernel::nurbs_sheet(&surface).unwrap();
     let slab = block([-20.0, -20.0, -2.0], [40.0, 40.0, 6.0]);
     let parts = split_body_by_sheet_where_it_cuts(&slab, &cutter, 0).unwrap().expect("the bump cuts the slab in two");
     assert_eq!(parts.len(), 2);

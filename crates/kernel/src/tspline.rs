@@ -1,22 +1,22 @@
-//! The router's T-splines ([`solidcraft_kernel_api::TSplines`]), as `solidcraft_kernel::tspline`:
+//! The router's T-splines ([`forma_kernel_api::TSplines`]), as `forma_kernel::tspline`:
 //! a T-spline in the interface's plain form ([`TSplineDef`]) checked, its cage read, split and
 //! merged, and its sheet built, by the kernel that runs the call. T-spline Surface saves and edits
 //! its T-spline through these; the stub build refuses every one.
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
-use solidcraft_kernel_api::OpKind;
+use forma_kernel_api::OpKind;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::TSplines;
-use solidcraft_kernel_api::record::Vec3;
+use forma_kernel_api::TSplines;
+use forma_kernel_api::record::Vec3;
 
-pub use solidcraft_kernel_api::tspline::{CageSquare, TRun, TSplineDef, TSplineError};
+pub use forma_kernel_api::tspline::{CageSquare, TRun, TSplineDef, TSplineError};
 
 #[cfg(not(feature = "solidcore"))]
 use crate::stub::NO_KERNEL;
 use crate::{Body, Result, Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use forma_kernel_solidcore::backend::Solidcore;
 
 /// The stub build's refusal.
 #[cfg(not(feature = "solidcore"))]

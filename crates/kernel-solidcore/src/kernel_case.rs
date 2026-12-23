@@ -1,7 +1,7 @@
-//! A failed operation's kernel case ([`solidcraft_kernel_api::KernelCase`]): the operation run
+//! A failed operation's kernel case ([`forma_kernel_api::KernelCase`]): the operation run
 //! again with SMLib's operations traced ([`crate::smlib_trace`]), and the failing call with the
 //! calls that made its operands written as one entry of solidcore's kernel rig (its corpus
-//! README's format, as `solidcraft-cli kernel-cases --export` writes it, the operand records in a
+//! README's format, as `forma kernel-cases --export` writes it, the operand records in a
 //! gzip beside it). It replays on the kernel alone (`KERNEL_CASES_ENTRY`) and is checked against
 //! the failing call's stable code.
 //!
@@ -10,14 +10,14 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use forma_kernel_api::KernelCase;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use solidcraft_kernel_api::KernelCase;
 
 use crate::smlib_trace::{Event, Run};
 
 /// The kernel case of the failure `run` (the command `command` run again, its result not taken
-/// from any cache) gives, with SMLib's operations traced. `commit` names the build (SolidCraft's
+/// from any cache) gives, with SMLib's operations traced. `commit` names the build (FORMA's
 /// commit, whose `solidcore/` is the kernel).
 ///
 /// # Errors
@@ -33,7 +33,7 @@ pub fn traced_case<T, E: std::fmt::Display>(command: &str, commit: &str, run: im
 }
 
 /// A call's JSON as an entry writes it.
-fn call_json(op: &str, inputs: &[u64], params: &Value, outputs: &Result<Vec<u64>, String>, code: Option<&solidcraft_kernel_api::ErrorCode>) -> Value {
+fn call_json(op: &str, inputs: &[u64], params: &Value, outputs: &Result<Vec<u64>, String>, code: Option<&forma_kernel_api::ErrorCode>) -> Value {
     let mut c = json!({"op": op, "inputs": inputs.iter().map(|i| format!("b{i}")).collect::<Vec<_>>(), "params": params});
     match outputs {
         Ok(made) => c["outputs"] = json!(made.iter().map(|i| format!("b{i}")).collect::<Vec<_>>()),
@@ -65,7 +65,7 @@ fn failing(events: &[Event]) -> Option<usize> {
 /// # Errors
 /// Why there is none: the failure is no kernel call's, or a body it needs came from nothing traced.
 pub(crate) fn of_failure(events: &[Event], command: &str, error: &str, commit: &str) -> Result<KernelCase, String> {
-    let at = failing(events).ok_or_else(|| format!("the failure is SolidCraft's, not a kernel operation's: {error}"))?;
+    let at = failing(events).ok_or_else(|| format!("the failure is FORMA's, not a kernel operation's: {error}"))?;
     // the calls that made each body, and the records bodies came in as
     let mut maker: HashMap<u64, usize> = HashMap::new();
     let mut imported: HashMap<u64, (&solidcore_record::brep::Brep, bool, bool)> = HashMap::new();
@@ -110,7 +110,7 @@ pub(crate) fn of_failure(events: &[Event], command: &str, error: &str, commit: &
     let mut code = None;
     for &i in &keep {
         if let Event::Call { op, inputs, params, outputs, code: c } = &events[i] {
-            let c = c.map(solidcraft_kernel_api::ErrorCode::from);
+            let c = c.map(forma_kernel_api::ErrorCode::from);
             if i == at {
                 code = c.clone();
             }
@@ -151,7 +151,7 @@ pub(crate) fn of_failure(events: &[Event], command: &str, error: &str, commit: &
         "outcome": {"ran": false, "kernel_error": kernel_error},
         "traced_ops": ops,
         "fixes": crate::smlib_trace::fixes(),
-        "solidcraft": commit,
+        "forma": commit,
         "solidcore": commit,
     });
     let entry = serde_json::to_vec_pretty(&entry).map_err(|e| e.to_string())?;

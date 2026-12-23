@@ -816,22 +816,22 @@ fn saved_055_holes_still_evaluate_without_error() {
     let mut doc = (*s.doc).clone();
     for f in &mut doc.features {
         match (f.name.as_str(), &mut f.kind) {
-            ("ZeroTip", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Drilled { tip_angle }, .. }) => {
+            ("ZeroTip", forma_doc::FeatureKind::Hole { hole: forma_doc::HoleKind::Drilled { tip_angle }, .. }) => {
                 *tip_angle = "0 deg".into();
             }
-            ("LargeTip", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Drilled { tip_angle }, .. }) => {
+            ("LargeTip", forma_doc::FeatureKind::Hole { hole: forma_doc::HoleKind::Drilled { tip_angle }, .. }) => {
                 *tip_angle = "720 deg".into();
             }
-            ("DeepCB", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Counterbore { cb_depth, .. }, .. }) => {
+            ("DeepCB", forma_doc::FeatureKind::Hole { hole: forma_doc::HoleKind::Counterbore { cb_depth, .. }, .. }) => {
                 *cb_depth = "10".into();
             }
-            ("DeepCS", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Countersink { head_clearance, .. }, .. }) => {
+            ("DeepCS", forma_doc::FeatureKind::Hole { hole: forma_doc::HoleKind::Countersink { head_clearance, .. }, .. }) => {
                 *head_clearance = Some("10".into());
             }
             _ => {}
         }
     }
-    let mut model = solidcraft_doc::Model::default();
+    let mut model = forma_doc::Model::default();
     model.evaluate(&doc);
     let errors: Vec<_> = model.results.iter().filter_map(|r| r.error.as_ref().map(|e| (r.id, e.as_str()))).collect();
     assert!(errors.is_empty(), "saved 0.55 holes must keep evaluating without error: {errors:?}");
@@ -901,7 +901,7 @@ fn a_modelled_thread_in_a_shackle_bore_builds_on_the_app_stack() {
                 assert_eq!(st.bodies.len(), 1, "one body, the shackle");
                 let shackle = st.body("Shackle").expect("the shackle");
                 assert!(shackle.is_closed(), "the shackle is a closed solid");
-                solidcraft_kernel::measure(&shackle.body).expect("the shackle measures").volume
+                forma_kernel::measure(&shackle.body).expect("the shackle measures").volume
             };
             s.run_script(&script).expect("the shackle builds");
             let plain = volume(&s);

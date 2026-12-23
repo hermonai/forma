@@ -2,9 +2,9 @@
 use std::borrow::Cow;
 
 use cad_values::{Loop2, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::{BoolOp, planar_regions_boolean};
-use solidcraft_math::prelude::*;
-use solidcraft_math::{ArcMap, Rigid3};
+use forma_kernel::{BoolOp, planar_regions_boolean};
+use forma_math::prelude::*;
+use forma_math::{ArcMap, Rigid3};
 
 use crate::segments::{Boxed, MEET, area, box_gap, clearance, distance, inside, meetings};
 use crate::{Layer, NARROW_LEVELS, Outline, PARALLEL, READ, parallel};

@@ -190,7 +190,7 @@ fn hovering_a_glyph_lights_the_joint_not_the_geometry_under_it() {
     h.frames(2);
     assert_eq!(h.app.viewport.hover_glyph, Some(hinge));
     assert!(h.app.viewport.hover.is_none(), "the glyph takes the hover, not the corner under it");
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let (core, rim) = crate::dialogs_assembly::glyph_strokes(&h.app, hinge, false, false);
     assert_eq!((core.color, rim.map(|r| r.color)), (t.hover_edge, Some(t.hover_edge_halo)));
     h.step(&json!({"move": [5.0, 5.0]})).unwrap();
@@ -285,7 +285,7 @@ fn the_fade_grid_agrees_with_testing_every_pair() {
 
 /// Multi-body assembly with visible joints whose bodies have not been meshed yet.
 fn cold_assembly_app() -> crate::SolveApp {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = forma_engine_app::session();
     s.execute("component.create", &json!({"name": "Base", "grounded": true})).unwrap();
     s.execute("solid.box", &json!({"length": 20, "width": 20, "height": 10, "corner": [0, 0, 0]})).unwrap();
     s.execute("component.activate", &json!({"component": "root"})).unwrap();
@@ -375,7 +375,7 @@ fn occurrence_sizes_uses_outline_bounds_for_cold_bodies_and_refreshes_once_meshe
     assert!(world.bodies.iter().all(|b| !b.mesh_in_place_made() && !b.mesh_bounds_made()));
 
     let repeated = crate::open_meshing::repeated_parts(&world);
-    let q = solidcraft_engine::doc::display_quality::DisplayQuality::Normal;
+    let q = forma_engine::doc::display_quality::DisplayQuality::Normal;
     for b in &world.bodies {
         crate::open_meshing::warm(b, false, false, &repeated, q);
     }
@@ -397,7 +397,7 @@ fn occurrence_sizes_uses_outline_bounds_for_cold_bodies_and_refreshes_once_meshe
         .expect("OCCURRENCE_SIZES should be cached once every body is meshed");
     let model = app.session.model.state();
     let by_name = crate::preview::by_name(&world);
-    let mut expected_boxes: std::collections::HashMap<u64, solidcraft_engine::geom::Aabb3> = std::collections::HashMap::new();
+    let mut expected_boxes: std::collections::HashMap<u64, forma_engine::geom::Aabb3> = std::collections::HashMap::new();
     for (name, _, path, _) in app.session.doc.body_frames(&model) {
         let b = by_name.get(name.as_str()).unwrap();
         let bb = b.mesh_bounds();
@@ -434,7 +434,7 @@ fn occurrence_sizes_caches_provisional_sizes_for_cold_masked_body_and_refreshes_
 
     // Warm all bodies except body 0 (simulating a hidden/masked cold body while others are meshed).
     let repeated = crate::open_meshing::repeated_parts(&world);
-    let q = solidcraft_engine::doc::display_quality::DisplayQuality::Normal;
+    let q = forma_engine::doc::display_quality::DisplayQuality::Normal;
     for b in &world.bodies[1..] {
         crate::open_meshing::warm(b, false, false, &repeated, q);
     }
@@ -460,14 +460,14 @@ fn occurrence_sizes_caches_provisional_sizes_for_cold_masked_body_and_refreshes_
 /// Synthetic benchmark measuring first-frame `joint_glyph_plan` and `occurrence_sizes` cost on a
 /// cold multi-part assembly with visible joints while `open_meshing::active(app)` is true.
 /// Run with:
-/// `cargo test --release -p solidcraft-ui-egui --lib -- dialogs_assembly::joint_glyph_tests::bench_joint_glyph_plan_during_open_meshing --ignored --nocapture --exact`
+/// `cargo test --release -p forma-ui-egui --lib -- dialogs_assembly::joint_glyph_tests::bench_joint_glyph_plan_during_open_meshing --ignored --nocapture --exact`
 #[test]
 #[ignore = "manual open-meshing joint glyph benchmark"]
 fn bench_joint_glyph_plan_during_open_meshing() {
     const PARTS: usize = 64;
     const SAMPLES: usize = 9;
 
-    let mut template = solidcraft_engine_app::session();
+    let mut template = forma_engine_app::session();
     for i in 0..PARTS {
         let name = format!("Part{i:02}");
         template.execute("component.create", &json!({"name": name, "grounded": i == 0})).unwrap();
@@ -497,7 +497,7 @@ fn bench_joint_glyph_plan_during_open_meshing() {
 
     for _ in 0..SAMPLES {
         super::OCCURRENCE_SIZES.with(|o| *o.borrow_mut() = None);
-        let s = solidcraft_engine::Session::opened(doc_template.clone(), Some(&saved_model));
+        let s = forma_engine::Session::opened(doc_template.clone(), Some(&saved_model));
         let mut app = crate::SolveApp::new(s, crate::Services::default());
         app.home.open = false;
         let world = app.session.world_state().unwrap();
@@ -507,7 +507,7 @@ fn bench_joint_glyph_plan_during_open_meshing() {
         let (_, proj) = test_proj(&app);
 
         let t0 = std::time::Instant::now();
-        let (plan, work) = solidcraft_engine::kernel::profile::capture(|| std::hint::black_box(joint_glyph_plan(&app, &proj)));
+        let (plan, work) = forma_engine::kernel::profile::capture(|| std::hint::black_box(joint_glyph_plan(&app, &proj)));
         let dt_us = t0.elapsed().as_secs_f64() * 1e6;
         std::hint::black_box(plan);
         plan_us.push(dt_us);
@@ -515,11 +515,11 @@ fn bench_joint_glyph_plan_during_open_meshing() {
         plan_meshed_total += world.bodies.iter().filter(|b| b.mesh_in_place_made()).count();
 
         super::OCCURRENCE_SIZES.with(|o| *o.borrow_mut() = None);
-        let s2 = solidcraft_engine::Session::opened(doc_template.clone(), Some(&saved_model));
+        let s2 = forma_engine::Session::opened(doc_template.clone(), Some(&saved_model));
         let world2 = s2.world_state().unwrap();
         assert!(world2.bodies.iter().all(|b| !b.mesh_in_place_made() && !b.mesh_bounds_made()));
         let t1 = std::time::Instant::now();
-        let (sizes, work2) = solidcraft_engine::kernel::profile::capture(|| std::hint::black_box(super::occurrence_sizes(&s2)));
+        let (sizes, work2) = forma_engine::kernel::profile::capture(|| std::hint::black_box(super::occurrence_sizes(&s2)));
         let dt2_us = t1.elapsed().as_secs_f64() * 1e6;
         std::hint::black_box(sizes);
         occ_us.push(dt2_us);
@@ -527,10 +527,10 @@ fn bench_joint_glyph_plan_during_open_meshing() {
         occ_meshed_total += world2.bodies.iter().filter(|b| b.mesh_in_place_made()).count();
 
         super::OCCURRENCE_SIZES.with(|o| *o.borrow_mut() = None);
-        let s3 = solidcraft_engine::Session::opened(doc_template.clone(), Some(&saved_model));
+        let s3 = forma_engine::Session::opened(doc_template.clone(), Some(&saved_model));
         let world3 = s3.world_state().unwrap();
         let repeated3 = crate::open_meshing::repeated_parts(&world3);
-        let q3 = solidcraft_engine::doc::display_quality::DisplayQuality::Normal;
+        let q3 = forma_engine::doc::display_quality::DisplayQuality::Normal;
         for b in &world3.bodies[1..] {
             crate::open_meshing::warm(b, false, false, &repeated3, q3);
         }

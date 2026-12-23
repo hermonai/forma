@@ -1,5 +1,5 @@
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use super::{BoardImportResult, InsertGerberParams, KicadInserted, PcbInserted};
 use crate::schema::tests::{assert_keys, assert_strict_keeps_todays_errors, conforms};

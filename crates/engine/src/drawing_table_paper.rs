@@ -21,16 +21,16 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use cad_values::Vec2;
-use solidcraft_doc::bom::{self, Tree};
-use solidcraft_doc::drawing::balloon::balloons_by_row;
-use solidcraft_doc::drawing::table::{Corner, Kind, Place, SheetTable};
-use solidcraft_doc::drawing::{Drawing, Sheet};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::cell::{HAlign, Part};
-use solidcraft_geom::paper::text::Font;
-use solidcraft_geom::paper::{Group, Item, ObjectKind};
-use solidcraft_geom::table::{BALLOONED, Heading, Row, Table, TableLayout};
-use solidcraft_sketch::{Outcome, PaperFonts, PaperLines, TextStyle};
+use forma_doc::bom::{self, Tree};
+use forma_doc::drawing::balloon::balloons_by_row;
+use forma_doc::drawing::table::{Corner, Kind, Place, SheetTable};
+use forma_doc::drawing::{Drawing, Sheet};
+use forma_geom::Aabb2;
+use forma_geom::cell::{HAlign, Part};
+use forma_geom::paper::text::Font;
+use forma_geom::paper::{Group, Item, ObjectKind};
+use forma_geom::table::{BALLOONED, Heading, Row, Table, TableLayout};
+use forma_sketch::{Outcome, PaperFonts, PaperLines, TextStyle};
 
 use crate::Session;
 

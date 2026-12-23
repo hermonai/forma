@@ -1,15 +1,15 @@
 //! A design's history as a command script (#886): `timeline.export_script` writes the steps
-//! that rebuild the design (`solidcraft-cli eval` / `run` replay them), and `timeline.add`
+//! that rebuild the design (`forma eval` / `run` replay them), and `timeline.add`
 //! appends one recorded feature, as the design file holds it, so every feature kind replays
 //! exactly: same ids, names, parameter names and stored edge and face names. Trimming the
 //! script after a step gives the design as it was at that step.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forma_doc::config::Column;
+use forma_doc::expr::Kind;
+use forma_doc::{Document, Feature, FeatureKind, Param, expr};
 use serde_json::{Map, Value, json};
-use solidcraft_doc::config::Column;
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{Document, Feature, FeatureKind, Param, expr};
 
 use super::CommandSpec;
 use crate::params::{bad, str_};
@@ -37,7 +37,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&EXPORT_SCRIPT_CONTRACT)
         .output(output_schema_for::<ExportScriptResult>)
         .params(
-        "path?: write the script to this file → script: {commands: [...]} that rebuilds the design (solidcraft-cli eval/run), \
+        "path?: write the script to this file → script: {commands: [...]} that rebuilds the design (forma eval/run), \
          steps, path (as given), absolute_path (with path: the file written as an absolute path, left out when it can't be worked out), bytes (with path: the size of the file written), omitted: what the script leaves out (appearances, folders, views, configurations a replay cannot rebuild, print-face assignments, cable routes). \
          Components, their placements and joints are exported. Refused as not supported yet: nested components or a nested \
          occurrence path; bodies moved between components; a Cable body; a model parameter outside a sketch dimension; a timeline reordered \
@@ -53,7 +53,7 @@ pub static COMMANDS: &[CommandSpec] = &[
 ];
 
 /// Most model parameters one `timeline.add` step may bring (a sketch's dimensions).
-const MAX_STEP_PARAMS: usize = solidcraft_sketch::MAX_CONSTRAINTS;
+const MAX_STEP_PARAMS: usize = forma_sketch::MAX_CONSTRAINTS;
 
 fn add(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "timeline.add";
@@ -216,7 +216,7 @@ fn recorded_feature(cmd: &str, raw: &Map<String, Value>) -> Result<Feature> {
         Some(_) => return Err(bad(cmd, "`param_names` must be a list of names")),
     };
     let design = json!({
-        "format": solidcraft_doc::format::format_string(solidcraft_doc::format::FORMAT),
+        "format": forma_doc::format::format_string(forma_doc::format::FORMAT),
         "name": "",
         "params": [],
         "features": [Value::Object(raw)],
@@ -263,13 +263,13 @@ fn capture_pick_names(s: &mut Session, step_raw: &Map<String, Value>, f: &mut Fe
         match &f.kind {
             FeatureKind::Fillet { edges, body, .. } | FeatureKind::Chamfer { edges, body, .. } | FeatureKind::Dogbone { edges, body, .. } => {
                 if need_edge_refs {
-                    let refs = solidcraft_doc::edge_refs(&st, body, &solidcraft_doc::plain(edges));
+                    let refs = forma_doc::edge_refs(&st, body, &forma_doc::plain(edges));
                     if !refs.is_empty() {
                         f.edge_refs = refs;
                     }
                 }
                 if need_edge_names {
-                    let names = solidcraft_doc::edge_names_for(&st, body, &solidcraft_doc::plain(edges));
+                    let names = forma_doc::edge_names_for(&st, body, &forma_doc::plain(edges));
                     if names.iter().any(|n| !n.is_empty()) {
                         f.edge_names = names;
                     }
@@ -277,26 +277,26 @@ fn capture_pick_names(s: &mut Session, step_raw: &Map<String, Value>, f: &mut Fe
             }
             FeatureKind::SheetFlange { edges, body, .. } if need_edge_names => {
                 let points: Vec<_> = edges.iter().map(|e| e.point).collect();
-                let names = solidcraft_doc::sheet::sheet_edge_names_for(&s.doc, &st, body, f.component, &solidcraft_doc::plain(&points));
+                let names = forma_doc::sheet::sheet_edge_names_for(&s.doc, &st, body, f.component, &forma_doc::plain(&points));
                 if names.iter().any(|n| !n.is_empty()) {
                     f.edge_names = names;
                 }
             }
             FeatureKind::SheetHem { edges, body, .. } if need_edge_names => {
-                let names = solidcraft_doc::sheet::sheet_edge_names_for(&s.doc, &st, body, f.component, &solidcraft_doc::plain(edges));
+                let names = forma_doc::sheet::sheet_edge_names_for(&s.doc, &st, body, f.component, &forma_doc::plain(edges));
                 if names.iter().any(|n| !n.is_empty()) {
                     f.edge_names = names;
                 }
             }
             FeatureKind::Hole { position, references, .. } if need_edge_names => {
                 let edges: Vec<_> = references.iter().map(|r| r.edge.0).collect();
-                let names = solidcraft_doc::hole_reference::reference_edge_names(&st, position.0, &edges);
+                let names = forma_doc::hole_reference::reference_edge_names(&st, position.0, &edges);
                 if names.iter().any(|n| !n.is_empty()) {
                     f.edge_names = names;
                 }
             }
             FeatureKind::Cylinder { base, references, .. } | FeatureKind::Cone { base, references, .. } if need_edge_names => {
-                let names = solidcraft_doc::hole_reference::cylinder_edge_names(&st, base, references);
+                let names = forma_doc::hole_reference::cylinder_edge_names(&st, base, references);
                 if names.iter().any(|n| !n.is_empty()) {
                     f.edge_names = names;
                 }
@@ -306,7 +306,7 @@ fn capture_pick_names(s: &mut Session, step_raw: &Map<String, Value>, f: &mut Fe
             | FeatureKind::SheetRecognize { body, bends, .. }
                 if need_edge_names =>
             {
-                let names = solidcraft_doc::sheet::bend_edge_names(&st, body, &solidcraft_doc::plain(bends));
+                let names = forma_doc::sheet::bend_edge_names(&st, body, &forma_doc::plain(bends));
                 if names.iter().any(|n| !n.is_empty()) {
                     f.edge_names = names;
                 }
@@ -317,27 +317,27 @@ fn capture_pick_names(s: &mut Session, step_raw: &Map<String, Value>, f: &mut Fe
     if need_face_names {
         let names = match &f.kind {
             FeatureKind::Hole { from_position: true, .. } | FeatureKind::Hole { position_in_component: true, .. } => None,
-            FeatureKind::Hole { .. } => solidcraft_doc::face_point_names(&s.doc, &st, &f.kind, f.component).ok().map(|all| {
+            FeatureKind::Hole { .. } => forma_doc::face_point_names(&s.doc, &st, &f.kind, f.component).ok().map(|all| {
                 if f.participants.is_empty() || f.participants.iter().any(|b| b == "*") {
                     return all;
                 }
-                let mut scoped = solidcraft_doc::ModelState::default();
+                let mut scoped = forma_doc::ModelState::default();
                 scoped.bodies = st.bodies.iter().filter(|b| f.participants.contains(&b.name)).cloned().collect();
-                match solidcraft_doc::face_point_names(&s.doc, &scoped, &f.kind, f.component) {
+                match forma_doc::face_point_names(&s.doc, &scoped, &f.kind, f.component) {
                     Ok(own) => own.into_iter().zip(all).map(|(own, any)| if own.is_empty() { any } else { own }).collect(),
                     Err(_) => all,
                 }
             }),
             FeatureKind::Emboss { face: Some(face), .. } => st.body(&face.body).and_then(|body| {
                 let frame = face.body_frame(&s.doc, body).ok()?;
-                let inverse = solidcraft_doc::mat_inverse(&frame)?;
-                let author_frame = solidcraft_doc::EmbossFace::component_frame(&s.doc, f.component, &face.author_path).ok()?;
-                let at = solidcraft_doc::apply_point(&solidcraft_doc::mat_mul(&inverse, &author_frame), face.at.0);
-                let mut scoped = solidcraft_doc::ModelState::default();
+                let inverse = forma_doc::mat_inverse(&frame)?;
+                let author_frame = forma_doc::EmbossFace::component_frame(&s.doc, f.component, &face.author_path).ok()?;
+                let at = forma_doc::apply_point(&forma_doc::mat_mul(&inverse, &author_frame), face.at.0);
+                let mut scoped = forma_doc::ModelState::default();
                 scoped.bodies.push(body.clone());
-                Some(solidcraft_doc::naming::face_names_at(&scoped, &[at]))
+                Some(forma_doc::naming::face_names_at(&scoped, &[at]))
             }),
-            _ => solidcraft_doc::face_point_names(&s.doc, &st, &f.kind, f.component).ok(),
+            _ => forma_doc::face_point_names(&s.doc, &st, &f.kind, f.component).ok(),
         };
         if let Some(names) = names
             && names.iter().any(|n| !n.is_empty())
@@ -377,8 +377,8 @@ fn export_script(s: &mut Session, p: &Value) -> Result<Value> {
     let script = Script {
         about: ScriptAbout {
             design: s.doc.name.clone(),
-            format: solidcraft_doc::format::format_string(solidcraft_doc::format::FORMAT),
-            replay: "solidcraft-cli eval script.json (timeline.add steps need a build that reads this design format)".into(),
+            format: forma_doc::format::format_string(forma_doc::format::FORMAT),
+            replay: "forma eval script.json (timeline.add steps need a build that reads this design format)".into(),
             version: env!("CARGO_PKG_VERSION").into(),
         },
         commands,
@@ -387,7 +387,7 @@ fn export_script(s: &mut Session, p: &Value) -> Result<Value> {
     let mut bytes = None;
     if let Some(path) = path {
         let text = serde_json::to_string_pretty(&script).map_err(|e| EngineError::Other(e.to_string()))?;
-        solidcraft_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        forma_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
         bytes = Some(text.len());
     } else if p.get("path").is_some_and(|v| !v.is_null()) {
         return Err(bad(cmd, "`path` must be a file path"));
@@ -511,10 +511,10 @@ fn timeline_steps(
     // Design properties, in one step. Keys `document.metadata.set` would refuse (a well-known
     // key holding something other than text, a key another tool wrote outside the rules) are
     // listed as left out instead of failing the replay.
-    let mut properties = solidcraft_doc::Metadata::default();
+    let mut properties = forma_doc::Metadata::default();
     let mut odd = Vec::new();
     for (key, value) in &doc.metadata.0 {
-        if properties.set(solidcraft_doc::metadata::Owner::Design, key, value.clone()).is_err() {
+        if properties.set(forma_doc::metadata::Owner::Design, key, value.clone()).is_err() {
             odd.push(key.as_str());
         }
     }
@@ -552,7 +552,7 @@ fn timeline_steps(
             // name, with the response it holds when that is not the library's. A look with a name
             // no library has (one a library file gave the material) goes as its colour and
             // response, under the material's name.
-            let preset = (look.name != m.name).then(|| solidcraft_doc::appearance::library(&look.name)).flatten().filter(|l| l.color == look.color);
+            let preset = (look.name != m.name).then(|| forma_doc::appearance::library(&look.name)).flatten().filter(|l| l.color == look.color);
             match &preset {
                 Some(_) => o.insert("appearance".into(), json!(look.name)),
                 None => o.insert("color".into(), json!(look.color)),
@@ -629,8 +629,8 @@ fn timeline_steps(
     }
 
     enum Event<'e> {
-        Create(&'e solidcraft_doc::Component),
-        Copy(&'e solidcraft_doc::Occurrence),
+        Create(&'e forma_doc::Component),
+        Copy(&'e forma_doc::Occurrence),
         Feature(&'e Feature),
     }
     let mut events: Vec<(u64, Event<'_>)> = Vec::new();
@@ -662,7 +662,7 @@ fn timeline_steps(
     }
     let mut sim_occ: Vec<(u64, String)> = Vec::new();
 
-    let req_tree: Vec<&solidcraft_doc::UserParameterGroup> =
+    let req_tree: Vec<&forma_doc::UserParameterGroup> =
         doc.user_parameter_groups.tree()?.into_iter().filter(|(g, ..)| g.namespace && required_ns.contains(&g.id)).map(|(g, ..)| g).collect();
     let reserved_ids: BTreeSet<u64> =
         doc.features.iter().map(|f| f.id).chain(doc.components.iter().map(|c| c.id)).chain(doc.occurrences.iter().map(|o| o.id)).collect();
@@ -767,7 +767,7 @@ fn timeline_steps(
     let mut sim_next = 1u64;
     let mut namespace_ids: BTreeMap<u64, u64> = BTreeMap::new();
     let mut used_ns_ids: BTreeSet<u64> = BTreeSet::new();
-    let emit_namespace = |g: &solidcraft_doc::UserParameterGroup,
+    let emit_namespace = |g: &forma_doc::UserParameterGroup,
                           sim_next: &mut u64,
                           namespace_ids: &mut BTreeMap<u64, u64>,
                           used_ns_ids: &mut BTreeSet<u64>,
@@ -793,7 +793,7 @@ fn timeline_steps(
                 && !used_ns_ids.contains(&g.id)
                 && g.id >= *sim_next
                 && g.id > 0
-                && g.id <= solidcraft_doc::MAX_FEATURE_ID
+                && g.id <= forma_doc::MAX_FEATURE_ID
             {
                 g.id
             } else {
@@ -886,7 +886,7 @@ fn timeline_steps(
                     }
                     _ => return Err(not_supported(&format!("a component whose first placement is missing or another's (`{}`)", c.name))),
                 }
-                let predicted_color = solidcraft_doc::component_color::automatic_color(color_index);
+                let predicted_color = forma_doc::component_color::automatic_color(color_index);
                 color_index = color_index.saturating_add(1);
                 if doc.component_identification_color(c.id) != predicted_color {
                     omitted.push(format!("identification colour of `{}`", c.name));
@@ -1033,19 +1033,19 @@ fn timeline_steps(
             return Err(not_supported(&format!("a joint made as an assembly constraint (`{}`)", j.name)));
         }
         let kind = match j.kind {
-            solidcraft_doc::joints::JointKind::Rigid => "rigid",
-            solidcraft_doc::joints::JointKind::Revolute => "revolute",
-            solidcraft_doc::joints::JointKind::Slider => "slider",
-            solidcraft_doc::joints::JointKind::Cylindrical => "cylindrical",
-            solidcraft_doc::joints::JointKind::PinSlot => "pin_slot",
-            solidcraft_doc::joints::JointKind::Planar => "planar",
-            solidcraft_doc::joints::JointKind::Ball => "ball",
-            solidcraft_doc::joints::JointKind::Parallel => "parallel",
-            solidcraft_doc::joints::JointKind::Perpendicular => "perpendicular",
-            solidcraft_doc::joints::JointKind::Angle => "angle",
-            solidcraft_doc::joints::JointKind::PointOnPlane => "point_on_plane",
-            solidcraft_doc::joints::JointKind::PointOnLine => "point_on_line",
-            solidcraft_doc::joints::JointKind::LineOnPlane => "line_on_plane",
+            forma_doc::joints::JointKind::Rigid => "rigid",
+            forma_doc::joints::JointKind::Revolute => "revolute",
+            forma_doc::joints::JointKind::Slider => "slider",
+            forma_doc::joints::JointKind::Cylindrical => "cylindrical",
+            forma_doc::joints::JointKind::PinSlot => "pin_slot",
+            forma_doc::joints::JointKind::Planar => "planar",
+            forma_doc::joints::JointKind::Ball => "ball",
+            forma_doc::joints::JointKind::Parallel => "parallel",
+            forma_doc::joints::JointKind::Perpendicular => "perpendicular",
+            forma_doc::joints::JointKind::Angle => "angle",
+            forma_doc::joints::JointKind::PointOnPlane => "point_on_plane",
+            forma_doc::joints::JointKind::PointOnLine => "point_on_line",
+            forma_doc::joints::JointKind::LineOnPlane => "line_on_plane",
         };
         let a = joint_origin_arg(&j.a, doc)?;
         let b = joint_origin_arg(&j.b, doc)?;
@@ -1199,7 +1199,7 @@ fn timeline_steps(
     // comes back with whatever inherited it, so it travels as nothing.
     let mut by_material: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (body, material) in &doc.materials {
-        if *material == solidcraft_doc::DEFAULT_MATERIAL {
+        if *material == forma_doc::DEFAULT_MATERIAL {
             continue;
         }
         by_material.entry(material.as_str()).or_default().push(body.as_str());
@@ -1354,7 +1354,7 @@ pub(crate) fn remap_replay_refs(value: &mut Value, components: &BTreeMap<u64, u6
         Ok(())
     }
     fn datum(s: &mut String, occurrences: &BTreeMap<u64, u64>) -> Result<()> {
-        let Some(mut d) = solidcraft_doc::construct::DatumRef::parse_key(s) else {
+        let Some(mut d) = forma_doc::construct::DatumRef::parse_key(s) else {
             return Ok(());
         };
         if d.path.len() > 1 {
@@ -1395,8 +1395,8 @@ pub(crate) fn remap_replay_refs(value: &mut Value, components: &BTreeMap<u64, u6
 /// A joint snap as the joint commands take it: world coordinates (flat
 /// assemblies make the occurrence transform the world placement), converted
 /// from the component-local snap. `None` when the snap is outside this export.
-fn joint_origin_arg(origin: &solidcraft_doc::joints::JointOrigin, doc: &Document) -> Result<Option<Value>> {
-    use solidcraft_doc::joints::Snap;
+fn joint_origin_arg(origin: &forma_doc::joints::JointOrigin, doc: &Document) -> Result<Option<Value>> {
+    use forma_doc::joints::Snap;
     if !origin.inside.is_empty() {
         return Err(not_supported("a nested occurrence path (an origin on another copy of a sub-assembly)"));
     }
@@ -1411,11 +1411,11 @@ fn joint_origin_arg(origin: &solidcraft_doc::joints::JointOrigin, doc: &Document
         [0.0, 0.0, 0.0, 1.0],
     ]);
     let world = |p: cad_values::Vec3| -> [f64; 3] {
-        let p = solidcraft_doc::apply_point(&m, p);
+        let p = forma_doc::apply_point(&m, p);
         [p.x, p.y, p.z]
     };
     let dir = |d: cad_values::Vec3| -> [f64; 3] {
-        let d = solidcraft_doc::apply_vector(&m, d);
+        let d = forma_doc::apply_vector(&m, d);
         [d.x, d.y, d.z]
     };
     let mut arg = Map::new();
@@ -1424,8 +1424,8 @@ fn joint_origin_arg(origin: &solidcraft_doc::joints::JointOrigin, doc: &Document
     // direction or a face pick in world coordinates. A named face with no pick
     // travels as its name; one with a pick travels as the pick alone, which
     // names the face again at replay and keeps the pick.
-    let xref = |x: &solidcraft_doc::joints::XRef| -> Value {
-        use solidcraft_doc::joints::XRef;
+    let xref = |x: &forma_doc::joints::XRef| -> Value {
+        use forma_doc::joints::XRef;
         match x {
             XRef::Dir(d) => json!(dir(*d)),
             XRef::Face { face, pick: None } => json!(face),
@@ -1478,7 +1478,7 @@ fn joint_origin_arg(origin: &solidcraft_doc::joints::JointOrigin, doc: &Document
         Snap::BetweenFaces { a, b, snap } => {
             arg.insert("faces".into(), json!([world(a.pick), world(b.pick)]));
             if let Some(inner) = snap {
-                let inner_origin = solidcraft_doc::joints::JointOrigin::new(origin.occurrence, inner.as_ref().clone());
+                let inner_origin = forma_doc::joints::JointOrigin::new(origin.occurrence, inner.as_ref().clone());
                 let Some(mut inner_arg) = joint_origin_arg(&inner_origin, doc)? else {
                     return Ok(None);
                 };
@@ -1494,8 +1494,8 @@ fn joint_origin_arg(origin: &solidcraft_doc::joints::JointOrigin, doc: &Document
 }
 
 /// The coupling kind name, for the refusal message.
-fn coupling_kind(coupling: &solidcraft_doc::joints::Coupling) -> &'static str {
-    use solidcraft_doc::joints::Coupling;
+fn coupling_kind(coupling: &forma_doc::joints::Coupling) -> &'static str {
+    use forma_doc::joints::Coupling;
     match coupling {
         Coupling::Gear { .. } => "gear",
         Coupling::RackPinion { .. } => "rack-and-pinion",
@@ -1532,7 +1532,7 @@ fn place_occurrence(doc: &Document, id: u64, name: &str, out: &mut Vec<Value>) {
 /// silently replace with the library's, so the export refuses it instead. The
 /// features the builder made are returned: the timeline loop skips them and
 /// the part's step rebuilds them.
-fn rebuilt_part(doc: &Document, comp: u64, part: &solidcraft_doc::StandardPart, brings: &BTreeMap<u64, Vec<&Param>>) -> Result<Vec<Feature>> {
+fn rebuilt_part(doc: &Document, comp: u64, part: &forma_doc::StandardPart, brings: &BTreeMap<u64, Vec<&Param>>) -> Result<Vec<Feature>> {
     let name = doc.components.iter().find(|c| c.id == comp).map(|c| c.name.clone()).unwrap_or_default();
     let what = |why: &str| not_supported(&format!("a standard part whose builder output was {why} (`{name}`)"));
     let mut scratch = Session::default();
@@ -1574,12 +1574,12 @@ fn rebuilt_part(doc: &Document, comp: u64, part: &solidcraft_doc::StandardPart, 
 /// `component.metadata.set` step (the constructors seed defaults the design
 /// may have edited), with the keys the command would refuse listed out. The
 /// well-known keys the constructors seed and the design dropped are cleared.
-fn component_metadata_step(c: &solidcraft_doc::Component) -> Result<(Option<Value>, Vec<String>)> {
-    use solidcraft_doc::metadata::{BOM_KEYS, BOM_TYPE, Owner};
+fn component_metadata_step(c: &forma_doc::Component) -> Result<(Option<Value>, Vec<String>)> {
+    use forma_doc::metadata::{BOM_KEYS, BOM_TYPE, Owner};
     let mut values = Map::new();
     let mut odd = Vec::new();
     for (key, value) in &c.metadata.0 {
-        let mut probe = solidcraft_doc::Metadata::default();
+        let mut probe = forma_doc::Metadata::default();
         if probe.set(Owner::Component, key, value.clone()).is_err() {
             odd.push(key.clone());
         } else {

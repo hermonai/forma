@@ -141,8 +141,8 @@ fn held_by_a_file(item: &Value) -> std::result::Result<(), String> {
         match value {
             Value::Number(n) if n.is_f64() => {
                 let x = n.as_f64().unwrap_or(f64::INFINITY);
-                if !x.is_finite() || x.abs() > solidcraft_doc::format::MAX_REAL {
-                    return Err(format!("the number {x} is past what a design file holds ({:e} in size)", solidcraft_doc::format::MAX_REAL));
+                if !x.is_finite() || x.abs() > forma_doc::format::MAX_REAL {
+                    return Err(format!("the number {x} is past what a design file holds ({:e} in size)", forma_doc::format::MAX_REAL));
                 }
             }
             Value::Array(values) => stack.extend(values.iter().map(|v| (v, depth + 1))),
@@ -184,8 +184,8 @@ fn with_references(s: &Session, items: Vec<Value>) -> Vec<Value> {
             let index = it.get("index").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
             let name = match (kind, index) {
                 _ if b.body.is_mesh() || it.get("point").is_none() || it.get("name").is_some() => None,
-                ("face", Some(i)) => solidcraft_doc::naming::face_names(b).get(i).cloned(),
-                ("edge", Some(i)) => solidcraft_doc::naming::edge_names(b).get(i).cloned(),
+                ("face", Some(i)) => forma_doc::naming::face_names(b).get(i).cloned(),
+                ("edge", Some(i)) => forma_doc::naming::edge_names(b).get(i).cloned(),
                 _ => None,
             };
             if let Some(o) = it.as_object_mut() {
@@ -204,7 +204,7 @@ fn with_references(s: &Session, items: Vec<Value>) -> Vec<Value> {
 /// renamed to its name after it went, see `Document::rename_body_keys`). A named face or edge is found again by
 /// its name near its saved point; one of a solid with no name has nothing to be found by, and is
 /// gone too. A face or edge of a mesh body, and anything else, is selected as saved.
-fn found(state: &solidcraft_doc::ModelState, mut it: Value) -> Option<Value> {
+fn found(state: &forma_doc::ModelState, mut it: Value) -> Option<Value> {
     let kind = it.get("type").and_then(Value::as_str).unwrap_or_default().to_string();
     let body_key = match kind.as_str() {
         "body" => "name",
@@ -226,14 +226,14 @@ fn found(state: &solidcraft_doc::ModelState, mut it: Value) -> Option<Value> {
     let Some(name) = it.get("name").and_then(Value::as_str) else {
         return b.body.is_mesh().then_some(it);
     };
-    let near: solidcraft_kernel::api::record::Vec3 = serde_json::from_value(it.get("point")?.clone()).ok()?;
+    let near: forma_kernel::api::record::Vec3 = serde_json::from_value(it.get("point")?.clone()).ok()?;
     if kind == "face" {
         // A point that picks this face again: once the face has moved off the saved point, its
         // nearest point is on an edge, which the face beside it shares.
-        let (index, point) = solidcraft_doc::naming::face_pick_on_body(state, &body_name, name, near)?;
+        let (index, point) = forma_doc::naming::face_pick_on_body(state, &body_name, name, near)?;
         Some(json!({"type": "face", "body": body_name, "index": index, "point": point}))
     } else {
-        let point = solidcraft_doc::naming::find_edge(b, name, near).ok()?;
+        let point = forma_doc::naming::find_edge(b, name, near).ok()?;
         Some(json!({"type": "edge", "body": body_name, "point": point}))
     }
 }
@@ -251,7 +251,7 @@ fn feature_is_gone(s: &Session, it: &Value) -> bool {
 
 impl Session {
     /// Selections that can name STEP faces. A mixed selection is never exported in part.
-    pub fn named_face_selections(&self) -> impl Iterator<Item = &solidcraft_doc::NamedSelection> {
+    pub fn named_face_selections(&self) -> impl Iterator<Item = &forma_doc::NamedSelection> {
         self.doc
             .named_selections
             .iter()
@@ -261,7 +261,7 @@ impl Session {
 
 /// Resolve the same references as Apply, without changing the live selection. Read the
 /// current persistent name after resolution: a rebuild may have renumbered the faces.
-pub(super) fn step_face_names(s: &Session, bodies: &[String], names: &mut solidcraft_io::StepFaceNames) -> Result<()> {
+pub(super) fn step_face_names(s: &Session, bodies: &[String], names: &mut forma_io::StepFaceNames) -> Result<()> {
     let cmd = "file.export_step";
     let state = s.world_state()?;
     let mut any = false;
@@ -275,7 +275,7 @@ pub(super) fn step_face_names(s: &Session, bodies: &[String], names: &mut solidc
             let placed = state.body(body).filter(|b| !b.body.is_mesh()).ok_or_else(missing)?;
             let face = found(&state, item.clone()).ok_or_else(missing)?;
             let index = face.get("index").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok()).ok_or_else(missing)?;
-            let refs = solidcraft_doc::naming::face_names(placed);
+            let refs = forma_doc::naming::face_names(placed);
             let reference = refs.get(index).ok_or_else(missing)?;
             let by_face = names.entry(body.to_owned()).or_default();
             if let Some(other) = by_face.insert(reference.clone(), group.name.clone())
@@ -307,7 +307,7 @@ fn summary(s: &Session, items: &[Value]) -> String {
                     .get("id")
                     .and_then(Value::as_u64)
                     .and_then(|id| s.doc.feature(id))
-                    .is_some_and(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. })) =>
+                    .is_some_and(|f| matches!(f.kind, forma_doc::FeatureKind::Sketch { .. })) =>
             {
                 4
             }
@@ -365,7 +365,7 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
         }
     };
     let count = items.len();
-    s.doc_mut().named_selections.push(solidcraft_doc::NamedSelection { name: name.clone(), items, generated });
+    s.doc_mut().named_selections.push(forma_doc::NamedSelection { name: name.clone(), items, generated });
     reply(cmd, SelectionSaved { selection: name, count, param_warnings: Vec::new() })
 }
 
@@ -395,7 +395,7 @@ fn update(s: &mut Session, p: &Value) -> Result<Value> {
     let i = index_of(s, &name, cmd)?;
     let items = items_of(s, p, cmd)?;
     let count = items.len();
-    // A name SolidCraft made says what the selection holds, so it follows the update (keeping
+    // A name FORMA made says what the selection holds, so it follows the update (keeping
     // its number) unless another selection already has the new name. A name the user typed
     // stays, even one in the same shape ("Selection7 – 2 faces").
     let generated = s.doc.named_selections.get(i).is_some_and(|x| x.generated);

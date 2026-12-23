@@ -44,7 +44,7 @@ pub(crate) fn placing(app: &mut SolveApp, ctx: &egui::Context, rows: Rows<'_>) -
         applying: false,
     };
     let card = Card { key: CARD, command: "drawing.center_line.add", title: tr!("ui.drawing_panel.center_line"), actions };
-    let count = solidcraft_ui_text::format("ui.drawing_centre_line_tool.holes", &[("count", &holes.to_string())]);
+    let count = forma_ui_text::format("ui.drawing_centre_line_tool.holes", &[("count", &holes.to_string())]);
     let text = if holes == 0 { tr!("dialog.select") } else { count.as_str() };
     drawing_tool_panel::show(app, ctx, card, |_, body| {
         // The tool picks from the sheet while it is in hand, so the selector is always waiting.

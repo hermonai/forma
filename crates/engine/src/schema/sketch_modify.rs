@@ -31,14 +31,14 @@
 use std::borrow::Cow;
 
 use cad_values::Vec2;
+use forma_doc::Expr;
+use forma_geom::prelude::*;
+use forma_kernel::api::record::Vec3;
+use forma_sketch::PatternAlignment;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
-use solidcraft_doc::Expr;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_sketch::PatternAlignment;
 
 use super::check::whole;
 use super::motion::require;

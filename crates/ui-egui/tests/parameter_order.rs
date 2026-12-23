@@ -1,6 +1,6 @@
 //! Reorder user parameters by dragging a name or using the row menu (#1187).
+use forma_ui_egui::scenario::Harness;
 use serde_json::json;
-use solidcraft_ui_egui::scenario::Harness;
 
 fn order(h: &mut Harness) -> Vec<String> {
     let v = h.app.session.execute("parameters.list", &json!({"filter": "user"})).unwrap();
@@ -42,7 +42,7 @@ fn arrows_move_user_parameters_up_and_down() {
 }
 
 fn drag_name(h: &mut Harness, name: &str, target: &str, below: bool) {
-    let rect = solidcraft_ui_egui::scenario::rect_of(&format!("dialog:table:user:{target}")).unwrap();
+    let rect = forma_ui_egui::scenario::rect_of(&format!("dialog:table:user:{target}")).unwrap();
     let y = rect.center().y + rect.height() * if below { 0.25 } else { -0.25 };
     h.step(&json!({"drag": [{"handle":format!("param:name:{name}")}, [rect.center().x, y]]})).unwrap();
     h.frames(3);
@@ -71,7 +71,7 @@ fn dragging_a_name_moves_the_parameter_in_one_undo_step() {
 
 #[test]
 fn escape_cancels_the_drag_and_cell_ranges_keep_their_gesture() {
-    use solidcraft_ui_egui::{
+    use forma_ui_egui::{
         scenario::handle_at,
         ui_kit::test_support::{key, pointer},
     };
@@ -102,7 +102,7 @@ fn escape_cancels_the_drag_and_cell_ranges_keep_their_gesture() {
 
 #[test]
 fn dragging_near_the_edge_reaches_a_row_that_started_offscreen() {
-    use solidcraft_ui_egui::{
+    use forma_ui_egui::{
         scenario::{handle_at, rect_of},
         ui_kit::test_support::pointer,
     };
@@ -136,7 +136,7 @@ fn dragging_near_the_edge_reaches_a_row_that_started_offscreen() {
 
 #[test]
 fn grouped_parameters_keep_favorites_and_collapse_through_a_rename() {
-    use solidcraft_ui_egui::scenario::{count_of, handle_at};
+    use forma_ui_egui::scenario::{count_of, handle_at};
 
     let mut h = Harness::new();
     for (name, expression, unit, favorite) in [("span", "20 mm", "mm", false), ("tag", "Servo", "text", true)] {
@@ -181,7 +181,7 @@ fn grouped_parameters_keep_favorites_and_collapse_through_a_rename() {
 
 #[test]
 fn adding_a_parameter_inside_a_group_assigns_it_in_one_undo_step() {
-    use solidcraft_ui_egui::scenario::{count_of, rect_of};
+    use forma_ui_egui::scenario::{count_of, rect_of};
 
     let mut h = Harness::new();
     let group = h.app.run("parameters.group.create", json!({"name": "Servo"})).unwrap()["group"]["id"].as_u64().unwrap();
@@ -214,7 +214,7 @@ fn adding_a_parameter_inside_a_group_assigns_it_in_one_undo_step() {
 
 #[test]
 fn nested_parameter_moves_follow_the_same_favorite_at_both_widths() {
-    use solidcraft_ui_egui::scenario::{count_of, handle_at, rect_of};
+    use forma_ui_egui::scenario::{count_of, handle_at, rect_of};
     for width in [420.0_f32, 980.0] {
         let mut h = Harness::new();
         h.call("ui.resize", json!({"width":1440,"height":1100}));

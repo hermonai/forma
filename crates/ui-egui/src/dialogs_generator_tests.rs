@@ -2,10 +2,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use forma_engine::Session;
+use forma_engine::generator::Package;
+use forma_engine::generator::installed::Installed;
 use serde_json::json;
-use solidcraft_engine::Session;
-use solidcraft_engine::generator::Package;
-use solidcraft_engine::generator::installed::Installed;
 
 use super::*;
 use crate::Services;
@@ -24,10 +24,10 @@ impl Drop for TestDir {
 fn example() -> (TestDir, Installed) {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("solidcraft-generator-dialog-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-generator-dialog-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let mut part = solidcraft_engine_app::session();
+    let mut part = forma_engine_app::session();
     part.execute("parameters.add", &json!({"name": "length", "expression": "40 mm"})).unwrap();
     part.execute("solid.box", &json!({"length": "length", "width": 7, "height": 3, "body_name": "Nut"})).unwrap();
     part.execute("file.save", &json!({"path": dir.join("tnut.sc")})).unwrap();
@@ -112,7 +112,7 @@ fn with_no_package_installed_there_is_nothing_to_insert() {
 
 #[test]
 fn changing_package_refreshes_the_resolution_in_the_selection_frame() {
-    solidcraft_ui_registry::isolated(|| {
+    forma_ui_registry::isolated(|| {
         let (_dir, app, mut d) = opened();
         let Kind::Generator(g) = &mut d.kind else { panic!("wrong dialog") };
         let first = g.packages.as_ref().unwrap()[0].clone();
@@ -120,7 +120,7 @@ fn changing_package_refreshes_the_resolution_in_the_selection_frame() {
         second.name = "Second generator".into();
         second.description = "Distinct package".into();
         // A different literal makes a stale successful reading observable.
-        second.templates[0].template = solidcraft_engine::generator::code_template::Template::parse("OTHER-{length}", &second.declared).unwrap();
+        second.templates[0].template = forma_engine::generator::code_template::Template::parse("OTHER-{length}", &second.declared).unwrap();
         g.packages.as_mut().unwrap().push(Installed { path: first.path, package: Arc::new(second) });
         g.code = "TN-40".into();
         let ctx = egui::Context::default();
@@ -134,7 +134,7 @@ fn changing_package_refreshes_the_resolution_in_the_selection_frame() {
         frame(Vec::new());
         frame(Vec::new());
         let label = tr!(app, "ui.generator.generator");
-        let trigger = solidcraft_ui_registry::handle_at(&format!("dialog:{label}")).unwrap();
+        let trigger = forma_ui_registry::handle_at(&format!("dialog:{label}")).unwrap();
         let click = |pos| {
             vec![
                 egui::Event::PointerMoved(pos),
@@ -144,7 +144,7 @@ fn changing_package_refreshes_the_resolution_in_the_selection_frame() {
         };
         frame(click(trigger));
         frame(Vec::new());
-        let option = solidcraft_ui_registry::handle_at(&format!("dialog:{label}:Second generator")).unwrap();
+        let option = forma_ui_registry::handle_at(&format!("dialog:{label}:Second generator")).unwrap();
         frame(click(option));
         assert_eq!(g.package, 1);
         assert!(g.reading.as_ref().unwrap().2.is_err());
@@ -153,12 +153,12 @@ fn changing_package_refreshes_the_resolution_in_the_selection_frame() {
 
 #[test]
 fn installed_library_generators_are_available_without_restart() {
-    use solidcraft_engine::generator::installed;
+    use forma_engine::generator::installed;
     use std::io::Write;
     // Environment changes belong to a child process, never to parallel tests.
-    const CHILD: &str = "SOLIDCRAFT_LIBRARY_GENERATOR_TEST";
+    const CHILD: &str = "FORMA_LIBRARY_GENERATOR_TEST";
     if std::env::var_os(CHILD).is_none() {
-        let sandbox = std::env::temp_dir().join(format!("solidcraft-library-generator-{}", std::process::id()));
+        let sandbox = std::env::temp_dir().join(format!("forma-library-generator-{}", std::process::id()));
         std::fs::create_dir_all(&sandbox).unwrap();
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["installed_library_generators_are_available_without_restart", "--nocapture"])
@@ -166,7 +166,7 @@ fn installed_library_generators_are_available_without_restart() {
             .env("XDG_DATA_HOME", &sandbox)
             .env("HOME", &sandbox)
             .env("LOCALAPPDATA", &sandbox)
-            .env("SOLIDCRAFT_GENERATORS_DIR", sandbox.join("generators"))
+            .env("FORMA_GENERATORS_DIR", sandbox.join("generators"))
             .status()
             .unwrap();
         let _ = std::fs::remove_dir_all(sandbox);
@@ -200,7 +200,7 @@ fn installed_library_generators_are_available_without_restart() {
         zip.write_all(contents.as_bytes()).unwrap();
     }
     zip.finish().unwrap();
-    let mut session = solidcraft_engine_app::session();
+    let mut session = forma_engine_app::session();
     assert_eq!(session.execute("generator.list", &json!({})).unwrap()["generators"], json!([]));
     let before = installed::fingerprint();
     crate::workshop::library::install(&zip_path, &root, "test.parts", "1.0.0").unwrap();
@@ -263,14 +263,14 @@ fn installed_library_generators_are_available_without_restart() {
 
 #[test]
 fn typing_a_code_chooses_matching_generator_and_filters_multiple_matches() {
-    solidcraft_ui_registry::isolated(|| {
+    forma_ui_registry::isolated(|| {
         let (_dir, app, mut d) = opened();
         let Kind::Generator(g) = &mut d.kind else { panic!("wrong dialog") };
         let first = g.packages.as_ref().unwrap()[0].clone();
         let mut mgn = Package::load(&first.path).unwrap();
         mgn.id = "hiwin-mgn".into();
         mgn.name = "HIWIN MGN".into();
-        mgn.templates[0].template = solidcraft_engine::generator::code_template::Template::parse("MGN12R{length}", &mgn.declared).unwrap();
+        mgn.templates[0].template = forma_engine::generator::code_template::Template::parse("MGN12R{length}", &mgn.declared).unwrap();
         g.packages.as_mut().unwrap().push(Installed { path: first.path.clone(), package: Arc::new(mgn) });
 
         let ctx = egui::Context::default();
@@ -303,7 +303,7 @@ fn typing_a_code_chooses_matching_generator_and_filters_multiple_matches() {
         frame(g, Vec::new());
         frame(g, Vec::new());
         let label = tr!(app, "ui.generator.generator");
-        let trigger = solidcraft_ui_registry::handle_at(&format!("dialog:{label}")).unwrap();
+        let trigger = forma_ui_registry::handle_at(&format!("dialog:{label}")).unwrap();
         let click = |pos| {
             vec![
                 egui::Event::PointerMoved(pos),
@@ -313,9 +313,9 @@ fn typing_a_code_chooses_matching_generator_and_filters_multiple_matches() {
         };
         frame(g, click(trigger));
         frame(g, Vec::new());
-        assert!(solidcraft_ui_registry::handle_at(&format!("dialog:{label}:Metric T-nut")).is_some());
-        assert!(solidcraft_ui_registry::handle_at(&format!("dialog:{label}:Alt T-nut")).is_some());
-        assert!(solidcraft_ui_registry::handle_at(&format!("dialog:{label}:HIWIN MGN")).is_none());
+        assert!(forma_ui_registry::handle_at(&format!("dialog:{label}:Metric T-nut")).is_some());
+        assert!(forma_ui_registry::handle_at(&format!("dialog:{label}:Alt T-nut")).is_some());
+        assert!(forma_ui_registry::handle_at(&format!("dialog:{label}:HIWIN MGN")).is_none());
     });
 }
 
@@ -324,7 +324,7 @@ fn typing_a_code_chooses_matching_generator_and_filters_multiple_matches() {
 /// code is half typed, and a code the script makes picks the free-text one.
 #[test]
 fn a_generator_that_reads_any_text_does_not_take_another_ones_code() {
-    use solidcraft_engine::generator::installed;
+    use forma_engine::generator::installed;
     let (free, _) = example();
     std::fs::write(
         free.0.join("generator.toml"),
@@ -364,7 +364,7 @@ fn a_generator_that_reads_any_text_does_not_take_another_ones_code() {
 /// frame: within the second it keeps what it read, and after it the walk runs again.
 #[test]
 fn the_installed_folders_are_walked_at_most_once_a_second() {
-    solidcraft_ui_registry::isolated(|| {
+    forma_ui_registry::isolated(|| {
         let (_dir, app, mut d) = opened();
         let Kind::Generator(g) = &mut d.kind else { panic!("wrong dialog") };
         let ctx = egui::Context::default();

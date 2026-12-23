@@ -13,10 +13,10 @@ use std::collections::BTreeSet;
 
 use cad_values::Vec3;
 use egui::{Pos2, Shape, Stroke};
+use forma_engine::doc::FeatureKind;
+use forma_kernel::form_maths::{self, Projection};
+use forma_theme::Tokens;
 use serde_json::{Value, json};
-use solidcraft_engine::doc::FeatureKind;
-use solidcraft_kernel::form_maths::{self, Projection};
-use solidcraft_theme::Tokens;
 
 use crate::{
     SolveApp,
@@ -144,7 +144,7 @@ fn refresh(app: &SolveApp, e: &mut Edit) {
     if e.net.revision == Some(revision) {
         return;
     }
-    let Ok(n) = solidcraft_engine::cmd::tspline_net(&app.session, e.feature) else {
+    let Ok(n) = forma_engine::cmd::tspline_net(&app.session, e.feature) else {
         e.net = Net { revision: Some(revision), ..Net::default() };
         e.points.clear();
         e.lines.clear();

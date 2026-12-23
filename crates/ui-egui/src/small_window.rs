@@ -23,7 +23,7 @@ use crate::SolveApp;
 use crate::panel_runtime::{SizedPanel, sized_panels};
 use crate::ui_kit::{Container, SHELL_GAP, Surface};
 use egui::{Rect, Sense, Vec2, vec2};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 use std::collections::BTreeSet;
 
 /// The smallest window in which every part of the main window keeps its full form: the window's
@@ -243,8 +243,8 @@ pub(crate) fn show_buttons(app: &mut SolveApp, ctx: &egui::Context) {
     let corner = content.left_top() + vec2(t.space_4, t.space_4);
     let beside = button_grid(count, pitch, t.space_4, |size| {
         let preferred = corner + size / 2.0;
-        let footprint = solidcraft_engine::panels::Size { width: size.x, height: size.y };
-        region.place_footprint(footprint, solidcraft_engine::panels::Point { x: preferred.x, y: preferred.y }, t.space_4)
+        let footprint = forma_engine::panels::Size { width: size.x, height: size.y };
+        region.place_footprint(footprint, forma_engine::panels::Point { x: preferred.x, y: preferred.y }, t.space_4)
     });
     let placed = beside.map(|(rows, at)| (rows, crate::panel_runtime::egui_rect(at), egui::Order::Middle)).or_else(|| {
         let over = button_grid(count, pitch, t.space_4, |size| Some(Rect::from_min_size(corner, size)).filter(|r| content.contains_rect(*r)));
@@ -264,7 +264,7 @@ pub(crate) fn show_buttons(app: &mut SolveApp, ctx: &egui::Context) {
             let (column, row) = (index / rows, index % rows);
             let at = Rect::from_min_size(outer.min + vec2(t.space_4 + column as f32 * pitch, t.space_4 + row as f32 * pitch), vec2(TARGET, TARGET));
             let key = format!("small_window:{}", panel.id);
-            let label = solidcraft_ui_text::tr(panel.title_key);
+            let label = forma_ui_text::tr(panel.title_key);
             let on = app.shell.small_window.revealed.contains(panel.id);
             let response = crate::ui_kit::icon_toggle_at(ui, at, panel.icon, label, on);
             if painted {

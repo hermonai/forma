@@ -9,8 +9,8 @@ use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use egui::ColorImage;
+use forma_control::{cancelled_chat_response, chat_turn_cancelled};
 use serde_json::{Value, json};
-use solidcraft_control::{cancelled_chat_response, chat_turn_cancelled};
 
 use crate::window::hidden;
 

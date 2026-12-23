@@ -176,7 +176,7 @@ fn a_named_occurrence_keeps_the_pick_where_another_occurrence_coincides() {
     let copy = s.occurrence_placement(&[second]).unwrap().bodies[0].world.clone();
     run(&mut s, "surface.edit_face", json!({"face": [0, 0, 5], "body": copy, "moves": [{"at": [1, 1], "by": [0.0, 4.0, 3.0]}]}));
     let pick = s.doc.features.iter().find_map(|f| match &f.kind {
-        solidcraft_doc::FeatureKind::EditFace { face, .. } => Some(face.0),
+        forma_doc::FeatureKind::EditFace { face, .. } => Some(face.0),
         _ => None,
     });
     let pick = pick.expect("the Edit Face");
@@ -184,7 +184,7 @@ fn a_named_occurrence_keeps_the_pick_where_another_occurrence_coincides() {
 }
 
 fn volume(s: &Session, name: &str) -> f64 {
-    solidcraft_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume
+    forma_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume
 }
 
 /// Edit Face on a cylinder, asked for: its side (radius 10, height 20) on its exact rational
@@ -309,7 +309,7 @@ fn form_mode_opens_a_face_s_net_and_finish_adds_the_edit() {
     assert!(s.forms_prototype.is_none(), "Finish closes the Form");
     let v = volume(&s, "Box");
     assert!((v - 1200.0).abs() <= 1e-6 * 1200.0, "{v}");
-    assert!(s.doc.features.iter().any(|f| matches!(f.kind, solidcraft_doc::FeatureKind::EditFace { .. })));
+    assert!(s.doc.features.iter().any(|f| matches!(f.kind, forma_doc::FeatureKind::EditFace { .. })));
 
     let mut c = Session::default();
     run(&mut c, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Box"}));
@@ -338,14 +338,14 @@ fn form_mode_edits_a_face_of_a_moved_and_turned_occurrence() {
     );
     let frames = s.body_frames();
     let (shown, _, frame) = frames.iter().find(|(_, own, _)| own == "Box").expect("the placed box").clone();
-    let top = solidcraft_doc::apply_point(&frame, solidcraft_kernel::api::record::Vec3::new(5.0, 5.0, 10.0));
+    let top = forma_doc::apply_point(&frame, forma_kernel::api::record::Vec3::new(5.0, 5.0, 10.0));
     assert!((top.x - 50.0).abs() > 1.0, "the box is shown away from its own frame: {top:?}");
     let opened = run(&mut s, "form.edit_face", json!({"face": [top.x, top.y, top.z], "body": shown, "freeform": true}));
     let points: Vec<[f64; 3]> = serde_json::from_value(opened["points"].clone()).unwrap();
     // The cage is on the shown top: each point is a corner of it, in the world.
     let corners: Vec<_> = [[0.0, 0.0], [10.0, 0.0], [0.0, 10.0], [10.0, 10.0]]
         .iter()
-        .map(|[x, y]| solidcraft_doc::apply_point(&frame, solidcraft_kernel::api::record::Vec3::new(*x, *y, 10.0)))
+        .map(|[x, y]| forma_doc::apply_point(&frame, forma_kernel::api::record::Vec3::new(*x, *y, 10.0)))
         .collect();
     assert!(points.iter().all(|p| (p[2] - 10.0).abs() < 1e-9), "on the top's plane: {points:?}");
     let near_corner = points.iter().filter(|p| corners.iter().any(|c| (c.x - p[0]).abs() < 1e-9 && (c.y - p[1]).abs() < 1e-9)).count();
@@ -442,8 +442,8 @@ fn form_mode_keeps_the_edit_face_through_a_whole_cage_scale_and_its_undo() {
     assert!(editing(&s), "Redo keeps the Edit Face");
     run(&mut s, "form.prototype.commit", json!({}));
     assert!(s.forms_prototype.is_none(), "Finish closes the Form");
-    assert!(s.doc.features.iter().any(|f| matches!(f.kind, solidcraft_doc::FeatureKind::EditFace { .. })));
-    assert!(!s.doc.features.iter().any(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Form { .. })), "no ordinary Form");
+    assert!(s.doc.features.iter().any(|f| matches!(f.kind, forma_doc::FeatureKind::EditFace { .. })));
+    assert!(!s.doc.features.iter().any(|f| matches!(f.kind, forma_doc::FeatureKind::Form { .. })), "no ordinary Form");
     let cylinder = PI * 225.0 * 20.0;
     let v = volume(&s, "Can");
     assert!((v - cylinder).abs() <= 1e-6 * cylinder, "{v} {cylinder}");

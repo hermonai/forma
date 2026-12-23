@@ -10,9 +10,9 @@ use cad_geom::det::DetMath;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Weak};
 
+use forma_engine::Session;
+use forma_engine::doc::joints::JointKind;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::joints::JointKind;
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::ToolBody;
@@ -62,7 +62,7 @@ pub struct Analysis {
 pub struct Check {
     reply: Arc<std::sync::Mutex<Option<Result<Value, String>>>>,
     key: u64,
-    design: std::sync::Weak<solidcraft_engine::doc::Document>,
+    design: std::sync::Weak<forma_engine::doc::Document>,
     started: f64,
 }
 
@@ -140,7 +140,7 @@ fn key_of(x: impl std::fmt::Debug) -> u64 {
 /// The occurrences found for picked bodies: in this design and world, for these names.
 /// Occurrences found for picks, with the design and world they were found in: held weakly, so
 /// that the dialog does not keep a closed design or an old world.
-type Picked = (Weak<solidcraft_engine::doc::Document>, Weak<solidcraft_engine::doc::ModelState>, Vec<String>, Vec<u64>);
+type Picked = (Weak<forma_engine::doc::Document>, Weak<forma_engine::doc::ModelState>, Vec<String>, Vec<u64>);
 
 /// The occurrences of the bodies picked in input `i` (the instance each pick is on), kept in
 /// `kept` for the design, world and picks they were found for: finding them walks every body of
@@ -300,7 +300,7 @@ fn collision_rows(
             }
         }
         Some(Err(e)) => {
-            host.show([Field::error_status("collision_error", solidcraft_ui_text::tr_label(e))]);
+            host.show([Field::error_status("collision_error", forma_ui_text::tr_label(e))]);
         }
         None => {}
     }
@@ -318,7 +318,7 @@ fn start_check(app: &SolveApp, st: &Value, p: Value, key: u64) -> Check {
         let sc = app.session.scratch();
         #[cfg(test)]
         let gate = app.apply_gate.clone();
-        let spawned = solidcraft_engine::kernel::kernel_thread("motion interference").spawn(move || {
+        let spawned = forma_engine::kernel::kernel_thread("motion interference").spawn(move || {
             let r = check_now(sc, &st, p);
             // Tests hold the reply until let go (`apply_gate`).
             #[cfg(test)]
@@ -410,7 +410,7 @@ fn plot_rows(
                 }
             }
             Some(Err(e)) => {
-                host.show([Field::error_status("plot_error", solidcraft_ui_text::tr_label(e))]);
+                host.show([Field::error_status("plot_error", forma_ui_text::tr_label(e))]);
             }
             None => {}
         }

@@ -1,8 +1,8 @@
 //! Random sequences of sketch commands: nothing panics, every sketch stays evaluable, and the
 //! design survives a save/load round trip.
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::{EngineError, Session};
 
@@ -95,7 +95,7 @@ fn random_sketch_editing_never_breaks() {
             }
         }
         // The design round-trips.
-        let back = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let back = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
         assert_eq!(back, *s.doc, "seed {seed}");
     }
 }

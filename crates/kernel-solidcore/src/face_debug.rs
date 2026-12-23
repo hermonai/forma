@@ -4,10 +4,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forma_kernel_api::HeldSurface;
+pub use forma_kernel_api::face_debug::{BlendKind, CurveKind, FaceDebug, FaceKind, SplineNet};
 use solidcore_record::brep::blend::BlendDefinition;
 use solidcore_record::brep::{Brep, Curve, Loop, Shell, Surface};
-use solidcraft_kernel_api::HeldSurface;
-pub use solidcraft_kernel_api::face_debug::{BlendKind, CurveKind, FaceDebug, FaceKind, SplineNet};
 
 use crate::Body;
 

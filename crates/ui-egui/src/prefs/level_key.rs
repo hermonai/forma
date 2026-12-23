@@ -231,7 +231,7 @@ fn reason(app: &SolveApp, key: &str, taken: Taken) -> String {
         }
         Taken::Holding(label) => tr!("nav.level_key.taken_holding", key = key, setting = app.tr_by_id(label)),
         Taken::Shortcut(id) => {
-            let command = solidcraft_engine::find_command(id).map_or(id, |spec| app.tr_command(spec.id, spec.label));
+            let command = forma_engine::find_command(id).map_or(id, |spec| app.tr_command(spec.id, spec.label));
             tr!("nav.level_key.taken_shortcut", key = key, command = command)
         }
         Taken::App => tr!("nav.level_key.unusable", key = key),

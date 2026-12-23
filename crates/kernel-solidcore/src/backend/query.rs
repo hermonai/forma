@@ -1,12 +1,12 @@
 //! solidcore's exact record queries ([`Queries`]): ops' `Query` itself, each method the call
 //! this crate's callers made before the interface existed.
 
+use forma_kernel_api::query::{AxialExtent, OutlineStretch, Queries, QueryRefused, SurfacePoint};
+use forma_kernel_services::brep::eval::SurfaceEval;
 use solidcore_ops::face_surface::FaceSurface;
 use solidcore_ops::query::Query;
 use solidcore_record::Vec3;
 use solidcore_record::brep::{Brep, Surface};
-use solidcraft_kernel_api::query::{AxialExtent, OutlineStretch, Queries, QueryRefused, SurfacePoint};
-use solidcraft_kernel_services::brep::eval::SurfaceEval;
 
 use super::Solidcore;
 

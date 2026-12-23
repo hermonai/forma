@@ -3,10 +3,10 @@
 use crate::support;
 use cad_geom::det::DetMath;
 
+use forma_engine::geom::prelude::*;
+use forma_engine::sketch::{ConstraintKind, WireConstraintKind};
+use forma_ui_egui::scenario::Harness;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::{ConstraintKind, WireConstraintKind};
-use solidcraft_ui_egui::scenario::Harness;
 
 fn setup() -> Harness {
     support::sketch_lines(&[[[10, 10], [30, 10]], [[35, 15], [35, 40]]], Some(false))

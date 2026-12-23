@@ -9,11 +9,8 @@
 #![allow(clippy::print_stderr)]
 
 use cad_values::Vec3;
-use image::ImageDecoder;
-use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use solidcraft_geom::prelude::*;
-use solidcraft_render::{
+use forma_geom::prelude::*;
+use forma_render::{
     lighting::{DecodedHdr, HdrDecodeTask, HdrSource, HdrTaskPoll},
     texture_input::{
         MapRole, TextureSource,
@@ -24,7 +21,10 @@ use solidcraft_render::{
         mips::{MAX_MIP_TAIL_BYTES, MipChain},
     },
 };
-use solidcraft_viewport::surface::unit_direction;
+use forma_viewport::surface::unit_direction;
+use image::ImageDecoder;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{
     error::Error,
     f64::consts::PI,
@@ -486,7 +486,7 @@ fn root() -> Result<PathBuf> {
     Ok(Path::new(env!("CARGO_MANIFEST_DIR")).parent().and_then(Path::parent).ok_or("missing repository root")?.to_path_buf())
 }
 fn run() -> Result<()> {
-    require(std::env::args_os().count() == 1, "usage: cargo run --locked --profile ci -p solidcraft-render --example validate_starter")?;
+    require(std::env::args_os().count() == 1, "usage: cargo run --locked --profile ci -p forma-render --example validate_starter")?;
     let report = validate(&root()?)?;
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(())
@@ -504,7 +504,7 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_render::{lighting::HdrErrorCode, texture_sampling::mips::MipError};
+    use forma_render::{lighting::HdrErrorCode, texture_sampling::mips::MipError};
 
     #[test]
     fn portable_paths_reject_escapes_and_ambiguous_windows_forms() {

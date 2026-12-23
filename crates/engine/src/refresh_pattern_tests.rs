@@ -3,13 +3,13 @@
 //! refresh. Only a Pattern can be a component pattern: the lookup now runs for Patterns alone.
 //!
 //! The bench prints the counts before and after:
-//! `cargo test -p solidcraft-engine --lib refresh_pattern_bench -- --ignored --nocapture`
+//! `cargo test -p forma-engine --lib refresh_pattern_bench -- --ignored --nocapture`
 
 use std::cell::Cell;
 
+use forma_derive::json;
+use forma_doc::{Document, FeatureKind, Operation, point_expr};
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{Document, FeatureKind, Operation, point_expr};
 
 use crate::{Session, has_component_pattern};
 
@@ -52,9 +52,9 @@ fn boxes(doc: &mut Document, n: usize) {
     for i in 0..n {
         let kind = FeatureKind::Box {
             corner: point_expr(cad_values::Vec3::new(i as f64, 0.0, 0.0)),
-            length: solidcraft_doc::Expr::new("1 mm".to_string()),
-            width: solidcraft_doc::Expr::new("1 mm".to_string()),
-            height: solidcraft_doc::Expr::new("1 mm".to_string()),
+            length: forma_doc::Expr::new("1 mm".to_string()),
+            width: forma_doc::Expr::new("1 mm".to_string()),
+            height: forma_doc::Expr::new("1 mm".to_string()),
             operation: Operation::NewBody,
             centred: false,
             turn: None,
@@ -225,7 +225,7 @@ fn refresh_pattern_bench() {
 }
 
 fn scratch(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-refresh-pattern-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-refresh-pattern-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     if cfg!(target_os = "macos") { dir.canonicalize().unwrap_or(dir) } else { dir }
@@ -240,7 +240,7 @@ fn component_xy_positions(s: &Session, component_name: &str) -> Vec<(f64, f64)> 
         .iter()
         .filter(|o| o.component == comp)
         .map(|o| {
-            let m = solidcraft_doc::joints::occurrence_world(&s.doc, o.id);
+            let m = forma_doc::joints::occurrence_world(&s.doc, o.id);
             (m[3][0], m[3][1])
         })
         .collect();
@@ -418,8 +418,8 @@ fn joint_on_component_pattern_copy_converges_in_one_refresh() {
     let copy_occ = source.doc.occurrences.iter().find(|o| o.component == seed_comp && o.id != seed_occ).unwrap().id;
 
     // Two plane datums with `flip: true` mate via `diag(1, -1, -1, 1)` (180 deg around X in
-    // `solidcraft_doc::joints::flip_of`), so Seed and its copy have local +Y along world -Y.
-    let copy_world = solidcraft_doc::joints::occurrence_world(&source.doc, copy_occ);
+    // `forma_doc::joints::flip_of`), so Seed and its copy have local +Y along world -Y.
+    let copy_world = forma_doc::joints::occurrence_world(&source.doc, copy_occ);
     assert!((copy_world[1][1] - (-1.0)).abs() < 1e-9, "copy local +Y should point along world -Y: {copy_world:?}");
 
     let rider = run(&mut source, "component.create", json!({"name": "Rider", "grounded": false}));
@@ -524,7 +524,7 @@ fn chained_component_pattern_and_subassembly_seed_follow_solved_pose_in_one_refr
 #[test]
 fn a_copy_held_by_its_own_joint_stays_where_the_joint_puts_it() {
     let world_xyz = |s: &Session, occ: u64| -> (f64, f64, f64) {
-        let m = solidcraft_doc::joints::occurrence_world(&s.doc, occ);
+        let m = forma_doc::joints::occurrence_world(&s.doc, occ);
         (m[3][0], m[3][1], m[3][2])
     };
     let assert_xyz = |actual: (f64, f64, f64), expected: (f64, f64, f64), ctx: &str| {

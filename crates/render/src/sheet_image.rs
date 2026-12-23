@@ -1,5 +1,5 @@
 //! A drawing's image file on paper (W38e, #5425): a PNG or JPEG decoded once, then stretched over
-//! its paper rectangle onto whatever pixel grid a writer asks for (`solidcraft_geom::paper::Pictures`).
+//! its paper rectangle onto whatever pixel grid a writer asks for (`forma_geom::paper::Pictures`).
 //!
 //! - Only PNG and JPEG, told by their bytes, and only whole files. The size is read from the
 //!   header and refused over [`MAX_IMAGE_PIXELS`] before anything is decoded.
@@ -13,11 +13,11 @@
 
 use std::io::Cursor;
 
+use forma_color::srgb::{decode8, encode8};
+use forma_geom::Aabb2;
+use forma_geom::paper::MAX_IMAGE_PIXELS;
+use forma_geom::pixel_grid::{GridWindow, PixelGrid};
 use image::{ImageDecoder, ImageReader};
-use solidcraft_color::srgb::{decode8, encode8};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::paper::MAX_IMAGE_PIXELS;
-use solidcraft_geom::pixel_grid::{GridWindow, PixelGrid};
 
 use crate::image_orientation;
 use crate::texture_input::is_whole;

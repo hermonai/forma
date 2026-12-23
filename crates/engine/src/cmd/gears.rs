@@ -4,10 +4,10 @@
 use cad_geom::det::DetMath;
 use std::sync::Arc;
 
+use forma_doc::{FeatureKind, SpurGear};
+use forma_kernel::api::Vec2;
+use forma_sketch::{CurveKind, LinkSource, PlaneOf};
 use serde_json::{Value, json};
-use solidcraft_doc::{FeatureKind, SpurGear};
-use solidcraft_kernel::api::Vec2;
-use solidcraft_sketch::{CurveKind, LinkSource, PlaneOf};
 
 use super::CommandSpec;
 use super::gear_profile::{GearSpec, outline};
@@ -338,7 +338,7 @@ fn gear_features(s: &Session, g: &GearSpec, e: &Extent, profile: Option<u64>, cm
     build(&mut probe, g, e, cmd)?;
     let mut kinds: Vec<_> = probe.doc.features.iter().filter(|f| f.component == comp).map(|f| f.kind.clone()).collect();
     if let (Some(id), [FeatureKind::Sketch { .. }, FeatureKind::Extrude { sketch, .. }]) = (profile, kinds.as_mut_slice()) {
-        *sketch = solidcraft_doc::SketchId(id);
+        *sketch = forma_doc::SketchId(id);
     }
     Ok(kinds)
 }
@@ -346,13 +346,13 @@ fn gear_features(s: &Session, g: &GearSpec, e: &Extent, profile: Option<u64>, cm
 /// A numbered side or sketch point could name a different tooth after a change of outline.
 /// Unlike a rebuild under new ids, keeping the extrusion's id would silently retarget that pick.
 fn check_tooth_picks(s: &Session, profile: u64, solid: u64, cmd: &str) -> Result<()> {
-    use solidcraft_doc::joints::{Coupling, JointOrigin, Size};
+    use forma_doc::joints::{Coupling, JointOrigin, Size};
     let side = format!("F{solid}:side");
     let blocked = |name: &str| bad(cmd, format!("`{name}` refers to this gear's tooth outline, whose numbering may change"));
     // A sketch's projection holds a curve or point of the outline by its id (alone, or inside an
     // intersection or a face offset), or a tooth's edge or face by a name made of that id. So
     // does the model plane a 3D constraint is held to.
-    let reads = |source: &LinkSource| solidcraft_doc::project::source_sketches(source).map_or(true, |read| read.contains(&profile));
+    let reads = |source: &LinkSource| forma_doc::project::source_sketches(source).map_or(true, |read| read.contains(&profile));
     let projected = |kind: &FeatureKind| {
         let FeatureKind::Sketch { sketch, .. } = kind else { return false };
         let named = |n: &String| n.contains(&side);

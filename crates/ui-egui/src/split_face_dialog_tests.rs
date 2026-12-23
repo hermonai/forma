@@ -13,9 +13,9 @@ use crate::dialogs_surface::Surf;
 use crate::scenario::Harness;
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::doc::FeatureKind;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::FeatureKind;
 
 const R: f64 = 29.0;
 
@@ -363,7 +363,7 @@ fn a_parts_hidden_origin_axis_is_a_direction() {
     let (sketch, wires) = sheet_with(&mut h, &[line_on_sheet(30.0)]);
     h.frames(2);
     assert!(h.app.session.visibility.shown_component_origins.is_empty(), "the part's Origin is off");
-    let axis = Sel::Axis { name: solidcraft_engine::origins::key(&[occurrence], "X"), feature: None };
+    let axis = Sel::Axis { name: forma_engine::origins::key(&[occurrence], "X"), feature: None };
     let d = split_dialog(&h, ON_SHEET, wires.iter().map(|id| wire(sketch, id)).collect(), Some(axis));
     let (_, p) = apply_commands(&h.app, &d).unwrap().remove(0);
     let sent: Vec<f64> = p["direction"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
@@ -716,7 +716,7 @@ fn no_control_changes_another_controls_value() {
     edit(&mut h, "Slanted");
     let start = values(&h);
     assert_eq!((start.0[1].clone(), start.1, start.2), (vec![wire(sketch, w1)], Some(Vec3::new(0.0, 0.6, 0.8)), true));
-    let tip = solidcraft_ui_text::tr_by_id("ui.split_face_keep_direction_tip");
+    let tip = forma_ui_text::tr_by_id("ui.split_face_keep_direction_tip");
     assert!(tip.contains("direction picked is used instead"), "the tip says which applies: {tip:?}");
 
     // The tick: its own value only.

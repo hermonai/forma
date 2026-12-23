@@ -1,6 +1,6 @@
 //! Drafted extrudes whose saved results change on open.
+use forma_engine::Session;
 use serde_json::json;
-use solidcraft_engine::Session;
 
 fn run(s: &mut Session, id: &str, p: serde_json::Value) {
     if let Err(e) = s.execute(id, &p) {
@@ -9,10 +9,10 @@ fn run(s: &mut Session, id: &str, p: serde_json::Value) {
 }
 
 fn volume(s: &Session) -> f64 {
-    s.model.state().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).map(|m| m.volume).unwrap_or(f64::NAN)).sum()
+    s.model.state().bodies.iter().map(|b| forma_kernel::measure(&b.body).map(|m| m.volume).unwrap_or(f64::NAN)).sum()
 }
 
-/// `draft-notch-split-0.67.1.sc` was saved by the SolidCraft 0.67.1 release CLI: the 10 × 4
+/// `draft-notch-split-0.67.1.sc` was saved by the FORMA 0.67.1 release CLI: the 10 × 4
 /// profile notched down to (5, 1), `(0,0) (10,0) (10,4) (6,4) (5,1) (4,4) (0,4)`, extruded 1 with
 /// a 45° inward taper and `corner: preserve_curvature`. 0.67.1 built it at 21.651561819869034 mm³,
 /// a body whose section crossed itself where the notch's tip reaches the base (#33619). Opened

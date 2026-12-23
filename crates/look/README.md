@@ -1,7 +1,7 @@
-# solidcraft-look
+# forma-look
 
-SolidCraft's look, ready to install into the UI kit (`solidcraft-ui-kit`), which ships no artwork,
-faces or themes of its own. SolidCraft installs it from here, and so can any other host that wants
+FORMA's look, ready to install into the UI kit (`forma-ui-kit`), which ships no artwork,
+faces or themes of its own. FORMA installs it from here, and so can any other host that wants
 the same look: one copy of each piece.
 
 | Item | What it is |
@@ -13,22 +13,22 @@ the same look: one copy of each piece.
 | `fonts::definitions()`, `fonts::apply(ctx, defs)`, `fonts::install(ctx)`, `fonts::PLEX_SANS`, `fonts::PLEX_MONO` | IBM Plex Sans (four weights of one variable face) and Plex Mono bound to the kit's weight families, egui's faces after them and Hack last |
 | `themes::BUILTIN`, `themes::install()` | The built-in theme files (`themes/*.json`) |
 
-A host that draws SolidCraft's icons plus a few masters of its own installs
-`solidcraft_ui_kit::icons::IconSet::extended(solidcraft_look::icons::DATA, extension)` with
-`solidcraft_ui_kit::icons::install`, then the other parts (`glyphs::install`, `themes::install`,
+A host that draws FORMA's icons plus a few masters of its own installs
+`forma_ui_kit::icons::IconSet::extended(forma_look::icons::DATA, extension)` with
+`forma_ui_kit::icons::install`, then the other parts (`glyphs::install`, `themes::install`,
 `fonts::install`). The extension's masters, aliases and default accents win a name both have.
 
-The workspace tab table is the app's, not the look's. The accent ramps are in `solidcraft-theme`.
+The workspace tab table is the app's, not the look's. The accent ramps are in `forma-theme`.
 
 Read `icons/AGENTS.md` and `icons/STYLE_GUIDE.md` before icon work.
 
 ## Licence
 
-The crate's licence expression is `(MIT OR Apache-2.0) AND LicenseRef-SolidCraft-Brand AND OFL-1.1`,
+The crate's licence expression is `(MIT OR Apache-2.0) AND LicenseRef-FORMA-Brand AND OFL-1.1`,
 because it ships three kinds of file:
 
 - **Code** (`src/`, `build.rs`, the icon tools in `icons/design/tools/`), the palette and alias
-  tables and the built-in themes (`themes/*.json`): MIT OR Apache-2.0, like the rest of SolidCraft.
+  tables and the built-in themes (`themes/*.json`): MIT OR Apache-2.0, like the rest of FORMA.
 - **Interface icon artwork**, the SVG masters in `icons/design/svg/`: the SolidCraft Brand Licence
   ([LICENSE-BRAND](../../LICENSE-BRAND)), except masters whose row in ATTRIBUTION.md names another
   licence. Use them as part of SolidCraft; using them in another program needs the maintainers'

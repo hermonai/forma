@@ -6,11 +6,11 @@ use crate::dialogs::tool_body::{ToolBody, render};
 use crate::selection::SelectionExt as _;
 use crate::tool_form::Field;
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::doc::{Expr, Mat, PathEntry, RailFit, SweepOrientation, SweepRail};
+use forma_engine::geom::prelude::*;
+use forma_engine::kernel::MAX_LOFT_RAILS;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::{Expr, Mat, PathEntry, RailFit, SweepOrientation, SweepRail};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::kernel::MAX_LOFT_RAILS;
 
 use crate::SolveApp;
 use crate::selection::{AXES, CURVES, EDGES, SelInput};
@@ -68,7 +68,7 @@ impl SweepOpts {
             SweepOrientation::Parallel => o.orientation = 1,
             SweepOrientation::Direction(d) => {
                 o.orientation = DIRECTION;
-                let world = solidcraft_engine::doc::apply_vector(frame, d.0);
+                let world = forma_engine::doc::apply_vector(frame, d.0);
                 match world.normalized().and_then(world_axis) {
                     Some(name) => pick = Some(Sel::Axis { name: name.into(), feature: None }),
                     None => o.direction = Some(world),

@@ -2,10 +2,10 @@
 //! every point within a tolerance (#20048).
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
+use forma_geom::MeshGeom;
+use forma_sketch::{CurveKind, Sketch};
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::MeshGeom;
-use solidcraft_sketch::{CurveKind, Sketch};
 
 use crate::Session;
 
@@ -33,7 +33,7 @@ fn bodies(s: &Session) -> Vec<(String, f64)> {
         .state()
         .bodies
         .iter()
-        .map(|b| (b.name.clone(), b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap().measure().volume))
+        .map(|b| (b.name.clone(), b.body.mesh(&forma_kernel::MeshTolerance::chord(1e-3)).unwrap().measure().volume))
         .collect()
 }
 

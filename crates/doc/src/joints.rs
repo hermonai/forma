@@ -16,15 +16,15 @@
 
 use cad_geom::det;
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::cell::LazyCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 use cad_values::{Plane, Vec3};
+use forma_geom::Aabb3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::Aabb3;
 
-use solidcraft_sketch::linalg;
+use forma_sketch::linalg;
 
 use crate::construct::{ConstructGeom, DatumRef};
 use crate::{DocError, Document, IDENTITY, Mat, ModelState, PlaneRef, Result, apply_point, apply_vector, mat_inverse, mat_mul};
@@ -936,7 +936,7 @@ impl RefShape {
                 .or_else(|| crate::construct::saved_edge(st, *at, name));
             if let Some((body, edge)) = found
                 && let Some(b) = st.body(&body)
-                && solidcraft_kernel::edge_circle(&b.body, edge).is_some()
+                && forma_kernel::edge_circle(&b.body, edge).is_some()
             {
                 return RefShape::Round;
             }
@@ -1846,7 +1846,7 @@ fn named_pick(doc: &Document, st: &ModelState, component: u64, pick: Vec3, face:
 /// placed by its offset, as a named face is).
 fn nearest_plane(doc: &Document, st: &ModelState, o: &JointOrigin, pick: Vec3) -> Result<(Vec3, Vec3)> {
     let comp = component_of(doc, o.part())?;
-    let mut best: Option<(f64, &crate::ModelBody, solidcraft_kernel::FaceInfo, Vec3)> = None;
+    let mut best: Option<(f64, &crate::ModelBody, forma_kernel::FaceInfo, Vec3)> = None;
     for b in component_bodies(doc, st, comp) {
         let offset = doc.model_body_offset(b);
         for f in b.joint_faces()?.iter() {
@@ -2098,7 +2098,7 @@ fn origin_key<'a, B: IntoIterator<Item = &'a crate::ModelBody>>(
     doc: &Document,
     o: &JointOrigin,
     bodies_for: &impl Fn(u64) -> B,
-) -> Option<((String, u64, Vec<u64>), Vec<solidcraft_kernel::Body>)> {
+) -> Option<((String, u64, Vec<u64>), Vec<forma_kernel::Body>)> {
     use std::hash::{Hash, Hasher};
     if o.snap.helper_alignment() {
         return None;
@@ -2305,11 +2305,11 @@ fn round_of(doc: &Document, st: &ModelState, o: &JointOrigin) -> Result<face::Ro
     let cyl = component_bodies(doc, st, comp)
         .into_iter()
         .filter_map(|b| match doc.model_body_offset(b) {
-            Some(m) => solidcraft_kernel::cylinder_face_at(&b.body, apply_point(&mat_inverse(m)?, pick)).map(|c| face::placed(m, c)),
-            None => solidcraft_kernel::cylinder_face_at(&b.body, pick),
+            Some(m) => forma_kernel::cylinder_face_at(&b.body, apply_point(&mat_inverse(m)?, pick)).map(|c| face::placed(m, c)),
+            None => forma_kernel::cylinder_face_at(&b.body, pick),
         })
         .min_by(|a, b| {
-            let off = |c: &solidcraft_kernel::CylinderFace| {
+            let off = |c: &forma_kernel::CylinderFace| {
                 let v = pick - c.axis_point;
                 ((v - c.axis * v.dot(c.axis)).len() - c.radius).abs()
             };
@@ -2327,7 +2327,7 @@ fn round_of(doc: &Document, st: &ModelState, o: &JointOrigin) -> Result<face::Ro
 }
 
 /// The cylindrical face of a circle-centre snap (component coordinates).
-fn circle_at(doc: &Document, st: &ModelState, o: &JointOrigin) -> Result<solidcraft_kernel::CylinderFace> {
+fn circle_at(doc: &Document, st: &ModelState, o: &JointOrigin) -> Result<forma_kernel::CylinderFace> {
     round_of(doc, st, o).map(|r| r.cylinder)
 }
 
@@ -5700,16 +5700,16 @@ mod tests {
     #[test]
     fn round_origin_ends_ignore_reference_tessellation() {
         use std::sync::Arc;
-        let plate = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(40.0, 40.0, 8.0)).unwrap();
-        let tool = solidcraft_kernel::cylinder(Vec3::new(20.0, 20.0, -1.0), Vec3::Z, 3.0, 10.0).unwrap();
-        let shape = solidcraft_kernel::boolean(&plate, &tool, solidcraft_kernel::BoolOp::Cut).unwrap().unwrap();
-        let wall = (0..shape.face_count()).find(|&f| solidcraft_kernel::cylinder_between_rims(&shape, f).is_some()).unwrap();
+        let plate = forma_kernel::box_solid(Vec3::ZERO, Vec3::new(40.0, 40.0, 8.0)).unwrap();
+        let tool = forma_kernel::cylinder(Vec3::new(20.0, 20.0, -1.0), Vec3::Z, 3.0, 10.0).unwrap();
+        let shape = forma_kernel::boolean(&plate, &tool, forma_kernel::BoolOp::Cut).unwrap().unwrap();
+        let wall = (0..shape.face_count()).find(|&f| forma_kernel::cylinder_between_rims(&shape, f).is_some()).unwrap();
         // The hole axis is (20, 20, z); the plate bounds its circles at z = 0 and
         // z = 8. A pick at z = 4 ties and takes the bottom; z = 7 takes the top.
         // These exact centres come from the planes, independently of chord tolerance.
         for chord in [0.5, 0.01, 0.001] {
             let b = crate::ModelBody::new("Plate".into(), shape.clone(), 1);
-            let mesh = shape.mesh(&solidcraft_kernel::MeshTolerance { chord, angle: Some(0.4) }).unwrap();
+            let mesh = shape.mesh(&forma_kernel::MeshTolerance { chord, angle: Some(0.4) }).unwrap();
             b.mesh_cell().upgrade().unwrap().set(Arc::new(mesh)).unwrap();
             for (z, expected, axis) in [(4.0, Vec3::new(20.0, 20.0, 0.0), -Vec3::Z), (7.0, Vec3::new(20.0, 20.0, 8.0), Vec3::Z)] {
                 let pick = Vec3::new(23.0, 20.0, z);
@@ -5732,19 +5732,17 @@ mod tests {
 
     #[test]
     fn round_origin_keeps_named_end_and_axis_after_oblique_cut() {
-        let cylinder = solidcraft_kernel::cylinder(Vec3::ZERO, Vec3::Z, 3.0, 10.0).unwrap();
+        let cylinder = forma_kernel::cylinder(Vec3::ZERO, Vec3::Z, 3.0, 10.0).unwrap();
         // The plane z = 7 + x leaves the bottom circle z = 0 intact and makes
         // an elliptical top. The Z axis still passes through (0, 0, z).
         let plane = Plane::from_normal(Vec3::new(0.0, 0.0, 7.0), Vec3::new(-1.0, 0.0, 1.0)).unwrap();
-        let shape =
-            solidcraft_kernel::trim_keep(&cylinder, &solidcraft_kernel::SplitTool::Plane(plane), solidcraft_kernel::TrimKeep::Side(Vec3::ZERO))
-                .unwrap();
+        let shape = forma_kernel::trim_keep(&cylinder, &forma_kernel::SplitTool::Plane(plane), forma_kernel::TrimKeep::Side(Vec3::ZERO)).unwrap();
         let wall = (0..shape.face_count())
-            .find(|&f| matches!(solidcraft_kernel::face_surface(&shape, f), Some(solidcraft_kernel::FaceSurface::Cylinder { .. })))
+            .find(|&f| matches!(forma_kernel::face_surface(&shape, f), Some(forma_kernel::FaceSurface::Cylinder { .. })))
             .unwrap();
-        assert!(solidcraft_kernel::cylinder_between_rims(&shape, wall).is_none());
+        assert!(forma_kernel::cylinder_between_rims(&shape, wall).is_none());
         let bottom = (0..shape.face_count())
-            .find(|&f| matches!(solidcraft_kernel::face_surface(&shape, f), Some(solidcraft_kernel::FaceSurface::Plane { point, .. }) if point.z == 0.0))
+            .find(|&f| matches!(forma_kernel::face_surface(&shape, f), Some(forma_kernel::FaceSurface::Plane { point, .. }) if point.z == 0.0))
             .unwrap();
         let mut st = ModelState::default();
         st.bodies.push(crate::ModelBody::new("Cylinder".into(), shape, 1));
@@ -6769,7 +6767,7 @@ mod tests {
     }
 
     /// The grouping's work before and after on large inputs (counts, not times):
-    /// `cargo test -p solidcraft-doc --lib loop_groups_bench -- --ignored --nocapture`.
+    /// `cargo test -p forma-doc --lib loop_groups_bench -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn loop_groups_bench() {

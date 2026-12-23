@@ -3,17 +3,17 @@ use crate::{
     SolveApp,
     ui_kit::{DetailEvent, DetailFinding, DetailKey, DetailSetting, DetailValue, Details},
 };
-use serde_json::{Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     status_details::ContinuityDetail,
     status_items::{StatusItem, StatusSetting},
 };
+use serde_json::{Value, json};
 
-fn tr(msg: solidcraft_ui_text::Msg) -> String {
-    solidcraft_ui_text::tr(msg).to_owned()
+fn tr(msg: forma_ui_text::Msg) -> String {
+    forma_ui_text::tr(msg).to_owned()
 }
 fn field(id: &str, label: &str, value: DetailValue) -> DetailSetting {
-    DetailSetting { id: id.into(), label: solidcraft_ui_text::tr_by_id(label).to_owned(), value, enabled: true, stacked: false }
+    DetailSetting { id: id.into(), label: forma_ui_text::tr_by_id(label).to_owned(), value, enabled: true, stacked: false }
 }
 fn length(app: &SolveApp, value: f64) -> DetailValue {
     DetailValue::Length { value, units: app.session.doc.units.clone(), decimals: app.preferences.length_decimals }
@@ -107,26 +107,26 @@ pub(crate) fn description(app: &SolveApp, effect: &StatusItem) -> Details {
         }
         StatusSetting::Thickness { min_mm, max_mm, method, focus, edge_margin_mm } => {
             details.caption = Some(match method {
-                solidcraft_engine::ThicknessMethod::Ray => tr(msg!("ui.details_thickness_caption")),
-                solidcraft_engine::ThicknessMethod::Ball => tr(msg!("ui.details_thickness_sharp_edge_note")),
+                forma_engine::ThicknessMethod::Ray => tr(msg!("ui.details_thickness_caption")),
+                forma_engine::ThicknessMethod::Ball => tr(msg!("ui.details_thickness_sharp_edge_note")),
             });
-            let method_idx = usize::from(method == solidcraft_engine::ThicknessMethod::Ball);
+            let method_idx = usize::from(method == forma_engine::ThicknessMethod::Ball);
             let method_options = vec![tr(msg!("ui.details_thickness_method_ray")), tr(msg!("ui.details_thickness_method_ball"))];
             // Without a thickest wall, the field shows where the colours end (twice the thinnest);
             // typing one sets it, and the check takes it away again.
             details.settings = vec![
                 field("min", "ui.details_thinnest", length(app, min_mm)),
                 field("limit", "ui.details_thickest_limit", DetailValue::Check(max_mm.is_some())),
-                field("max", "ui.details_thickest", length(app, solidcraft_engine::thickness_far(min_mm, max_mm))),
+                field("max", "ui.details_thickest", length(app, forma_engine::thickness_far(min_mm, max_mm))),
                 field("method", "ui.details_thickness_method", DetailValue::Choice { selected: method_idx, options: method_options }),
                 field("focus", "ui.details_thickness_focus", DetailValue::Check(focus)),
                 field("edge_margin", "ui.details_thickness_edge_margin", length(app, edge_margin_mm)),
             ];
-            let t = solidcraft_theme::Tokens::get();
+            let t = forma_theme::Tokens::get();
             let a = &t.analysis;
-            let col = solidcraft_theme::srgb;
+            let col = forma_theme::srgb;
             let mm = |v: f64| crate::prefs::show_mm(app, v, 1);
-            let far = solidcraft_engine::thickness_far(min_mm, max_mm);
+            let far = forma_engine::thickness_far(min_mm, max_mm);
             let (below_count, above_count) = thickness_clipped_counts(app, min_mm, max_mm);
             details.key.push(DetailKey {
                 colour: col(a.thickness_clip[0]),
@@ -163,7 +163,7 @@ pub(crate) fn description(app: &SolveApp, effect: &StatusItem) -> Details {
                 let flip = normal.iter().zip(n).map(|(a, b)| a * b).sum::<f64>() < 0.0;
                 let angle = |id: &str, label: &str, value: f64| DetailSetting {
                     id: id.into(),
-                    label: solidcraft_ui_text::tr_label(label).to_owned(),
+                    label: forma_ui_text::tr_label(label).to_owned(),
                     value: DetailValue::Angle(value),
                     enabled: true,
                     stacked: false,
@@ -186,7 +186,7 @@ pub(crate) fn description(app: &SolveApp, effect: &StatusItem) -> Details {
                 if let Some(&t) = app.session.section.first().and_then(|plane| app.session.section_slices.get(&plane.id)) {
                     details.settings.push(DetailSetting {
                         id: "thickness".into(),
-                        label: solidcraft_ui_text::tr_label("Thickness").to_owned(),
+                        label: forma_ui_text::tr_label("Thickness").to_owned(),
                         value: length(app, t),
                         enabled: true,
                         stacked: false,
@@ -199,11 +199,11 @@ pub(crate) fn description(app: &SolveApp, effect: &StatusItem) -> Details {
         StatusSetting::Isolate { .. } => {
             let shows = crate::viewport::ISOLATE_SHOWS;
             let selected = shows.iter().position(|(show, _, _)| *show == app.preferences.isolate_others).unwrap_or(0);
-            let options = shows.iter().map(|(_, _, label)| solidcraft_ui_text::tr_by_id(label).to_owned()).collect();
+            let options = shows.iter().map(|(_, _, label)| forma_ui_text::tr_by_id(label).to_owned()).collect();
             // "Other parts display as" is longer than the label column: above its choice.
             details.settings.push(DetailSetting { stacked: true, ..field("show", "ui.isolate_show", DetailValue::Choice { selected, options }) });
             // Whether clicks select the parts drawn, only while they are drawn.
-            if app.preferences.isolate_others != solidcraft_engine::schema::view_navigation::IsolateShow::Hidden {
+            if app.preferences.isolate_others != forma_engine::schema::view_navigation::IsolateShow::Hidden {
                 let selected = usize::from(!app.preferences.isolate_others_pick);
                 let options = vec![tr!("ui.isolate_pick_select").to_owned(), tr!("ui.isolate_pick_through").to_owned()];
                 details.settings.push(DetailSetting { stacked: true, ..field("pick", "ui.isolate_pick", DetailValue::Choice { selected, options }) });
@@ -233,7 +233,7 @@ pub(crate) fn description(app: &SolveApp, effect: &StatusItem) -> Details {
 }
 
 fn continuity_description(app: &SolveApp, details: &mut Details) {
-    use solidcraft_engine::status_details::ContinuityVerdict as V;
+    use forma_engine::status_details::ContinuityVerdict as V;
     let rows = app.session.continuity_details();
     let Some(row) = selected(app, &rows) else { return };
     details.caption = Some(tr(msg!("ui.details_continuity_caption")));
@@ -252,7 +252,7 @@ fn continuity_description(app: &SolveApp, details: &mut Details) {
     if !row.current {
         details.caption = Some(tr(msg!("ui.details_continuity_stale")));
     }
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     for (label, colour, count) in [
         ("ui.details_smooth", t.continuity[0], rows.iter().filter(|s| s.verdict == V::Smooth).count()),
         ("ui.details_jump", t.continuity[1], rows.iter().filter(|s| s.verdict == V::CurvatureJump).count()),
@@ -261,7 +261,7 @@ fn continuity_description(app: &SolveApp, details: &mut Details) {
         details.key.push(DetailKey {
             colour,
             pattern: label == "ui.details_sharp_gap",
-            label: solidcraft_ui_text::tr_by_id(label).to_owned(),
+            label: forma_ui_text::tr_by_id(label).to_owned(),
             value: count.to_string(),
             numeric: false,
             pattern_colour: (label == "ui.details_sharp_gap").then_some(t.continuity[3]),
@@ -312,15 +312,15 @@ pub(crate) fn edit_params(app: &SolveApp, effect: &StatusItem, id: &str, value: 
             let max = match id {
                 "max" => Some(scalar(value)?),
                 // On: the end the colours have now becomes the thickest wall; off: none.
-                "limit" => check(value)?.then(|| solidcraft_engine::thickness_far(min_mm, max_mm)),
+                "limit" => check(value)?.then(|| forma_engine::thickness_far(min_mm, max_mm)),
                 _ => max_mm,
             };
             let method = match (id, value) {
                 ("method", DetailValue::Choice { selected, .. }) => {
                     if *selected == 1 {
-                        solidcraft_engine::ThicknessMethod::Ball
+                        forma_engine::ThicknessMethod::Ball
                     } else {
-                        solidcraft_engine::ThicknessMethod::Ray
+                        forma_engine::ThicknessMethod::Ray
                     }
                 }
                 _ => method,
@@ -331,7 +331,7 @@ pub(crate) fn edit_params(app: &SolveApp, effect: &StatusItem, id: &str, value: 
             if let Some(max) = max {
                 params["max"] = json!(format!("{max} mm"));
             }
-            if method == solidcraft_engine::ThicknessMethod::Ball {
+            if method == forma_engine::ThicknessMethod::Ball {
                 params["method"] = json!("ball");
             }
             if focus {
@@ -430,7 +430,7 @@ pub(crate) fn dispatch(app: &mut SolveApp, ctx: &egui::Context, owner: &str, eve
         }
         // Whether clicks select the parts drawn: a display setting too.
         DetailEvent::Change(id, DetailValue::Choice { selected, .. })
-            if id == "pick" && effect.id == solidcraft_engine::status_items::StatusId::Isolate =>
+            if id == "pick" && effect.id == forma_engine::status_items::StatusId::Isolate =>
         {
             if let Err(error) = app.run("view.isolate_others", json!({ "pick": selected == 0 })) {
                 app.set_status(error, true);
@@ -438,7 +438,7 @@ pub(crate) fn dispatch(app: &mut SolveApp, ctx: &egui::Context, owner: &str, eve
         }
         // How the view shows what the Isolate hid: a display setting, not the Isolate's own command.
         DetailEvent::Change(id, DetailValue::Choice { selected, .. })
-            if id == "show" && effect.id == solidcraft_engine::status_items::StatusId::Isolate =>
+            if id == "show" && effect.id == forma_engine::status_items::StatusId::Isolate =>
         {
             if let Some((_, show, _)) = crate::viewport::ISOLATE_SHOWS.get(selected)
                 && let Err(error) = app.run("view.isolate_others", json!({ "show": show }))
@@ -456,7 +456,7 @@ pub(crate) fn dispatch(app: &mut SolveApp, ctx: &egui::Context, owner: &str, eve
         DetailEvent::Target(id) if effect.command == "inspect.continuity" => {
             let Some((body, edge)) = serde_json::from_str::<(String, usize)>(&id).ok() else { return };
             let Some(points) = app.session.continuity_target_points(&body, edge) else { return };
-            let mut bounds = solidcraft_engine::geom::Aabb3::EMPTY;
+            let mut bounds = forma_engine::geom::Aabb3::EMPTY;
             for point in points {
                 bounds.add(*point);
             }
@@ -464,7 +464,7 @@ pub(crate) fn dispatch(app: &mut SolveApp, ctx: &egui::Context, owner: &str, eve
                 return;
             }
             let mut camera = app.cam;
-            camera.fit(&solidcraft_engine::render::view_bounds(&bounds));
+            camera.fit(&forma_engine::render::view_bounds(&bounds));
             let params = json!({"camera":{"target":camera.target,"yaw":camera.yaw,"pitch":camera.pitch,"distance":camera.distance,"fov":camera.fov,"roll":camera.roll}});
             if let Err(error) = app.run("view.apply", params) {
                 app.set_status(error, true);
@@ -489,8 +489,8 @@ pub(crate) fn legacy_description(app: &SolveApp) -> Details {
     let mut details = Details::default();
     if let Some((title, along, rows)) = crate::viewport::analysis_legend_data(app) {
         details.caption = Some(along.map_or_else(|| title.to_owned(), |along| format!("{title}\n{along}")));
-        let t = solidcraft_theme::Tokens::get();
-        let col = solidcraft_theme::srgb;
+        let t = forma_theme::Tokens::get();
+        let col = forma_theme::srgb;
         let clip_black = col(t.analysis.thickness_clip[0]);
         let clip_white = col(t.analysis.thickness_clip[1]);
         details.key = rows
@@ -557,16 +557,15 @@ pub(crate) fn legacy_legends(app: &SolveApp, ui: &mut egui::Ui, viewport: egui::
         descriptions.push(("analysis:legend", legacy_description(app)));
     }
     if (!app.preferences.viewport_analysis_status || !app.preferences.viewport_status_details) && !app.session.continuity.is_empty() {
-        let t = solidcraft_theme::Tokens::get();
+        let t = forma_theme::Tokens::get();
         // Best to worst: the curvature-continuous orders share a colour, then a gap between faces.
-        let mut classes: Vec<Option<solidcraft_engine::kernel::Continuity>> =
-            solidcraft_engine::kernel::Continuity::ALL.into_iter().rev().map(Some).collect();
+        let mut classes: Vec<Option<forma_engine::kernel::Continuity>> = forma_engine::kernel::Continuity::ALL.into_iter().rev().map(Some).collect();
         classes.push(None);
         let key = classes
             .into_iter()
             .map(|order| DetailKey {
                 colour: crate::viewport::continuity_color(&t, order),
-                label: solidcraft_ui_text::tr_by_id(crate::sketch_tools::order_class(order)).to_owned(),
+                label: forma_ui_text::tr_by_id(crate::sketch_tools::order_class(order)).to_owned(),
                 pattern: order.is_none(),
                 value: String::new(),
                 numeric: false,
@@ -577,10 +576,10 @@ pub(crate) fn legacy_legends(app: &SolveApp, ui: &mut egui::Ui, viewport: egui::
     }
     let mut free = crate::shell::workspace_content(app, viewport);
     if let Some(frame) = app.universal_panel_frame() {
-        let gap = solidcraft_theme::Tokens::get().space_8;
+        let gap = forma_theme::Tokens::get().space_8;
         for section in &frame.layout.sections {
             let bounds = crate::panel_runtime::egui_rect(section.outer);
-            if section.zone == solidcraft_engine::panels::Zone::Left && bounds.intersects(free) {
+            if section.zone == forma_engine::panels::Zone::Left && bounds.intersects(free) {
                 free.min.x = (bounds.right() + gap).clamp(free.left(), free.right());
             }
         }
@@ -589,7 +588,7 @@ pub(crate) fn legacy_legends(app: &SolveApp, ui: &mut egui::Ui, viewport: egui::
     for (id, description) in descriptions {
         if let Some(rect) = legacy_legend(app, ui, free, id, &description) {
             placed.push(rect);
-            free.max.y = (rect.top() - solidcraft_theme::Tokens::get().space_8).max(free.top());
+            free.max.y = (rect.top() - forma_theme::Tokens::get().space_8).max(free.top());
         }
     }
     placed
@@ -599,7 +598,7 @@ fn legacy_legend(_app: &SolveApp, ui: &mut egui::Ui, free: egui::Rect, id: &str,
     if description.key.is_empty() {
         return None;
     }
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let container = crate::ui_kit::Container::new(ui.ctx(), crate::ui_kit::Surface::ViewportStatus);
     let result = container
         .area(egui::Id::unique(id))

@@ -1,11 +1,11 @@
 //! solidcore's body-making operations ([`Modelling`]): each the call this crate made before the
 //! interface existed.
 
+use forma_kernel_api::assembly::Assembly;
+use forma_kernel_api::{Axis2, BoolOp, ChamferSide, ExtrudeSides, FilletTurn, Modelling, Primitive, RevolveSides, Taper, TrimKeep};
+use forma_kernel_api::{Helix, PathSpan, PointPath, RailFit, SweepOptions};
 use solidcore_record::brep::history::FaceProv;
 use solidcore_record::{Loop2, Plane, Region2, Vec3};
-use solidcraft_kernel_api::assembly::Assembly;
-use solidcraft_kernel_api::{Axis2, BoolOp, ChamferSide, ExtrudeSides, FilletTurn, Modelling, Primitive, RevolveSides, Taper, TrimKeep};
-use solidcraft_kernel_api::{Helix, PathSpan, PointPath, RailFit, SweepOptions};
 
 use crate::SplitTool;
 
@@ -90,7 +90,7 @@ impl Modelling for Solidcore {
         crate::blend::chamfer_sides(body, edges, d1, side, flip)
     }
 
-    fn chamfer_end(&self, body: &Body, end: &solidcraft_kernel_api::EndChamfer) -> Result<Body> {
+    fn chamfer_end(&self, body: &Body, end: &forma_kernel_api::EndChamfer) -> Result<Body> {
         crate::blend::chamfer_end(body, end)
     }
 
@@ -153,7 +153,7 @@ impl Modelling for Solidcore {
         }
     }
 
-    fn swept_volume(&self, body: &Body, motion: &solidcraft_kernel_api::sweep::SolidMotion) -> Result<Body> {
+    fn swept_volume(&self, body: &Body, motion: &forma_kernel_api::sweep::SolidMotion) -> Result<Body> {
         crate::swept_volume::swept_volume(body, motion)
     }
 

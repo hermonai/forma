@@ -2,11 +2,11 @@
 //! after it is then part of the model again, but it must not be shown while the sketch is edited
 //! (#1167): the history is rolled back, the view of it is not. A body the sketch is built on stays.
 
+use forma_derive::json;
+use forma_geom::prelude::*;
+use forma_kernel::api::record::Vec3;
+use forma_sketch::LinkSource;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_sketch::LinkSource;
 
 use crate::Session;
 
@@ -122,7 +122,7 @@ fn a_body_the_sketch_sits_on_stays_shown() {
     };
     run(&mut s, "sketch.create", json!({"plane": top, "name": "Edited"}));
     let anchored = match s.doc.find_feature("Edited").map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { anchor, .. }, .. }) => anchor.is_some(),
+        Some(forma_doc::FeatureKind::Sketch { plane: forma_doc::PlaneRef::Face { anchor, .. }, .. }) => anchor.is_some(),
         other => panic!("not attached to a face: {other:?}"),
     };
     assert!(anchored, "the face attachment names its body");
@@ -179,7 +179,7 @@ fn a_body_the_base_import_of_remove_history_builds_again_is_not_hidden() {
     run(&mut s, "solid.fillet", json!({"body": "Gone", "edges": [[30, 5, 10]], "radius": 1}));
     let out = run(&mut s, "body.remove_history", json!({"body": "Gone"}));
     assert!(out["remove"].is_string(), "a Remove feature was added: {out}");
-    assert!(s.doc.features.iter().any(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Remove { .. })));
+    assert!(s.doc.features.iter().any(|f| matches!(f.kind, forma_doc::FeatureKind::Remove { .. })));
     run(&mut s, "timeline.roll_to", json!({"feature": "Edited"}));
     run(&mut s, "sketch.edit", json!({"sketch": "Edited"}));
     // The rolled-back history still has the body, and the base import builds it again at the end.
@@ -249,11 +249,11 @@ fn an_import_that_skips_a_body_does_not_clear_its_removal() {
         .doc
         .features
         .iter()
-        .find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Import { .. }) && f.body_names.iter().any(|n| n == "Gone"))
+        .find(|f| matches!(f.kind, forma_doc::FeatureKind::Import { .. }) && f.body_names.iter().any(|n| n == "Gone"))
         .map(|f| f.id)
         .expect("the base import");
     if let Some(f) = s.doc_mut().feature_mut(base)
-        && let solidcraft_doc::FeatureKind::Import { skip, .. } = &mut f.kind
+        && let forma_doc::FeatureKind::Import { skip, .. } = &mut f.kind
     {
         *skip = vec![0];
     }

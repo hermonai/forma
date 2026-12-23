@@ -12,14 +12,14 @@
 //! of mass in the view with the principal axes standing out of it.
 
 use cad_geom::det::DetMath;
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 use std::sync::Arc;
 
 use cad_values::Vec3;
 use egui::{Align2, FontId, Stroke};
+use forma_engine::doc::metadata::{ALSO_EXPORT, ALSO_EXPORT_FORMATS, CACHE_LEVEL, DESCRIPTION, FINISH, Owner, keys};
+use forma_engine::doc::progress::Progress;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::doc::metadata::{ALSO_EXPORT, ALSO_EXPORT_FORMATS, CACHE_LEVEL, DESCRIPTION, FINISH, Owner, keys};
-use solidcraft_engine::doc::progress::Progress;
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -33,7 +33,7 @@ const OTHERS_ROWS: f32 = 6.0;
 
 /// What is being typed; the properties themselves live in the document.
 pub struct DesignProperties {
-    /// Each of SolidCraft's design properties' text when the window opened, in
+    /// Each of FORMA's design properties' text when the window opened, in
     /// `keys(Owner::Design)` order.
     pub opened: Vec<String>,
     /// The fields as edited.
@@ -185,13 +185,13 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
         d.refused = None;
     }
     let metadata = app.session.doc.metadata.clone();
-    let title = solidcraft_ui_text::tr_label("Design Properties");
+    let title = forma_ui_text::tr_label("Design Properties");
     let window = ui_kit::Window::new(egui::Id::unique("sc_design_properties"), "settings", title).fields();
     let (pivot, at) = crate::shell::floating_editor_anchor(app, ctx);
     let window = window.placed(pivot, at);
     let (closed, action) = window.show(ctx, true, |ui| {
         for (i, k) in keys(Owner::Design).enumerate() {
-            let (key, label) = (k.name, solidcraft_ui_text::tr_by_id(k.label));
+            let (key, label) = (k.name, forma_ui_text::tr_by_id(k.label));
             let Some(field) = d.fields.get_mut(i) else { continue };
             if key == DESCRIPTION {
                 ui_kit::multiline_text_field(ui, label, egui::Id::unique(("sc_design_properties", key)), field);
@@ -312,8 +312,8 @@ fn follow_design(app: &mut SolveApp) {
 /// together (each in a row of its own, #32005), or the bodies when only bodies are selected.
 /// Nothing for an empty selection or one of faces, edges or sketches, nor for placements of
 /// which one is inside another (its bodies would count twice).
-fn selected_object(selection: &[solidcraft_engine::Sel]) -> Option<(&'static str, Value, String)> {
-    use solidcraft_engine::Sel;
+fn selected_object(selection: &[forma_engine::Sel]) -> Option<(&'static str, Value, String)> {
+    use forma_engine::Sel;
     if let [Sel::Occurrence { path }] = selection
         && !path.is_empty()
     {
@@ -400,7 +400,7 @@ fn opened(app: &mut SolveApp, reply: Result<Value, String>, fallback: String) {
 /// channel once `hold` returns (which only tests make wait).
 #[cfg(not(target_arch = "wasm32"))]
 fn measure_beside(
-    mut copy: solidcraft_engine::Session,
+    mut copy: forma_engine::Session,
     command: &str,
     params: &Value,
     progress: Arc<Progress>,
@@ -411,7 +411,7 @@ fn measure_beside(
     std::thread::Builder::new()
         .name("properties".into())
         .spawn(move || {
-            let reply = solidcraft_engine::doc::progress::watch(progress, || copy.execute(&command, &params));
+            let reply = forma_engine::doc::progress::watch(progress, || copy.execute(&command, &params));
             hold();
             let _ = tx.send(reply.map_err(|e| e.to_string()));
         })
@@ -422,7 +422,7 @@ fn measure_beside(
 /// No threads on the web: measured here.
 #[cfg(target_arch = "wasm32")]
 fn measure_beside(
-    _copy: solidcraft_engine::Session,
+    _copy: forma_engine::Session,
     _command: &str,
     _params: &Value,
     _progress: Arc<Progress>,
@@ -473,7 +473,7 @@ fn show_measuring(app: &mut SolveApp, ctx: &egui::Context) {
 /// path of occurrence ids, the Browser row whose menu asked) must be one of them. Whether it
 /// opened: not for one placement, a selection of other things, or one placement inside another.
 pub(crate) fn open_selected_placements(app: &mut SolveApp, clicked: Option<&Value>) -> bool {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     let selection = &app.session.selection;
     if !matches!(selection.as_slice(), [Sel::Occurrence { .. }, Sel::Occurrence { .. }, ..]) {
         return false;
@@ -495,9 +495,7 @@ pub fn open_selected(app: &mut SolveApp) {
         return;
     }
     let (command, params) = match app.session.selection.as_slice() {
-        [solidcraft_engine::Sel::Occurrence { path }] if !path.is_empty() => {
-            ("occurrence.properties", json!({"occurrence": path.last(), "path": path}))
-        }
+        [forma_engine::Sel::Occurrence { path }] if !path.is_empty() => ("occurrence.properties", json!({"occurrence": path.last(), "path": path})),
         // Named, so the card stays this component's when another one is activated.
         _ => ("component.properties", json!({"component": app.session.active_component})),
     };
@@ -602,7 +600,7 @@ fn axis_label(n: usize) -> String {
 pub fn overlay(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
     let Some((centre, axes, reach)) = app.menu.props.as_ref().and_then(|(_, v)| centre_and_axes(v)) else { return };
     let Some(at) = proj.to_screen(centre) else { return };
-    let tk = solidcraft_theme::Tokens::view();
+    let tk = forma_theme::Tokens::view();
     for (n, (axis, colour)) in axes.iter().zip(tk.principal_axes()).enumerate() {
         let Some(tip) = proj.to_screen(centre + *axis * reach) else { continue };
         painter.line_segment([at, tip], Stroke::new(2.0, colour));
@@ -710,7 +708,7 @@ pub fn show_object(app: &mut SolveApp, ctx: &egui::Context) {
         rows.push(("Density", format!("{:.3} g/cm³", number(b, "density_g_cm3"))));
     }
     if !bodies.is_empty() && skipped == bodies.len() as u64 {
-        rows.push(("", solidcraft_ui_text::tr_label("Open surface — no volume").to_string()));
+        rows.push(("", forma_ui_text::tr_label("Open surface — no volume").to_string()));
     } else {
         rows.push(("Mass", crate::prefs::show_mass(app, number(total, "mass_g"))));
         if let Some(mass) = v["physical_override"]["mass"].as_f64() {
@@ -792,7 +790,7 @@ pub fn show_object(app: &mut SolveApp, ctx: &egui::Context) {
         ui_kit::Window::new(egui::Id::unique("sc_props"), "settings", &heading).actions("", "ui.close", None).show(ctx, true, |ui| {
             // Each value copies itself as shown, unit and all, when clicked (#12218).
             for (label, value) in &rows {
-                let label = solidcraft_ui_text::tr_label(label);
+                let label = forma_ui_text::tr_label(label);
                 let name = format!("{label}: {value}");
                 ui_kit::row(ui, label, |ui| copied |= ui_kit::copy_cell(ui, value, &name, false, &copy_hint));
             }
@@ -913,8 +911,8 @@ fn matrix_copy(m: &Value) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use forma_engine::geom::prelude::*;
     use serde_json::json;
-    use solidcraft_engine::geom::prelude::*;
 
     use crate::scenario::Harness;
 
@@ -1073,14 +1071,14 @@ mod tests {
     #[test]
     fn each_field_is_labelled_from_the_table_of_keys() {
         crate::i18n::install();
-        use solidcraft_engine::doc::metadata::{KEYS, Owner, keys};
-        let english = solidcraft_ui_text::Locale::for_language("en");
+        use forma_engine::doc::metadata::{KEYS, Owner, keys};
+        let english = forma_ui_text::Locale::for_language("en");
         for k in KEYS {
             assert_ne!(english.text(k.label), k.label, "`{}`'s label is in the English catalog", k.name);
         }
         let mut h = Harness::new();
         h.app.preferences.language = "en".into();
-        // A key a newer SolidCraft might read: kept as another tool's data, never labelled as one of ours.
+        // A key a newer FORMA might read: kept as another tool's data, never labelled as one of ours.
         h.app.session.doc_mut().metadata.0.insert("future_key".into(), json!("kept"));
         h.step(&json!({"start": "document.metadata"})).unwrap();
         h.frames(2);
@@ -1115,7 +1113,7 @@ mod tests {
         assert!((reach - 1400f64.sqrt() / 3.0).abs() < 1e-9, "{reach}");
         // #24488: each axis is named as its row and drawn in none of the X, Y and Z colours.
         assert_eq!(super::axis_label(2), "Principal axis 3");
-        let tk = solidcraft_theme::Tokens::view();
+        let tk = forma_theme::Tokens::view();
         for colour in tk.principal_axes() {
             assert!(!tk.axes().contains(&colour), "{colour:?} is an X, Y or Z colour");
         }
@@ -1165,7 +1163,7 @@ mod tests {
         let c = h.app.run("component.create", json!({"name": "Pin", "grounded": false})).unwrap();
         h.app.run("solid.cylinder", json!({"radius": 4, "height": 10, "base": [50, 0, 0]})).unwrap();
         let occurrence = c["occurrence"].as_u64().unwrap();
-        h.app.session.selection = vec![solidcraft_engine::Sel::Occurrence { path: vec![occurrence] }];
+        h.app.session.selection = vec![forma_engine::Sel::Occurrence { path: vec![occurrence] }];
         h.step(&json!({"start": "component.properties"})).unwrap();
         let (title, v) = h.app.menu.props.clone().expect("the window opens on the placement");
         assert_eq!((title.as_str(), v["occurrence"].as_u64()), ("Pin:1", Some(occurrence)), "{v}");
@@ -1183,7 +1181,7 @@ mod tests {
         let mut h = Harness::new();
         h.app.run("parameters.add", json!({"name":"len","expression":"10 mm"})).unwrap();
         h.app.run("solid.box", json!({"length": "len", "width": 10, "height": 10, "body_name": "Block"})).unwrap();
-        h.app.session.selection = vec![solidcraft_engine::Sel::Body { name: "Block".into() }];
+        h.app.session.selection = vec![forma_engine::Sel::Body { name: "Block".into() }];
         super::open_object(&mut h.app, "inspect.measure", &json!({"bodies": ["Block"]}), "Block".into());
         h.frames(2);
         let volume = |h: &Harness| h.app.menu.props.as_ref().and_then(|(_, v)| v["total"]["volume_mm3"].as_f64());
@@ -1255,10 +1253,10 @@ mod tests {
         // worker rather than leaving it to measure on for minutes.
         let (_tx, rx) = std::sync::mpsc::channel::<Result<serde_json::Value, String>>();
         super::close_object(&mut h.app);
-        let progress = std::sync::Arc::new(solidcraft_engine::doc::progress::Progress::default());
+        let progress = std::sync::Arc::new(forma_engine::doc::progress::Progress::default());
         h.app.menu.props_measuring = Some(super::Measuring { fallback: String::new(), rx, progress: progress.clone() });
-        solidcraft_engine::doc::progress::watch(progress.clone(), || {
-            if let Some(w) = solidcraft_engine::kernel::watch::current() {
+        forma_engine::doc::progress::watch(progress.clone(), || {
+            if let Some(w) = forma_engine::kernel::watch::current() {
                 w.progress("measuring", 3, 10);
             }
         });
@@ -1324,7 +1322,7 @@ mod tests {
     /// a face, or nothing, leaves it as it is; a closed window stays closed.
     #[test]
     fn the_open_window_follows_the_selection() {
-        use solidcraft_engine::Sel;
+        use forma_engine::Sel;
         let mut h = Harness::new();
         let mut made = Vec::new();
         for (name, at) in [("left", 100.0), ("right", 300.0)] {
@@ -1365,7 +1363,7 @@ mod tests {
     /// selected with one inside it has nothing to measure: the window stays as it was.
     #[test]
     fn several_selected_placements_show_a_row_each_and_their_total() {
-        use solidcraft_engine::Sel;
+        use forma_engine::Sel;
         let mut h = Harness::new();
         let mut made = Vec::new();
         for (name, side, parent) in [("left", 10.0, None), ("right", 20.0, None), ("inner", 5.0, Some("right"))] {
@@ -1419,7 +1417,7 @@ mod tests {
     /// Properties again (#24463).
     #[test]
     fn a_card_closed_while_measuring_does_not_come_back_with_the_selection() {
-        use solidcraft_engine::Sel;
+        use forma_engine::Sel;
         let mut h = Harness::new();
         let block = h.app.run("component.create", json!({"name": "Block"})).unwrap()["component"].as_u64().unwrap();
         h.app.run("solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "block"})).unwrap();
@@ -1521,7 +1519,7 @@ mod tests {
         h.frames(2);
         assert!(h.widget("Material").is_some() && h.widget("Finish").is_some());
         let d = h.app.design_properties.as_mut().unwrap();
-        use solidcraft_engine::doc::metadata::{Owner, keys};
+        use forma_engine::doc::metadata::{Owner, keys};
         let at = |key: &str| keys(Owner::Design).position(|k| k.name == key).unwrap();
         d.fields[at("material")] = "5052-H32, 0.090 in".into();
         d.fields[at("finish")] = "Powder coat, RAL 9005, matt".into();
@@ -1588,7 +1586,7 @@ mod tests {
         h.step(&json!({"start": "document.metadata"})).unwrap();
         h.frames(2);
 
-        let editor = solidcraft_ui_registry::rect_of("dialog:widget:Finish").unwrap();
+        let editor = forma_ui_registry::rect_of("dialog:widget:Finish").unwrap();
         let text_x = |h: &Harness| {
             h.shapes
                 .iter()

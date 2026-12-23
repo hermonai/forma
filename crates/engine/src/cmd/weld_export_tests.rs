@@ -1,6 +1,6 @@
 use super::*;
-use solidcraft_derive::json;
-use solidcraft_doc::weld::{WeldNdt, WeldSettings};
+use forma_derive::json;
+use forma_doc::weld::{WeldNdt, WeldSettings};
 
 fn run(s: &mut Session, p: Value) -> Value {
     s.execute(CMD, &p).unwrap_or_else(|e| panic!("{CMD}: {e}"))
@@ -88,10 +88,7 @@ fn the_json_list_holds_each_weld_with_its_sides_and_null_for_what_no_record_hold
     let reply = run(&mut s, json!({}));
     assert_eq!((&reply["format"], &reply["welds"], reply.get("rows"), reply.get("path")), (&json!("json"), &json!(2), None, None), "{reply}");
     let list: Value = serde_json::from_str(reply["text"].as_str().unwrap()).unwrap();
-    assert_eq!(
-        (&list["format"], &list["version"], &list["units"]),
-        (&json!("solidcraft.weld_qa"), &json!(1), &json!({"length": "mm", "ndt": "percent"}))
-    );
+    assert_eq!((&list["format"], &list["version"], &list["units"]), (&json!("forma.weld_qa"), &json!(1), &json!({"length": "mm", "ndt": "percent"})));
     // In number order, not the order saved.
     let welds = list["welds"].as_array().unwrap();
     assert_eq!(welds.iter().map(|w| &w["number"]).collect::<Vec<_>>(), [&json!(1), &json!(3)]);
@@ -235,7 +232,7 @@ fn filters_narrow_the_list_and_a_weld_that_does_not_exist_is_refused() {
 
 #[test]
 fn a_path_takes_the_file_and_its_ending_the_format() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-weld-export-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-weld-export-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = welded();
@@ -330,10 +327,10 @@ fn a_weld_on_the_other_side_alone_is_one_other_row() {
 /// the header test above keeps the columns of version 1 where they are.
 #[test]
 fn every_size_key_and_ndt_method_has_a_column_and_the_first_columns_stay() {
-    for key in solidcraft_doc::weld::SIZE_KEYS {
+    for key in forma_doc::weld::SIZE_KEYS {
         assert!(SIZE_COLUMNS.contains(key) || LATER_SIZE_COLUMNS.contains(key), "size key `{key}` has no CSV column: add it after the last column");
     }
-    for method in solidcraft_doc::weld::NDT_METHODS {
+    for method in forma_doc::weld::NDT_METHODS {
         assert!(NDT_COLUMNS.contains(method), "NDT method `{method}` has no CSV column: add it after the last column");
     }
     assert_eq!(NDT_COLUMNS[..5], ["VT", "PT", "MT", "UT", "RT"]);

@@ -688,7 +688,7 @@ fn joint_sweep_past_kept_box_limit_keeps_exact_parity_without_pruning() {
     assert_eq!(before_m, 7);
 }
 
-/// Positions posed, before and after: `cargo test -p solidcraft-engine --lib
+/// Positions posed, before and after: `cargo test -p forma-engine --lib
 /// cmd::sweep_clearance::pose_tests -- --ignored --nocapture`.
 #[test]
 #[ignore = "bench: prints the poses before and after"]
@@ -727,14 +727,14 @@ struct ProfileGuard;
 
 impl ProfileGuard {
     fn start() -> Self {
-        solidcraft_profile::set_enabled(true);
+        forma_profile::set_enabled(true);
         Self
     }
 }
 
 impl Drop for ProfileGuard {
     fn drop(&mut self) {
-        solidcraft_profile::set_enabled(false);
+        forma_profile::set_enabled(false);
     }
 }
 
@@ -776,7 +776,7 @@ fn release_all_forms(s: &Session) {
     }
 }
 
-fn span_count(report: &solidcraft_profile::Report, name: &str) -> u64 {
+fn span_count(report: &forma_profile::Report, name: &str) -> u64 {
     report.rows.iter().filter(|row| row.name == name).map(|row| row.count).sum()
 }
 
@@ -787,7 +787,7 @@ fn span_count(report: &solidcraft_profile::Report, name: &str) -> u64 {
 #[test]
 fn a_hinge_sweep_avoids_repeated_exact_brep_conversions_across_positions() {
     const TEST: &str = "cmd::sweep_clearance::pose_tests::a_hinge_sweep_avoids_repeated_exact_brep_conversions_across_positions";
-    const CHILD: &str = "SOLIDCRAFT_SWEEP_PROFILE_CHILD";
+    const CHILD: &str = "FORMA_SWEEP_PROFILE_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", TEST, "--nocapture", "--test-threads=1"])
@@ -809,7 +809,7 @@ fn a_hinge_sweep_avoids_repeated_exact_brep_conversions_across_positions() {
 
     // Cold sweep across 10 non-axis-aligned positions (5°..50°): at most 1 template conversion per
     // body (never 6 * 10 = 60).
-    let mark1 = solidcraft_profile::mark();
+    let mark1 = forma_profile::mark();
     let r1 = run(&mut s, SWEEP, json!({"occurrence": b, "joint": "Hinge", "from": 5, "to": 50, "step": 5, "against": ["BC"]}));
     let rep1 = mark1.report();
     assert_eq!((r1["steps"].as_u64(), r1["pairs_tested"].as_u64(), r1["pairs_culled"].as_u64()), (Some(10), Some(0), Some(6)), "{r1}");
@@ -820,7 +820,7 @@ fn a_hinge_sweep_avoids_repeated_exact_brep_conversions_across_positions() {
 
     // Second sweep at 10 brand-new non-axis-aligned angles (7.5°..52.5°): template bounds are
     // already cached, so zero additional exact conversions or exact_bounds calls occur.
-    let mark2 = solidcraft_profile::mark();
+    let mark2 = forma_profile::mark();
     let r2 = run(&mut s, SWEEP, json!({"occurrence": b, "joint": "Hinge", "from": 7.5, "to": 52.5, "step": 5, "against": ["BC"]}));
     let rep2 = mark2.report();
     assert_eq!((r2["steps"].as_u64(), r2["pairs_tested"].as_u64(), r2["pairs_culled"].as_u64()), (Some(10), Some(0), Some(6)), "{r2}");
@@ -951,7 +951,7 @@ fn slide_rotated_body_broad_overlap_exact_cull_matches_reference() {
 
 /// #32748 A/B benchmark: 60 moving cylinders across 13 positions, both all-culled and partial-survival.
 /// Compare `main` production files vs branch production files in alternating passes with
-/// `cargo test -p solidcraft-engine --release --lib hinge_sweep_exact_bounds_bench -- --ignored --nocapture`.
+/// `cargo test -p forma-engine --release --lib hinge_sweep_exact_bounds_bench -- --ignored --nocapture`.
 #[test]
 #[ignore = "bench: timing and BrepFromFlat counts for #32748"]
 fn hinge_sweep_exact_bounds_bench() {
@@ -960,13 +960,13 @@ fn hinge_sweep_exact_bounds_bench() {
 
     let run_case = |label: &str, s: &mut Session, p_cold: &Value, p_warm: &Value| {
         release_all_forms(s);
-        let mark_cold = solidcraft_profile::mark();
+        let mark_cold = forma_profile::mark();
         let t0 = std::time::Instant::now();
         let (out_cold, _) = outcome(super::sweep_clearance(s, p_cold));
         let ms_cold = t0.elapsed().as_secs_f64() * 1000.0;
         let rep_cold = mark_cold.report();
 
-        let mark_warm = solidcraft_profile::mark();
+        let mark_warm = forma_profile::mark();
         let t1 = std::time::Instant::now();
         let (out_warm, _) = outcome(super::sweep_clearance(s, p_warm));
         let ms_warm = t1.elapsed().as_secs_f64() * 1000.0;
@@ -1046,7 +1046,7 @@ fn old_sweep_clearance(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(CMD, format!("at most {MAX_STEPS} positions: raise `step` or bring `from` and `to` closer")));
     }
     let cache: Arc<Mutex<PairCache>> = Arc::default();
-    let cancelled = || solidcraft_kernel::watch::current().is_some_and(|w| w.cancelled());
+    let cancelled = || forma_kernel::watch::current().is_some_and(|w| w.cancelled());
 
     let occurrence = crate::cmd::joints::occurrence_id(s, p.get("occurrence"), CMD)?;
     if occurrence == 0 {
@@ -1056,7 +1056,7 @@ fn old_sweep_clearance(s: &mut Session, p: &Value) -> Result<Value> {
     let motion = match (given("direction"), given("joint")) {
         (true, false) => {
             let direction = p.get("direction").and_then(direction3).ok_or_else(|| bad(CMD, "`direction` must be a direction [x, y, z]"))?;
-            let direction = solidcraft_doc::unit_direction(direction).ok_or_else(|| bad(CMD, "`direction` must not be zero"))?;
+            let direction = forma_doc::unit_direction(direction).ok_or_else(|| bad(CMD, "`direction` must not be zero"))?;
             Motion::Slide { occurrence, direction }
         }
         (false, true) => Motion::Joint { id: crate::cmd::joints::joint_id(s, p.get("joint"), CMD)? },
@@ -1066,7 +1066,7 @@ fn old_sweep_clearance(s: &mut Session, p: &Value) -> Result<Value> {
     // The bodies, in world placement, and the occurrences they sit in.
     let world = s.world_state()?;
     let paths: HashMap<String, Vec<u64>> = s.doc.body_frames(&s.model.state()).into_iter().map(|(name, _, path, _)| (name, path)).collect();
-    let solid: Vec<&solidcraft_doc::ModelBody> = world.bodies.iter().filter(|b| !b.body.is_mesh()).collect();
+    let solid: Vec<&forma_doc::ModelBody> = world.bodies.iter().filter(|b| !b.body.is_mesh()).collect();
     if solid.len() > MAX_BODIES {
         return Err(bad(CMD, format!("at most {MAX_BODIES} bodies")));
     }

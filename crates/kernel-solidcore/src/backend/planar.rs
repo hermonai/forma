@@ -1,9 +1,9 @@
 //! solidcore's planar helpers ([`Planar`]): each the solidcore-ops call this crate's callers made
 //! before the interface existed, its refusal's words kept whole.
 
+use forma_kernel_api::planar::{Planar, PlanarRefused};
 use solidcore_ops::{constraint, footprint, joint_turn, section_corners, sketch_arc};
 use solidcore_record::{Loop2, Plane, Vec2, Vec3};
-use solidcraft_kernel_api::planar::{Planar, PlanarRefused};
 
 use super::Solidcore;
 

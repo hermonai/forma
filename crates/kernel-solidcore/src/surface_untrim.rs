@@ -13,8 +13,8 @@
 //! own edges. The body goes to SMLib tagged as operand 0, so the result's history comes from
 //! SMLib's tags: the untrimmed face is the face it was, trimmed differently.
 
+use forma_smlib::trim::{Holes, Outer};
 use solidcore_record::Vec3;
-use solidcraft_smlib::trim::{Holes, Outer};
 
 use crate::body::Body;
 use crate::history::{Change, FaceOrigin};
@@ -25,10 +25,10 @@ use crate::{KernelError, Result};
 const MAX_PICKS: usize = 10_000;
 
 /// The inner loops Untrim takes away (kernel-api's, so a held kernel is asked with them).
-pub use solidcraft_kernel_api::UntrimHoles;
+pub use forma_kernel_api::UntrimHoles;
 
 /// What Untrim does with the face's outer boundary (kernel-api's; `true` and `false` convert).
-pub use solidcraft_kernel_api::op_values::UntrimOuter;
+pub use forma_kernel_api::op_values::UntrimOuter;
 
 /// Face `face` of `body` (in its face order) untrimmed: the inner loops `holes` names taken
 /// away and the outer boundary as `outer` says ([`UntrimOuter`]): kept, restored to the
@@ -88,8 +88,8 @@ pub fn untrim(body: &Body, face: usize, holes: UntrimHoles, outer: impl Into<Unt
         UntrimOuter::Full => Outer::Full,
     };
     let r = tagged.untrim_face([at.x, at.y, at.z], reach, which, outer, in_place).map_err(|e| match e {
-        solidcraft_smlib::Error::NoMatch { .. } => KernelError::Invalid("no hole of the face at a picked point".into()),
-        solidcraft_smlib::Error::Unsupported => {
+        forma_smlib::Error::NoMatch { .. } => KernelError::Invalid("no hole of the face at a picked point".into()),
+        forma_smlib::Error::Unsupported => {
             KernelError::Failed("not supported yet: untrimming this face in place (another face uses its hole's edges)".into())
         }
         e => failed("untrim", e),
@@ -155,8 +155,8 @@ mod tests {
     use super::*;
     use crate::{extrude, measure};
     use cad_geom::det::DetMath;
+    use forma_geom::prelude::*;
     use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2};
-    use solidcraft_geom::prelude::*;
     use std::f64::consts::PI;
 
     fn rel(a: f64, b: f64) -> f64 {

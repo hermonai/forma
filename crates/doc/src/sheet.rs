@@ -12,9 +12,9 @@
 
 use cad_geom::det::DetMath;
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
+use forma_geom::prelude::*;
+use forma_geom::{Aabb2, Ring};
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::{Aabb2, Ring};
 
 use crate::expr::{self, Kind, Value};
 use crate::{DocError, Document, Result};

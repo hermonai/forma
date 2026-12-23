@@ -8,7 +8,7 @@ use cad_geom::det::DetMath;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
 
 use cad_values::Vec3;
-use solidcraft_kernel::{SmlibCheck, box_solid, validity};
+use forma_kernel::{SmlibCheck, box_solid, validity};
 
 use super::*;
 use crate::weld::WeldSettings;
@@ -327,7 +327,7 @@ fn a_step_less_than_the_cap_is_filled_with_a_notice() {
     assert!(matches!(e.notices[..], [EdgeNotice::Step { by, outside: None }] if (by - 0.8).abs() < 1e-9), "{:?}", e.notices);
     // the cap stands on the lower end and never runs into the higher plate
     let higher = plate(0.0, 3.0, 0.0);
-    let into = solidcraft_kernel::boolean(&e.body, &higher, BoolOp::Intersect).unwrap();
+    let into = forma_kernel::boolean(&e.body, &higher, BoolOp::Intersect).unwrap();
     assert!(into.is_none_or(|b| volume(&b) < 1e-9), "the cap runs into the higher plate");
 }
 
@@ -359,7 +359,7 @@ fn a_leaning_end_gives_a_notice() {
     let th = 2.0_f64.to_radians();
     let (c, s) = (th.det_cos(), th.det_sin());
     let turn = [[c, 0.0, -s, 0.0], [0.0, 1.0, 0.0, 0.0], [s, 0.0, c, 0.0], [4.5 - 4.5 * c, 0.0, 4.5 * s, 1.0]];
-    let b = solidcraft_kernel::transform_matrix(&b, turn).unwrap();
+    let b = forma_kernel::transform_matrix(&b, turn).unwrap();
     let plates = [EdgePlate { body: &a, end: end(&a, 1.5, 15.0) }, EdgePlate { body: &b, end: end(&b, 4.5, 15.0) }];
     let e = edge_weld_on(&plates, [3.0, 0.0, 0.0], &[SeamPiece::Line { to: [3.0, 30.0, 0.0] }], None, &WeldSettings::default(), Level::C).unwrap();
     check(&e.body, "leaning end");
@@ -372,7 +372,7 @@ fn a_stack_that_widens_along_the_path_takes_each_width_with_a_notice() {
     let a = plate(0.0, 3.0, 0.0);
     let near = box_solid(Vec3::new(3.0, 0.0, -15.0), Vec3::new(6.0, 10.0, 0.0)).unwrap();
     let wide = box_solid(Vec3::new(3.0, 10.0, -15.0), Vec3::new(6.5, 30.0, 0.0)).unwrap();
-    let b = solidcraft_kernel::union_all(&[&near, &wide]).unwrap();
+    let b = forma_kernel::union_all(&[&near, &wide]).unwrap();
     let plates = [EdgePlate { body: &a, end: end(&a, 1.5, 15.0) }, EdgePlate { body: &b, end: end(&b, 4.5, 5.0) }];
     let path = [SeamPiece::Line { to: [3.0, 15.0, 0.0] }, SeamPiece::Line { to: [3.0, 30.0, 0.0] }];
     let e = edge_weld_on(&plates, [3.0, 0.0, 0.0], &path, None, &WeldSettings::default(), Level::C).unwrap();
@@ -388,7 +388,7 @@ fn a_width_asked_for_holds_where_the_stack_is_narrow_at_the_start() {
     let a = box_solid(Vec3::new(0.0, 0.0, -15.0), Vec3::new(1.0, 30.0, 0.0)).unwrap();
     let near = box_solid(Vec3::new(1.0, 0.0, -15.0), Vec3::new(2.0, 10.0, 0.0)).unwrap();
     let wide = box_solid(Vec3::new(1.0, 10.0, -15.0), Vec3::new(7.0, 30.0, 0.0)).unwrap();
-    let b = solidcraft_kernel::union_all(&[&near, &wide]).unwrap();
+    let b = forma_kernel::union_all(&[&near, &wide]).unwrap();
     let plates = [EdgePlate { body: &a, end: end(&a, 0.5, 15.0) }, EdgePlate { body: &b, end: end(&b, 1.5, 5.0) }];
     let mut s = WeldSettings::default();
     s.size.insert("w".into(), 6.0);
@@ -400,7 +400,7 @@ fn a_width_asked_for_holds_where_the_stack_is_narrow_at_the_start() {
 /// Plate 2 as `near` for y below 10 and `beyond` above, on a path that turns into its second piece at 15.
 fn on_two_changing(near: Body, beyond: Body) -> Result<Edge> {
     let a = plate(0.0, 3.0, 0.0);
-    let b = solidcraft_kernel::union_all(&[&near, &beyond]).unwrap();
+    let b = forma_kernel::union_all(&[&near, &beyond]).unwrap();
     let plates = [EdgePlate { body: &a, end: end(&a, 1.5, 15.0) }, EdgePlate { body: &b, end: end(&b, 5.5, 5.0) }];
     let path = [SeamPiece::Line { to: [3.0, 15.0, 0.0] }, SeamPiece::Line { to: [3.0, 30.0, 0.0] }];
     edge_weld_on(&plates, [3.0, 0.0, 0.0], &path, None, &WeldSettings::default(), Level::C)
@@ -473,14 +473,14 @@ fn the_weld_on_a_flush_joint_found_between_two_plates_is_the_one_on_its_picks() 
 #[test]
 fn the_weld_on_a_found_joint_follows_the_plates_turned_and_read_back() {
     let (a, b) = (plate(0.0, 3.0, 0.0), plate(3.0, 6.0, 0.0));
-    let m = solidcraft_kernel::affine::rotation([0.0; 3], [1.0, 2.0, 3.0], 37f64.to_radians()).unwrap();
+    let m = forma_kernel::affine::rotation([0.0; 3], [1.0, 2.0, 3.0], 37f64.to_radians()).unwrap();
     let m = [m[0], m[1], m[2], [m[3][0] + 10.0, m[3][1] - 20.0, m[3][2] + 5.0, 1.0]];
-    let moved = |p: &Body| Body::from_record(solidcraft_kernel::transform_matrix(p, m).unwrap().try_record().unwrap().clone()).unwrap();
+    let moved = |p: &Body| Body::from_record(forma_kernel::transform_matrix(p, m).unwrap().try_record().unwrap().clone()).unwrap();
     let weld = |a: &Body, b: &Body, mid: [f64; 3]| {
         edge_weld_found([a, b], &found_at([a, b], mid), None, [End::Square; 2], &WeldSettings::default(), Level::C).unwrap()
     };
     let here = weld(&a, &b, [3.0, 15.0, 0.0]);
-    let there = weld(&moved(&a), &moved(&b), solidcraft_kernel::affine::apply_point(&m, [3.0, 15.0, 0.0]));
+    let there = weld(&moved(&a), &moved(&b), forma_kernel::affine::apply_point(&m, [3.0, 15.0, 0.0]));
     close(volume(&there.body), volume(&here.body), 1e-9, "moved");
     let (p, q) = (moved(&here.body).exact_bounds().unwrap(), there.body.exact_bounds().unwrap());
     for (u, v) in [(p.min, q.min), (p.max, q.max)] {
@@ -602,7 +602,7 @@ fn bent_sheet(r1: f64, r2: f64) -> Body {
             line(p(-50.0, r2), p(-50.0, r1)),
         ],
     };
-    solidcraft_kernel::extrude_planar_regions(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 50.0).unwrap()
+    forma_kernel::extrude_planar_regions(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 50.0).unwrap()
 }
 
 /// ED22: an edge weld on two sheets bent together, their ends flush on top: the joint
@@ -619,7 +619,7 @@ fn an_edge_weld_bendcap_follows_a_flush_joint_round_a_bend() {
     check(&cap.body, "round the bend");
     let r = 13.0 * FRAC_PI_4.det_cos();
     let class = cap.body.classify_point(Vec3::new(r, r, 50.05)).unwrap();
-    assert!(matches!(class, solidcraft_kernel::PointClass::Inside), "over the bend at 45°: {class:?}");
+    assert!(matches!(class, forma_kernel::PointClass::Inside), "over the bend at 45°: {class:?}");
     let bb = cap.body.exact_bounds().unwrap();
     assert!(bb.min.x > -1e-6 && bb.min.y > -1e-6 && bb.min.z > 50.0 - 1e-6, "on the bend only: {bb:?}");
     // with the legs' caps: one weld round the bend
@@ -840,8 +840,8 @@ fn the_other_side_of_a_found_joint_is_the_plates_far_ends() {
     assert_eq!(both.len(), 2);
     assert!(both[0].body.exact_bounds().unwrap().min.z > -1e-6, "the arrow side first");
     // plate b's far end with a round bar along y under its middle
-    let round = solidcraft_kernel::cylinder(Vec3::new(4.5, 0.0, -15.0), Vec3::new(0.0, 1.0, 0.0), 1.0, 30.0).unwrap();
-    let b_round = solidcraft_kernel::union_all(&[&b, &round]).unwrap();
+    let round = forma_kernel::cylinder(Vec3::new(4.5, 0.0, -15.0), Vec3::new(0.0, 1.0, 0.0), 1.0, 30.0).unwrap();
+    let b_round = forma_kernel::union_all(&[&b, &round]).unwrap();
     let got = on(&a, &b_round, EdgeSide::Other);
     assert!(matches!(got, Err(EdgeRefusal::NoOtherSide { plate: 1 })), "{:?}", got.map(|w| w.len()));
 }
@@ -851,7 +851,7 @@ fn the_other_side_of_a_found_joint_is_the_plates_far_ends() {
 /// longer refused as plate 0 (the lid) not beside the box, read through its corner.
 #[test]
 fn an_edge_weld_on_a_lid_let_in_a_box_reads_the_lid_inside_its_corner() {
-    let cut = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, solidcraft_kernel::BoolOp::Cut).unwrap().unwrap();
+    let cut = |a: Body, b: Body| forma_kernel::boolean(&a, &b, forma_kernel::BoolOp::Cut).unwrap().unwrap();
     let boxed = cut(
         box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(120.0, 90.0, 40.0)).unwrap(),
         box_solid(Vec3::new(2.0, 2.0, 2.0), Vec3::new(118.0, 88.0, 41.0)).unwrap(),

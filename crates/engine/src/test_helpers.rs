@@ -5,9 +5,9 @@
 #![allow(dead_code)]
 
 use cad_values::Vec3;
+use forma_derive::json;
+use forma_doc::{Document, FeatureKind, MeshData};
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{Document, FeatureKind, MeshData};
 
 use crate::Session;
 
@@ -16,7 +16,7 @@ pub(crate) struct Folder(pub std::path::PathBuf);
 
 impl Folder {
     pub(crate) fn new(name: &str) -> Folder {
-        let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-{name}-{}", std::process::id()));
+        let dir = forma_io::vfs::temp_dir().join(format!("forma-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // The folder's real path: macOS's temporary folder is a link (`/var` for `/private/var`), and
         // the app names a file by its real path, so a test compares against that one.
@@ -44,7 +44,7 @@ pub(crate) fn image_file(bytes: &[u8]) -> String {
     let mut hasher = std::hash::DefaultHasher::new();
     bytes.hash(&mut hasher);
     let name = format!("{:016x}-{}", hasher.finish(), bytes.len());
-    let dir = solidcraft_io::vfs::temp_dir().join("solidcraft-test-images");
+    let dir = forma_io::vfs::temp_dir().join("forma-test-images");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{name}.img"));
     let in_place = || std::fs::read(&path).is_ok_and(|kept| kept == bytes);
@@ -138,8 +138,8 @@ pub(crate) fn w23_assembly_sheet() -> (Session, std::collections::BTreeMap<Strin
 /// A design whose only feature imports a 10 x 20 x 30 mm box as the mesh body `Mesh`. The
 /// schema tests (`schema/mesh_tests.rs`) convert it too.
 pub(crate) fn imported_box() -> Session {
-    let body = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 20., 30.)).unwrap();
-    let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap();
+    let body = forma_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 20., 30.)).unwrap();
+    let mesh = body.mesh(&forma_kernel::MeshTolerance::chord(0.01)).unwrap();
     let mut doc = Document::default();
     doc.add_feature(
         FeatureKind::MeshImport {
@@ -212,8 +212,8 @@ pub(crate) fn retagged(path: &std::path::Path, dir: &std::path::Path) -> std::pa
             let mut cache: Value = serde_json::from_slice(&data).unwrap();
             for feature in cache["model"]["features"].as_array_mut().unwrap() {
                 for (family, number) in feature["results"].as_object_mut().unwrap() {
-                    let family = solidcraft_kernel::result_versions::Family::named(family).unwrap();
-                    *number = json!(solidcraft_kernel::result_versions::version(family));
+                    let family = forma_kernel::result_versions::Family::named(family).unwrap();
+                    *number = json!(forma_kernel::result_versions::version(family));
                 }
             }
             data = serde_json::to_vec(&cache).unwrap();

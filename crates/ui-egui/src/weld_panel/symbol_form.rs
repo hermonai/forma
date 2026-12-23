@@ -4,7 +4,7 @@
 //! below. Every row reads and writes the same record as the bead; the text is English for now
 //! (it moves to the message catalogs before the weld tool ships).
 use super::*;
-use solidcraft_feature_weld::symbol_drawing as weld;
+use forma_feature_weld::symbol_drawing as weld;
 
 /// Keeps a typed text one plain line within the bytes the document takes for it.
 fn one_line(text: &mut String, bytes: usize) {
@@ -23,7 +23,7 @@ fn one_line(text: &mut String, bytes: usize) {
 
 /// The convention the symbol is drawn in: the ones the document knows.
 fn standard(sink: &mut FieldsSink<'_>, state: &mut WeldPanelState) {
-    use solidcraft_engine::doc::weld::SYMBOL_STANDARDS;
+    use forma_engine::doc::weld::SYMBOL_STANDARDS;
     let current = SYMBOL_STANDARDS.iter().position(|name| *name == state.symbol_standard).unwrap_or(0);
     let mut selected = current;
     render(
@@ -144,7 +144,7 @@ pub(super) fn other_side(host: &mut impl ToolBody, state: &mut WeldPanelState) {
     });
 }
 
-/// The groove shapes by name, as [`solidcraft_engine::doc::weld::ALL_GROOVES`] lists them.
+/// The groove shapes by name, as [`forma_engine::doc::weld::ALL_GROOVES`] lists them.
 pub(in crate::weld_panel) const GROOVE_NAMES: &[&str] = &[
     "Square",
     "V",
@@ -263,7 +263,7 @@ fn weld_type(sink: &mut FieldsSink<'_>, state: &mut WeldPanelState, event: &mut 
 
 /// The tail: how the weld is made and checked. Kept with the weld.
 fn tail(sink: &mut FieldsSink<'_>, state: &mut WeldPanelState) {
-    use solidcraft_engine::doc::weld::{POSITIONS, QUALITY_STANDARDS};
+    use forma_engine::doc::weld::{POSITIONS, QUALITY_STANDARDS};
     {
         let processes = look::named(state.weld_type);
         let mut labels: Vec<&str> = processes.iter().map(|(_, name)| *name).collect();

@@ -1,20 +1,20 @@
 //! Contracts and result types for the commands in `cmd/drawing_dimension.rs` (#4896, W19d).
 //!
 //! What a dimension measures is given as a command picks it (a point, or an edge's index) and
-//! saved by name ([`solidcraft_doc::Document::edge_reference`]); its kind, direction, reading and
+//! saved by name ([`forma_doc::Document::edge_reference`]); its kind, direction, reading and
 //! text place are read by the saved record's own types, so the command and a file read the same
 //! words.
 
 use std::borrow::Cow;
 
+use forma_doc::MAX_PLACEMENT_DEPTH;
+use forma_doc::drawing::dimension::{CornerPick, EdgePick, LinePick, MAX_CHAIN_POINTS, MAX_SET_TARGETS, TextPlace};
+use forma_doc::drawing::measure::{LinearDirection, Reading, SilhouetteSide};
+use forma_geom::paper::annotate::EndStyle;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
-use solidcraft_doc::MAX_PLACEMENT_DEPTH;
-use solidcraft_doc::drawing::dimension::{CornerPick, EdgePick, LinePick, MAX_CHAIN_POINTS, MAX_SET_TARGETS, TextPlace};
-use solidcraft_doc::drawing::measure::{LinearDirection, Reading, SilhouetteSide};
-use solidcraft_geom::paper::annotate::EndStyle;
 
 use super::Point2;
 use super::drawing_view::{EndStyleParam, ViewIdParam};
@@ -406,7 +406,7 @@ pub struct DimensionIdParam(pub u64);
 impl<'de> Deserialize<'de> for DimensionIdParam {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         match Value::deserialize(d)? {
-            Value::String(s) => solidcraft_doc::ids::decode(&s).map(DimensionIdParam).ok_or_else(|| D::Error::custom("must be a dimension's id")),
+            Value::String(s) => forma_doc::ids::decode(&s).map(DimensionIdParam).ok_or_else(|| D::Error::custom("must be a dimension's id")),
             _ => Err(D::Error::custom("must be a dimension's id")),
         }
     }

@@ -1,12 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Write};
 
+use forma_doc::drawing::image::{ImageFile, SheetImage};
+use forma_doc::drawing::{MAX_DRAWINGS, Source};
+use forma_doc::format::DRAWING;
+use forma_doc::ids::IdSource;
+use forma_geom::drawing_sheet::{self, DrawingBorderProfile, Orientation, PaperSize};
 use serde_json::{Value, json};
-use solidcraft_doc::drawing::image::{ImageFile, SheetImage};
-use solidcraft_doc::drawing::{MAX_DRAWINGS, Source};
-use solidcraft_doc::format::DRAWING;
-use solidcraft_doc::ids::IdSource;
-use solidcraft_geom::drawing_sheet::{self, DrawingBorderProfile, Orientation, PaperSize};
 
 use super::*;
 use crate::{is_drawing_path, read_design, read_drawing, write_design, write_design_container, write_drawing_container};
@@ -120,7 +120,7 @@ fn an_image_on_a_sheet_round_trips_and_a_lying_one_is_refused() {
     let mut older = entries.clone();
     let mut record = layout;
     record["images"][0].as_object_mut().unwrap().remove("part");
-    record["images"][0]["data"] = json!(solidcraft_doc::canvas::base64_encode(&header));
+    record["images"][0]["data"] = json!(forma_doc::canvas::base64_encode(&header));
     older.insert(entry(doc.drawings[0].id), record.to_string().into_bytes());
     older.remove(&part);
     assert_eq!(read_design(&container(&older)).unwrap().drawings, doc.drawings);
@@ -281,11 +281,11 @@ fn file_kind_tells_designs_and_drawings_apart() {
 fn a_design_is_never_read_as_a_drawing_nor_a_drawing_as_a_design() {
     let d = drawing();
     for bytes in [write_drawing_container(&d).unwrap(), d.to_json().unwrap().into_bytes()] {
-        assert!(error(read_design(&bytes)).contains("is a SolidCraft drawing, not a design"));
+        assert!(error(read_design(&bytes)).contains("is a FORMA drawing, not a design"));
     }
     let doc = Document::new("Plate");
     for bytes in [write_design_container(&doc).unwrap(), write_design(&doc).unwrap()] {
-        assert!(error(read_drawing(&bytes)).contains("is a SolidCraft design, not a drawing"));
+        assert!(error(read_drawing(&bytes)).contains("is a FORMA design, not a drawing"));
     }
 }
 
@@ -334,7 +334,7 @@ fn drawing_files_open_from_disk_in_either_form() {
         assert_eq!(crate::is_template_path(path), template, "{path}");
     }
     let d = drawing();
-    let dir = std::env::temp_dir().join(format!("solidcraft-drawing-files-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-drawing-files-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (name, bytes) in [("container.scdwg", write_drawing_container(&d).unwrap()), ("plain.scdwg", d.to_json().unwrap().into_bytes())] {
         let path = dir.join(name);
@@ -348,8 +348,8 @@ fn drawing_files_open_from_disk_in_either_form() {
 // W38a acceptance through the real design container, not only Drawing JSON.
 fn design_with_sheet_sketches() -> Document {
     use cad_values::Vec2;
-    use solidcraft_doc::drawing::{Owner, SheetSketch, Units};
-    use solidcraft_doc::sketch::{ConstraintKind, PointExprs, Sketch};
+    use forma_doc::drawing::{Owner, SheetSketch, Units};
+    use forma_doc::sketch::{ConstraintKind, PointExprs, Sketch};
 
     let mut doc = plate();
     let mut ids = IdSource::seeded(7082);
@@ -391,7 +391,7 @@ fn sheet_sketches_round_trip_through_real_container_and_plain_design() {
         assert_eq!(reopened.drawings, source.drawings);
         for (i, d) in reopened.drawings.iter().enumerate() {
             let record = &d.sketches[0];
-            assert_eq!(record.owner, solidcraft_doc::drawing::Owner::Sheet(d.sheets[0].id));
+            assert_eq!(record.owner, forma_doc::drawing::Owner::Sheet(d.sheets[0].id));
             assert_eq!(record.name, format!("Outline {i}"));
             assert_eq!(record.sketch.points[1].pos.x, 15.0 + i as f64);
             assert_eq!(record.sketch.points[2].pos.x - record.sketch.points[1].pos.x, 40.0);
@@ -567,7 +567,7 @@ fn a_newer_drawing_keeps_opaque_record_text_in_every_file_form() {
     for newer_design in [false, true] {
         let mut design_record = value.clone();
         if newer_design {
-            let design = solidcraft_doc::format::DESIGN;
+            let design = forma_doc::format::DESIGN;
             design_record["format"] = json!(design.format_string(design.current() + 1));
             design_record["foreign_design_data"] = json!({"example": [1, 2, 3]});
         }
@@ -600,9 +600,9 @@ fn a_newer_drawing_keeps_unreadable_images_placements_and_container_parts() {
     let name = original.keys().find(|name| name.starts_with("drawings/")).unwrap();
     let record: Value = serde_json::from_slice(&original[name]).unwrap();
     let payload = b"later drawing payload";
-    let blob = solidcraft_doc::blob::part_name(&solidcraft_doc::blob::Blob::from(&payload[..]), "future");
+    let blob = forma_doc::blob::part_name(&forma_doc::blob::Blob::from(&payload[..]), "future");
     let keyed_payload = b"later drawing payload named in a key";
-    let keyed_blob = solidcraft_doc::blob::part_name(&solidcraft_doc::blob::Blob::from(&keyed_payload[..]), "future");
+    let keyed_blob = forma_doc::blob::part_name(&forma_doc::blob::Blob::from(&keyed_payload[..]), "future");
 
     for (key, kind) in [("image_files", "image"), ("placed_images", "placed image"), ("logo_cells", "title block logo")] {
         let mut entries = original.clone();
@@ -656,7 +656,7 @@ fn a_newer_builds_unreadable_drawing_is_kept_and_the_rest_opens() {
     let payload = b"a future drawing's part".to_vec();
     let blob = format!("blobs/{}.future", "ab".repeat(32));
     let keyed_payload = b"a future drawing's part named in a key".to_vec();
-    let keyed_blob = solidcraft_doc::blob::part_name(&solidcraft_doc::blob::Blob::from(keyed_payload.as_slice()), "future");
+    let keyed_blob = forma_doc::blob::part_name(&forma_doc::blob::Blob::from(keyed_payload.as_slice()), "future");
     record["format"] = json!(DRAWING.format_string(DRAWING.current() + 1));
     record["hologram"] = json!({"part": blob, (keyed_blob.as_str()): {"layers": 3}});
     record["sheets"] = json!("in a shape this build can't read");
@@ -669,7 +669,7 @@ fn a_newer_builds_unreadable_drawing_is_kept_and_the_rest_opens() {
     assert_eq!(opened.drawings.len(), 1, "the drawing it can read");
     assert_eq!(opened.drawings[0].id, doc.drawings[0].id);
     let said = &opened.newer_file.as_ref().unwrap().not_understood;
-    assert!(said.iter().any(|what| what.contains("drawing `Details`") && what.contains("newer SolidCraft")), "{said:?}");
+    assert!(said.iter().any(|what| what.contains("drawing `Details`") && what.contains("newer FORMA")), "{said:?}");
     let resaved = parts(&write_design_container(&opened).unwrap());
     assert_eq!(resaved.get(&name), Some(&future), "the drawing's entry, as it came");
     assert_eq!(resaved.get(&blob), Some(&payload), "the part it names, as it came");

@@ -1,7 +1,7 @@
 //! Bounded quad topology tools independent of document and viewport state.
 use super::{Cage, Result, bad, key, symmetry::Symmetry};
 use cad_values::Vec3;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

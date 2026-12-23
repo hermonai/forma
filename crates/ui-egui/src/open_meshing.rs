@@ -18,7 +18,7 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use solidcraft_engine::doc::{ModelBody, ModelState};
+use forma_engine::doc::{ModelBody, ModelState};
 
 use crate::SolveApp;
 
@@ -45,7 +45,7 @@ pub(crate) struct Meshing {
     framed: Option<crate::Camera>,
     /// Draw the design's Home picture when all is meshed.
     remember: Option<String>,
-    /// When it started, and whether the first bodies have been shown (`SOLIDCRAFT_PROFILE_OPEN`).
+    /// When it started, and whether the first bodies have been shown (`FORMA_PROFILE_OPEN`).
     began: Option<f64>,
     first_shown: bool,
     /// The parts placed more than once, made ahead for the scenes that draw them as instances.
@@ -63,7 +63,7 @@ struct Caps {
     plans: bool,
     shared: bool,
     edges: bool,
-    quality: solidcraft_engine::doc::display_quality::DisplayQuality,
+    quality: forma_engine::doc::display_quality::DisplayQuality,
 }
 
 impl Caps {
@@ -79,8 +79,8 @@ impl Caps {
 }
 
 /// Whether `b` already has the display geometry the viewport draws at quality `q`.
-fn body_ready(b: &ModelBody, q: solidcraft_engine::doc::display_quality::DisplayQuality) -> bool {
-    use solidcraft_engine::doc::display_quality::DisplayQuality;
+fn body_ready(b: &ModelBody, q: forma_engine::doc::display_quality::DisplayQuality) -> bool {
+    use forma_engine::doc::display_quality::DisplayQuality;
     if q == DisplayQuality::Normal {
         b.mesh_in_place_made()
     } else {
@@ -133,7 +133,7 @@ impl Meshing {
             let spawn = if todo.len() <= 64 {
                 let bodies: Vec<(usize, ModelBody)> = todo.iter().filter_map(|&i| world.bodies.get(i).cloned().map(|b| (i, b))).collect();
                 std::thread::Builder::new().name("open-meshing".into()).spawn(move || {
-                    solidcraft_engine::kernel::for_each_on_threads(&bodies, 16, |(i, b)| {
+                    forma_engine::kernel::for_each_on_threads(&bodies, 16, |(i, b)| {
                         if worker_stop.load(Ordering::Acquire) {
                             return;
                         }
@@ -143,7 +143,7 @@ impl Meshing {
             } else {
                 let weak_world = Arc::downgrade(&world);
                 std::thread::Builder::new().name("open-meshing".into()).spawn(move || {
-                    solidcraft_engine::kernel::for_each_on_threads(&todo, 16, |&i| {
+                    forma_engine::kernel::for_each_on_threads(&todo, 16, |&i| {
                         if worker_stop.load(Ordering::Acquire) {
                             return;
                         }
@@ -391,7 +391,7 @@ pub(crate) fn tick(app: &mut SolveApp, ctx: &egui::Context) {
         crate::operations::ended(app, "meshing", crate::operations::Outcome::Done);
         if profiling() {
             let ms = began.map_or(0.0, |t| (ctx.input(|i| i.time) - t) * 1000.0);
-            solidcraft_engine::note!("SolidCraft open meshing: all {} bodies shown after {ms:.0} ms", world.bodies.len());
+            forma_engine::note!("FORMA open meshing: all {} bodies shown after {ms:.0} ms", world.bodies.len());
         }
         // Framed from outlines and not moved since: frame the meshes.
         if framed == Some(app.cam) {
@@ -422,19 +422,19 @@ pub(crate) fn tick(app: &mut SolveApp, ctx: &egui::Context) {
 /// The session's placed model, as every panel, pick and hover reads it. A model that cannot be
 /// placed shows no placed bodies, and the viewport says why ([`placement_error`]); the session
 /// keeps the failure, so it is not placed again on every read.
-pub(crate) fn session_world(s: &solidcraft_engine::Session) -> Arc<ModelState> {
+pub(crate) fn session_world(s: &forma_engine::Session) -> Arc<ModelState> {
     s.world_state().unwrap_or_default()
 }
 
 /// [`session_world`] with the welds' beads after its bodies, display only
-/// ([`solidcraft_engine::Session::drawn_world_state`]), as [`shown_world`] adds them in tests.
+/// ([`forma_engine::Session::drawn_world_state`]), as [`shown_world`] adds them in tests.
 #[cfg(test)]
-pub(crate) fn drawn_world(s: &solidcraft_engine::Session) -> Arc<ModelState> {
+pub(crate) fn drawn_world(s: &forma_engine::Session) -> Arc<ModelState> {
     s.drawn_world_state().unwrap_or_default()
 }
 
 /// Why the session's model cannot be placed, if it cannot.
-pub(crate) fn placement_error(s: &solidcraft_engine::Session) -> Option<String> {
+pub(crate) fn placement_error(s: &forma_engine::Session) -> Option<String> {
     s.world_state().err().map(|e| e.to_string())
 }
 
@@ -442,7 +442,7 @@ pub(crate) fn placement_error(s: &solidcraft_engine::Session) -> Option<String> 
 /// does not move (the feature that made a face, a sketch, a dimension): while a drag is drawn by
 /// moving its bodies, the world the drag began on. Asking the session then would place the drag's
 /// frame, every moved body again, at every frame (#6325).
-pub(crate) fn still_world(app: &SolveApp) -> std::sync::Arc<solidcraft_engine::doc::ModelState> {
+pub(crate) fn still_world(app: &SolveApp) -> std::sync::Arc<forma_engine::doc::ModelState> {
     crate::viewport::joint_motions::world(app).unwrap_or_else(|| session_world(&app.session))
 }
 
@@ -514,7 +514,7 @@ pub(crate) fn refresh(app: &mut SolveApp, now: f64) {
     if !m.first_shown && !st.bodies.is_empty() {
         m.first_shown = true;
         if profiling() {
-            solidcraft_engine::note!("SolidCraft open meshing: first {} bodies shown after {:.0} ms", st.bodies.len(), (now - began) * 1000.0);
+            forma_engine::note!("FORMA open meshing: first {} bodies shown after {:.0} ms", st.bodies.len(), (now - began) * 1000.0);
         }
     }
     m.shown = Some((done, Arc::new(st)));
@@ -543,9 +543,9 @@ pub(crate) fn warm(
     plans: bool,
     shared: bool,
     repeated: &std::collections::HashSet<usize>,
-    q: solidcraft_engine::doc::display_quality::DisplayQuality,
+    q: forma_engine::doc::display_quality::DisplayQuality,
 ) {
-    use solidcraft_engine::doc::display_quality::DisplayQuality;
+    use forma_engine::doc::display_quality::DisplayQuality;
     // The plan before the mesh: at Normal quality the mesh takes it, and the body is planned once.
     if plans || q != DisplayQuality::Normal {
         b.warm_plan_in_place(q);
@@ -569,8 +569,8 @@ pub(crate) fn warm(
 
 /// Make the part `b` places (its mesh as the viewport draws it at display quality `q`) for the
 /// scenes that draw it as an instance ([`crate::viewport::warm_part`]).
-fn warm_part(b: &ModelBody, parts: &crate::viewport::WarmedParts, edges: bool, q: solidcraft_engine::doc::display_quality::DisplayQuality) {
-    use solidcraft_engine::doc::display_quality::DisplayQuality;
+fn warm_part(b: &ModelBody, parts: &crate::viewport::WarmedParts, edges: bool, q: forma_engine::doc::display_quality::DisplayQuality) {
+    use forma_engine::doc::display_quality::DisplayQuality;
     let mesh = if q == DisplayQuality::Normal { b.mesh_in_place().0 } else { b.plan_mesh_in_place_at(q).unwrap_or_else(|| b.mesh_in_place()).0 };
     crate::viewport::warm_part(parts, &mesh, edges, Some(b));
 }
@@ -624,5 +624,5 @@ pub(crate) fn without_threads<R>(f: impl FnOnce() -> R) -> R {
 }
 
 fn profiling() -> bool {
-    solidcraft_engine::geom::env::var_os("PROFILE_OPEN").is_some()
+    forma_engine::geom::env::var_os("PROFILE_OPEN").is_some()
 }

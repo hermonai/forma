@@ -12,7 +12,7 @@ const MAX_LISTED: usize = 256;
 
 /// The folder installed packages live in.
 pub fn dir() -> Option<PathBuf> {
-    match std::env::var_os("SOLIDCRAFT_GENERATORS_DIR").filter(|d| !d.is_empty()) {
+    match std::env::var_os("FORMA_GENERATORS_DIR").or_else(|| std::env::var_os("SOLIDCRAFT_GENERATORS_DIR")).filter(|d| !d.is_empty()) {
         Some(dir) => Some(PathBuf::from(dir)),
         None => crate::recovery::data_dir().map(|d| d.join("generators")),
     }

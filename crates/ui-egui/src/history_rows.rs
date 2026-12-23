@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use solidcraft_engine::doc::{Feature, FeatureKind, TimelineGroup};
+use forma_engine::doc::{Feature, FeatureKind, TimelineGroup};
 
 /// A timeline feature as the History needs it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -179,7 +179,7 @@ pub(crate) fn rows(features: &[HistoryFeature], folders: &[TimelineGroup], marke
 /// a nested folder's.
 fn folder_starts(features: &[HistoryFeature], folders: &[TimelineGroup]) -> BTreeSet<usize> {
     let positions: BTreeMap<u64, usize> = features.iter().enumerate().map(|(index, feature)| (feature.id, index)).collect();
-    let mut first: BTreeMap<solidcraft_engine::doc::ids::ObjectId, usize> = BTreeMap::new();
+    let mut first: BTreeMap<forma_engine::doc::ids::ObjectId, usize> = BTreeMap::new();
     for folder in folders {
         for at in folder.features.iter().filter_map(|feature| positions.get(feature)) {
             // The folder and each one above it; a hand-edited cycle stops after every folder.
@@ -208,7 +208,7 @@ mod tests {
     }
 
     fn folder(id: u64, features: &[u64], parent: Option<u64>) -> TimelineGroup {
-        let numbered = solidcraft_engine::doc::ids::ObjectId::numbered;
+        let numbered = forma_engine::doc::ids::ObjectId::numbered;
         TimelineGroup { id: numbered(id), name: format!("Folder{id}"), parent: parent.map(numbered), features: features.to_vec(), joints: vec![] }
     }
 
@@ -308,7 +308,7 @@ mod tests {
     #[test]
     fn features_read_the_sketches_they_are_built_from_out_of_the_design() {
         use serde_json::json;
-        let mut session = solidcraft_engine_app::session();
+        let mut session = forma_engine_app::session();
         for (command, params) in [
             ("sketch.create", json!({"plane": "XY", "name": "Profile"})),
             ("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [10, 10]})),

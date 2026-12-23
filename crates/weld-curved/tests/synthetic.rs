@@ -3,20 +3,20 @@
 //! corners, where a leg crosses from the flat onto the corner and on down the side. Every line
 //! of the report starts with CURVED.
 //!
-//! Run: `cargo test -p solidcraft-weld-curved --test synthetic -- --nocapture`
+//! Run: `cargo test -p forma-weld-curved --test synthetic -- --nocapture`
 
 use std::f64::consts::{PI, SQRT_2};
 
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::bead::End;
-use solidcraft_kernel::{Body, BoolOp, FaceSurface, PointClass};
-use solidcraft_weld_curved::{Bead, Cover, Ends, Finish, Joint, Refusal, Size, fillet, fillet_sewn_ended};
+use forma_geom::prelude::*;
+use forma_kernel::api::Vec3;
+use forma_kernel::bead::End;
+use forma_kernel::{Body, BoolOp, FaceSurface, PointClass};
+use forma_weld_curved::{Bead, Cover, Ends, Finish, Joint, Refusal, Size, fillet, fillet_sewn_ended};
 
 /// Where the joints stand: as far from the origin as Test_Frame's upper joint.
 const AT: Vec3 = Vec3::new(212.0, -137.5, 418.25);
 
-fn made(body: solidcraft_kernel::Result<Option<Body>>) -> Body {
+fn made(body: forma_kernel::Result<Option<Body>>) -> Body {
     body.expect("a boolean").expect("a solid left")
 }
 
@@ -28,7 +28,8 @@ fn roots(wall: &Body, radius: f64, seat: &Body) -> Vec<(usize, usize, usize)> {
         let Some(curve) = wall.edge_curve(edge) else { continue };
         let [a, b] = curve.interval();
         let Some(middle) = curve.point(0.5 * (a + b)) else { continue };
-        let on_wall = |f: &usize| matches!(solidcraft_kernel::face_surface(wall, *f), Some(FaceSurface::Cylinder { radius: r, .. }) if (r - radius).abs() < 1e-6);
+        let on_wall =
+            |f: &usize| matches!(forma_kernel::face_surface(wall, *f), Some(FaceSurface::Cylinder { radius: r, .. }) if (r - radius).abs() < 1e-6);
         let Some(wall_face) = wall.topology().edge_faces(edge).into_iter().find(on_wall) else { continue };
         let Some((_, seat_face)) = seat.face_and_dist_at(middle, 1e-3) else { continue };
         out.push((edge, wall_face, seat_face));
@@ -82,7 +83,7 @@ fn sound(label: &str, beads: &[Result<Bead, Refusal>]) -> f64 {
     for bead in beads {
         let bead = bead.as_ref().unwrap_or_else(|e| panic!("{label}: {e}"));
         for body in &bead.bodies {
-            solidcraft_kernel::check_kept(body).unwrap_or_else(|e| panic!("{label}: {e}"));
+            forma_kernel::check_kept(body).unwrap_or_else(|e| panic!("{label}: {e}"));
             assert_eq!(body.lumps().map(|l| l.len()).unwrap_or(0), 1, "{label}: lumps");
         }
         total += volume(bead);
@@ -92,8 +93,8 @@ fn sound(label: &str, beads: &[Result<Bead, Refusal>]) -> f64 {
 }
 
 fn post_on_plate() -> (Body, Body) {
-    let plate = solidcraft_kernel::box_solid(AT + Vec3::new(-60.0, -60.0, -12.0), AT + Vec3::new(60.0, 60.0, 0.0)).expect("a plate");
-    let post = solidcraft_kernel::cylinder(AT, Vec3::Z, 19.0, 50.0).expect("a post");
+    let plate = forma_kernel::box_solid(AT + Vec3::new(-60.0, -60.0, -12.0), AT + Vec3::new(60.0, 60.0, 0.0)).expect("a plate");
+    let post = forma_kernel::cylinder(AT, Vec3::Z, 19.0, 50.0).expect("a post");
     (post, plate)
 }
 
@@ -120,9 +121,9 @@ fn a_post_on_a_plate_gets_its_ring() {
 #[test]
 fn a_tube_across_the_ring_cuts_it_at_its_outer_skin() {
     let (post, plate) = post_on_plate();
-    let outer = solidcraft_kernel::cylinder(AT + Vec3::new(-60.0, 1.3, 18.0), Vec3::X, 20.0, 120.0).expect("a tube's outside");
-    let bore = solidcraft_kernel::cylinder(AT + Vec3::new(-70.0, 1.3, 18.0), Vec3::X, 17.0, 140.0).expect("a tube's bore");
-    let tube = made(solidcraft_kernel::boolean(&outer, &bore, BoolOp::Cut));
+    let outer = forma_kernel::cylinder(AT + Vec3::new(-60.0, 1.3, 18.0), Vec3::X, 20.0, 120.0).expect("a tube's outside");
+    let bore = forma_kernel::cylinder(AT + Vec3::new(-70.0, 1.3, 18.0), Vec3::X, 17.0, 140.0).expect("a tube's bore");
+    let tube = made(forma_kernel::boolean(&outer, &bore, BoolOp::Cut));
     let cover = Cover::new(&tube);
     let size = Size { legs: [4.0, 4.0], finish: Finish::Flat };
     let mut bodies = Vec::new();
@@ -136,7 +137,7 @@ fn a_tube_across_the_ring_cuts_it_at_its_outer_skin() {
     let whole = 2.0 * PI * (19.0 + 4.0 / 3.0) * 8.0;
     println!("CURVED ring under a tube: {} solids, {volume:.1} of the whole ring's {whole:.1} mm3", bodies.len());
     for body in &bodies {
-        solidcraft_kernel::check_kept(body).unwrap_or_else(|e| panic!("{e}"));
+        forma_kernel::check_kept(body).unwrap_or_else(|e| panic!("{e}"));
     }
     assert!(volume > 0.4 * whole && volume < 0.8 * whole, "{volume} of {whole}");
     let inside = |p: Vec3| bodies.iter().any(|b| matches!(b.classify_point(p), Ok(PointClass::Inside)));
@@ -167,11 +168,11 @@ fn a_concave_ring_is_strips_between_its_toes() {
 /// ellipse arcs on the brace's own cylinder, and the two faces open from 60 to 120 degrees.
 #[test]
 fn a_leaning_brace_on_a_plate_gets_its_bead() {
-    let plate = solidcraft_kernel::box_solid(AT + Vec3::new(-80.0, -60.0, -12.0), AT + Vec3::new(80.0, 60.0, 0.0)).expect("a plate");
+    let plate = forma_kernel::box_solid(AT + Vec3::new(-80.0, -60.0, -12.0), AT + Vec3::new(80.0, 60.0, 0.0)).expect("a plate");
     let axis = Vec3::new(0.5, 0.0, 0.75_f64.sqrt());
-    let rod = solidcraft_kernel::cylinder(AT - axis * 40.0, axis, 19.0, 120.0).expect("a rod");
-    let below = solidcraft_kernel::box_solid(AT + Vec3::new(-200.0, -200.0, -200.0), AT + Vec3::new(200.0, 200.0, 0.0)).expect("a block");
-    let brace = made(solidcraft_kernel::boolean(&rod, &below, BoolOp::Cut));
+    let rod = forma_kernel::cylinder(AT - axis * 40.0, axis, 19.0, 120.0).expect("a rod");
+    let below = forma_kernel::box_solid(AT + Vec3::new(-200.0, -200.0, -200.0), AT + Vec3::new(200.0, 200.0, 0.0)).expect("a block");
+    let brace = made(forma_kernel::boolean(&rod, &below, BoolOp::Cut));
     let beads = weld("leaning brace, flat", &brace, 19.0, &plate, Size { legs: [4.0, 4.0], finish: Finish::Flat });
     let total = sound("leaning brace, flat", &beads);
     assert!(total > 850.0 && total < 1200.0, "{total}");
@@ -186,8 +187,8 @@ fn a_leaning_brace_on_a_plate_gets_its_bead() {
 /// times the length, with the mean square of the end's share over each end.
 #[test]
 fn free_ends_are_tapered_and_rounded() {
-    let plate = solidcraft_kernel::box_solid(AT + Vec3::new(-60.0, -60.0, -12.0), AT + Vec3::new(60.0, 60.0, 0.0)).expect("a plate");
-    let web = solidcraft_kernel::box_solid(AT + Vec3::new(-20.0, -4.0, 0.0), AT + Vec3::new(20.0, 4.0, 30.0)).expect("a web");
+    let plate = forma_kernel::box_solid(AT + Vec3::new(-60.0, -60.0, -12.0), AT + Vec3::new(60.0, 60.0, 0.0)).expect("a plate");
+    let web = forma_kernel::box_solid(AT + Vec3::new(-20.0, -4.0, 0.0), AT + Vec3::new(20.0, 4.0, 30.0)).expect("a web");
     let toe = AT + Vec3::new(0.0, -4.0, 0.0);
     let edge = (0..web.edge_count())
         .find(|&e| {
@@ -197,8 +198,7 @@ fn free_ends_are_tapered_and_rounded() {
             })
         })
         .expect("the web's lower edge");
-    let upright =
-        |f: &usize| matches!(solidcraft_kernel::face_surface(&web, *f), Some(FaceSurface::Plane { normal, .. }) if normal.vec().z.abs() < 0.5);
+    let upright = |f: &usize| matches!(forma_kernel::face_surface(&web, *f), Some(FaceSurface::Plane { normal, .. }) if normal.vec().z.abs() < 0.5);
     let wall_face = web.topology().edge_faces(edge).into_iter().find(upright).expect("the web's side");
     let (_, seat_face) = plate.face_and_dist_at(toe, 1e-3).expect("the plate's top");
     let floor = 0.3 / 4.0;
@@ -219,15 +219,15 @@ fn free_ends_are_tapered_and_rounded() {
 
 /// A 40 mm tube with 6 mm corners along x, its top at z = 0: two blocks and four rods joined.
 fn rounded_tube() -> Body {
-    let block = |lo: [f64; 3], hi: [f64; 3]| solidcraft_kernel::box_solid(AT + Vec3::from(lo), AT + Vec3::from(hi)).expect("a block");
-    let mut tube = made(solidcraft_kernel::boolean(
+    let block = |lo: [f64; 3], hi: [f64; 3]| forma_kernel::box_solid(AT + Vec3::from(lo), AT + Vec3::from(hi)).expect("a block");
+    let mut tube = made(forma_kernel::boolean(
         &block([-80.0, -20.0, -34.0], [80.0, 20.0, -6.0]),
         &block([-80.0, -14.0, -40.0], [80.0, 14.0, 0.0]),
         BoolOp::Union,
     ));
     for (y, z) in [(14.0, -6.0), (-14.0, -6.0), (14.0, -34.0), (-14.0, -34.0)] {
-        let rod = solidcraft_kernel::cylinder(AT + Vec3::new(-80.0, y, z), Vec3::X, 6.0, 160.0).expect("a corner");
-        tube = made(solidcraft_kernel::boolean(&tube, &rod, BoolOp::Union));
+        let rod = forma_kernel::cylinder(AT + Vec3::new(-80.0, y, z), Vec3::X, 6.0, 160.0).expect("a corner");
+        tube = made(forma_kernel::boolean(&tube, &rod, BoolOp::Union));
     }
     tube
 }
@@ -238,8 +238,8 @@ fn rounded_tube() -> Body {
 #[test]
 fn a_post_coped_over_a_rounded_tube_gets_its_beads() {
     let tube = rounded_tube();
-    let rod = solidcraft_kernel::cylinder(AT + Vec3::new(0.0, 0.0, -20.0), Vec3::Z, 19.0, 70.0).expect("a rod");
-    let post = made(solidcraft_kernel::boolean(&rod, &tube, BoolOp::Cut));
+    let rod = forma_kernel::cylinder(AT + Vec3::new(0.0, 0.0, -20.0), Vec3::Z, 19.0, 70.0).expect("a rod");
+    let post = made(forma_kernel::boolean(&rod, &tube, BoolOp::Cut));
     let beads = weld("post over a rounded tube, flat", &post, 19.0, &tube, Size { legs: [4.0, 4.0], finish: Finish::Flat });
     let total = sound("post over a rounded tube, flat", &beads);
     assert!(total > 600.0 && total < 1500.0, "{total}");

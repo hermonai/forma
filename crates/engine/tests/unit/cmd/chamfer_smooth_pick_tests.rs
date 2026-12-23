@@ -2,8 +2,8 @@
 //! that can be chamfered skips that edge with a note. The round here follows a closed spline,
 //! where solidcore's proof of smoothness is undecided, so the pick went to the blend, which
 //! refused the whole chamfer ("the edge has no blend edge use").
+use forma_engine::Session;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
     match s.execute(id, &p) {
@@ -45,7 +45,7 @@ fn a_rounds_edge_on_a_spline_rim_is_skipped_beside_a_notchs_edges() {
     assert!((took - want).abs() < 1e-4, "took {took}, expected {want}");
 }
 
-/// `chamfer-post-seam-0.67.1.sc` was saved by the SolidCraft 0.67.1 release CLI: the rounded bar
+/// `chamfer-post-seam-0.67.1.sc` was saved by the FORMA 0.67.1 release CLI: the rounded bar
 /// (`-25..25 × -10..10 × 0..10` with R10 end cylinders) joined to a height-20 R10 post extruded
 /// from a sketch circle and turned −90° about z so its cylinder seam lies on the `y = −10` cusp,
 /// chamfered 1 mm on the four top edges (`tangent_chain: false`), when the seam wrapped the

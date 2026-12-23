@@ -1,13 +1,13 @@
 //! Live symbol shared by the panel and saved graphic, using its chosen convention (default ISO A).
 use super::*;
 use egui::{FontId, vec2};
-use solidcraft_feature_weld::symbol_drawing as weld;
+use forma_feature_weld::symbol_drawing as weld;
 
 /// The weld's settings as the symbol needs them. With `sized` off the sizes are left out (a
 /// placeholder where one is required), for the symbol's bare shape while a size box holds no
 /// number.
-fn settings(state: &WeldPanelState, sized: bool) -> weld::Result<solidcraft_engine::doc::weld::WeldSettings> {
-    use solidcraft_engine::doc::weld::{ROOTS, WeldPath, WeldSettings, WeldSpans};
+fn settings(state: &WeldPanelState, sized: bool) -> weld::Result<forma_engine::doc::weld::WeldSettings> {
+    use forma_engine::doc::weld::{ROOTS, WeldPath, WeldSettings, WeldSpans};
     let typ = state.weld_type.info().label.strip_prefix("ui.weld.type.").ok_or(weld::Invalid("unknown panel type"))?;
     // the settings' sizes are mm; the boxes are in the panel's unit (item 18)
     let number = |text: &str, what: &'static str| state.mm(text).ok_or(weld::Invalid(what));
@@ -79,11 +79,11 @@ fn settings(state: &WeldPanelState, sized: bool) -> weld::Result<solidcraft_engi
     let kept = |text: &str| (!text.trim().is_empty()).then(|| text.trim().to_owned());
     // the other side's own weld, its symbol and sizes its own
     let other_side = match state.other.as_deref().filter(|_| state.both_sides) {
-        Some(other) => Some(solidcraft_engine::doc::weld::WeldOtherSide::of(&settings(other, sized)?)),
+        Some(other) => Some(forma_engine::doc::weld::WeldOtherSide::of(&settings(other, sized)?)),
         None => None,
     };
     // the spots where they are, for a row labelled once (`WeldSettings::spot_row`)
-    let spot_picks: Vec<solidcraft_engine::doc::weld::WeldPick> = if state.weld_type == WeldType::Spot && state.spots_grouped {
+    let spot_picks: Vec<forma_engine::doc::weld::WeldPick> = if state.weld_type == WeldType::Spot && state.spots_grouped {
         state.spot_points.iter().filter_map(|p| serde_json::from_value(serde_json::json!({ "point": p })).ok()).collect()
     } else {
         Vec::new()
@@ -191,7 +191,7 @@ fn for_convention(record: &weld::Weld, convention: weld::Convention) -> weld::We
 }
 
 fn format_number(value: f64) -> weld::Result<(String, f64)> {
-    use solidcraft_engine::doc::display_units::{NumberFormat, format_number};
+    use forma_engine::doc::display_units::{NumberFormat, format_number};
     let shown = format_number(value, 6, &NumberFormat { trailing_zeros: false, ..Default::default() })
         .map_err(|_| weld::Invalid("invalid preview dimension"))?;
     Ok((shown.text, shown.value))
@@ -229,7 +229,7 @@ fn drawing_at(ui: &Ui, record: &weld::Weld, state: &WeldPanelState, t: &Tokens, 
 /// The arrow leader at the left end of the reference line, pointing down-left at the joint.
 fn add_arrow(drawing: &mut weld::Drawing, h: f64, width: f64) {
     use cad_values::{Loop2, Region2, Seg2, Vec2};
-    use solidcraft_engine::geom::paper::Item;
+    use forma_engine::geom::paper::Item;
     let tip = Vec2::new(-3.2 * h, -2.0 * h);
     let length = (tip.x * tip.x + tip.y * tip.y).sqrt();
     let along = Vec2::new(tip.x / length, tip.y / length);
@@ -293,8 +293,8 @@ pub(super) fn paint(ui: &Ui, rect: Rect, state: &WeldPanelState, t: &Tokens) -> 
 
 /// The 3D symbol look the panel stands for (W79): its font, size and line width, and the colour
 /// typed, #RRGGBB (empty: the design's).
-pub(crate) fn look(state: &WeldPanelState) -> Result<solidcraft_engine::doc::weld_symbol_place::Look, String> {
-    Ok(solidcraft_engine::doc::weld_symbol_place::Look { colour: colour("symbol", &state.symbol_colour)?, ..state.symbol_look.clone() })
+pub(crate) fn look(state: &WeldPanelState) -> Result<forma_engine::doc::weld_symbol_place::Look, String> {
+    Ok(forma_engine::doc::weld_symbol_place::Look { colour: colour("symbol", &state.symbol_colour)?, ..state.symbol_look.clone() })
 }
 
 /// The beads' own colour as the panel has it (W68), #RRGGBB (empty: weld blue).

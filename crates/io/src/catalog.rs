@@ -1,8 +1,8 @@
 //! Portable material libraries; no network, external resources or design links.
 //! This file is the single-file envelope; the entry rules both envelopes share are in [`entry`].
 use crate::Result;
+use forma_doc::Document;
 use serde::{Deserialize, Serialize};
-use solidcraft_doc::Document;
 use std::collections::BTreeMap;
 
 mod entry;

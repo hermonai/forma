@@ -5,15 +5,15 @@
 //! only fills the dialog's Profile, Diameter, Pitch and Angle rows; the feature keeps its own
 //! designation, so a design builds the same where the profile has no such size.
 
+use forma_engine::doc::Document;
 use serde::{Deserialize, Serialize, de};
-use solidcraft_engine::doc::Document;
 use std::collections::BTreeMap;
 
 use crate::dialogs::{Dialog, Kind};
 use crate::dialogs_thread::CustomRows;
 use crate::tool_form::presets::{NamePrompt, PersonalState};
 use crate::ui_kit::{self, Text};
-use solidcraft_ui_text::tr_by_id;
+use forma_ui_text::tr_by_id;
 
 const MAX_SIZES: usize = 64;
 const MAX_NAME: usize = 96;
@@ -348,7 +348,7 @@ pub(crate) fn name_prompt(ctx: &egui::Context, d: &mut Dialog, library: &mut Lib
     let state = &mut r.saved;
     let title = tr_by_id(if prompt.renaming { "thread.saved_sizes.rename" } else { "thread.saved_sizes.save" });
     let (closed, action) = ui_kit::Confirm::new(egui::Id::unique("saved_thread_size_name"), "save", title)
-        .actions(if prompt.renaming { tr!("thread.saved_sizes.rename") } else { solidcraft_ui_text::tr_label("Save") }, "Cancel", None)
+        .actions(if prompt.renaming { tr!("thread.saved_sizes.rename") } else { forma_ui_text::tr_label("Save") }, "Cancel", None)
         .show(ctx, true, |ui| {
             ui_kit::row(ui, "thread.saved_sizes.name", |ui| ui_kit::focused_text_field(ui, &mut prompt.name, tr!("thread.saved_sizes.name_hint")));
             // Keep an over-long name for a clear error, but bound what the prompt holds.

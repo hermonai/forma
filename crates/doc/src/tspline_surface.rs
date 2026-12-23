@@ -9,16 +9,16 @@
 //! answer it or refuse it; this module holds the saved form, its limits, its frame, and which edit a
 //! command asks for.
 
+use forma_kernel::api::Vec3;
+use forma_kernel::tspline::{self as kt, TRun, TSplineDef, TSplineError};
 use serde::{Deserialize, Serialize};
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::tspline::{self as kt, TRun, TSplineDef, TSplineError};
 
 use crate::forms::Placement;
 use crate::{DocError, Result};
 
 /// A square of the cage ([`Definition::squares`]): its middle in parameters, the surface's point
 /// there and its outline as control point indices.
-pub use solidcraft_kernel::tspline::CageSquare as Square;
+pub use forma_kernel::tspline::CageSquare as Square;
 
 /// The most spans a new grid may have each way.
 pub const MAX_SPANS: usize = 64;
@@ -248,7 +248,7 @@ impl Definition {
 
     /// The sheet: this T-spline in the feature's frame, its grid lines carried across so it is one
     /// tensor face ([`kt::sheet`]).
-    pub fn sheet(&self) -> Result<solidcraft_kernel::Body> {
+    pub fn sheet(&self) -> Result<forma_kernel::Body> {
         Ok(kt::sheet(&self.placed_spline()?, true)?)
     }
 }

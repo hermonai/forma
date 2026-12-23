@@ -1,6 +1,6 @@
+use forma_derive::json;
+use forma_doc::render_settings::RenderSetup;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::render_settings::RenderSetup;
 
 use super::{GetParams, RenderSettingsGot, RenderSettingsSaved, SETUP_FIELDS, SetParams};
 use crate::Session;

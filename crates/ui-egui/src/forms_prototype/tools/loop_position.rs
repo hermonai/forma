@@ -1,6 +1,6 @@
 //! Insert Edge's whole loop at a chosen position of the hovered edge instead of the middle of a face.
 use super::*;
-use solidcraft_engine::doc::expr::Kind;
+use forma_engine::doc::expr::Kind;
 
 /// How close to the middle, as a share of the edge, the cursor gives exactly the middle.
 const MIDDLE: f64 = 0.02;

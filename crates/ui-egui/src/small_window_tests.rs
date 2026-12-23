@@ -237,11 +237,11 @@ fn every_part_stays_in_the_window_at_every_size() {
     }
 }
 
-/// With SOLIDCRAFT_SMALL_WINDOW_EVIDENCE set to a folder: pictures of the sample design at sizes
+/// With FORMA_SMALL_WINDOW_EVIDENCE set to a folder: pictures of the sample design at sizes
 /// from the full layout down to the smallest window.
 #[test]
 fn pictures_of_the_window_at_every_size() {
-    let Some(dir) = std::env::var_os("SOLIDCRAFT_SMALL_WINDOW_EVIDENCE") else { return };
+    let Some(dir) = std::env::var_os("FORMA_SMALL_WINDOW_EVIDENCE").or_else(|| std::env::var_os("SOLIDCRAFT_SMALL_WINDOW_EVIDENCE")) else { return };
     std::fs::create_dir_all(&dir).unwrap();
     let save = |h: &Harness, name: &str| h.picture().save(std::path::Path::new(&dir).join(format!("{name}.png"))).unwrap();
     for (width, height) in [(1280.0, 720.0), (960.0, 600.0), (800.0, 500.0), (640.0, 400.0), (480.0, 320.0), (320.0, 240.0)] {

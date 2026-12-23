@@ -1,6 +1,6 @@
 //! Preview the same CAD operation that Finish will evaluate, on an isolated session.
 use super::*;
-use solidcraft_engine::{Session, doc};
+use forma_engine::{Session, doc};
 
 #[cfg(any(test, not(target_arch = "wasm32")))]
 const NATIVE_DISPLAY_BUDGET: (usize, usize) = (2_000_000, 8_000_000);
@@ -8,8 +8,8 @@ const NATIVE_DISPLAY_BUDGET: (usize, usize) = (2_000_000, 8_000_000);
 #[cfg(any(target_arch = "wasm32", test))]
 mod browser {
     use super::*;
+    use forma_engine::{forms_prototype::validation::BrowserCheck, recovery};
     use serde::{Deserialize, Serialize};
-    use solidcraft_engine::{forms_prototype::validation::BrowserCheck, recovery};
 
     #[cfg(target_arch = "wasm32")]
     pub(super) const UNAVAILABLE: &str = "forms.prototype.browser_combination_unavailable";
@@ -104,7 +104,7 @@ mod browser {
         pub const MAX_REPLY: usize = 8 * 1024 * 1024;
 
         pub(super) fn capture(session: &Session, params: serde_json::Value) -> Result<Vec<u8>, String> {
-            let spec = solidcraft_engine_app::find_command("form.prototype.commit").ok_or("Form commit is not registered")?;
+            let spec = forma_engine_app::find_command("form.prototype.commit").ok_or("Form commit is not registered")?;
             session.check_command(spec, &params).map_err(|error| error.to_string())?;
             if !independent_form(session) || !independent_design(&session.doc) || !session.pending_moves.is_empty() || !session.exploded.is_empty() {
                 return Err(SOURCE_LIMIT.into());
@@ -149,7 +149,7 @@ mod browser {
             if !independent_form(&session) {
                 return Err(SOURCE_LIMIT.into());
             }
-            session.param_check = solidcraft_engine::schema::ParamCheck::parse(&param_check).ok_or("invalid Form preview parameter mode")?;
+            session.param_check = forma_engine::schema::ParamCheck::parse(&param_check).ok_or("invalid Form preview parameter mode")?;
             let Preview { replaced, entries } = super::compute(session, &params, (50_000, 150_000))
                 .map_err(|error| if error == super::DISPLAY_BUDGET { DISPLAY_LIMIT.to_owned() } else { error })?;
             let entries = entries
@@ -231,7 +231,7 @@ pub(super) fn edit_face(app: &SolveApp) -> bool {
     app.session.forms_prototype.as_ref().is_some_and(|f| f.edit_face.is_some())
 }
 
-fn edit_face_moved(form: &solidcraft_engine::forms_prototype::Form) -> bool {
+fn edit_face_moved(form: &forma_engine::forms_prototype::Form) -> bool {
     let Some(source) = &form.edit_face else { return false };
     // The cage's points read back in the body's frame, as Finish reads them (round-off aside).
     form.control_positions().into_iter().map(|p| source.frame.local_point(p)).zip(&source.start).any(|(now, then)| {
@@ -342,7 +342,7 @@ pub(super) fn busy(app: &SolveApp) -> bool {
 #[cfg(target_arch = "wasm32")]
 fn localized_error(error: String) -> String {
     match error.as_str() {
-        browser::UNAVAILABLE | browser::SOURCE_LIMIT | browser::DISPLAY_LIMIT => solidcraft_ui_text::tr_by_id(&error).to_owned(),
+        browser::UNAVAILABLE | browser::SOURCE_LIMIT | browser::DISPLAY_LIMIT => forma_ui_text::tr_by_id(&error).to_owned(),
         _ => error,
     }
 }
@@ -480,7 +480,7 @@ mod tests {
         assert_eq!(preview.replaced, BTreeSet::from(["Can".to_owned()]));
         let widest = |z: f64| shown.positions.iter().filter(|p| (p.z - z).abs() < 1e-6).map(|p| (p.x * p.x + p.y * p.y).sqrt()).fold(0.0, f64::max);
         assert!((widest(20.0) - 15.0).abs() < 1e-6 && (widest(0.0) - 10.0).abs() < 1e-6, "{} {}", widest(20.0), widest(0.0));
-        let volume = |name: &str, app: &SolveApp| solidcraft_kernel::measure(&app.session.model.state().body(name).unwrap().body).unwrap().volume;
+        let volume = |name: &str, app: &SolveApp| forma_kernel::measure(&app.session.model.state().body(name).unwrap().body).unwrap().volume;
         let cylinder = PI * 100.0 * 20.0;
         assert!((volume("Can", &h.app) - cylinder).abs() <= 1e-6 * cylinder, "the preview changes nothing");
         // Finish as the card runs it (its parameters, form.prototype.commit), on the window thread.
@@ -529,7 +529,7 @@ mod tests {
 
     #[test]
     fn browser_worker_combined_preview_matches_exact_native_result() {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = forma_engine_app::session();
         session.execute("solid.box", &json!({"corner":[-0.5,-0.5,-0.5],"length":1,"width":1,"height":1,"body_name":"Base"})).unwrap();
         session.execute("form.prototype.create", &json!({"size":8,"segments":[1,1,1],"levels":2})).unwrap();
         let params = json!({"operation":"join","tolerance":0.05,"targets":["Base"]});
@@ -543,8 +543,8 @@ mod tests {
             assert_eq!(actual.name, expected.name);
             assert_eq!(actual.mesh.positions.len(), expected.mesh.positions.len());
             assert_eq!(actual.mesh.triangles.len(), expected.mesh.triangles.len());
-            let actual_bounds = actual.mesh.positions.iter().copied().collect::<solidcraft_engine::geom::Aabb3>();
-            let expected_bounds = expected.mesh.positions.iter().copied().collect::<solidcraft_engine::geom::Aabb3>();
+            let actual_bounds = actual.mesh.positions.iter().copied().collect::<forma_engine::geom::Aabb3>();
+            let expected_bounds = expected.mesh.positions.iter().copied().collect::<forma_engine::geom::Aabb3>();
             assert!((actual_bounds.min - expected_bounds.min).len() < 1e-10);
             assert!((actual_bounds.max - expected_bounds.max).len() < 1e-10);
             assert_eq!(
@@ -603,7 +603,7 @@ mod tests {
         let base = app.session.world_state().unwrap().body("Base").unwrap().mesh();
         app.forms_prototype.context.entries = vec![context::Entry {
             name: Some("Base".into()),
-            index: Some(Arc::new(solidcraft_engine::geom::MeshIndex::new(&base))),
+            index: Some(Arc::new(forma_engine::geom::MeshIndex::new(&base))),
             mesh: base,
             color: None,
             exact: None,
@@ -629,7 +629,7 @@ mod tests {
     }
     #[test]
     fn combined_preview_matches_finish_and_preserves_the_editing_session() {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = forma_engine_app::session();
         session.execute("solid.box", &json!({"corner":[-0.5,-0.5,-0.5],"length":1,"width":1,"height":1,"body_name":"Base"})).unwrap();
         session.execute("form.prototype.create", &json!({"size":8,"segments":[1,1,1],"levels":2})).unwrap();
         let snapshot = session.doc.clone();

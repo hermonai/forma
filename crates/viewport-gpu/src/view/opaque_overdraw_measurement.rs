@@ -8,8 +8,8 @@
 //! the fragments that nearer faces hide. Each picture's resolved pixels are written next to the
 //! timings, so two builds can be checked to draw the same pictures.
 use super::*;
+use forma_viewport::Camera;
 use serde_json::json;
-use solidcraft_viewport::Camera;
 use std::{sync::Arc, time::Duration};
 
 const TUBE: f64 = 40.0;

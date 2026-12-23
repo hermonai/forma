@@ -1,11 +1,11 @@
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use cad_values::{Loop2, Region2, Seg2, Vec2};
-use solidcraft_doc::canvas::base64_decode;
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::paper::{Clip, Dashes, Group, Item, NoPictures, ObjectKind, Picture, Pictures, Scene};
-use solidcraft_geom::pixel_grid::GridWindow;
+use forma_doc::canvas::base64_decode;
+use forma_geom::Aabb2;
+use forma_geom::paper::{Clip, Dashes, Group, Item, NoPictures, ObjectKind, Picture, Pictures, Scene};
+use forma_geom::pixel_grid::GridWindow;
 
 use super::*;
 use crate::paper::png::tests::{Image, Provider, read};
@@ -172,7 +172,7 @@ fn the_svg_reader_reads_it_back() {
 /// Text is its glyph outlines, one path a run, filled black with SVG's default nonzero rule.
 #[test]
 fn text_is_its_outlines_filled_black_nonzero() {
-    use solidcraft_geom::paper::text::{Cluster, Embed, Font, FontFlags, FontGlyph, FontMetrics, PlacedGlyph, TextRun};
+    use forma_geom::paper::text::{Cluster, Embed, Font, FontFlags, FontGlyph, FontMetrics, PlacedGlyph, TextRun};
     let metrics = FontMetrics {
         ascent: 900,
         descent: -200,
@@ -220,7 +220,7 @@ fn text_is_its_outlines_filled_black_nonzero() {
 /// path holding a closed loop for each of its glyph loops.
 #[test]
 fn symbols_and_a_right_to_left_line_are_written() {
-    use solidcraft_sketch::{TextStyle, paper_text};
+    use forma_sketch::{TextStyle, paper_text};
     for line in ["Ø12 ±0.1 30°", "קו 12"] {
         let (runs, fonts) = paper_text(line, None, "", p(20.0, 30.0), 3.5, 0.0, &TextStyle::default()).unwrap().unwrap();
         let loops: usize = runs.iter().map(|r| r.outlines(&fonts[0]).count()).sum();
@@ -590,7 +590,7 @@ fn a_dot_is_a_dash_one_nanometre_long() {
 
 #[test]
 fn weld_identification_keeps_the_shared_svg_dash_pattern() {
-    use solidcraft_feature_weld::symbol_drawing::{Convention, IdentificationLine, Kind, Style, Weld, WeldSide};
+    use forma_feature_weld::symbol_drawing::{Convention, IdentificationLine, Kind, Style, Weld, WeldSide};
     let weld = Weld {
         arrow_side: Some(WeldSide {
             kind: Kind::Fillet,

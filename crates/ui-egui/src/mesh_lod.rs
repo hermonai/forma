@@ -1,5 +1,5 @@
 //! Levels of detail for every mesh drawn as instances: coarser copies of a shared mesh
-//! ([`solidcraft_engine::geom::simplify`]), made once per mesh (on the web, one small repeated mesh per idle frame), so a
+//! ([`forma_engine::geom::simplify`]), made once per mesh (on the web, one small repeated mesh per idle frame), so a
 //! placement small on screen is drawn from far fewer triangles ([`crate::gpu::LOD_PX`] decides
 //! which). Until a mesh's levels are made it is drawn in full; when they are, the viewport fills
 //! them into the scene it drew, without building it again ([`MeshLods::generation`]).
@@ -9,9 +9,9 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use solidcraft_engine::doc::ModelBody;
-use solidcraft_engine::geom::{Mesh, simplify};
-use solidcraft_engine::kernel::Body;
+use forma_engine::doc::ModelBody;
+use forma_engine::geom::{Mesh, simplify};
+use forma_engine::kernel::Body;
 
 use crate::gpu::SharedTris;
 
@@ -218,7 +218,7 @@ fn work(shared: &Arc<Mutex<State>>, mut job: Job) {
 /// `mesh`'s levels: a quarter, a sixteenth and a sixty-fourth of its triangles, as far as it
 /// simplifies (each level at least a fifth smaller than the one before, [`simplify::levels`]).
 ///
-/// [`simplify::levels`]: solidcraft_engine::geom::simplify::levels
+/// [`simplify::levels`]: forma_engine::geom::simplify::levels
 fn make(mesh: &Mesh, indexed: Option<&Body>) -> Vec<(Arc<SharedTris>, f32)> {
     let n = mesh.triangles.len();
     let targets: Vec<usize> = [4, 16, 64].into_iter().map(|d| n / d).filter(|t| *t >= 1).collect();

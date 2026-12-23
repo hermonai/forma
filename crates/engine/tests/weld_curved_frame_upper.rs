@@ -3,16 +3,16 @@
 //! it). One failure stops nothing: every root is tried, every solid is checked, and the report
 //! ends with one list. Every line of the report starts with CURVED.
 //!
-//! Run: `cargo test -p solidcraft-engine --test weld_curved_frame_upper -- --ignored --nocapture`
+//! Run: `cargo test -p forma-engine --test weld_curved_frame_upper -- --ignored --nocapture`
 //! (the model from TEST_FRAME).
 
 use std::f64::consts::SQRT_2;
 use std::time::Instant;
 
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::{Body, EdgeCurveKind, FaceSurface, PointClass};
-use solidcraft_weld_curved::{Cover, Finish, Joint, Refusal, Size, fillet};
+use forma_geom::prelude::*;
+use forma_kernel::api::Vec3;
+use forma_kernel::{Body, EdgeCurveKind, FaceSurface, PointClass};
+use forma_weld_curved::{Cover, Finish, Joint, Refusal, Size, fillet};
 
 /// Run 27, the brace's branch from its start to its last trim (seconds), and the target: 10,000
 /// times faster.
@@ -49,7 +49,7 @@ fn member<'a>(names: &'a [String], bodies: &'a [Body], number: usize) -> Option<
 }
 
 fn surface(body: &Body, face: usize) -> String {
-    match solidcraft_kernel::face_surface(body, face) {
+    match forma_kernel::face_surface(body, face) {
         Some(FaceSurface::Plane { .. }) => "plane".to_string(),
         Some(FaceSurface::Cylinder { radius, .. }) => format!("cylinder r{radius:.1}"),
         Some(FaceSurface::Cone { .. }) => "cone".to_string(),
@@ -73,7 +73,7 @@ fn boundary_points(bead: &Body) -> Vec<Vec3> {
 /// each part it enters by more than [`ENTERS`].
 fn faults(body: &Body, parts: &[(&str, &Body)]) -> Vec<String> {
     let mut out = Vec::new();
-    if let Err(e) = solidcraft_kernel::check_kept(body) {
+    if let Err(e) = forma_kernel::check_kept(body) {
         // The kernel's check names each test that failed on its own line: all of them.
         out.push(format!("check: {}", e.to_string().lines().take(14).collect::<Vec<_>>().join(" | ")));
     }
@@ -117,7 +117,7 @@ fn faults(body: &Body, parts: &[(&str, &Body)]) -> Vec<String> {
 /// then the beads, as one body of several pieces), `<name>.hl` (the beads' face numbers, drawn
 /// weld blue) and `<name>.st` (the parts', for a see-through picture). Gives the beads' faces.
 fn write_scene(out: &std::path::Path, name: &str, parts: &[(&str, &Body)], beads: &[Body], refused: &[Body]) -> Result<usize, String> {
-    use solidcraft_kernel::{BoolOp, boolean, box_solid, ops::join_pieces};
+    use forma_kernel::{BoolOp, boolean, box_solid, ops::join_pieces};
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     for bead in beads.iter().chain(refused) {
         let Ok(bb) = bead.exact_bounds() else { continue };
@@ -161,7 +161,7 @@ fn write_corner(
     centre: [f64; 3],
     half: f64,
 ) -> Result<usize, String> {
-    use solidcraft_kernel::{BoolOp, boolean, box_solid, ops::join_pieces};
+    use forma_kernel::{BoolOp, boolean, box_solid, ops::join_pieces};
     let (lo, hi) = (centre.map(|x| x - half), centre.map(|x| x + half));
     let window = box_solid(lo.into(), hi.into()).map_err(|e| e.to_string())?;
     let within = |body: &Body| boolean(body, &window, BoolOp::Intersect).ok().flatten();
@@ -197,14 +197,14 @@ fn by_rule(refusal: &Refusal) -> bool {
 #[ignore = "local probe: needs Test_Frame.sc (TEST_FRAME)"]
 fn frame_upper_roots_each_on_its_own() {
     let path = std::env::var("TEST_FRAME").expect("TEST_FRAME names the model");
-    let file = solidcraft_io::read_design_file_once(&path, None::<fn(solidcraft_io::DesignPreview)>, false).expect("the model reads");
+    let file = forma_io::read_design_file_once(&path, None::<fn(forma_io::DesignPreview)>, false).expect("the model reads");
     let model = file.model.or(file.stale).expect("the model has geometry");
     let names = body_names(&model.records, model.bodies.len());
     // brace 17, post 12, rails 9 and 10, then the members crossing the brace's bead
     let parts: Vec<(&str, &Body)> =
         [17, 12, 9, 10, 15, 16, 18].iter().map(|&n| member(&names, &model.bodies, n).expect("a Test_Frame member")).collect();
     let reading = Instant::now();
-    let roots = solidcraft_doc::weld_build::fillet_joint_roots(&parts, [80.5, -137.18, 420.0], 85.0);
+    let roots = forma_doc::weld_build::fillet_joint_roots(&parts, [80.5, -137.18, 420.0], 85.0);
     println!(
         "CURVED upper joint: {} members, {} roots, read in {:.2} s (the joint read is not the builder's)",
         parts.len(),

@@ -405,11 +405,11 @@ pub enum RoleParam {
 
 impl RoleParam {
     /// The role it names, as a dimension saves it.
-    pub fn role(self) -> solidcraft_sketch::DimensionRole {
+    pub fn role(self) -> forma_sketch::DimensionRole {
         match self {
-            RoleParam::Normal => solidcraft_sketch::DimensionRole::Normal,
-            RoleParam::Auxiliary => solidcraft_sketch::DimensionRole::Auxiliary,
-            RoleParam::Exact => solidcraft_sketch::DimensionRole::Exact,
+            RoleParam::Normal => forma_sketch::DimensionRole::Normal,
+            RoleParam::Auxiliary => forma_sketch::DimensionRole::Auxiliary,
+            RoleParam::Exact => forma_sketch::DimensionRole::Exact,
         }
     }
 }

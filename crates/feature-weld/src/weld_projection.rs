@@ -4,7 +4,7 @@
 //! sheets ([`projection_weld_on`]), and the projection size ISO 8167 proposes
 //! ([`proposed_projection`]).
 //!
-//! SolidCraft's own, as [`crate::weld_spot`] and [`crate::weld_seam`] are: every measurement and
+//! FORMA's own, as [`crate::weld_spot`] and [`crate::weld_seam`] are: every measurement and
 //! every body is a kernel call; this module adds the weld's rules and sizes. The `weld.projection`
 //! command and its storage come with #15131.
 //!
@@ -52,11 +52,11 @@
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_kernel::api::record::brep::Curve as RecordCurve;
-use solidcraft_kernel::curves as curve;
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, BoolOp, KernelError, affine, box_solid, transform_matrix};
+use forma_kernel::api::record::Vec3;
+use forma_kernel::api::record::brep::Curve as RecordCurve;
+use forma_kernel::curves as curve;
+use forma_kernel::profiles::{self, ProfileCurve as Curve};
+use forma_kernel::{Body, BoolOp, KernelError, affine, box_solid, transform_matrix};
 
 use crate::weld_seam::{SeamPiece, SeamRefusal, seam_site};
 use crate::weld_spot::{
@@ -371,7 +371,7 @@ impl Laid {
             let disc = profiles::revolve_curves(&profile(end, r[k], r[k + 1])?, [x, 0.0, 0.0], [0.0, 0.0, 1.0], TAU, true, None)?;
             let lo = Vec3::from(corner);
             let straight = box_solid(lo, lo + Vec3::new(span, 2.0 * span, height))?;
-            bodies.push(solidcraft_kernel::boolean(&disc, &straight, BoolOp::Cut)?.ok_or(ProjectionRefusal::Invalid("an oval's end left empty"))?);
+            bodies.push(forma_kernel::boolean(&disc, &straight, BoolOp::Cut)?.ok_or(ProjectionRefusal::Invalid("an oval's end left empty"))?);
         }
         Ok(bodies)
     }
@@ -402,7 +402,7 @@ impl Laid {
 
     /// One zone's bodies united and placed.
     fn placed(&self, bodies: Vec<Body>, frame: &affine::Matrix, zone: SpotZone, side: SpotSide) -> Result<SpotPiece> {
-        let body = solidcraft_kernel::union_all(&bodies.iter().collect::<Vec<_>>())?;
+        let body = forma_kernel::union_all(&bodies.iter().collect::<Vec<_>>())?;
         let body = transform_matrix(&body, *frame)?;
         Ok(SpotPiece { body, zone, side })
     }
@@ -654,7 +654,7 @@ pub fn projection_weld_as_found(
     projections: &[Projection],
     dimple: Option<SpotSide>,
 ) -> Result<ProjectionFound> {
-    let _span = solidcraft_profile::span("weld", "projection_weld_as_found");
+    let _span = forma_profile::span("weld", "projection_weld_as_found");
     if projections.is_empty() {
         return bad("a projection weld with no projections");
     }
@@ -796,10 +796,10 @@ fn curved(sheets: &[&Body], site: &SpotSite, p: Projection, size: f64, tol: f64)
             }
             let columns = match p.shape {
                 ProjectionShape::Elongated { .. } => laid.oval_zone(extent, k, [-reach, reach], &prism)?,
-                _ => vec![solidcraft_kernel::union_all(&laid.ring_zone(extent, k, &prism)?.iter().collect::<Vec<_>>())?],
+                _ => vec![forma_kernel::union_all(&laid.ring_zone(extent, k, &prism)?.iter().collect::<Vec<_>>())?],
             };
             for column in columns {
-                let Some(body) = solidcraft_kernel::boolean(&slab, &transform_matrix(&column, frame)?, BoolOp::Intersect)? else {
+                let Some(body) = forma_kernel::boolean(&slab, &transform_matrix(&column, frame)?, BoolOp::Intersect)? else {
                     return bad("a projection mark zone that came out empty");
                 };
                 pieces.push(SpotPiece { body, zone, side });

@@ -1,6 +1,6 @@
 //! Fonts for sketch text: the embedded default (Liberation Sans), a TrueType/OpenType file
 //! named by its path, or an installed font named by its family or full name, looked up in the
-//! system's and the user's font folders (plus `SOLIDCRAFT_FONT_DIRS`).
+//! system's and the user's font folders (plus `FORMA_FONT_DIRS`).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -744,10 +744,10 @@ fn home() -> Option<PathBuf> {
     std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from)
 }
 
-/// The font folders named by `SOLIDCRAFT_FONT_DIRS` (a path list), or else by the single folder
+/// The font folders named by `FORMA_FONT_DIRS` (a path list), or else by the single folder
 /// in `CRAFT_FONTS_DIR` (the craft-fonts pack).
 pub fn font_override_dirs() -> Vec<PathBuf> {
-    override_dirs(std::env::var_os("SOLIDCRAFT_FONT_DIRS"), std::env::var_os("CRAFT_FONTS_DIR"))
+    override_dirs(std::env::var_os("FORMA_FONT_DIRS").or_else(|| std::env::var_os("SOLIDCRAFT_FONT_DIRS")), std::env::var_os("CRAFT_FONTS_DIR"))
 }
 
 fn override_dirs(dirs: Option<std::ffi::OsString>, pack: Option<std::ffi::OsString>) -> Vec<PathBuf> {
@@ -1132,7 +1132,7 @@ mod tests {
         }
     }
 
-    /// `SOLIDCRAFT_FONT_DIRS` wins and may list several folders; `CRAFT_FONTS_DIR` is the fallback.
+    /// `FORMA_FONT_DIRS` wins and may list several folders; `CRAFT_FONTS_DIR` is the fallback.
     #[test]
     fn font_folders_from_the_environment() -> std::result::Result<(), std::env::JoinPathsError> {
         let list = std::env::join_paths(["/a", "/b"])?;
@@ -1165,7 +1165,7 @@ mod tests {
 
     #[test]
     fn font_files_come_in_a_stable_order() {
-        let root = std::env::temp_dir().join(format!("solidcraft-font-files-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-font-files-{}", std::process::id()));
         let (one, two) = (root.join("one"), root.join("two"));
         std::fs::create_dir_all(one.join("sub")).unwrap();
         std::fs::create_dir_all(&two).unwrap();
@@ -1224,7 +1224,7 @@ mod tests {
     fn explicitly_named_liberation_sans_can_use_its_installed_bold_face() {
         // A temporary font fixture with the embedded family's names and a
         // bold style flag. Its outlines are immaterial to font selection.
-        let root = std::env::temp_dir().join(format!("solidcraft-liberation-bold-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-liberation-bold-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         let regular_dir = root.join("regular");
         std::fs::create_dir_all(&regular_dir).unwrap();
@@ -1255,7 +1255,7 @@ mod tests {
 
     #[test]
     fn installed_bold_italic_searches_unrelated_filenames() {
-        let root = std::env::temp_dir().join(format!("solidcraft-bold-italic-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-bold-italic-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         let mut bytes = DEFAULT_FONT.to_vec();
         let table_count = usize::from(u16::from_be_bytes(bytes[4..6].try_into().unwrap()));

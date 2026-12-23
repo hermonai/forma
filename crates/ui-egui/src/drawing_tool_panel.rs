@@ -53,7 +53,7 @@ pub(crate) fn hint(
     title: &str,
     step: &'static str,
 ) -> Option<ui_kit::Action> {
-    placing(app, ctx, key, command, title, None, |_, body| body.fields(vec![Field::hint(step, solidcraft_ui_text::tr_by_id(step))]))
+    placing(app, ctx, key, command, title, None, |_, body| body.fields(vec![Field::hint(step, forma_ui_text::tr_by_id(step))]))
 }
 
 /// Draws `card` this frame, with `body` filling its fields. The answer: the button pressed (OK,
@@ -79,7 +79,7 @@ pub(crate) fn show(
     let anchor = crate::frame::offset_anchor(docked, moved, drag_bounds, side);
     let frame = ui_kit::Panel::feature_frame(ctx, app.ui.layout, side);
     let panel = ui_kit::Panel::new(card.title, egui::Id::unique(card.key), anchor, drag_bounds, side, frame);
-    let spec = solidcraft_engine::find_command(card.command);
+    let spec = forma_engine::find_command(card.command);
     let header = ToolHeader { icon: spec.as_ref().map_or("", |s| s.icon), title: card.title };
     // A placing tool's card has Finish in place of OK and Cancel (D08).
     let placing = card.actions.accept.is_none();

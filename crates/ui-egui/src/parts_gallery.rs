@@ -158,7 +158,7 @@ impl Gallery {
 /// A family's picture: an insert of it with nothing chosen, head up at the origin, drawn as the
 /// dialog's model view draws it.
 fn picture(recipe: &Value) -> Option<ui_kit::PreviewImage> {
-    let mut session = solidcraft_engine::Session::default();
+    let mut session = forma_engine::Session::default();
     session.execute("parts.insert", recipe).ok()?;
     crate::home::thumbnail(&session)
 }
@@ -246,11 +246,11 @@ fn grid(
     gallery: &mut Gallery,
     words: &GridWords<'_>,
     systems: &[&str; 3],
-    accent: solidcraft_theme::TabAccent,
+    accent: forma_theme::TabAccent,
     body: f32,
     chosen: &mut Option<Pick>,
 ) {
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let top = ui.cursor().top();
     let (_, search) = ui_kit::text_field_reserving(ui, &mut gallery.search, words.hint, 0.0);
     crate::scenario::publish_handle("parts_gallery:search", search.rect.center());
@@ -267,7 +267,7 @@ fn grid(
 }
 
 /// The cards themselves, in a grid as wide as the card, three across where they fit.
-fn cards_list(ui: &mut egui::Ui, gallery: &mut Gallery, words: &GridWords<'_>, accent: solidcraft_theme::TabAccent, chosen: &mut Option<Pick>) {
+fn cards_list(ui: &mut egui::Ui, gallery: &mut Gallery, words: &GridWords<'_>, accent: forma_theme::TabAccent, chosen: &mut Option<Pick>) {
     let shown: Vec<&Family> =
         gallery.lib.iter().flatten().filter(|family| in_system(family, gallery.system) && match_family(family, &gallery.search).is_some()).collect();
     if shown.is_empty() {
@@ -351,10 +351,10 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     gallery.start_drawing();
     let title = tr!(app, "cmd.parts_insert");
     let cancel = tr!(app, "ui.cancel");
-    let icon = solidcraft_engine::find_command("parts.fastener").map_or("fastener", |c| c.icon);
+    let icon = forma_engine::find_command("parts.fastener").map_or("fastener", |c| c.icon);
     let words = GridWords { hint: tr!(app, "parts.gallery.search"), no_match: tr!(app, "parts.gallery.no_match") };
     let systems = [tr!(app, "ui.all"), tr!(app, "parts.system.metric"), tr!(app, "parts.system.inch")];
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let accent = crate::workspace::tab_accent(&t, "MODEL");
     // The card sits where the Insert Part dialog sits, so a pick hands the view straight to it.
     let vp = crate::agent_chat::tool_space(app, crate::shell::content_rect(app, app.viewport.rect.unwrap_or_else(|| ctx.content_rect())));
@@ -554,7 +554,7 @@ mod tests {
     /// (#32135).
     #[test]
     fn iso_thin_nuts_and_unhardened_parallel_pins_appear_in_gallery() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         let lib = dialogs_parts::families(&s.execute("parts.library", &json!({})).unwrap());
 
         let thin = lib.iter().find(|f| f.id == "hex_nut_thin").expect("hex_nut_thin in gallery");

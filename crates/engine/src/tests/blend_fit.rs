@@ -6,9 +6,9 @@ use cad_geom::det::DetMath;
 use std::f64::consts::PI;
 use std::path::Path;
 
-use solidcraft_derive::json;
+use forma_derive::json;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel::api::DisplayPlan as _;
+use forma_kernel::api::DisplayPlan as _;
 
 use super::{rel, run, volume};
 use crate::Session;
@@ -102,7 +102,7 @@ fn an_equal_chamfer_wider_than_its_wall_is_refused_naming_the_largest_that_fits(
 #[test]
 fn a_chamfer_the_fast_run_fails_inside_the_blend_builds_in_its_certified_run() {
     let outline = [[500.0, 0.0], [379.0, 75.7], [0.0, 90.0], [-379.0, 75.7], [-500.0, 0.0], [-329.0, -65.7], [0.0, -110.0], [329.0, -65.7]];
-    solidcraft_kernel::rigor::following_designs(|| {
+    forma_kernel::rigor::following_designs(|| {
         for (scale, want) in [(1.0, 77374.4834), (0.3, 7027.5780), (0.1, 801.0401)] {
             let points: Vec<[f64; 2]> = outline.iter().map(|p| [p[0] * scale, p[1] * scale]).collect();
             let edge = json!([[0.0, -110.0 * scale + 0.24, 0.76]]);
@@ -130,7 +130,7 @@ fn a_chamfer_the_fast_run_fails_inside_the_blend_builds_in_its_certified_run() {
 /// scope as well, its failure left to the certified run (#25210).
 #[test]
 fn a_chamfer_over_two_bodies_leaves_the_fast_runs_blend_failure_to_its_certified_run() {
-    solidcraft_kernel::rigor::following_designs(|| {
+    forma_kernel::rigor::following_designs(|| {
         let mut s = Session::default();
         run(&mut s, "document.certify_geometry", json!({"on": false}));
         run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 1, "corner": [600, 0, 0]}));
@@ -231,7 +231,7 @@ fn chamfering_a_plate_and_a_hole_by_its_round_corner_too_far_names_the_largest_t
 /// error payload (without searching by retrying builds), and applying that radius builds cleanly.
 #[test]
 fn oversized_fillet_reports_smlib_fit_size_that_applies_cleanly() {
-    use solidcraft_kernel::BlendFit;
+    use forma_kernel::BlendFit;
 
     // 14 x 6 x 10 bar, four upright edges: SMLib reports 3 mm directly, and applying 3 mm builds
     // the full round cleanly.
@@ -302,7 +302,7 @@ fn shallow_ellipse_boss_round_builds_at_and_below_its_height() {
         let body = &state.body("Main").unwrap().body;
         assert_eq!(body.shell_count(), 1, "{radius} mm");
         assert!(body.validity().is_empty(), "{radius} mm: {:?}", body.validity());
-        let measured = solidcraft_kernel::measure_mass(body).unwrap();
+        let measured = forma_kernel::measure_mass(body).unwrap();
         assert_eq!(measured.measured_by, "smlib");
         // The ellipse perimeter is 16 E(sqrt(3)/2). At height z above the base, the fillet
         // adds a parallel band of width w = r - sqrt(r² - (r - z)²) and area Lw + πw².
@@ -464,7 +464,7 @@ fn a_saved_fit_keep_edge_reads_as_exact_builds_the_same_and_saves_without_fit() 
     let fillet = if last.get("type").is_some() { last } else { last.get_mut("kind").unwrap() };
     assert_eq!(fillet["type"], "fillet");
     fillet.as_object_mut().unwrap().insert("fit".into(), json!("keep_edge"));
-    let doc = solidcraft_doc::Document::from_json(&saved.to_string()).unwrap();
+    let doc = forma_doc::Document::from_json(&saved.to_string()).unwrap();
     let mut old = Session::new(doc);
     assert!((volume(&mut old) - after).abs() < 1e-9);
     assert!(old.model.results.iter().all(|r| r.error.is_none()));
@@ -955,7 +955,7 @@ fn crease_round_too_large_for_a_narrow_round_reduces_to_fit() {
 /// the round should be. The rim builds, the body passes the check, and every face meshes.
 #[test]
 fn a_sliver_rim_rounded_with_certify_off_meshes_every_face() {
-    solidcraft_kernel::rigor::following_designs(|| {
+    forma_kernel::rigor::following_designs(|| {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/fixtures/t4812-spline-cut-sliver-rim-round.sc");
         let mut s = Session::default();
         run(&mut s, "doc.open", json!({"path": path.to_string_lossy()}));
@@ -966,7 +966,7 @@ fn a_sliver_rim_rounded_with_certify_off_meshes_every_face() {
         assert!(body.validity().is_empty(), "{:?}", body.validity());
         // the sliver's top, its spline wall, the two first rounds and the rim's four rounds
         assert_eq!(body.face_count(), 8);
-        let plan = body.mesh_plan(&solidcraft_kernel::display_tolerance(body.size())).unwrap();
+        let plan = body.mesh_plan(&forma_kernel::display_tolerance(body.size())).unwrap();
         let meshed = plan.faces_with_triangles(body.face_count());
         assert!(meshed.iter().all(|&m| m), "faces left out of the mesh: {meshed:?}");
     });
@@ -1124,7 +1124,7 @@ fn a_round_past_a_ridge_just_below_the_top_is_cut_off_by_its_faces() {
 #[test]
 fn a_round_ending_on_an_earlier_round_meshes_every_face_at_ultra() {
     use crate::doc::display_quality::DisplayQuality;
-    solidcraft_kernel::rigor::following_designs(|| {
+    forma_kernel::rigor::following_designs(|| {
         let mut s = Session::default();
         run(&mut s, "sketch.create", json!({"plane": "XY"}));
         run(&mut s, "sketch.spline.fit_point", json!({"points": [[0, 0], [20, 20], [40, 0], [60, 20]]}));
@@ -1141,7 +1141,7 @@ fn a_round_ending_on_an_earlier_round_meshes_every_face_at_ultra() {
         let body = &state.bodies.first().unwrap().body;
         assert!(body.validity().is_empty(), "{:?}", body.validity());
         let ultra = DisplayQuality::Ultra;
-        let tolerance = solidcraft_kernel::MeshTolerance { chord: ultra.chord(body.size()), angle: Some(ultra.angle()) };
+        let tolerance = forma_kernel::MeshTolerance { chord: ultra.chord(body.size()), angle: Some(ultra.angle()) };
         let plan = body.mesh_plan(&tolerance).unwrap();
         let meshed = plan.faces_with_triangles(body.face_count());
         assert!(meshed.iter().all(|&m| m), "faces left out of the mesh: {meshed:?}");
@@ -1170,7 +1170,7 @@ fn feature_error(s: &Session, name: &str) -> Option<String> {
     s.model.results.iter().find(|r| r.id == id).and_then(|r| r.error.clone())
 }
 
-/// #33635: SolidCraft 0.67.1 saved `rounded-rim-over-a-hole-0.67.1.sc` from the design above
+/// #33635: FORMA 0.67.1 saved `rounded-rim-over-a-hole-0.67.1.sc` from the design above
 /// when the round dropped the hole's void without a word: its volume then was the rounded disc's
 /// with no hole at all, `4000 pi - 2 pi (20 - k r) (1 - pi/4) r^2` at r 3, k the spandrel's
 /// centroid factor `(10 - 3 pi) / (3 (4 - pi))` (12331.79366516 mm3). This build refuses that
@@ -1223,7 +1223,7 @@ fn a_box_end_past_its_full_round_reduces_to_the_full_round() {
     assert!((got - want).abs() < 1e-6 * want, "{got} vs {want}");
 }
 
-/// `ski-holder-slot-rounds-refused-0.69.0.sc`, saved by SolidCraft 0.69.0 (`solidcraft-cli run
+/// `ski-holder-slot-rounds-refused-0.69.0.sc`, saved by FORMA 0.69.0 (`forma run
 /// --save --allow-errors`): the slotted plate of tangency-labs/solidcore#3750 as a STEP import
 /// from the same release, with a fillet of 0.1 mm along every edge of the top face. The release
 /// refused it where a convex and a concave round meet as their common face narrows to zero width.
@@ -1266,7 +1266,7 @@ fn cut_corner_top_round(s: &mut Session) {
     run(s, "solid.fillet", json!({"edges": [[10, 0, 20], [19.75, 0.25, 20], [20, 10, 20]], "radius": 2, "fit": "reduce", "name": "Top round"}));
 }
 
-/// SolidCraft 0.67.1 saved `cut-corner-top-round-reduce-0.67.1.sc` from the design above. It
+/// FORMA 0.67.1 saved `cut-corner-top-round-reduce-0.67.1.sc` from the design above. It
 /// refused the rounds of 2 (the chamfer's band is crossed whole by the front's and the right's)
 /// and reduced them to 0.853 (the block's volume then 7991.349178109803). This build swallows the
 /// chamfer's short top edge (the blend family's pending result version,
@@ -1308,7 +1308,7 @@ fn cut_corner_consume(s: &mut Session) {
     );
 }
 
-/// SolidCraft 0.67.1 saved `cut-corner-consume-reduce-0.67.1.sc` from the design above. It
+/// FORMA 0.67.1 saved `cut-corner-consume-reduce-0.67.1.sc` from the design above. It
 /// refused the corner of rounds 1 over the chamfer's face and reduced all five to 0.341 (the
 /// block's volume then 7998.5084078332175). This build swallows the chamfer's face (the blend
 /// family's pending result version, `blend-consume-small-faces.txt`): the ball, 1 in from the
@@ -1353,7 +1353,7 @@ fn strip_round(s: &mut Session) {
     run(s, "solid.fillet", json!({"edges": [[0.2, 20, 10], [0, 19.8, 10]], "radius": 0.4, "fit": "reduce", "name": "Strip round"}));
 }
 
-/// SolidCraft 0.69.0 saved `strip-round-reduce-0.69.0.sc` from the design above. It refused the
+/// FORMA 0.69.0 saved `strip-round-reduce-0.69.0.sc` from the design above. It refused the
 /// rounds of 0.4 (their bands on the 135 degree edges, 0.4 tan(pi/8) = 0.1657 each, together pass
 /// the strip's 0.2828) and reduced them to 0.3414, two separate rounds: the block then
 /// 8000 - 20 (0.2^2 / 2 + 2 x 0.3414^2 (tan(pi/8) - pi/8)) = 7999.4997. This build swallows the
@@ -1394,7 +1394,7 @@ fn drafted_tray_fixture(name: &str) -> String {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/fixtures").join(name).to_string_lossy().into_owned()
 }
 
-/// `drafted-tray-chamfer-round-0.69.0.sc` was saved by SolidCraft 0.69.0 (#14073's tray): a
+/// `drafted-tray-chamfer-round-0.69.0.sc` was saved by FORMA 0.69.0 (#14073's tray): a
 /// 100 x 70 rectangle extruded 10 with a 5 deg taper ("Tray"), its four uprights rounded R10
 /// ("Uprights"), the bottom loop chamfered 3 ("Bottom") and a 1 mm round along the chamfer's top
 /// chain ("Top"). It was saved at taper 0, where 0.69.0 builds the round, and the taper then set
@@ -1444,7 +1444,7 @@ fn a_round_along_a_chamfer_on_a_drafted_tray_saved_refused_by_0_69_0_now_builds(
     assert!((taken - 5.7885).abs() < 1e-3, "{taken}");
 }
 
-/// `tray-bottom-in-beside-chamfer-round-0.69.0.sc` was saved by SolidCraft 0.69.0: the same
+/// `tray-bottom-in-beside-chamfer-round-0.69.0.sc` was saved by FORMA 0.69.0: the same
 /// tray untapered (0.69.0 builds its round), then its bottom face offset 1 mm in ("Bottom in"),
 /// so the put-back reblends the chamfer and the round along it one higher. 0.69.0 saved
 /// 61,583.2098 mm3. Opened now, it rebuilds as saved, with no "came out differently" note.

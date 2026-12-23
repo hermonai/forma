@@ -1,8 +1,8 @@
-//! A host outside SolidCraft places one floating card: drag it by moving its floating rect,
+//! A host outside FORMA places one floating card: drag it by moving its floating rect,
 //! dock it on the right, then restore the saved layout value into a fresh service.
 use std::collections::BTreeSet;
 
-use solidcraft_panel_layout::*;
+use forma_panel_layout::*;
 
 type TestResult = PanelResult<()>;
 

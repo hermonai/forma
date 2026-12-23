@@ -17,8 +17,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forma_engine::{CommandSpec, command_specs};
 use serde_json::{Value, json};
-use solidcraft_engine::{CommandSpec, command_specs};
 
 use crate::ui_kit::Item;
 use crate::{SolveApp, ui_kit};
@@ -257,7 +257,7 @@ impl ToolbarCustom {
                 let k = key(tab, panel);
                 let migrated: Vec<_> = ids
                     .iter()
-                    .filter(|id| solidcraft_engine::find_command(id).and_then(crate::workspace::legacy_render_destination) == Some((tab, panel)))
+                    .filter(|id| forma_engine::find_command(id).and_then(crate::workspace::legacy_render_destination) == Some((tab, panel)))
                     .cloned()
                     .collect();
                 let list = migrated_panels.entry(k).or_default();
@@ -271,7 +271,7 @@ impl ToolbarCustom {
             if let Some(&(tab, panel)) = targets.first() {
                 let list = migrated_panels.entry(key(tab, panel)).or_default();
                 for id in ids {
-                    let destination = solidcraft_engine::find_command(&id).and_then(crate::workspace::legacy_render_destination);
+                    let destination = forma_engine::find_command(&id).and_then(crate::workspace::legacy_render_destination);
                     if !targets.iter().any(|target| Some(*target) == destination) && !list.contains(&id) {
                         list.push(id);
                     }
@@ -362,7 +362,7 @@ pub fn buttons(app: &SolveApp, tab: &str, panel: &str, cmds: &[&'static CommandS
             return ids
                 .iter()
                 .filter(|id| id.as_str() != "drawing.view.projected.planned" && (id.as_str() != flat_pattern || sheet_metal))
-                .filter_map(|id| solidcraft_engine::find_command(id))
+                .filter_map(|id| forma_engine::find_command(id))
                 .collect();
         }
         let mut shown: Vec<_> = cmds.iter().take(promoted).copied().collect();
@@ -375,13 +375,13 @@ pub fn buttons(app: &SolveApp, tab: &str, panel: &str, cmds: &[&'static CommandS
         return shown;
     }
     match app.toolbar_custom.panels.get(&key(tab, panel)) {
-        Some(ids) => ids.iter().filter_map(|id| solidcraft_engine::find_command(id)).collect(),
+        Some(ids) => ids.iter().filter_map(|id| forma_engine::find_command(id)).collect(),
         None => {
             let mut out: Vec<_> = cmds.iter().take(promoted).copied().collect();
             if app.preferences.ribbon_small_icons {
-                for c in crate::workspace::grid(tab, panel, true).iter().filter_map(|id| solidcraft_engine::find_command(id)) {
+                for c in crate::workspace::grid(tab, panel, true).iter().filter_map(|id| forma_engine::find_command(id)) {
                     // Construction-line commands stay hidden while their preference is off, as in `cmds`.
-                    let hidden = !app.preferences.sketch_construction_lines && solidcraft_engine::cmd::construction_line_mode(c.id).is_some();
+                    let hidden = !app.preferences.sketch_construction_lines && forma_engine::cmd::construction_line_mode(c.id).is_some();
                     if !hidden && !out.iter().any(|o| o.id == c.id) {
                         out.push(c);
                     }
@@ -498,7 +498,7 @@ fn fixed(tab: &str, panel: &str, id: &str) -> bool {
 
 /// Pin a command to the toolbar of a tab (as a button of its panel, at the end).
 pub fn pin(app: &mut SolveApp, tab: &str, id: &str) -> Result<(), String> {
-    if solidcraft_engine::find_command(id).is_none() {
+    if forma_engine::find_command(id).is_none() {
         return Err(format!("no command `{id}`"));
     }
     if pinned_on(app, tab, id).is_some() || fixed(tab, "", id) {
@@ -564,7 +564,7 @@ pub fn toggle(app: &mut SolveApp, tab: &str, id: &str) {
 
 /// Add a command to the end of the quick-access bar (#10223); a command already there stays put.
 pub fn quick_add(app: &mut SolveApp, id: &str) -> Result<(), String> {
-    let spec = solidcraft_engine::find_command(id).ok_or_else(|| format!("no command `{id}`"))?;
+    let spec = forma_engine::find_command(id).ok_or_else(|| format!("no command `{id}`"))?;
     let list = &mut app.toolbar_custom.quick_access;
     if list.iter().any(|q| q == spec.id) {
         return Ok(());
@@ -784,7 +784,7 @@ pub const MAX_IMPORT_BYTES: usize = 1 << 20;
 
 pub fn import(app: &mut SolveApp, v: &Value) -> Result<(), String> {
     if v.get("format").and_then(Value::as_str) != Some("solidcraft-shortcuts/1") {
-        return Err("not a SolidCraft shortcuts file".into());
+        return Err("not a FORMA shortcuts file".into());
     }
     let navigation_bar = v
         .get("navigation_bar")
@@ -841,67 +841,66 @@ pub fn window(app: &mut SolveApp, ctx: &egui::Context) {
     let mut sizes: Vec<(&'static str, bool)> = Vec::new();
     let mut reset_tab = false;
     let mut ask_all = false;
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     // This long card grows as sections open. A top-left pivot keeps its controls at their
     // published positions instead of shifting them after egui measures the taller content.
     let origin =
         egui::pos2((ctx.content_rect().center().x - t.form_card_width).max(ctx.content_rect().left()), ctx.content_rect().top() + t.space_24 * 2.0);
-    let (closed, action) =
-        ui_kit::Window::new(egui::Id::unique("sc_toolbar_customize"), "settings", solidcraft_ui_text::tr_label("Customize Toolbar"))
-            .placed(egui::Align2::LEFT_TOP, origin)
-            .cards(2.0)
-            .actions("", "ui.close", None)
-            .show_with_left(
-                ctx,
-                true,
-                |ui| {
-                    ui_kit::text(ui, &tr!("toolbar.customize_note", tab = app.tr_label(&tab)), ui_kit::Text::Note("customize"));
-                    egui::ScrollArea::vertical()
-                        .max_height(
-                            (ctx.content_rect().height() - solidcraft_theme::Tokens::get().control_height * 8.0)
-                                .min(solidcraft_theme::Tokens::get().control_height * 20.0),
-                        )
-                        .show(ui, |ui| {
-                            for (panel, cmds, n) in panel_lists_for(app, &tab) {
-                                if cmds.is_empty() {
-                                    continue;
-                                }
-                                ui_kit::section(ui, panel, app.tr_label(panel), true, |ui| {
-                                    let shown = buttons(app, &tab, panel, &cmds, n);
-                                    for c in &cmds {
-                                        let mut on = shown.iter().any(|b| b.id == c.id) || pinned_on(app, &tab, c.id).is_some();
-                                        ui.horizontal(|ui| {
-                                            let r = ui_kit::checkbox_icon(ui, app.tr_command(c.id, c.label), row_icon(app, c), &mut on);
-                                            crate::scenario::publish_handle(&format!("customize:{}", c.id), r.rect.center());
-                                            if r.changed() {
-                                                changes.push((c.id, on));
-                                            }
-                                            // Small: an icon cell of the panel's gallery instead of a large button.
-                                            if on {
-                                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                                    let mut small = in_gallery(app, &tab, panel, c.id);
-                                                    let r = ui_kit::checkbox(ui, solidcraft_ui_text::tr_label("Small"), &mut small);
-                                                    crate::scenario::publish_handle(&format!("customize:small:{}", c.id), r.rect.center());
-                                                    if r.changed() {
-                                                        sizes.push((c.id, small));
-                                                    }
-                                                });
-                                            }
-                                        });
-                                    }
-                                });
+    let (closed, action) = ui_kit::Window::new(egui::Id::unique("sc_toolbar_customize"), "settings", forma_ui_text::tr_label("Customize Toolbar"))
+        .placed(egui::Align2::LEFT_TOP, origin)
+        .cards(2.0)
+        .actions("", "ui.close", None)
+        .show_with_left(
+            ctx,
+            true,
+            |ui| {
+                ui_kit::text(ui, &tr!("toolbar.customize_note", tab = app.tr_label(&tab)), ui_kit::Text::Note("customize"));
+                egui::ScrollArea::vertical()
+                    .max_height(
+                        (ctx.content_rect().height() - forma_theme::Tokens::get().control_height * 8.0)
+                            .min(forma_theme::Tokens::get().control_height * 20.0),
+                    )
+                    .show(ui, |ui| {
+                        for (panel, cmds, n) in panel_lists_for(app, &tab) {
+                            if cmds.is_empty() {
+                                continue;
                             }
-                        });
-                },
-                |ui| {
-                    let reset = ui_kit::button(ui, solidcraft_ui_text::tr_label("Reset Toolbar"), ui_kit::Button::Normal);
-                    crate::scenario::publish_target("customize:reset", reset.rect);
-                    reset_tab |= reset.clicked();
-                    let reset_all = ui_kit::button(ui, tr!(app, "toolbar.reset_all_tabs"), ui_kit::Button::Normal);
-                    crate::scenario::publish_target("customize:reset_all", reset_all.rect);
-                    ask_all |= reset_all.clicked();
-                },
-            );
+                            ui_kit::section(ui, panel, app.tr_label(panel), true, |ui| {
+                                let shown = buttons(app, &tab, panel, &cmds, n);
+                                for c in &cmds {
+                                    let mut on = shown.iter().any(|b| b.id == c.id) || pinned_on(app, &tab, c.id).is_some();
+                                    ui.horizontal(|ui| {
+                                        let r = ui_kit::checkbox_icon(ui, app.tr_command(c.id, c.label), row_icon(app, c), &mut on);
+                                        crate::scenario::publish_handle(&format!("customize:{}", c.id), r.rect.center());
+                                        if r.changed() {
+                                            changes.push((c.id, on));
+                                        }
+                                        // Small: an icon cell of the panel's gallery instead of a large button.
+                                        if on {
+                                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                let mut small = in_gallery(app, &tab, panel, c.id);
+                                                let r = ui_kit::checkbox(ui, forma_ui_text::tr_label("Small"), &mut small);
+                                                crate::scenario::publish_handle(&format!("customize:small:{}", c.id), r.rect.center());
+                                                if r.changed() {
+                                                    sizes.push((c.id, small));
+                                                }
+                                            });
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
+            },
+            |ui| {
+                let reset = ui_kit::button(ui, forma_ui_text::tr_label("Reset Toolbar"), ui_kit::Button::Normal);
+                crate::scenario::publish_target("customize:reset", reset.rect);
+                reset_tab |= reset.clicked();
+                let reset_all = ui_kit::button(ui, tr!(app, "toolbar.reset_all_tabs"), ui_kit::Button::Normal);
+                crate::scenario::publish_target("customize:reset_all", reset_all.rect);
+                ask_all |= reset_all.clicked();
+            },
+        );
     for (id, on) in changes {
         if on {
             if let Err(e) = pin(app, &tab, id) {
@@ -930,13 +929,12 @@ fn confirm_reset_all(app: &mut SolveApp, ctx: &egui::Context) {
     if !app.toolbar_custom.confirm_reset_all {
         return;
     }
-    let (closed, action) =
-        ui_kit::Confirm::new(egui::Id::unique("sc_toolbar_reset_confirm"), "restore", solidcraft_ui_text::tr_label("Reset Toolbar"))
-            .tone(ui_kit::Tone::Warning)
-            .actions(tr!(app, "toolbar.reset"), "Cancel", None)
-            .show(ctx, true, |ui| {
-                ui_kit::text(ui, tr!(app, "toolbar.reset_all_tabs_confirm"), ui_kit::Text::Report("reset", false));
-            });
+    let (closed, action) = ui_kit::Confirm::new(egui::Id::unique("sc_toolbar_reset_confirm"), "restore", forma_ui_text::tr_label("Reset Toolbar"))
+        .tone(ui_kit::Tone::Warning)
+        .actions(tr!(app, "toolbar.reset"), "Cancel", None)
+        .show(ctx, true, |ui| {
+            ui_kit::text(ui, tr!(app, "toolbar.reset_all_tabs_confirm"), ui_kit::Text::Report("reset", false));
+        });
     match action {
         ui_kit::Action::Ok => {
             app.toolbar_custom.confirm_reset_all = false;
@@ -965,7 +963,7 @@ mod row_icon_tests {
             h.app.run("solid.box", json!({"corner": corner, "length": 10, "width": 10, "height": 10})).unwrap();
         }
         h.app.run("timeline.roll_to", json!({"position": 0})).unwrap();
-        let command = solidcraft_engine_app::find_command("timeline.play").unwrap();
+        let command = forma_engine_app::find_command("timeline.play").unwrap();
         assert_eq!(row_icon(&h.app, command), "timeline_play");
         h.app.start(command.id);
         assert!(h.app.timeline_playback.is_some(), "History plays");
@@ -1013,7 +1011,7 @@ mod migration_tests {
 
     #[test]
     fn app_bar_migrates_old_quick_access_and_preserves_future_toolbar_keys() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let mut legacy = ToolbarCustom::default();
         legacy.load(&json!({"DESIGN/future/panel":["future.command"],"future_setting":{"keep":true}}));
         assert_eq!(legacy.prefs()["future_setting"], json!({"keep":true}));
@@ -1068,7 +1066,7 @@ mod migration_tests {
     /// for every tab the ribbon has (and an unknown one).
     #[test]
     fn panel_lists_are_kept_and_match_the_registry() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let tabs: std::collections::BTreeSet<&str> = crate::workspace::SECTIONS.iter().map(|s| s.tab).chain(["NO SUCH TAB"]).collect();
         let ids = |l: &PanelLists| l.iter().map(|(p, cmds, n)| (*p, cmds.iter().map(|c| c.id).collect::<Vec<_>>(), *n)).collect::<Vec<_>>();
         for tab in tabs {
@@ -1080,7 +1078,7 @@ mod migration_tests {
 
     #[test]
     fn legacy_pins_split_merge_and_preserve_removals_and_unknown_keys() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let mut custom = ToolbarCustom::default();
         custom.load(&json!({
             "DESIGN/SOLID/CREATE":["solid.hole","solid.revolve","solid.move"],
@@ -1107,7 +1105,7 @@ mod migration_tests {
 
     #[test]
     fn empty_old_panels_keep_default_button_removals() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let mut custom = ToolbarCustom::default();
         custom.load(&json!({"DESIGN/SOLID/CREATE":[],"DESIGN/SKETCH/CONSTRAINTS":[],"DESIGN/PLASTIC/SETUP":[]}));
         assert!(!custom.panels["DESIGN/MODEL/SKETCH"].contains(&"sketch.create".into()));
@@ -1123,7 +1121,7 @@ mod tab_name_tests {
 
     #[test]
     fn renamed_and_reordered_tabs_show_everywhere_and_survive_saving() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let mut h = crate::scenario::Harness::new();
         h.app.preferences.sketch_tab_always = true;
         h.app.preferences.hidden_toolbar_tabs = vec!["INSERT".into()];

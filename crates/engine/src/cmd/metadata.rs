@@ -1,14 +1,14 @@
 //! Design properties (#1015): `document.metadata` reads the design's `metadata` object, and
 //! `document.metadata.set` and `document.metadata.remove` change it, each in one undo step. The
-//! keys SolidCraft reads, and the checks a change gets, are `solidcraft_doc::metadata`'s
+//! keys FORMA reads, and the checks a change gets, are `forma_doc::metadata`'s
 //! (`KEYS`, the rows the design takes); keys other tools wrote are kept as they are. The UI's Design
 //! Properties dialog, scripts and MCP agents all go through these commands. A change evaluates
 //! nothing: properties are no geometry. A drawing's properties are read and changed by the same
 //! rules ([`reading`], [`setting`], [`removing`]), through `drawing.properties`.
 
+use forma_doc::Metadata;
+use forma_doc::metadata::{self, MAX_KEYS, Owner, PART_ONLY};
 use serde_json::{Map, Value, json};
-use solidcraft_doc::Metadata;
-use solidcraft_doc::metadata::{self, MAX_KEYS, Owner, PART_ONLY};
 
 use super::CommandSpec;
 use crate::params::{bad, str_};
@@ -28,7 +28,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&READ_CONTRACT)
         .output(output_schema_for::<MetadataResult>)
         .params(
-            "→ metadata: the design's metadata object as saved (other tools' keys too); properties: each of SolidCraft's design \
+            "→ metadata: the design's metadata object as saved (other tools' keys too); properties: each of FORMA's design \
              properties (project, part number, revision…), its text or null (absent, or not text)",
         ),
     CommandSpec::new("document.metadata.set", "Change Design Properties", crate::checked!("document.metadata.set", set))
@@ -37,7 +37,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&SET_CONTRACT)
         .output(output_schema_for::<MetadataSetResult>)
         .params(
-            "key and value, or values: {key: value, …} (all or nothing, one undo step). SolidCraft's keys, the ones document.metadata's \
+            "key and value, or values: {key: value, …} (all or nothing, one undo step). FORMA's keys, the ones document.metadata's \
              properties lists, take text (\"\" or null removes); cache_level takes 1..9, how hard every save of this design \
              compresses its saved model (1 fastest, 9 smallest; null: the default); also_export takes a list of stl, 3mf and step, the \
              files every save of this design also writes beside it with the same name (Also save as, per design; [] or null: none); \
@@ -59,12 +59,12 @@ fn reply(cmd: &str, r: impl serde::Serialize) -> Result<Value> {
     serde_json::to_value(r).map_err(|e| bad(cmd, e.to_string()))
 }
 
-/// SolidCraft's properties in `m`, each its text or null.
+/// FORMA's properties in `m`, each its text or null.
 fn properties(m: &Metadata) -> Map<String, Value> {
     metadata::keys(Owner::Design).map(|k| (k.name.to_string(), json!(m.text(k.name)))).collect()
 }
 
-/// What reading `m` answers: the object as saved, and SolidCraft's properties, each its text or
+/// What reading `m` answers: the object as saved, and FORMA's properties, each its text or
 /// null.
 pub(super) fn reading(m: &Metadata) -> Value {
     json!({"metadata": m, "properties": properties(m)})
@@ -99,14 +99,8 @@ pub(super) fn setting(cmd: &str, m: &Metadata, p: &Value) -> Result<(Metadata, V
 /// A part number built from an expression (#26038): when a call changed `part_number_expression`,
 /// the part number in `next` is worked out from it now (refused when it can't be, with the design's
 /// parameters as they are); a part number set as text without one ends the expression. Later
-/// parameter changes keep it up to date ([`solidcraft_doc::Document::refreshed_part_numbers`]).
-pub(super) fn built_part_number(
-    cmd: &str,
-    doc: &solidcraft_doc::Document,
-    owner: Owner,
-    next: &mut Metadata,
-    changed: &mut Vec<String>,
-) -> Result<()> {
+/// parameter changes keep it up to date ([`forma_doc::Document::refreshed_part_numbers`]).
+pub(super) fn built_part_number(cmd: &str, doc: &forma_doc::Document, owner: Owner, next: &mut Metadata, changed: &mut Vec<String>) -> Result<()> {
     use metadata::{PART_NUMBER, PART_NUMBER_EXPRESSION};
     let set = |k: &str| changed.iter().any(|c| c == k);
     if set(PART_NUMBER) && !set(PART_NUMBER_EXPRESSION) && next.remove(PART_NUMBER_EXPRESSION) {
@@ -185,7 +179,7 @@ mod tests {
 
     /// A folder of its own for one test's files.
     fn scratch(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("solidcraft-metadata-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-metadata-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -249,7 +243,7 @@ mod tests {
         let mut back = Session::default();
         run(&mut back, "doc.open", json!({"path": path}));
         assert_eq!((back.doc.metadata.text("material"), back.doc.metadata.text("finish")), (Some("CRS, 16 ga"), Some("Zinc plate, clear")));
-        for hostile in [json!("a\u{7}b"), json!("x".repeat(solidcraft_doc::metadata::MAX_TEXT_BYTES + 1)), json!(5), json!({"a": 1})] {
+        for hostile in [json!("a\u{7}b"), json!("x".repeat(forma_doc::metadata::MAX_TEXT_BYTES + 1)), json!(5), json!({"a": 1})] {
             let before = s.doc.metadata.clone();
             assert!(s.execute("document.metadata.set", &json!({"key": "finish", "value": hostile})).is_err(), "{hostile}");
             assert_eq!(s.doc.metadata, before);
@@ -337,7 +331,7 @@ mod tests {
     fn other_tools_keys_and_odd_values_survive_open_edit_and_save() {
         let dir = scratch("roundtrip");
         // A design another tool added metadata to by hand: a namespaced object with every kind of
-        // JSON value, a well-known key of the wrong type, a key a newer SolidCraft might read, and
+        // JSON value, a well-known key of the wrong type, a key a newer FORMA might read, and
         // numbers no feature input could hold.
         let foreign = json!({
             "author": 42,
@@ -346,7 +340,7 @@ mod tests {
             "org.printfarm": {"slicer_profile": "PETG-0.2"},
             "future_key": ["kept"],
         });
-        let mut design: Value = serde_json::from_str(&solidcraft_doc::Document::new("Foreign").to_json()).unwrap();
+        let mut design: Value = serde_json::from_str(&forma_doc::Document::new("Foreign").to_json()).unwrap();
         design["metadata"] = foreign.clone();
         let plain = dir.join("foreign.json");
         std::fs::write(&plain, serde_json::to_string_pretty(&design).unwrap()).unwrap();
@@ -376,17 +370,17 @@ mod tests {
     fn a_design_without_properties_saves_as_before() {
         let mut s = Session::default();
         run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10}));
-        let before = solidcraft_io::write_design(&s.doc).unwrap();
+        let before = forma_io::write_design(&s.doc).unwrap();
         run(&mut s, "document.metadata.set", json!({"key": "author", "value": "Jane"}));
         run(&mut s, "document.metadata.remove", json!({"key": "author"}));
-        assert_eq!(solidcraft_io::write_design(&s.doc).unwrap(), before, "byte for byte");
+        assert_eq!(forma_io::write_design(&s.doc).unwrap(), before, "byte for byte");
         assert!(!String::from_utf8_lossy(&before).contains("\"metadata\""));
     }
 
     #[test]
     fn exports_carry_the_properties_and_never_other_tools_keys() {
         // `file.export` hands the design's properties to the writers; the mapping itself is
-        // tested in solidcraft-io.
+        // tested in forma-io.
         let dir = scratch("export");
         let mut s = Session::default();
         run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10}));
@@ -408,7 +402,7 @@ mod tests {
         assert!(step.contains("('Jane Doe'),('ACME')"), "{}", &step[..400]);
         let iges = String::from_utf8(text(&mut s, "part.igs")).unwrap();
         assert!(iges.contains("8HJane Doe") && iges.contains("4HACME"), "{}", &iges[..600]);
-        // 3MF model metadata is checked where it is written (solidcraft-io); here: it exports.
+        // 3MF model metadata is checked where it is written (forma-io); here: it exports.
         assert!(!text(&mut s, "part.3mf").is_empty());
         for out in [step.as_bytes(), iges.as_bytes()] {
             let found = |needle: &str| out.windows(needle.len()).any(|w| w == needle.as_bytes());
@@ -469,7 +463,7 @@ mod tests {
         revision_c.metadata.set(Owner::Design, "author", json!("Jane")).unwrap();
         let path = dir.join("bracket-rev-c.json");
         std::fs::write(&path, revision_c.to_json()).unwrap();
-        let (read, _) = solidcraft_io::read_design_file(path.to_str().unwrap(), None::<fn(solidcraft_io::DesignPreview)>).unwrap();
+        let (read, _) = forma_io::read_design_file(path.to_str().unwrap(), None::<fn(forma_io::DesignPreview)>).unwrap();
         assert!(read.differs_only_in_part_properties(&s.doc), "the two revisions differ only in their properties");
 
         run(&mut s, "doc.open", json!({"path": path}));
@@ -496,7 +490,7 @@ mod tests {
         assert_eq!(properties.as_object().map(Map::len), Some(keys.len() + 2), "{properties}");
         assert_eq!((&properties["material"], &properties["finish"]), (&Value::Null, &Value::Null));
         let refused = s.execute("document.metadata.set", &json!({"key": "colour", "value": "red"})).unwrap_err().to_string();
-        assert!(refused.contains("`colour` is not a design property: SolidCraft's are project, part_number,"), "{refused}");
+        assert!(refused.contains("`colour` is not a design property: FORMA's are project, part_number,"), "{refused}");
     }
 
     #[test]

@@ -10,10 +10,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use forma_engine::Session;
+use forma_engine::doc::progress::Progress;
+use forma_engine::doc::{Document, Mat};
 use serde_json::Value;
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::progress::Progress;
-use solidcraft_engine::doc::{Document, Mat};
 
 use crate::SolveApp;
 use crate::dialogs::Kind;
@@ -89,7 +89,7 @@ impl Solve {
         let job = Solve { step, total, key, origin, progress: progress.clone(), answer: answer.clone(), started: web_time::Instant::now() };
         let work = move || {
             let unanswered = Unanswered(answer);
-            let pose = solidcraft_engine::doc::progress::watch(progress, || crate::dialogs_motion::play_pose(sc, &study, step, &design, &base));
+            let pose = forma_engine::doc::progress::watch(progress, || crate::dialogs_motion::play_pose(sc, &study, step, &design, &base));
             if let Ok(mut slot) = unanswered.0.lock() {
                 *slot = Some(pose);
             }

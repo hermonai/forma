@@ -7,14 +7,14 @@
 //! only join two pieces of one edge are counted once.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use forma_geom::{Mesh, UnitVec3};
+use forma_kernel_api::{EdgeExact, FaceExact, Queries};
 use solidcore_record::Vec3;
 use solidcore_record::brep::{Brep, Loop};
-use solidcraft_geom::{Mesh, UnitVec3};
-use solidcraft_kernel_api::{EdgeExact, FaceExact, Queries};
 
 use crate::Result;
 use crate::body::Body;
@@ -23,7 +23,7 @@ use crate::history::faces_of;
 use crate::offset::{Surf, surf_from, surf_of};
 use crate::topology::{BodyTopology, TopoLoop, Topology};
 
-pub use solidcraft_kernel_api::measure::TopoCounts;
+pub use forma_kernel_api::measure::TopoCounts;
 
 /// The kind of a face's surface, as counted.
 fn name(s: Option<&Surf>) -> &'static str {
@@ -872,7 +872,7 @@ pub fn merged_topology(b: &Body) -> Result<TopoCounts> {
     })
 }
 
-pub use solidcraft_kernel_api::picks::{CylinderFace, CylinderStart};
+pub use forma_kernel_api::picks::{CylinderFace, CylinderStart};
 
 /// A face's cylinder and whether its canonical axis reverses the surface frame's axis.
 fn cylinder_of(faces: &Faces, face: usize) -> Option<(UnitVec3, Vec3, f64, bool, bool)> {

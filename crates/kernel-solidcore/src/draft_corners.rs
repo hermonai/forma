@@ -10,14 +10,14 @@
 //! corner turns into the offset the offset curves overlap and every rule trims them where they
 //! cross.
 use cad_geom::det::DetMath;
+use forma_geom::prelude::*;
 use solidcore_record::{Region2, Seg2, Vec2};
-use solidcraft_geom::prelude::*;
 
 use crate::Result;
 
-pub use solidcraft_kernel_api::op_values::{CornerFill, CornerOption, CornerRefusal, CornerReport};
+pub use forma_kernel_api::op_values::{CornerFill, CornerOption, CornerRefusal, CornerReport};
 
-pub use solidcraft_kernel_api::DraftCorner;
+pub use forma_kernel_api::DraftCorner;
 
 /// An offset curve at the far end as its rule continues it: a line or a circle, or neither.
 #[derive(Clone, Copy, Debug)]

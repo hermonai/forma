@@ -1,8 +1,8 @@
 use std::f64::consts::FRAC_PI_4;
 
 use cad_values::Vec2;
+use forma_kernel::api::record::profile::line_family::LineFamily;
 use serde_json::json;
-use solidcraft_kernel::api::record::profile::line_family::LineFamily;
 
 use super::Pattern;
 

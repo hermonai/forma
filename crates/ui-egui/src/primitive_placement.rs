@@ -11,15 +11,15 @@
 //! feature's stored point goes back unchanged.
 
 use cad_values::Vec3;
+use forma_engine::Session;
+use forma_engine::doc::expr::Kind as ValueKind;
+use forma_engine::geom::prelude::*;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-use solidcraft_engine::geom::prelude::*;
 
 use crate::dialogs::tool_body::{ToolBody, render};
 use crate::selection::{EDGES, EXTERNAL_POINTS, FACES, ORIGIN, POINTS, SNAP_POINTS, SelInput, VERTICES};
 use crate::tool_form::Field;
-use solidcraft_engine::Sel;
+use forma_engine::Sel;
 
 /// The placement keys a primitive's dialog offers, the choice's first option first.
 fn keys(cmd: &str) -> &'static [&'static str] {
@@ -185,8 +185,8 @@ pub(crate) fn dropped(s: &Session, cmd: &str, extra: &mut Map<String, Value>, p:
     let at = |c: f64, size: f64, text: &str, axis: Vec3| {
         let f = behind(axis);
         // A size typed as `l = 20` is placed by its value: `l` exists only once the box does.
-        let text = solidcraft_engine::doc::expr::definition(text).map_or(text, |(_, rhs)| rhs).trim();
-        if f == 0.0 || text.is_empty() || solidcraft_engine::doc::expr::is_literal(text) {
+        let text = forma_engine::doc::expr::definition(text).map_or(text, |(_, rhs)| rhs).trim();
+        if f == 0.0 || text.is_empty() || forma_engine::doc::expr::is_literal(text) {
             return um(c - f * size);
         }
         // A bare number in it has the design's unit, as OK reads the size.

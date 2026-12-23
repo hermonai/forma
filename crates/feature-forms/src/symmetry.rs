@@ -3,8 +3,8 @@
 use super::{Cage, Result, bad, key as edge_key};
 use cad_geom::symmetry::{CircularAxis, MirrorPlane, SymmetryMap};
 use cad_values::Vec3;
+use forma_geom::prelude::*;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 const PARTNER_TOLERANCE: f64 = 2e-6;

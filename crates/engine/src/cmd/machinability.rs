@@ -1,6 +1,6 @@
 //! Machinability (`inspect.machinability`, #24119): whether bodies can be milled from a set of
 //! setups, and which cutters their inside corners ask for. Every direction, radius and extent
-//! comes from the kernel through [`solidcraft_feature_fabrication::machinability_body::analyse`], read from the
+//! comes from the kernel through [`forma_feature_fabrication::machinability_body::analyse`], read from the
 //! exact faces and edges of each body; this is the command layer: the parameters, the limits the
 //! findings are held to, the grouping of the inside radii by size and the matching of each
 //! radius to the shop's cutters. Read-only: the design is not touched.
@@ -34,8 +34,8 @@
 
 use std::collections::BTreeMap;
 
+use forma_feature_fabrication::machinability_body as kernel;
 use serde_json::Value;
-use solidcraft_feature_fabrication::machinability_body as kernel;
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -170,7 +170,7 @@ fn machinability(s: &mut Session, p: &Value) -> Result<Value> {
             names.push(n);
         }
     }
-    let mut picked: Vec<&solidcraft_doc::ModelBody> = Vec::new();
+    let mut picked: Vec<&forma_doc::ModelBody> = Vec::new();
     if names.is_empty() {
         picked.extend(st.bodies.iter().filter(|b| s.body_visible(&b.name) && !b.body.is_mesh() && !b.is_surface()));
         if picked.len() > MAX_BODIES {

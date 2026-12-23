@@ -1,6 +1,6 @@
 //! Stable browser data, indexed once for an evaluated document and borrowed on redraw.
 use super::*;
-use solidcraft_engine::doc::{Document, ModelState};
+use forma_engine::doc::{Document, ModelState};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Weak};
 
@@ -24,7 +24,7 @@ pub(super) struct Node {
     pub first: bool,
     pub children: Vec<Vec<u64>>,
     pub component_rows: Vec<ComponentRow>,
-    pub component_top_order: Vec<solidcraft_engine::doc::BrowserEntry>,
+    pub component_top_order: Vec<forma_engine::doc::BrowserEntry>,
     pub hover_bodies: Option<Vec<String>>,
     pub folders: [Option<Folder>; 3],
 }
@@ -45,7 +45,7 @@ impl ComponentRow {
 }
 
 pub(super) struct ComponentGroup {
-    pub id: solidcraft_engine::doc::ids::ObjectId,
+    pub id: forma_engine::doc::ids::ObjectId,
     pub key: String,
     pub label: String,
     /// How many placements it holds, groups inside it included.
@@ -76,7 +76,7 @@ impl ComponentGroup {
         })
     }
 
-    pub fn any_group(&self, test: &impl Fn(solidcraft_engine::doc::ids::ObjectId) -> bool) -> bool {
+    pub fn any_group(&self, test: &impl Fn(forma_engine::doc::ids::ObjectId) -> bool) -> bool {
         self.rows.iter().any(|r| match r {
             ComponentRow::Placement(_) => false,
             ComponentRow::Group(g) => test(g.id) || g.any_group(test),
@@ -84,13 +84,8 @@ impl ComponentGroup {
     }
 }
 
-fn arrange_components(
-    doc: &Document,
-    comp: u64,
-    prefix: &str,
-    children: &[Vec<u64>],
-) -> (Vec<ComponentRow>, Vec<solidcraft_engine::doc::BrowserEntry>) {
-    use solidcraft_engine::doc::BrowserEntry;
+fn arrange_components(doc: &Document, comp: u64, prefix: &str, children: &[Vec<u64>]) -> (Vec<ComponentRow>, Vec<forma_engine::doc::BrowserEntry>) {
+    use forma_engine::doc::BrowserEntry;
     let mut index: HashMap<String, usize> = HashMap::with_capacity(children.len());
     for (i, path) in children.iter().enumerate() {
         if let Some(id) = path.last() {
@@ -103,7 +98,7 @@ fn arrange_components(
         doc: &Document,
         comp: u64,
         prefix: &str,
-        id: solidcraft_engine::doc::ids::ObjectId,
+        id: forma_engine::doc::ids::ObjectId,
         left: usize,
         take: &mut dyn FnMut(&str) -> Option<ComponentRow>,
     ) -> Option<ComponentGroup> {
@@ -121,10 +116,10 @@ fn arrange_components(
     }
     let order = doc.ordered_entries(comp, "components", None);
     // Groups first, so a placement inside a group is never also listed loose.
-    let mut groups: HashMap<solidcraft_engine::doc::ids::ObjectId, ComponentGroup> = HashMap::new();
+    let mut groups: HashMap<forma_engine::doc::ids::ObjectId, ComponentGroup> = HashMap::new();
     for e in &order {
         if let BrowserEntry::Group(id) = e {
-            groups.extend(build(doc, comp, prefix, *id, solidcraft_engine::doc::MAX_GROUP_NESTING, &mut take).map(|g| (*id, g)));
+            groups.extend(build(doc, comp, prefix, *id, forma_engine::doc::MAX_GROUP_NESTING, &mut take).map(|g| (*id, g)));
         }
     }
     let mut rows = Vec::new();
@@ -161,7 +156,7 @@ impl Row {
 }
 
 pub(super) struct Group {
-    pub id: solidcraft_engine::doc::ids::ObjectId,
+    pub id: forma_engine::doc::ids::ObjectId,
     pub key: String,
     pub label: String,
     /// How many items it holds, groups inside it included.
@@ -196,7 +191,7 @@ impl Group {
     }
 
     /// Does `test` hold for any subgroup inside this group (at any nesting depth)?
-    pub fn any_group(&self, test: &impl Fn(solidcraft_engine::doc::ids::ObjectId) -> bool) -> bool {
+    pub fn any_group(&self, test: &impl Fn(forma_engine::doc::ids::ObjectId) -> bool) -> bool {
         self.rows.iter().any(|r| match r {
             Row::Item(_) => false,
             Row::Group(g) => test(g.id) || g.any_group(test),
@@ -209,7 +204,7 @@ pub(super) struct Folder {
     pub key: String,
     pub rows: Vec<Row>,
     /// The top-level rows as drawn: the order a drop among them keeps.
-    pub top_order: Vec<solidcraft_engine::doc::BrowserEntry>,
+    pub top_order: Vec<forma_engine::doc::BrowserEntry>,
     /// How many items the folder holds, groups included.
     pub count: usize,
 }
@@ -253,7 +248,7 @@ impl Cache {
         let state = app.session.model.state();
         let t = Tokens::get();
         let colors = [t.error, t.sketch_accent];
-        let language = solidcraft_ui_text::locale().catalog().id;
+        let language = forma_ui_text::locale().catalog().id;
         let form = crate::forms_prototype::editing(app);
         if self.sketch == app.session.active_sketch
             && self.form == form
@@ -285,7 +280,7 @@ impl Cache {
         for (i, occurrence) in app.session.doc.occurrences.iter().enumerate() {
             self.ids.insert(occurrence.id, i);
         }
-        let root_children = self.children(app, 0, &[], solidcraft_engine::doc::MAX_PLACEMENTS);
+        let root_children = self.children(app, 0, &[], forma_engine::doc::MAX_PLACEMENTS);
         let (component_rows, component_top_order) = arrange_components(&app.session.doc, 0, "c0", &root_children);
         self.root = Node {
             name: component_name(app, 0),
@@ -389,9 +384,9 @@ impl Cache {
         let keeper = self.kept_by.get(&occurrence.id).and_then(|top| doc.components.iter().find(|c| c.id == *top));
         if let Some(keeper) = keeper {
             tooltip.push('\n');
-            tooltip.push_str(&solidcraft_ui_text::format("browser.kept_by_link", &[("name", &keeper.name)]));
+            tooltip.push_str(&forma_ui_text::format("browser.kept_by_link", &[("name", &keeper.name)]));
         }
-        let children = self.children(app, component, path, solidcraft_engine::doc::MAX_PLACEMENTS.saturating_sub(self.scheduled));
+        let children = self.children(app, component, path, forma_engine::doc::MAX_PLACEMENTS.saturating_sub(self.scheduled));
         self.scheduled += children.len();
         let key = occurrence_key(path);
         let (component_rows, component_top_order) = arrange_components(&doc, component, &key, &children);
@@ -462,8 +457,8 @@ impl Cache {
         let top_order = rows
             .iter()
             .map(|r| match r {
-                Row::Item(e) => solidcraft_engine::doc::BrowserEntry::item(&e.key),
-                Row::Group(g) => solidcraft_engine::doc::BrowserEntry::Group(g.id),
+                Row::Item(e) => forma_engine::doc::BrowserEntry::item(&e.key),
+                Row::Group(g) => forma_engine::doc::BrowserEntry::Group(g.id),
             })
             .collect();
         let count = rows.iter().map(Row::count).sum();

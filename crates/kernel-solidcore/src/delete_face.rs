@@ -26,13 +26,13 @@
 //! where it closes along one of those planes it meets it in that plane's section of it, an exact
 //! conic ([`cone`]).
 
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use forma_geom::Aabb3;
 use solidcore_ops::cap::{is_face_on_plane, is_point_on_plane};
 use solidcore_record::Vec3;
 use solidcore_record::brep::{Brep, Curve, Frame, Loop, Surface};
-use solidcraft_geom::Aabb3;
 
 use crate::assemble::{AFace, AUse, Assembly, Finish};
 use crate::body::Body;
@@ -77,7 +77,7 @@ fn heal_from_extensions(body: &Body, selected: &BTreeSet<usize>, neighbours: &BT
         };
         Ok(Some((healed.to_record()?.0, history)))
     };
-    let result = match solidcraft_smlib::stop::token() {
+    let result = match forma_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, heal),
         None => heal(),
     }
@@ -655,7 +655,7 @@ fn heal_ring_groove(body: &Body, selected: &BTreeSet<usize>, neighbours: &BTreeS
 /// faces were split along on purpose stay on the result, so the pieces of another split face
 /// stay apart through a further Delete Face (a pattern's next copy), as a shell's do.
 pub fn delete_faces(body: &Body, faces: &[usize]) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "delete_faces");
+    let _span = forma_profile::span("kernel", "delete_faces");
     let refused = match heal_selection(body, faces) {
         Ok(healed) => return Ok(healed.inherit_split_lines(&[body])),
         Err(e @ KernelError::Internal(_)) => return Err(e),
@@ -684,10 +684,10 @@ pub fn knowing_earlier_bodies<R>(before: Vec<Option<(usize, Body)>>, run: impl F
     later_round::with_earlier(before, run)
 }
 
-pub use solidcraft_kernel_api::op_values::Growth;
+pub use forma_kernel_api::op_values::Growth;
 
 /// A Delete Face that may delete more than the pick, over solidcore's body: the interface's.
-pub type Grown = solidcraft_kernel_api::op_values::Grown<Body>;
+pub type Grown = forma_kernel_api::op_values::Grown<Body>;
 
 /// [`delete_faces`], and where it refuses, the pick grown by the first rule whose larger
 /// selection heals. The plain pick always runs first and its result is the answer, so no
@@ -946,7 +946,7 @@ fn heal_selection_joining(body: &Body, faces: &[usize], join: Join<'_>) -> Resul
         // go, the neighbours' extensions are still tried, as for any other round, before the
         // refusal names the later round.
         let patch = later_round::corner_patch(body, &rec, &del);
-        let stopped = || solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped());
+        let stopped = || forma_smlib::stop::current().is_some_and(|s| s.is_stopped());
         return match delete_rounds(body, &del, refused) {
             Err(e) if stopped() => Err(e),
             Err(_) if let Some((f, by)) = patch => match guard("delete face", || later_round::heal_through_later_round(body, &rec, &del, f))? {
@@ -971,7 +971,7 @@ fn heal_selection_joining(body: &Body, faces: &[usize], join: Join<'_>) -> Resul
         // circle to the sharp corner): fillet removal, its refusal leaving the healer's.
         Err(e @ KernelError::Invalid(_)) if one_round(&rec, &del) => match delete_fillet_chain(body, &del) {
             Ok(Some(healed)) => Ok(healed),
-            Err(stop) if solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped()) => Err(stop),
+            Err(stop) if forma_smlib::stop::current().is_some_and(|s| s.is_stopped()) => Err(stop),
             _ => Err(e),
         },
         outcome => outcome?,
@@ -1089,7 +1089,7 @@ enum Unverified {
 /// Whether the work on this thread was stopped: an error then is the stop, passed on as it is,
 /// never read as a heal that failed.
 fn stopped() -> bool {
-    solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped())
+    forma_smlib::stop::current().is_some_and(|s| s.is_stopped())
 }
 
 /// SMLib's check of what an edit of `input` changed in `result`
@@ -1151,7 +1151,7 @@ fn crossing_loop(body: &Body, faces: &[usize]) -> Result<Option<crate::validatio
     if let Some(e) = tests::forced_loop_check_error() {
         return Err(e);
     }
-    let crossing = solidcraft_smlib::stop::unstoppable(|| operand.faces_with_crossing_loop(order, faces))
+    let crossing = forma_smlib::stop::unstoppable(|| operand.faces_with_crossing_loop(order, faces))
         .map_err(|e| KernelError::Failed(format!("Delete Face's loop check: {e}")))?;
     let times = crossing.len();
     Ok((times > 0).then(|| crate::validation::CheckFailure {
@@ -1428,7 +1428,7 @@ fn heal_extending_curved(body: &Body, rec: &Brep, del: &BTreeSet<usize>) -> Resu
     let healed = match heal_from_extensions(body, del, &neighbours, Closing::Retrying) {
         Ok(Some(healed)) => healed,
         Ok(None) => return Ok(None),
-        Err(e) if solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped()) => return Err(e),
+        Err(e) if forma_smlib::stop::current().is_some_and(|s| s.is_stopped()) => return Err(e),
         Err(e) => {
             log::debug!("delete_faces: extending the curved neighbours failed: {e}");
             return Ok(None);
@@ -1457,7 +1457,7 @@ fn with_faces_left_without_area(body: &Body, del: &BTreeSet<usize>) -> Result<BT
     let Some(form) = body.ops_body() else { return Ok(del.clone()) };
     let picks: Vec<usize> = del.iter().copied().collect();
     let find = || solidcore_ops::trim::faces_left_without_area(&form.0, &form.1, &picks);
-    let found = match solidcraft_smlib::stop::token() {
+    let found = match forma_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, find),
         None => find(),
     };
@@ -1511,7 +1511,7 @@ fn without_slits(input: &Body, healed: Body) -> Result<Option<Body>> {
 fn slit_merged(input: &Body, healed: &Body, merged: Result<Body>) -> Result<Option<Body>> {
     let merged = match merged {
         Ok(merged) => merged,
-        Err(e) if solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped()) => return Err(e),
+        Err(e) if forma_smlib::stop::current().is_some_and(|s| s.is_stopped()) => return Err(e),
         Err(e) => {
             log::debug!("delete_faces: merging the faces to close a slit failed: {e}");
             return Ok(None);
@@ -1904,14 +1904,14 @@ fn heal(gap: Gap, rec: &Brep, del: &BTreeSet<usize>, size: f64, body: &Body) -> 
         }
         let fi = *fi;
         let no_form = || fail(format!("face {fi} ({}): no NURBS form over its new boundary", surface_kind(rec, fi)));
-        let frame = solidcraft_kernel_services::brep::form::frame_of(&face.surface).ok_or_else(no_form)?;
+        let frame = forma_kernel_services::brep::form::frame_of(&face.surface).ok_or_else(no_form)?;
         for u in face.loops.iter().flatten() {
             let edge = asm.edges.get_mut(u.edge as usize).ok_or_else(|| fail("edge"))?;
             if edge.nurbs.is_none()
                 && edge.source.is_none()
                 && matches!(edge.curve, Curve::Circle { .. })
                 && let Some((label, _, Some((nurbs, interval)))) =
-                    solidcraft_kernel_services::brep::form::edge(&edge.curve, edge.interval, [&frame], q * 10.0)
+                    forma_kernel_services::brep::form::edge(&edge.curve, edge.interval, [&frame], q * 10.0)
             {
                 edge.curve = label;
                 edge.nurbs = Some(nurbs);
@@ -1940,22 +1940,21 @@ fn heal(gap: Gap, rec: &Brep, del: &BTreeSet<usize>, size: f64, body: &Body) -> 
         // cylinder by the next heal that extends this face (its second meeting with a round
         // beside it then leaves that heal's patch open).
         let (nurbs, domain) = if sectioned {
-            solidcraft_kernel_services::brep::form::surface_on_own_arcs(&face.surface, extent, q * 10.0)
+            forma_kernel_services::brep::form::surface_on_own_arcs(&face.surface, extent, q * 10.0)
         } else {
-            solidcraft_kernel_services::brep::form::surface(&face.surface, extent)
+            forma_kernel_services::brep::form::surface(&face.surface, extent)
         }
         .ok_or_else(no_form)?;
-        let on = solidcraft_kernel_services::brep::eval::SurfaceEval::new(&nurbs).map_err(|_| no_form())?;
+        let on = forma_kernel_services::brep::eval::SurfaceEval::new(&nurbs).map_err(|_| no_form())?;
         // The cone's old form may run the other way round: which side of the new one is out, by
         // the old face's outward normal at a point of its boundary.
         let outward = {
             let old = asm.faces.get(fi).and_then(Option::as_ref).ok_or_else(no_form)?;
-            let old_on =
-                solidcraft_kernel_services::brep::eval::SurfaceEval::new(old.nurbs.as_ref().unwrap_or(&old.surface)).map_err(|_| no_form())?;
+            let old_on = forma_kernel_services::brep::eval::SurfaceEval::new(old.nurbs.as_ref().unwrap_or(&old.surface)).map_err(|_| no_form())?;
             let e = face.loops.iter().flatten().filter_map(|u| asm.edges.get(u.edge as usize)).find(|e| e.source.is_some()).ok_or_else(no_form)?;
-            let ev = solidcraft_kernel_services::brep::eval::CurveEval::new(e.nurbs.as_ref().unwrap_or(&e.curve)).map_err(|_| no_form())?;
+            let ev = forma_kernel_services::brep::eval::CurveEval::new(e.nurbs.as_ref().unwrap_or(&e.curve)).map_err(|_| no_form())?;
             let p = ev.point(0.5 * (e.interval[0] + e.interval[1])).ok_or_else(no_form)?;
-            let partials = |s: &solidcraft_kernel_services::brep::eval::SurfaceEval| {
+            let partials = |s: &forma_kernel_services::brep::eval::SurfaceEval| {
                 let uv = s.project(p, None, size * 1e-6)?;
                 let (_, su, sv) = s.derivs(uv[0], uv[1])?;
                 Some((su, sv))
@@ -2118,7 +2117,7 @@ fn round_stretch(asm: &Assembly, w: &Wrap, edge: u32, a: Vec3, b: Vec3, tol: f64
 /// `b`, from five samples of the edge, as [`round_stretch`] for a cylinder.
 fn cone_stretch(asm: &Assembly, k: &Cone, edge: u32, a: Vec3, b: Vec3, tol: f64) -> Option<(Vec3, Vec3)> {
     let e = asm.edges.get(edge as usize)?;
-    let ev = solidcraft_kernel_services::brep::eval::CurveEval::new(e.nurbs.as_ref().unwrap_or(&e.curve)).ok()?;
+    let ev = forma_kernel_services::brep::eval::CurveEval::new(e.nurbs.as_ref().unwrap_or(&e.curve)).ok()?;
     let [t0, t1] = e.interval;
     let pts: Vec<Vec3> = (0..=4).map(|i| ev.point(t0 + (t1 - t0) * f64::from(i) / 4.0)).collect::<Option<_>>()?;
     k.round_side(&pts, a, b, tol)
@@ -2608,7 +2607,7 @@ fn delete_fillet_chain(body: &Body, selected: &BTreeSet<usize>) -> Result<Option
     let Some(form) = body.ops_body() else { return Ok(None) };
     let faces = selected.iter().copied().collect::<Vec<_>>();
     let edit = || solidcore_ops::blend::delete_fillet_chain(&form.0, &form.1, &faces);
-    let removed = match solidcraft_smlib::stop::token() {
+    let removed = match forma_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, edit),
         None => edit(),
     }
@@ -2635,8 +2634,8 @@ fn delete_fillet_chain(body: &Body, selected: &BTreeSet<usize>) -> Result<Option
 #[cfg(test)]
 mod tests {
     use cad_geom::det::DetMath;
+    use forma_geom::MeshGeom;
     use solidcore_record::Vec3;
-    use solidcraft_geom::MeshGeom;
 
     use super::delete_faces;
     use crate::{BoolOp, HalfSpace, boolean, box_solid, chamfer, convex_polyhedron, cylinder, fillet};
@@ -2663,7 +2662,7 @@ mod tests {
     /// one face fewer.
     #[test]
     fn a_split_piece_is_rejoined_and_a_refused_join_still_heals() {
-        use solidcraft_geom::Vec3Geom;
+        use forma_geom::Vec3Geom;
         let block = box_solid(Vec3::new(-20.0, -20.0, 0.0), Vec3::new(20.0, 20.0, 10.0)).unwrap();
         let side = |b: &crate::Body, at: Vec3, lo: f64, hi: f64| {
             faces_where(b, |p| (p - at).dot(at).abs() < 1e-9 * 400.0 && p.z > lo - 1e-9 && p.z < hi + 1e-9)
@@ -2784,14 +2783,14 @@ mod tests {
             })
             .collect();
         assert_eq!(round.len(), 1, "{round:?}");
-        let stop = solidcraft_smlib::stop::Stop::new();
+        let stop = forma_smlib::stop::Stop::new();
         stop.stop();
         let err = stop.within(|| delete_faces(&rounded, &round)).unwrap_err();
         assert!(matches!(&err, crate::KernelError::Failed(why) if why.contains("cancelled")), "{err}");
     }
 
     fn step_roundtrip(body: &crate::Body) -> crate::Body {
-        let step = crate::step_export(&[body], "SolidCraft").unwrap();
+        let step = crate::step_export(&[body], "FORMA").unwrap();
         crate::step_import(&step).unwrap().bodies.remove(0).body
     }
 
@@ -2800,7 +2799,7 @@ mod tests {
             .unwrap()
             .into_iter()
             .map(|hit| match hit {
-                solidcraft_kernel_api::points::ClassifiedPoint::On { face, .. } => face,
+                forma_kernel_api::points::ClassifiedPoint::On { face, .. } => face,
                 other => panic!("expected a point on the face, got {other:?}"),
             })
             .collect()
@@ -2830,7 +2829,7 @@ mod tests {
 
     #[test]
     fn delete_one_round_or_its_ball_corner_on_a_rounded_housing() {
-        use solidcraft_geom::Vec3Geom;
+        use forma_geom::Vec3Geom;
 
         let origin = Vec3::new(11.0, -7.0, 4.0);
         let size = Vec3::new(36.0, 29.0, 24.0);
@@ -3525,9 +3524,9 @@ mod tests {
     fn a_stopped_loop_check_gives_the_stop_back() {
         let pocketed = plate_with_a_pocket();
         let round = pocket_round(&pocketed, 3.0, 3.0);
-        let stop = solidcraft_smlib::stop::Stop::new();
+        let stop = forma_smlib::stop::Stop::new();
         let stopping = || {
-            if let Some(s) = solidcraft_smlib::stop::current() {
+            if let Some(s) = forma_smlib::stop::current() {
                 s.stop();
             }
             Some(crate::KernelError::Failed("cancelled".into()))
@@ -3879,9 +3878,9 @@ mod tests {
         assert!(plain.contains(NO_ROUND), "{plain}");
         let err = with_loop_check_error(loop_check_cannot_run, || delete_faces(&chamfered, &wall)).unwrap_err();
         assert_eq!(err.to_string(), plain);
-        let stop = solidcraft_smlib::stop::Stop::new();
+        let stop = forma_smlib::stop::Stop::new();
         let stopping = || {
-            if let Some(s) = solidcraft_smlib::stop::current() {
+            if let Some(s) = forma_smlib::stop::current() {
                 s.stop();
             }
             Some(crate::KernelError::Failed("cancelled".into()))
@@ -3897,7 +3896,7 @@ mod tests {
         let mut polls = 1_u64;
         let mut stopped_in_the_heal = 0;
         loop {
-            let (answer, spent) = solidcraft_smlib::stop::within_polls(polls, &heal);
+            let (answer, spent) = forma_smlib::stop::within_polls(polls, &heal);
             match (answer, spent) {
                 (Ok(Some(_)), false) => break,
                 (Ok(None), _) => panic!("stopped at check {polls}: no heal, as if it had failed"),
@@ -3956,8 +3955,8 @@ mod tests {
 
     /// The body of the profile `(r, z)` turned about the z axis.
     fn turned(profile: &[(f64, f64)]) -> crate::Body {
+        use forma_geom::PlaneGeom;
         use solidcore_record::{Loop2, Plane, Region2, Vec2};
-        use solidcraft_geom::PlaneGeom;
         let plane = Plane::new(Vec3::ZERO, Vec3::X, Vec3::Z).unwrap();
         let pts: Vec<Vec2> = profile.iter().map(|&(r, z)| Vec2::new(r, z)).collect();
         let region = Region2 { outer: Loop2::polygon(&pts), holes: vec![] };
@@ -4149,8 +4148,8 @@ mod tests {
 
     /// A r5 post 10 high whose top edge is a r1 round cut by a turned cutter, with the round's face.
     fn post_with_a_round_cut() -> (crate::Body, Vec<usize>) {
+        use forma_geom::PlaneGeom;
         use solidcore_record::{Loop2, Region2, Seg2, Vec2};
-        use solidcraft_geom::PlaneGeom;
         let stock = turned(&[(0.0, 0.0), (5.0, 0.0), (5.0, 12.0), (0.0, 12.0)]);
         let lid = turned(&[(0.0, 10.0), (9.0, 10.0), (9.0, 13.0), (0.0, 13.0)]);
         let post = boolean(&stock, &lid, BoolOp::Cut).unwrap().unwrap();
@@ -4611,8 +4610,8 @@ mod tests {
     /// edge. With `bevel`, a sketched chamfer cuts that edge instead: the right side stops at
     /// (160, `bevel`) and a line runs from there to the round at 40 degrees.
     fn arc_corner_plate(bevel: Option<f64>) -> crate::Body {
+        use forma_geom::PlaneGeom;
         use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2};
-        use solidcraft_geom::PlaneGeom;
         let (center, radius) = (Vec2::new(130.0, 67.5), 32.5);
         let at = |t: f64| Vec2::new(center.x + radius * t.det_cos(), center.y + radius * t.det_sin());
         let meet = 12.5f64.det_atan2(30.0);
@@ -4800,7 +4799,7 @@ mod tests {
     /// could not close, so the bottom face went missing).
     #[test]
     fn deleting_a_round_mitred_to_a_chamfers_round_stretches_that_round_to_the_floor() {
-        use solidcraft_geom::Vec3Geom;
+        use forma_geom::Vec3Geom;
 
         let block = box_solid(Vec3::ZERO, Vec3::new(30.0, 20.0, 10.0)).unwrap();
         let chamfered = chamfer(&block, &[Vec3::new(0.0, 10.0, 0.0)], 5.0).unwrap();
@@ -4901,7 +4900,7 @@ mod tests {
         let failed = || Err(crate::KernelError::Failed("merge".into()));
         assert!(super::slit_merged(&input, &slit, failed()).unwrap().is_none());
         assert!(super::slit_merged(&input, &slit, Ok(slit.clone())).unwrap().is_none());
-        let stop = solidcraft_smlib::stop::Stop::new();
+        let stop = forma_smlib::stop::Stop::new();
         stop.stop();
         assert!(stop.within(|| super::slit_merged(&input, &slit, failed())).is_err());
         // The merge itself closes it.
@@ -5155,7 +5154,7 @@ mod tests {
     /// A tetra on a 60 x 40 x 10 plate: base (20, 10), (40, 10), (30, 30) on the plate's top and
     /// apex (30, 17, 20), with the points on its three sloped faces.
     fn tetra_on_a_plate() -> (crate::Body, [Vec3; 3]) {
-        use solidcraft_geom::Vec3Geom;
+        use forma_geom::Vec3Geom;
 
         let (a, b, c, apex) = (Vec3::new(20.0, 10.0, 10.0), Vec3::new(40.0, 10.0, 10.0), Vec3::new(30.0, 30.0, 10.0), Vec3::new(30.0, 17.0, 20.0));
         let middle = (a + b + c + apex) / 4.0;

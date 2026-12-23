@@ -8,9 +8,9 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
-use solidcraft_kernel::api::record::brep::{MAX_SPLINE_DEGREE, Surface};
-use solidcraft_kernel::probe::{self, BodyProbe, SurfaceEval};
-use solidcraft_math::prelude::*;
+use forma_kernel::api::record::brep::{MAX_SPLINE_DEGREE, Surface};
+use forma_kernel::probe::{self, BodyProbe, SurfaceEval};
+use forma_math::prelude::*;
 
 /// An analytic face surface in plain data for entry-rise queries.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1366,7 +1366,7 @@ mod tests {
         fn classifier(&mut self) -> Box<dyn probe::PointMaterial + '_> {
             Box::new(NoClassifier)
         }
-        fn wall_scan(&mut self, _q: &solidcraft_kernel::api::WallQuery) -> Option<solidcraft_kernel::api::WallScan> {
+        fn wall_scan(&mut self, _q: &forma_kernel::api::WallQuery) -> Option<forma_kernel::api::WallScan> {
             None
         }
     }

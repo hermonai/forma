@@ -1,8 +1,8 @@
 //! Chamfered vertices: corners of a body cut off by a plane (`solid.vertex_chamfer`, #24590).
+use forma_doc::dogbone::MAX_LENGTH;
+use forma_doc::expr::Kind;
+use forma_doc::{BodyName, Expr, FeatureKind, Position};
 use serde_json::Value;
-use solidcraft_doc::dogbone::MAX_LENGTH;
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{BodyName, Expr, FeatureKind, Position};
 
 use super::CommandSpec;
 use super::features::built_length;

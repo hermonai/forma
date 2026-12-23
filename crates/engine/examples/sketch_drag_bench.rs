@@ -1,10 +1,10 @@
 //! Engine time for live frames and release, independent of rendering/input scheduling.
 use std::{error::Error, io::Write, path::PathBuf, sync::Arc, time::Instant};
 
+use forma_engine::Session;
+use forma_kernel::api::record::Vec2;
+use forma_sketch::{Analysis, ConstraintKind, Hold, Sketch, profiling::capture, solve_with};
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_kernel::api::record::Vec2;
-use solidcraft_sketch::{Analysis, ConstraintKind, Hold, Sketch, profiling::capture, solve_with};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -56,7 +56,7 @@ fn frame(s: &mut Session) -> Result<Value> {
 }
 
 fn main() -> Result<()> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let mut size = 14usize;
     let mut repeats = 10usize;
     let mut out: Option<PathBuf> = None;

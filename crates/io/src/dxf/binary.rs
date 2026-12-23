@@ -251,7 +251,7 @@ fn declared_code_page(bytes: &[u8]) -> Option<&'static encoding_rs::Encoding> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use solidcraft_geom::prelude::*;
+    use forma_geom::prelude::*;
 
     /// A binary DXF writer for tests, from the same reference: two-byte codes when `wide`.
     pub(crate) struct BinaryDxf {

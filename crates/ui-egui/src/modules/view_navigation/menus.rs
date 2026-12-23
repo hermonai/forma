@@ -70,7 +70,7 @@ pub(super) fn slot_menu(app: &SolveApp, state: &ViewState, slot: &Slot, id: &Nod
         SELECTION_MODE => {
             rows.heading("heading", "navbar.selection.heading")?;
             for (mode, icon) in crate::navigation_slots::selection_mode_icons() {
-                if mode == solidcraft_engine::PickMode::Sketch {
+                if mode == forma_engine::PickMode::Sketch {
                     rows.separator()?;
                 }
                 let key = crate::selection_mode::id(mode);
@@ -85,7 +85,7 @@ pub(super) fn slot_menu(app: &SolveApp, state: &ViewState, slot: &Slot, id: &Nod
         // What a drag on a part moves: the whole assembly, its subassembly, its own joint, or
         // nothing (the drag selects).
         crate::navigation_slots::DRAG_SCOPE => {
-            use solidcraft_engine::schema::drag_scope::DragScope;
+            use forma_engine::schema::drag_scope::DragScope;
             rows.heading("heading", "navbar.drag_scope.heading")?;
             for scope in DragScope::ALL {
                 if scope == DragScope::Nothing {
@@ -238,7 +238,7 @@ pub(super) fn isolate(state: &ViewState, id: NodeId) -> Result<Node, IdError> {
     for (show, key, label) in crate::viewport::ISOLATE_SHOWS {
         rows.row(key, choice(label, "", command("view.isolate_others", json!({"show":key})), state.isolate_others == show))?;
     }
-    if state.isolate_others != solidcraft_engine::schema::view_navigation::IsolateShow::Hidden {
+    if state.isolate_others != forma_engine::schema::view_navigation::IsolateShow::Hidden {
         for (pick, key, label) in [(true, "pick:select", "ui.isolate_pick_select_row"), (false, "pick:through", "ui.isolate_pick_through_row")] {
             rows.row(key, choice(label, "", command("view.isolate_others", json!({"pick":pick})), state.isolate_pick == pick))?;
         }

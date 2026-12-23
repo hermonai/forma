@@ -1,5 +1,5 @@
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 use crate::status_items::{StatusId, StatusSetting};
@@ -228,13 +228,13 @@ fn an_isocurve_pick_on_a_curved_face_names_its_own_body_not_a_nearer_mesh() {
     let (on, out, sag) = {
         let world = s.model.state();
         let b = world.body("Lens").unwrap();
-        let wall = solidcraft_doc::appearance::one_face_at(b, cad_values::Vec3::new(70.0, 8.0, 10.0)).unwrap();
+        let wall = forma_doc::appearance::one_face_at(b, cad_values::Vec3::new(70.0, 8.0, 10.0)).unwrap();
         let q = [63.0, 6.0, 10.0];
         let c = b.body.closest_to_point(&[wall], &[], q).unwrap().unwrap();
         let n = [q[0] - c.to[0], q[1] - c.to[1], q[2] - c.to[2]];
         let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
         let on = cad_values::Vec3::new(c.to[0], c.to[1], c.to[2]);
-        let (sag, _) = solidcraft_doc::appearance::nearest_face(b, on).unwrap();
+        let (sag, _) = forma_doc::appearance::nearest_face(b, on).unwrap();
         (on, [n[0] / len, n[1] / len, n[2] / len], sag)
     };
     assert!(sag > 1e-5, "the point lies off the wall's display triangles: {sag}");
@@ -243,7 +243,7 @@ fn an_isocurve_pick_on_a_curved_face_names_its_own_body_not_a_nearer_mesh() {
     run(&mut s, "solid.move", json!({"bodies": ["Shadow"], "translate": [out[0] * shift, out[1] * shift, out[2] * shift]}));
     {
         let world = s.model.state();
-        let mesh = |name: &str| solidcraft_doc::appearance::nearest_face(world.body(name).unwrap(), on).unwrap().0;
+        let mesh = |name: &str| forma_doc::appearance::nearest_face(world.body(name).unwrap(), on).unwrap().0;
         assert!(mesh("Shadow") < mesh("Lens"), "the copy's mesh is the nearer: {} against {}", mesh("Shadow"), mesh("Lens"));
     }
     let r = run(&mut s, "inspect.isocurve", json!({"faces": [[on.x, on.y, on.z]]}));

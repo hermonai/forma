@@ -2,11 +2,11 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
+use forma_doc::{Mat, apply_point};
+use forma_geom::{Aabb3, Bvh, Mesh, MeshGeom};
+use forma_kernel::api::record::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{Mat, apply_point};
-use solidcraft_geom::{Aabb3, Bvh, Mesh, MeshGeom};
-use solidcraft_kernel::api::record::Vec3;
 
 use super::{
     CachedBody, ContactDepth, ContactGeometry, ContactHits, Gap, MEASURED, Member, MemberKey, Outlines, PLACED, Placed, member_pair, reach_box,
@@ -185,7 +185,7 @@ fn find_limits_of_a_spline_shell_resting_on_a_plate_are_its_pegs() {
 
 #[test]
 fn an_unenclosed_spline_shell_is_decided_by_its_shared_volume() {
-    use solidcraft_kernel::api::record::brep::{Surface, blend::BlendDefinition};
+    use forma_kernel::api::record::brep::{Surface, blend::BlendDefinition};
 
     let s = post_and_spline_shell_on_a_plate();
     let base = occurrence(&s, "Base");
@@ -197,7 +197,7 @@ fn an_unenclosed_spline_shell_is_decided_by_its_shared_volume() {
     let shell_body = &geometry.bodies.iter().find(|body| body.path == [shell]).unwrap().body;
     assert_eq!(shell_body.shell_count(), 2);
     assert!(
-        solidcraft_kernel::query::Query::of(shell_body)
+        forma_kernel::query::Query::of(shell_body)
             .record()
             .faces
             .iter()
@@ -247,7 +247,7 @@ fn contact_depth_of_contained_spheres_uses_their_radii() {
     let s = slider();
     let mut geometry = ContactGeometry::new(&s).unwrap();
     for (cached, radius) in geometry.bodies.iter_mut().zip([10.0, 9.0]) {
-        cached.body = solidcraft_kernel::sphere(Vec3::ZERO, radius).unwrap();
+        cached.body = forma_kernel::sphere(Vec3::ZERO, radius).unwrap();
         cached.exact_box = cached.body.exact_bounds().unwrap();
         cached.size = cached.body.size();
         cached.mesh = std::sync::Arc::new(Mesh::default());
@@ -260,7 +260,7 @@ fn contact_depth_of_contained_spheres_uses_their_radii() {
     // centre at its nearest point, hence 1.5 mm inside. Concentric spheres
     // reach 1 mm everywhere on the inner sphere.
     for (offset, expected) in [(0.0, Some(1.0)), (0.5, Some(1.5)), (19.0, None)] {
-        let a = solidcraft_doc::IDENTITY;
+        let a = forma_doc::IDENTITY;
         let mut b = a;
         b[3][0] = offset;
         let placed = Placed::new(&geometry.bodies, vec![a, b]);
@@ -278,7 +278,7 @@ fn contact_depth_of_contained_spheres_uses_their_radii() {
 fn contact_depth_refuses_an_overflowing_placement() {
     let s = slider();
     let geometry = ContactGeometry::new(&s).unwrap();
-    let a = solidcraft_doc::IDENTITY;
+    let a = forma_doc::IDENTITY;
     let mut b = a;
     b[0][0] = f64::MAX;
     let placed = Placed::new(&geometry.bodies, vec![a, b]);
@@ -295,9 +295,9 @@ fn contact_depth_at_the_threshold_falls_back_to_the_shared_volume() {
     // The overlap is exactly 0.125 mm. Choose the cached size that gives the
     // motion check this same threshold so the analytic bracket can straddle it.
     for ((cached, frame), x) in geometry.bodies.iter_mut().zip(frames).zip([0.0, 1.875]) {
-        let local = solidcraft_doc::mat_inverse(&frame).unwrap();
+        let local = forma_doc::mat_inverse(&frame).unwrap();
         let centre = apply_point(&local, Vec3::new(x, 0.0, 0.0));
-        cached.body = solidcraft_kernel::sphere(centre, 1.0).unwrap();
+        cached.body = forma_kernel::sphere(centre, 1.0).unwrap();
         cached.exact_box = cached.body.exact_bounds().unwrap();
         cached.size = 1250.0;
     }
@@ -384,7 +384,7 @@ fn revolute_cannot_cross_a_blocker_between_clear_endpoints() {
     assert!(result["stopped_by_contact"].is_object(), "{result}");
     let angle = s.doc.assembly.joints.iter().find(|j| j.name == "Pivot").unwrap().values[0];
     assert!(angle > 60_f64.to_radians() && angle < 90_f64.to_radians(), "angle={angle}");
-    let arm = solidcraft_doc::apply_point(&solidcraft_doc::joints::occurrence_world(&s.doc, occurrence(&s, "Arm")), Vec3::new(22.0, 0.0, 0.0));
+    let arm = forma_doc::apply_point(&forma_doc::joints::occurrence_world(&s.doc, occurrence(&s, "Arm")), Vec3::new(22.0, 0.0, 0.0));
     assert!(arm.y > 20.0 && arm.x > 2.0, "{arm:?}");
 }
 
@@ -464,7 +464,7 @@ fn a_body_meshed_past_the_limit_is_named_with_its_counts() {
 #[test]
 fn thin_tilted_plates_cannot_cross_between_axis_bound_samples() {
     let mut s = Session::default();
-    let normal = solidcraft_doc::apply_vector(&solidcraft_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0), 55_f64.to_radians()), Vec3::Z);
+    let normal = forma_doc::apply_vector(&forma_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0), 55_f64.to_radians()), Vec3::Z);
     for name in ["Plate A", "Plate B"] {
         run(&mut s, "component.activate", json!({"component": 0}));
         run(&mut s, "component.create", json!({"name": name}));
@@ -1418,20 +1418,20 @@ fn only_pairs_near_each_other_have_their_meshes_placed() {
 #[test]
 fn a_reach_box_holds_every_placed_point() {
     let shapes = [
-        solidcraft_kernel::cylinder(Vec3::ZERO, Vec3::new(0.3, -0.4, 1.0), 3.0, 8.0).unwrap(),
-        solidcraft_kernel::sphere(Vec3::new(-12.0, 4.0, 2.0), 3.5).unwrap(),
-        solidcraft_kernel::torus(Vec3::new(5.0, -15.0, 1.0), 400.0, 100.0).unwrap(),
-        solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 20.0, 0.5)).unwrap(),
+        forma_kernel::cylinder(Vec3::ZERO, Vec3::new(0.3, -0.4, 1.0), 3.0, 8.0).unwrap(),
+        forma_kernel::sphere(Vec3::new(-12.0, 4.0, 2.0), 3.5).unwrap(),
+        forma_kernel::torus(Vec3::new(5.0, -15.0, 1.0), 400.0, 100.0).unwrap(),
+        forma_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 20.0, 0.5)).unwrap(),
     ];
     let mut rng = Lcg(7);
     let mut unit = move || (rng.draw() % 2_000_001) as f64 / 1e6 - 1.0;
     for body in shapes {
         let chord = (body.size() * 1e-3).max(1e-3);
-        let mesh = std::sync::Arc::new(body.mesh(&solidcraft_kernel::MeshTolerance::chord(chord)).unwrap());
+        let mesh = std::sync::Arc::new(body.mesh(&forma_kernel::MeshTolerance::chord(chord)).unwrap());
         let mut kept = CachedBody {
             name: String::new(),
             path: Vec::new(),
-            offset: solidcraft_doc::IDENTITY,
+            offset: forma_doc::IDENTITY,
             exact_box: body.exact_bounds().unwrap(),
             mesh,
             size: body.size(),
@@ -1454,19 +1454,19 @@ fn a_reach_box_holds_every_placed_point() {
         }
         let whole = |b: &Aabb3| b.min.x == f64::NEG_INFINITY && b.max.z == f64::INFINITY;
         for value in [f64::NAN, f64::INFINITY] {
-            let mut frame = solidcraft_doc::IDENTITY;
+            let mut frame = forma_doc::IDENTITY;
             (frame[0][0], frame[1][1], frame[2][0]) = (value, value, value);
             let reach = reach_box(&kept, &frame);
             assert!(whole(&reach), "{value}: {reach:?}");
         }
         kept.exact_box = Aabb3::EMPTY;
-        assert!(whole(&reach_box(&kept, &solidcraft_doc::IDENTITY)));
+        assert!(whole(&reach_box(&kept, &forma_doc::IDENTITY)));
     }
 }
 
 // ---- Bench ----
 
-/// `cargo test -p solidcraft-engine --lib cmd::motion::contact_sweep::tests::bench_still_pairs -- --ignored --nocapture`
+/// `cargo test -p forma-engine --lib cmd::motion::contact_sweep::tests::bench_still_pairs -- --ignored --nocapture`
 #[test]
 #[ignore = "bench: prints the measures before and after"]
 fn bench_still_pairs() {
@@ -1877,6 +1877,6 @@ fn an_arm_linked_to_turn_twice_round_stops_on_a_blocker_in_its_first_quarter_tur
     assert!(result["stopped_by_contact"].is_object(), "{result}");
     let input = s.doc.assembly.joints.iter().find(|j| j.name == "Input Joint").unwrap().values[0] * 144.0;
     assert!(input > 60_f64.to_radians() && input < 90_f64.to_radians(), "the arm stopped at {} degrees", input.to_degrees());
-    let arm = solidcraft_doc::apply_point(&solidcraft_doc::joints::occurrence_world(&s.doc, occurrence(&s, "Arm")), Vec3::new(22.0, 0.0, 0.0));
+    let arm = forma_doc::apply_point(&forma_doc::joints::occurrence_world(&s.doc, occurrence(&s, "Arm")), Vec3::new(22.0, 0.0, 0.0));
     assert!(arm.y > 20.0 && arm.x > 2.0, "{arm:?}");
 }

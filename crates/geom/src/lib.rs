@@ -1,4 +1,4 @@
-//! Geometry foundation for SolidCraft: 2D/3D vectors, sketch planes, axis-aligned boxes,
+//! Geometry foundation for FORMA: 2D/3D vectors, sketch planes, axis-aligned boxes,
 //! triangle meshes with their measures (volume, area, centroid), and freeform surface maths
 //! (B-spline basis and NURBS surfaces in [`bspline`], spline spaces and the operators that make
 //! splines compatible in [`spline_space`], one-surface fills of closed loops in [`fill`],
@@ -71,6 +71,28 @@ pub use bvh::MeshIndex;
 pub use bvh::MeshIndexWire;
 pub use bvh::NearestBoxes;
 pub use bvh::PointCloudIndex;
+pub use forma_math::Aabb2;
+pub use forma_math::ArcMap;
+pub use forma_math::Chain;
+pub use forma_math::Closed;
+pub use forma_math::Ends;
+pub use forma_math::Loop2Geom;
+pub use forma_math::MAX_DERIVATIVE_ORDER;
+pub use forma_math::Open;
+pub use forma_math::Path;
+pub use forma_math::Planar;
+pub use forma_math::PlaneGeom;
+pub use forma_math::Region2Geom;
+pub use forma_math::Ring;
+pub use forma_math::Seg2Geom;
+pub use forma_math::Similarity2;
+pub use forma_math::UnitVec3;
+pub use forma_math::Vec2Geom;
+pub use forma_math::Vec3Geom;
+pub use forma_math::bezier;
+pub use forma_math::chord_step;
+pub use forma_math::cubic_cleanup_chord;
+pub use forma_math::regions_apart;
 pub use mesh::Aabb3;
 pub use mesh::BoxedTriangle;
 pub use mesh::InsideIndex;
@@ -83,31 +105,9 @@ pub use mesh::TANGENT_CHAIN;
 pub use mesh::find_close_pair;
 pub use mesh::weld_distance;
 pub use solidcore_nurbs::Grid;
-pub use solidcraft_math::Aabb2;
-pub use solidcraft_math::ArcMap;
-pub use solidcraft_math::Chain;
-pub use solidcraft_math::Closed;
-pub use solidcraft_math::Ends;
-pub use solidcraft_math::Loop2Geom;
-pub use solidcraft_math::MAX_DERIVATIVE_ORDER;
-pub use solidcraft_math::Open;
-pub use solidcraft_math::Path;
-pub use solidcraft_math::Planar;
-pub use solidcraft_math::PlaneGeom;
-pub use solidcraft_math::Region2Geom;
-pub use solidcraft_math::Ring;
-pub use solidcraft_math::Seg2Geom;
-pub use solidcraft_math::Similarity2;
-pub use solidcraft_math::UnitVec3;
-pub use solidcraft_math::Vec2Geom;
-pub use solidcraft_math::Vec3Geom;
-pub use solidcraft_math::bezier;
-pub use solidcraft_math::chord_step;
-pub use solidcraft_math::cubic_cleanup_chord;
-pub use solidcraft_math::regions_apart;
 
 /// The geometry traits of the record's plain data ([`cad_values::Vec3`],
-/// [`cad_values::Plane`], the profile types), in scope with `use solidcraft_geom::prelude::*`.
+/// [`cad_values::Plane`], the profile types), in scope with `use forma_geom::prelude::*`.
 pub mod prelude {
     pub use crate::Loop2ArcFit as _;
     pub use crate::Loop2Geom as _;
@@ -122,7 +122,7 @@ pub mod prelude {
 }
 
 /// Geometric tolerance for coincidence tests (mm).
-pub use solidcraft_math::EPS;
+pub use forma_math::EPS;
 /// Linear tolerance used for "same point" decisions in modelling (mm).
 pub const LINEAR_TOL: f64 = 1e-6;
 

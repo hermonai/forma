@@ -1,12 +1,12 @@
 //! Hole callouts (W29a, #7605): what a drawing's callout of one hole says, worked out from the
-//! model's Hole feature ([`solidcraft_doc::drawing::hole_callout`]). Read-only: nothing is saved
+//! model's Hole feature ([`forma_doc::drawing::hole_callout`]). Read-only: nothing is saved
 //! and nothing is placed on a sheet. It works with a drawing open or with none; with one open,
 //! the drawing's fixed unit and its content language are the defaults.
 
+use forma_doc::drawing::Units;
+use forma_doc::drawing::hole_callout::{self, DEFAULT_DECIMALS, HoleRef, Resolution, TextStyle};
+use forma_doc::expr;
 use serde_json::Value;
-use solidcraft_doc::drawing::Units;
-use solidcraft_doc::drawing::hole_callout::{self, DEFAULT_DECIMALS, HoleRef, Resolution, TextStyle};
-use solidcraft_doc::expr;
 
 use super::CommandSpec;
 use crate::params::bad;

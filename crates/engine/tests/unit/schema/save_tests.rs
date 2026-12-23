@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use super::{SaveAsParams, SaveParams, SaveResult};
 use crate::Session;
@@ -31,17 +31,17 @@ fn strict_keeps_todays_errors() {
         ("file.save_as", json!({"path": ["a.sc"]})),
         ("file.save_as", json!({"path": "x".repeat(4096)})),
         // Words the handler refuses itself, in its own wording (which names `file.save`).
-        ("file.save_as", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "format": "xml"})),
-        ("file.save_as", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "compression": "max"})),
-        ("file.save", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "format": "xml"})),
-        ("file.save", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "compression": "max"})),
-        ("file.save", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "cache_level": 0})),
-        ("file.save", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "cache_level": 10})),
-        ("file.save", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "cache_level": 6.5})),
-        ("file.save_as", json!({"path": "/tmp/solidcraft-save-schema-never.sc", "cache_level": "smallest"})),
+        ("file.save_as", json!({"path": "/tmp/forma-save-schema-never.sc", "format": "xml"})),
+        ("file.save_as", json!({"path": "/tmp/forma-save-schema-never.sc", "compression": "max"})),
+        ("file.save", json!({"path": "/tmp/forma-save-schema-never.sc", "format": "xml"})),
+        ("file.save", json!({"path": "/tmp/forma-save-schema-never.sc", "compression": "max"})),
+        ("file.save", json!({"path": "/tmp/forma-save-schema-never.sc", "cache_level": 0})),
+        ("file.save", json!({"path": "/tmp/forma-save-schema-never.sc", "cache_level": 10})),
+        ("file.save", json!({"path": "/tmp/forma-save-schema-never.sc", "cache_level": 6.5})),
+        ("file.save_as", json!({"path": "/tmp/forma-save-schema-never.sc", "cache_level": "smallest"})),
         // A name that opens as another kind of file.
-        ("file.save_as", json!({"path": "/tmp/solidcraft-save-schema-never.step"})),
-        ("file.save", json!({"path": "/tmp/solidcraft-save-schema-never.stl"})),
+        ("file.save_as", json!({"path": "/tmp/forma-save-schema-never.step"})),
+        ("file.save", json!({"path": "/tmp/forma-save-schema-never.stl"})),
     ]);
 }
 
@@ -135,7 +135,7 @@ fn the_check_names_what_is_wrong() {
 }
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-save-schema-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-save-schema-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
     dir
@@ -191,7 +191,7 @@ fn save_replies_match_the_output_schema() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A file a newer SolidCraft saved keeps its format number: the reply carries it and matches. What
+/// A file a newer FORMA saved keeps its format number: the reply carries it and matches. What
 /// could not be kept (`warnings`, `not_kept`) is part of the type, and serializes as the handler
 /// has always written it.
 #[test]
@@ -203,7 +203,7 @@ fn a_newer_files_reply_matches_the_output_schema() {
     let plain = dir.join("plain.json");
     run(&mut s, "file.save_as", json!({"path": plain}));
     let mut file: Value = serde_json::from_str(&std::fs::read_to_string(&plain).unwrap_or_default()).unwrap_or_default();
-    file["format"] = json!(solidcraft_doc::format::format_string(solidcraft_doc::format::FORMAT + 1));
+    file["format"] = json!(forma_doc::format::format_string(forma_doc::format::FORMAT + 1));
     file["future_section"] = json!({"anything": [1, 2, 3]});
     file["features"][0]["draft_v2"] = json!({"angle": 3.0});
     let newer = dir.join("newer.json");
@@ -242,10 +242,9 @@ fn a_newer_files_reply_matches_the_output_schema() {
 fn an_incomplete_link_check_reply_matches_the_output_schema() {
     let dir = folder("save-link-limit-schema");
     let source = dir.join("assembly.sc");
-    let mut assembly = solidcraft_doc::Document::new("Assembly");
-    assembly.links =
-        (1..=65_537).map(|id| (id, solidcraft_doc::DesignLink { path: "Missing.sc".into(), feature: 1, ..Default::default() })).collect();
-    std::fs::write(&source, solidcraft_io::write_design(&assembly).unwrap()).unwrap();
+    let mut assembly = forma_doc::Document::new("Assembly");
+    assembly.links = (1..=65_537).map(|id| (id, forma_doc::DesignLink { path: "Missing.sc".into(), feature: 1, ..Default::default() })).collect();
+    std::fs::write(&source, forma_io::write_design(&assembly).unwrap()).unwrap();
     let mut s = crate::schema::tests::session_at(ParamCheck::Warn);
     s.execute("doc.open", &json!({"path": source})).unwrap();
     let saved = s.execute("file.save_as", &json!({"path": dir.join("copy.sc")})).unwrap();
@@ -260,11 +259,11 @@ fn an_incomplete_link_check_reply_matches_the_output_schema() {
 fn a_script_or_agent_cannot_sign_a_save() {
     let mut s = crate::session();
     s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
-    let path = std::env::temp_dir().join(format!("solidcraft-script-sign-{}.sc", std::process::id()));
+    let path = std::env::temp_dir().join(format!("forma-script-sign-{}.sc", std::process::id()));
     let saved = s.execute("file.save", &json!({"path": path, "sign": true})).expect("the save is written, unsigned");
     assert!(path.exists(), "the file is written");
     assert!(saved.get("signature").is_none_or(serde_json::Value::is_null), "no signature: {saved}");
-    assert!(solidcraft_io::read_design_provenance_chain(&std::fs::read(&path).unwrap()).is_none_or(|chain| chain.records.is_empty()));
+    assert!(forma_io::read_design_provenance_chain(&std::fs::read(&path).unwrap()).is_none_or(|chain| chain.records.is_empty()));
     let warning = saved["warnings"][0].as_str().unwrap_or_default();
     assert!(warning.contains("only available from the app's Save"), "{saved}");
     let _ = std::fs::remove_file(&path);
@@ -288,8 +287,8 @@ fn cache_level_sets_how_hard_one_save_compresses_the_saved_model() {
         let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{e}"));
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes.as_slice())).unwrap_or_else(|e| panic!("{e}"));
         let size = zip.by_name("cache/bodies.bin").unwrap_or_else(|e| panic!("{e}")).compressed_size();
-        assert_eq!(solidcraft_io::read_design(&bytes).unwrap_or_else(|e| panic!("{e}")), *s.doc);
-        assert!(solidcraft_io::read_design_geometry(&bytes).is_some(), "{}", path.display());
+        assert_eq!(forma_io::read_design(&bytes).unwrap_or_else(|e| panic!("{e}")), *s.doc);
+        assert!(forma_io::read_design_geometry(&bytes).is_some(), "{}", path.display());
         size
     };
     let mut sizes = Vec::new();

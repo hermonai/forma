@@ -5,11 +5,11 @@
 use std::sync::Arc;
 
 use cad_values::Plane;
+use forma_feature_drawing::view_orientation::{match_named_view, rotated_looking};
+use forma_geom::drawing_view::{Invalid, NamedView, Scale, basis_looking};
+use forma_geom::paper::line::LineGroup;
+use forma_render::VisualStyle;
 use serde::{Deserialize, Deserializer, Serialize};
-use solidcraft_feature_drawing::view_orientation::{match_named_view, rotated_looking};
-use solidcraft_geom::drawing_view::{Invalid, NamedView, Scale, basis_looking};
-use solidcraft_geom::paper::line::LineGroup;
-use solidcraft_render::VisualStyle;
 
 use crate::drawing::view::{kept_turn, turn_sin_cos};
 

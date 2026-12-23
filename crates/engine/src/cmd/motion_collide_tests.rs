@@ -1,8 +1,8 @@
 //! Pair selection and depth checks for `collide_set`.
 
 use super::{collide_set as collide_counted_set, *};
-use solidcraft_doc::IDENTITY;
-use solidcraft_kernel::box_solid;
+use forma_doc::IDENTITY;
+use forma_kernel::box_solid;
 
 fn cube(x: f64, y: f64, z: f64, e: f64) -> Body {
     box_solid(Vec3::new(x, y, z), Vec3::new(x + e, y + e, z + e)).unwrap()
@@ -130,10 +130,10 @@ mod exact_boxes_first {
     /// Turned, filleted and tilted shapes, each within 25 mm of the origin.
     fn shapes() -> Vec<Body> {
         vec![
-            solidcraft_kernel::cylinder(Vec3::ZERO, Vec3::new(0.3, -0.4, 1.0), 3.0, 8.0).unwrap(),
-            solidcraft_kernel::sphere(Vec3::new(-12.0, 4.0, 2.0), 3.5).unwrap(),
-            solidcraft_kernel::torus(Vec3::new(5.0, -15.0, 1.0), 4.0, 1.0).unwrap(),
-            solidcraft_kernel::fillet(&cube(0.0, 0.0, 0.0, 10.0), &[Vec3::new(10.0, 5.0, 10.0)], 2.0).unwrap(),
+            forma_kernel::cylinder(Vec3::ZERO, Vec3::new(0.3, -0.4, 1.0), 3.0, 8.0).unwrap(),
+            forma_kernel::sphere(Vec3::new(-12.0, 4.0, 2.0), 3.5).unwrap(),
+            forma_kernel::torus(Vec3::new(5.0, -15.0, 1.0), 4.0, 1.0).unwrap(),
+            forma_kernel::fillet(&cube(0.0, 0.0, 0.0, 10.0), &[Vec3::new(10.0, 5.0, 10.0)], 2.0).unwrap(),
         ]
     }
 
@@ -153,8 +153,8 @@ mod exact_boxes_first {
         let expected = 4.75;
         for turned in [false, true] {
             let frame = placement([0.0; 3], turned);
-            let outer = solidcraft_kernel::transform_matrix(&outer, frame).unwrap();
-            let inner = solidcraft_kernel::transform_matrix(&inner, frame).unwrap();
+            let outer = forma_kernel::transform_matrix(&outer, frame).unwrap();
+            let inner = forma_kernel::transform_matrix(&inner, frame).unwrap();
             for body in [&outer, &inner] {
                 assert_eq!((body.face_count(), body.edge_count(), body.vertex_count(), body.shell_count()), (6, 12, 8, 1));
             }
@@ -201,9 +201,8 @@ mod exact_boxes_first {
     #[test]
     fn only_the_near_pair_needs_a_depth_query() {
         let shapes = shapes();
-        let mut bodies: Vec<Body> = (0..24)
-            .map(|k| solidcraft_kernel::transform_matrix(&shapes[k % 4], placement([100.0 * k as f64, 0.0, 0.0], k % 8 >= 4)).unwrap())
-            .collect();
+        let mut bodies: Vec<Body> =
+            (0..24).map(|k| forma_kernel::transform_matrix(&shapes[k % 4], placement([100.0 * k as f64, 0.0, 0.0], k % 8 >= 4)).unwrap()).collect();
         // A plate under the filleted cube at x = 300, face to face: apart.
         bodies.push(box_solid(Vec3::new(295.0, -5.0, -10.0), Vec3::new(315.0, 15.0, 0.0)).unwrap());
         let tagged: Vec<_> = (0..).zip(&bodies).collect();
@@ -212,19 +211,19 @@ mod exact_boxes_first {
         assert_eq!(DEPTH_QUERIES.with(Cell::get), 0);
 
         // A second tilted cylinder through the first must pass the same filter.
-        bodies.push(solidcraft_kernel::transform_matrix(&shapes[0], placement([1.0, 0.0, 0.0], false)).unwrap());
+        bodies.push(forma_kernel::transform_matrix(&shapes[0], placement([1.0, 0.0, 0.0], false)).unwrap());
         let tagged: Vec<_> = (0..).zip(&bodies).collect();
         collide_set(&tagged).unwrap();
         assert_eq!(DEPTH_QUERIES.with(Cell::get), 1);
 
-        let progress = std::sync::Arc::new(solidcraft_doc::progress::Progress::default());
+        let progress = std::sync::Arc::new(forma_doc::progress::Progress::default());
         progress.cancel();
-        let cancelled = solidcraft_doc::progress::watch(progress, || collide_set(&tagged));
+        let cancelled = forma_doc::progress::watch(progress, || collide_set(&tagged));
         assert!(matches!(cancelled, Err(crate::EngineError::Cancelled(cmd)) if cmd == "contact.check"));
         assert_eq!(DEPTH_QUERIES.with(Cell::get), 1);
 
         // A stopped kernel token cancels the command even without a progress watch.
-        let stop = solidcraft_kernel::Stop::new();
+        let stop = forma_kernel::Stop::new();
         stop.stop();
         let stopped = stop.within(|| collide_set(&[(0, &bodies[0]), (1, bodies.last().unwrap())]));
         assert!(matches!(stopped, Err(crate::EngineError::Cancelled(ref cmd)) if cmd == "contact.check"), "{stopped:?}");

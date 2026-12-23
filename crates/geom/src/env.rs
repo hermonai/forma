@@ -1,13 +1,13 @@
-//! SolidCraft's environment variables, read in one place.
+//! FORMA's environment variables, read in one place.
 //!
-//! Every variable is `SOLIDCRAFT_<NAME>`.
+//! FORMA values take precedence, including an explicit empty value.
 
 use std::ffi::OsString;
 
 /// The prefix.
-pub const PREFIX: &str = "SOLIDCRAFT_";
+pub const PREFIX: &str = "FORMA_";
 
-/// `SOLIDCRAFT_<name>`. `name` is the part after the prefix, e.g. `"RECOVERY_DIR"`.
+/// `FORMA_<name>`. `name` is the part after the prefix, e.g. `"RECOVERY_DIR"`.
 pub fn var_os(name: &str) -> Option<OsString> {
     lookup(name, |k| std::env::var_os(k))
 }
@@ -18,7 +18,7 @@ pub fn var(name: &str) -> Option<String> {
 }
 
 fn lookup(name: &str, get: impl Fn(&str) -> Option<OsString>) -> Option<OsString> {
-    get(&format!("{PREFIX}{name}"))
+    get(&format!("{PREFIX}{name}")).or_else(|| get(&format!("SOLIDCRAFT_{name}")))
 }
 
 #[cfg(test)]
@@ -33,7 +33,7 @@ mod tests {
 
     #[test]
     fn the_prefixed_variable_is_read() {
-        let get = env(&[("SOLIDCRAFT_RECOVERY_DIR", "/new")]);
+        let get = env(&[("FORMA_RECOVERY_DIR", "/new")]);
         assert_eq!(lookup("RECOVERY_DIR", get), Some(OsString::from("/new")));
     }
 
@@ -41,6 +41,12 @@ mod tests {
     fn the_pre_rename_prefix_is_not_read() {
         let get = env(&[("SOLVECRAFT_CONTROL_PORT", "4000")]);
         assert_eq!(lookup("CONTROL_PORT", get), None);
+    }
+
+    #[test]
+    fn old_settings_work_but_never_override_an_explicit_value() {
+        assert_eq!(lookup("GPU", env(&[("SOLIDCRAFT_GPU", "cpu")])), Some("cpu".into()));
+        assert_eq!(lookup("GPU", env(&[("SOLIDCRAFT_GPU", "cpu"), ("FORMA_GPU", "")])), Some("".into()));
     }
 
     #[test]

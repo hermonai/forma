@@ -2,15 +2,15 @@
 //! its mesh (#28127). These tests hold it to the scan of the whole mesh for each face that it
 //! replaces: the same radius, the same place and the same choice between equal radii, bit for bit.
 //! The bench prints the triangles read before and after:
-//! `cargo test -p solidcraft-engine --lib cmd::sketch_inspect::min_radius_tests -- --ignored --nocapture`.
+//! `cargo test -p forma-engine --lib cmd::sketch_inspect::min_radius_tests -- --ignored --nocapture`.
 
 use std::cell::Cell;
 use std::time::Instant;
 
 use cad_values::Vec3;
+use forma_geom::Mesh;
+use forma_geom::prelude::*;
 use serde_json::json;
-use solidcraft_geom::Mesh;
-use solidcraft_geom::prelude::*;
 
 use super::{TRIANGLES_READ, face_min_radius, listed_radii};
 use crate::Session;
@@ -355,7 +355,7 @@ fn a_pick_reaches_a_millimetre_off_a_small_face() {
 /// planar face has zero principal curvatures and therefore no finite radius.
 #[test]
 fn minimum_radius_compares_mesh_and_exact_face_distances() {
-    use solidcraft_doc::{Document, FeatureKind, MeshData};
+    use forma_doc::{Document, FeatureKind, MeshData};
 
     let mut source = Session::default();
     source.execute("solid.cylinder", &json!({"radius": 2, "height": 4})).unwrap();

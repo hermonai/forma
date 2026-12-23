@@ -4,21 +4,21 @@ use crate::ui_kit as kit;
 use crate::weld_figures::paint_size_figure;
 use cad_geom::det::DetMath;
 use egui::{FontId, Rect, RichText, Sense, TextFormat, Ui, pos2, vec2};
-use solidcraft_theme::Tokens;
-use solidcraft_ui_intent::form::weld::SizeSection;
+use forma_theme::Tokens;
+use forma_ui_intent::form::weld::SizeSection;
 
 /// A row's label: what the value is in words, then (for a size) the letter the sketch shows.
 fn row_label(ui: &Ui, t: &Tokens, words: &str, letter: Option<&str>, width: f32) -> std::sync::Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::default();
     job.wrap.max_width = width;
     job.append(
-        solidcraft_ui_text::tr_label(words),
+        forma_ui_text::tr_label(words),
         0.0,
         TextFormat { font_id: FontId::proportional(t.font_label), color: t.form_ink, ..Default::default() },
     );
     if let Some(letter) = letter {
         job.append(
-            solidcraft_ui_text::tr_by_id(&format!("ui.weld.dim.{letter}")),
+            forma_ui_text::tr_by_id(&format!("ui.weld.dim.{letter}")),
             t.space_4,
             TextFormat { font_id: FontId::monospace(t.font_label), color: t.form_ink, italics: true, ..Default::default() },
         );
@@ -44,9 +44,7 @@ pub(super) fn size(ui: &mut Ui, section: SizeSection<'_>) {
     let labels: Vec<_> = rows.iter().map(|row| row_label(ui, t, row.label, row.letter, label_width)).collect();
     let hints: Vec<_> = rows
         .iter()
-        .map(|row| {
-            row.hint.map(|id| ui.painter().layout(solidcraft_ui_text::tr_by_id(id).into(), FontId::proportional(t.font_body), t.form_dim, width))
-        })
+        .map(|row| row.hint.map(|id| ui.painter().layout(forma_ui_text::tr_by_id(id).into(), FontId::proportional(t.font_body), t.form_dim, width)))
         .collect();
     let row_gap = t.space_6;
     let figure_gap = if sketched && !rows.is_empty() { t.space_8 } else { 0.0 };
@@ -79,7 +77,7 @@ pub(super) fn size(ui: &mut Ui, section: SizeSection<'_>) {
         })
         .collect();
     if let Some((figure, mut geometry)) = sketch {
-        solidcraft_ui_registry::publish_rect("weld:size:content", body);
+        forma_ui_registry::publish_rect("weld:size:content", body);
         // the size being typed (or about to be) is drawn stronger in the sketch
         let typing = ui
             .memory(|memory| memory.focused())
@@ -93,11 +91,11 @@ pub(super) fn size(ui: &mut Ui, section: SizeSection<'_>) {
         let area = Rect::from_min_size(pos2(body.center().x - figure_width / 2.0, body.top()), vec2(figure_width, figure_height));
         let mut figure_ui = super::groups::region(ui, area, "figure");
         let painted = paint_size_figure(&mut figure_ui, t, figure, &geometry, figure_width);
-        solidcraft_ui_registry::publish_rect("weld:size:figure", painted.response.rect);
+        forma_ui_registry::publish_rect("weld:size:figure", painted.response.rect);
         if let Some(letter) = painted.focus {
             *focus_dimension = Some(letter);
         }
-        solidcraft_ui_registry::publish_rect("weld:size:column", column);
+        forma_ui_registry::publish_rect("weld:size:column", column);
     }
     for (index, (row, (rect, field, line))) in rows.iter_mut().zip(slots.iter().copied()).enumerate() {
         // the label: a click on it goes to its box, like a click on its letter in the sketch
@@ -132,8 +130,8 @@ pub(super) fn size(ui: &mut Ui, section: SizeSection<'_>) {
             ui.painter().galley(pos2(rect.left(), rect.top() + line + t.space_2), hint.clone(), t.form_dim);
         }
         if sketched {
-            solidcraft_ui_registry::publish_rect(&format!("weld:size:input:{index}"), field);
-            solidcraft_ui_registry::publish_rect(&format!("weld:size:row:{index}"), rect);
+            forma_ui_registry::publish_rect(&format!("weld:size:input:{index}"), field);
+            forma_ui_registry::publish_rect(&format!("weld:size:row:{index}"), rect);
         }
     }
 }
@@ -194,7 +192,7 @@ pub(super) fn spot_looks(ui: &mut Ui, labels: &[&str], selected: &mut usize) {
             let mut slot = super::groups::region(ui, rect, index);
             let response =
                 kit::button_at(&mut slot, "specimen", rect, "", if *selected == index { kit::Button::SmallSelected } else { kit::Button::Normal });
-            solidcraft_ui_registry::publish_rect(&format!("weld:look:{index}"), response.rect);
+            forma_ui_registry::publish_rect(&format!("weld:look:{index}"), response.rect);
             response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), *selected == index, *text));
             let thumb = Rect::from_center_size(
                 pos2(rect.center().x, rect.top() + t.space_4 + (t.control_height * 2.0 - t.space_2) / 2.0),

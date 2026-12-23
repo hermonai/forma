@@ -5,10 +5,10 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::doc::FeatureKind;
+use forma_engine::geom::prelude::*;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::FeatureKind;
-use solidcraft_engine::geom::prelude::*;
 
 use super::{angle_of, nearer};
 use crate::dialogs::Kind;
@@ -269,7 +269,7 @@ fn the_marker_drags_the_profiles_across_the_face_and_ok_builds_them_there() {
 /// A place on the plate's top 0.37 of the view's step past (50, 34) along X and 0.21 of it along
 /// Y: off the steps both ways, and nearer the steps at (50, 34) than any other.
 fn off_the_steps(h: &Harness) -> ([f64; 3], f64) {
-    let step = crate::canvas::snap_step(h.app.cam.half_height(), solidcraft_engine::view::GridDrawContext::default());
+    let step = crate::canvas::snap_step(h.app.cam.half_height(), forma_engine::view::GridDrawContext::default());
     ([50.0 + 0.37 * step, 34.0 + 0.21 * step, 10.0], step)
 }
 
@@ -594,8 +594,7 @@ fn a_drag_keeps_the_offset_on_the_turn_round_a_cylinder_it_was_typed_on() {
     // of 120 mm.
     let dropped = on_wall((18.0 / RADIUS).to_degrees(), 30.0);
     drag_marker(&mut h, dropped);
-    let (x, step) =
-        (number(&fields(&h)[0], "mm"), crate::canvas::snap_step(h.app.cam.half_height(), solidcraft_engine::view::GridDrawContext::default()));
+    let (x, step) = (number(&fields(&h)[0], "mm"), crate::canvas::snap_step(h.app.cam.half_height(), forma_engine::view::GridDrawContext::default()));
     assert!((x - (10.0 + TURN)).abs() <= step / 2.0 + 1e-9, "the nearest step to 135.66 mm, not 10 mm: {x}");
     assert!(place(&h).0.dist(Vec3::from(dropped)) <= step / 2.0 + 1e-6, "which is built within half a step of the pointer: {:?}", place(&h).0);
 }

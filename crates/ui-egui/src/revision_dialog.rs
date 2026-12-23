@@ -217,7 +217,7 @@ pub fn first_row(app: &SolveApp) -> serde_json::Value {
 
 /// Today written as this computer's region writes dates: what a new revision row is dated.
 pub fn today_text() -> String {
-    date_for(solidcraft_ui_text::system_locale().as_deref(), Date::today())
+    date_for(forma_ui_text::system_locale().as_deref(), Date::today())
 }
 
 impl Date {
@@ -237,7 +237,7 @@ pub fn open(app: &mut SolveApp) {
 pub fn open_on(app: &mut SolveApp, date: Date) {
     let Some(drawing) = app.session.open_drawing else { return };
     app.revision_dialog = Some(AddRevision {
-        date: date_for(solidcraft_ui_text::system_locale().as_deref(), date),
+        date: date_for(forma_ui_text::system_locale().as_deref(), date),
         designer: app.preferences.revision_drawn_last.clone(),
         owner: (app.session.uid, drawing),
         ..AddRevision::default()
@@ -273,7 +273,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
         .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
         .show(ctx, true, |ui| {
             ui_kit::text_row(ui, tr!("revision.description"), &mut window.description, "");
-            let locale = solidcraft_ui_text::system_locale();
+            let locale = forma_ui_text::system_locale();
             let selected = date_from(locale.as_deref(), &window.date).map(Date::day);
             let picked = ui_kit::date_row(ui, tr!("revision.date"), &mut window.date, "revision_date", selected, Date::today().day());
             if let Some(day) = picked {

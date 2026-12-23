@@ -1,5 +1,5 @@
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use super::{
     LibraryApplied, LibraryApplyParams, LibraryCopiesStatus, LibraryCopiesUpdated, LibraryCreateParams, LibraryEntriesListed, LibraryEntryAddParams,
@@ -17,8 +17,8 @@ struct File(String);
 
 impl File {
     fn new(name: &str) -> Self {
-        let name = format!("solidcraft-library-schema-{}-{name}.json", std::process::id());
-        File(solidcraft_io::vfs::temp_dir().join(name).to_string_lossy().into_owned())
+        let name = format!("forma-library-schema-{}-{name}.json", std::process::id());
+        File(forma_io::vfs::temp_dir().join(name).to_string_lossy().into_owned())
     }
 }
 
@@ -131,7 +131,7 @@ fn library_place_commands_reply_with_their_schemas() {
     // Set field by field: a struct literal can't fill the session's private fields from this test crate.
     let mut s = Session::default();
     s.param_check = ParamCheck::Warn;
-    let path = solidcraft_io::vfs::temp_dir().join("sc-places-schema").to_string_lossy().into_owned();
+    let path = forma_io::vfs::temp_dir().join("sc-places-schema").to_string_lossy().into_owned();
     for (id, p, schema) in [
         ("library.places.list", json!({}), &listed),
         ("library.places.add", json!({"path": path, "kind": "folder"}), &change),
@@ -149,9 +149,9 @@ fn library_place_commands_reply_with_their_schemas() {
 /// an entry added, listed, changed, copied and removed.
 #[test]
 fn library_write_commands_reply_with_their_schemas() {
-    use solidcraft_io::library::{Libraries, Place, PlaceRow, scan};
+    use forma_io::library::{Libraries, Place, PlaceRow, scan};
     let (written, listed) = (output_schema_for::<LibraryWritten>(), output_schema_for::<LibraryEntriesListed>());
-    let folder = solidcraft_io::vfs::temp_dir().join(format!("sc-library-write-schema-{}", std::process::id())).to_string_lossy().into_owned();
+    let folder = forma_io::vfs::temp_dir().join(format!("sc-library-write-schema-{}", std::process::id())).to_string_lossy().into_owned();
     let _ = std::fs::remove_dir_all(&folder);
     let row = PlaceRow { place: Place::Library(folder.clone()), read_only: false };
     let scans = [std::sync::Arc::new(scan(&row.place))];
@@ -185,10 +185,10 @@ fn library_write_commands_reply_with_their_schemas() {
 /// and look copied into the design, their status, and an update.
 #[test]
 fn library_copy_commands_reply_with_their_schemas() {
-    use solidcraft_io::library::{Libraries, Place, PlaceRow, scan};
+    use forma_io::library::{Libraries, Place, PlaceRow, scan};
     let (status, updated) = (output_schema_for::<LibraryCopiesStatus>(), output_schema_for::<LibraryCopiesUpdated>());
     let (favorited, picks) = (output_schema_for::<LibraryEntryFavorited>(), output_schema_for::<LibraryPicksListed>());
-    let folder = solidcraft_io::vfs::temp_dir().join(format!("sc-library-copy-schema-{}", std::process::id())).to_string_lossy().into_owned();
+    let folder = forma_io::vfs::temp_dir().join(format!("sc-library-copy-schema-{}", std::process::id())).to_string_lossy().into_owned();
     let _ = std::fs::remove_dir_all(&folder);
     let row = PlaceRow { place: Place::Library(folder.clone()), read_only: false };
     let scans = [std::sync::Arc::new(scan(&row.place))];

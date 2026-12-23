@@ -235,7 +235,7 @@ impl SolveApp {
     }
 
     pub(crate) fn describe_modules(&self, ctx: &egui::Context, query: Describe) -> Result<Value, String> {
-        let _language = solidcraft_ui_text::scope(&self.preferences.language);
+        let _language = forma_ui_text::scope(&self.preferences.language);
         let state = &self.module_presentation;
         // A page can bypass the module host altogether (e.g. Home). Discard its
         // previous page's visibility once a frame has passed without presentation.
@@ -256,7 +256,7 @@ impl SolveApp {
         };
         let search = state.search.iter().filter(|m| selected(&m.module) && search_shown(&m.module));
         // The selection filter is shown while one of its menus (ribbon or navigation bar) is on screen.
-        let filter_shown = painted(state.painted) && !self.home.open && !solidcraft_ui_registry::handles("intent:selection_filter/").is_empty();
+        let filter_shown = painted(state.painted) && !self.home.open && !forma_ui_registry::handles("intent:selection_filter/").is_empty();
         let filter = state.selection_filter.borrow();
         let visible_filter = filter.iter().filter(|m| filter_shown && selected(&m.module));
         let other = self.ui_runtime.describe_matching(self, |id| {
@@ -428,8 +428,8 @@ impl SolveApp {
 /// The status line's accessible names, as the status bar has always spoken them.
 fn status_spoken(node: &str, shown: &str) -> Option<String> {
     match node {
-        "status/units" => Some(solidcraft_ui_text::format("browser.units", &[("units", shown)])),
-        "status/navigation" => Some(solidcraft_ui_text::format("status.navigation", &[("mapping", shown)])),
+        "status/units" => Some(forma_ui_text::format("browser.units", &[("units", shown)])),
+        "status/navigation" => Some(forma_ui_text::format("status.navigation", &[("mapping", shown)])),
         _ => None,
     }
 }

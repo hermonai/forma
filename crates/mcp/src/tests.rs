@@ -8,11 +8,11 @@ use serde_json::{Value, json};
 use crate::{Headless, PROTOCOL_VERSION, Server, tool_definitions};
 
 fn server() -> Server {
-    Server::new(Box::new(Headless::new(solidcraft_engine_app::session())))
+    Server::new(Box::new(Headless::new(forma_engine_app::session())))
 }
 
 fn panel_headless() -> Headless {
-    Headless::new(solidcraft_engine_app::session()).with_panels(solidcraft_engine::panels::fixture_command_backend().unwrap())
+    Headless::new(forma_engine_app::session()).with_panels(forma_engine::panels::fixture_command_backend().unwrap())
 }
 fn panel_mcp_steps() -> Vec<Value> {
     vec![
@@ -76,7 +76,7 @@ fn mcp_panel_tools_publish_structured_errors_and_committed_state_through_shared_
 #[test]
 fn headless_catalogue_atomic_batch_failure_keeps_presets_and_layout_and_session_only_is_truthful() {
     use crate::Backend;
-    use solidcraft_engine::panels::{ActionSink, commands::LayoutCatalogue};
+    use forma_engine::panels::{ActionSink, commands::LayoutCatalogue};
     let mut h = panel_headless();
     let state = h.panels.as_ref().unwrap().service.inspect();
     let catalogue = h.panels.as_ref().unwrap().catalogue.state().clone();
@@ -88,15 +88,15 @@ fn headless_catalogue_atomic_batch_failure_keeps_presets_and_layout_and_session_
         {"command":"layout.workspace.select","params":{"workspace":"not-registered"}}]}),
         )
         .unwrap_err();
-    assert_eq!(solidcraft_engine::panels::commands::structured_error(&error).unwrap()["rule"], "missing_target");
+    assert_eq!(forma_engine::panels::commands::structured_error(&error).unwrap()["rule"], "missing_target");
     assert_eq!(h.panels.as_ref().unwrap().service.inspect(), state);
     assert_eq!(h.panels.as_ref().unwrap().catalogue.state(), &catalogue);
-    let mut plain = Headless::new(solidcraft_engine_app::session());
+    let mut plain = Headless::new(forma_engine_app::session());
     let got = plain.call("engine.execute", json!({"command":"panel.list"})).unwrap();
     assert!(got["kinds"].as_array().unwrap().is_empty());
     assert_eq!(got["state"]["capabilities"]["native_windows"], false);
     assert!(plain.call("engine.execute", json!({"command":"layout.reset"})).is_err());
-    assert!(solidcraft_engine_app::session().run_script(&json!({"commands":[{"command":"layout.get"}]})).is_err());
+    assert!(forma_engine_app::session().run_script(&json!({"commands":[{"command":"layout.get"}]})).is_err());
 }
 
 /// A headless server's own design, named in `document` by its file's path, is found whichever way
@@ -105,10 +105,10 @@ fn headless_catalogue_atomic_batch_failure_keeps_presets_and_layout_and_session_
 #[test]
 fn headless_document_by_path_matches_any_spelling_of_its_own_file() {
     use crate::Backend;
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-own-path-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-own-path-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Plate.sc");
-    let mut h = Headless::new(solidcraft_engine_app::session());
+    let mut h = Headless::new(forma_engine_app::session());
     h.call("engine.execute", json!({"command": "file.save", "params": {"path": path}})).unwrap();
     let text = path.to_string_lossy().into_owned();
     let mut spellings = vec![text.clone(), dir.join(".").join("Plate.sc").to_string_lossy().into_owned()];
@@ -147,9 +147,9 @@ fn auto_backend_keeps_headless_layout_work_even_without_document_features() {
 
 #[test]
 fn remote_panel_single_batch_and_script_forward_to_one_authoritative_backend() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use crate::Backend;
-    let authoritative = std::sync::Arc::new(std::sync::Mutex::new(solidcraft_engine::panels::fixture_command_backend().unwrap()));
+    let authoritative = std::sync::Arc::new(std::sync::Mutex::new(forma_engine::panels::fixture_command_backend().unwrap()));
     let state = authoritative.clone();
     // This is an authored local transport fixture, never run during implementation.
     let (addr, seen) = scripted_app(move |request| {
@@ -169,7 +169,7 @@ fn remote_panel_single_batch_and_script_forward_to_one_authoritative_backend() {
         };
         match result {
             Ok(result) => json!({"ok":true,"result":result}),
-            Err(reason) => json!({"ok":false,"error":solidcraft_engine::panels::commands::error_text(reason)}),
+            Err(reason) => json!({"ok":false,"error":forma_engine::panels::commands::error_text(reason)}),
         }
     });
     let mut remote = crate::Remote::connect_with_token(&addr, Some("0123456789abcdef0123456789abcdef")).unwrap();
@@ -263,7 +263,7 @@ fn fallback_tool_reply(backend: &mut LayoutFallbackBackend, args: Value) -> (Val
 
 #[test]
 fn atomic_tool_layout_batches_never_emulate_an_unavailable_backend_with_document_undo() {
-    use solidcraft_engine::panels::{ActionSink, commands::LayoutCatalogue};
+    use forma_engine::panels::{ActionSink, commands::LayoutCatalogue};
     let open = panel_mcp_steps()[0].clone();
     for steps in [
         json!([open.clone()]),
@@ -294,14 +294,14 @@ fn atomic_tool_layout_batches_never_emulate_an_unavailable_backend_with_document
 
 #[test]
 fn oversized_atomic_tool_layout_batch_refuses_before_any_backend_or_checkpoint_call() {
-    use solidcraft_engine::panels::{ActionSink, commands::LayoutCatalogue};
+    use forma_engine::panels::{ActionSink, commands::LayoutCatalogue};
     let mut backend = LayoutFallbackBackend::new();
     let before = backend.headless.panels.as_ref().unwrap().service.inspect();
     let catalogue = backend.headless.panels.as_ref().unwrap().catalogue.state().clone();
     let document = backend.headless.session.doc.clone();
     let model = backend.headless.session.model.state();
-    let args = json!({"commands":[panel_mcp_steps()[0],{"command":"parameters.change","params":{"name":"broken","expression":"x".repeat(solidcraft_engine::MAX_LINE-32768)}}]});
-    assert!(args.to_string().len() < solidcraft_engine::MAX_LINE, "fixture fits the incoming line but exceeds the outgoing margin");
+    let args = json!({"commands":[panel_mcp_steps()[0],{"command":"parameters.change","params":{"name":"broken","expression":"x".repeat(forma_engine::MAX_LINE-32768)}}]});
+    assert!(args.to_string().len() < forma_engine::MAX_LINE, "fixture fits the incoming line but exceeds the outgoing margin");
     let (tool, body) = fallback_tool_reply(&mut backend, args);
     assert_eq!(tool["isError"], true);
     assert_eq!(tool["structuredContent"]["panel_error"]["rule"], "collection_limit");
@@ -316,7 +316,7 @@ fn oversized_atomic_tool_layout_batch_refuses_before_any_backend_or_checkpoint_c
 
 #[test]
 fn sequential_tool_layout_fallback_truthfully_retains_completed_changes_without_checkpointing() {
-    use solidcraft_engine::panels::{ActionSink, InstanceId, commands::LayoutCatalogue};
+    use forma_engine::panels::{ActionSink, InstanceId, commands::LayoutCatalogue};
     let mut backend = LayoutFallbackBackend::new();
     let (_, body) = fallback_tool_reply(
         &mut backend,
@@ -354,18 +354,20 @@ fn document_only_atomic_tool_fallback_keeps_existing_checkpoint_rollback_behavio
     assert!(backend.calls.iter().any(|(_, command)| command == "edit.restore_checkpoint"));
 }
 
-/// Screenshots are drawn on the GPU by the renderer the host installs (`solidcraft-cli mcp`); the
+/// Screenshots are drawn on the GPU by the renderer the host installs (`forma mcp`); the
 /// tests install the same one. `false`, with the reason printed, on a machine without a GPU
 /// adapter: the screenshots are then left out of the test.
 fn renders() -> bool {
-    match solidcraft_viewport_gpu::capture::shared(solidcraft_gpu::env::policy().unwrap_or_else(|e| panic!("{e}"))) {
+    match forma_viewport_gpu::capture::shared(forma_gpu::env::policy().unwrap_or_else(|e| panic!("{e}"))) {
         Ok(c) => {
-            solidcraft_engine::capture::install(std::sync::Arc::new(move |scene, cam, w, h| {
-                c.rgba(scene, cam, w, h).map(|rgba| solidcraft_engine::capture::Picture { rgba, renderer: c.renderer() }).map_err(|e| e.to_string())
+            forma_engine::capture::install(std::sync::Arc::new(move |scene, cam, w, h| {
+                c.rgba(scene, cam, w, h).map(|rgba| forma_engine::capture::Picture { rgba, renderer: c.renderer() }).map_err(|e| e.to_string())
             }));
             true
         }
-        Err(e @ solidcraft_viewport_gpu::GpuError::NoAdapter(_)) if std::env::var_os("SOLIDCRAFT_REQUIRE_GPU").is_none() => {
+        Err(e @ forma_viewport_gpu::GpuError::NoAdapter(_))
+            if std::env::var_os("FORMA_REQUIRE_GPU").or_else(|| std::env::var_os("SOLIDCRAFT_REQUIRE_GPU")).is_none() =>
+        {
             eprintln!("screenshots left out: {e}");
             false
         }
@@ -412,16 +414,16 @@ fn every_boolean_argument_of_every_tool_reads_quoted_true_and_false() {
                 fields += 1;
                 for (text, flag) in [("true", true), ("false", false), ("TRUE", true), ("False", false), (" false ", false), ("\ttrue\n", true)] {
                     let mut args = json!({ key: text });
-                    solidcraft_mcp_server::read_quoted_booleans(&defs, name, &mut args);
+                    forma_mcp_server::read_quoted_booleans(&defs, name, &mut args);
                     assert_eq!(args[key], json!(flag), "{name}.{key} given {text:?}");
                 }
                 for other in [json!("yes"), json!("1"), json!("summary"), json!(1)] {
                     let mut args = json!({ key: other });
-                    solidcraft_mcp_server::read_quoted_booleans(&defs, name, &mut args);
+                    forma_mcp_server::read_quoted_booleans(&defs, name, &mut args);
                     assert_eq!(args[key], other, "{name}.{key}: only true and false are read as a boolean");
                 }
                 if alternatives.len() == 1 {
-                    let refused = solidcraft_mcp_server::check_arguments(&defs, name, &json!({ key: "yes" }));
+                    let refused = forma_mcp_server::check_arguments(&defs, name, &json!({ key: "yes" }));
                     let wanted = format!("`{key}` must be true or false (got string \"yes\"); example: {{\"{key}\": false}}");
                     // A tool with required arguments refuses their absence first.
                     assert!(refused.as_ref().is_err_and(|e| e.contains(&wanted) || e.contains("missing required")), "{name}.{key}: {refused:?}");
@@ -454,7 +456,7 @@ fn quoted_flags_run_a_tool_as_the_booleans_do() {
         assert_eq!(tool(&mut s, "measure", json!({"summary": "true"})), tool(&mut s, "measure", json!({"summary": true})));
         // A caller that does not come through the server's check.
         let opts = crate::Options { compact, ..Default::default() };
-        let mut b = Headless::new(solidcraft_engine_app::session());
+        let mut b = Headless::new(forma_engine_app::session());
         let direct = |b: &mut Headless, args: Value| crate::tools::call_tool_with(b, "inspect_design", &args, opts);
         assert_eq!(direct(&mut b, quoted.clone()), direct(&mut b, plain.clone()));
         // Anything else is refused, never read as the default.
@@ -479,7 +481,7 @@ fn quoted_flags_run_a_tool_as_the_booleans_do() {
 #[test]
 fn whitespace_does_not_bypass_mcp_request_limit() {
     let mut s = server();
-    let request = format!("{}{}", " ".repeat(solidcraft_engine::MAX_LINE), r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#);
+    let request = format!("{}{}", " ".repeat(forma_engine::MAX_LINE), r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#);
     let reply: Value = serde_json::from_str(&s.handle_line(&request).expect("size error")).unwrap();
     assert_eq!(reply["error"]["code"], -32600, "{reply}");
     assert!(reply["result"].is_null(), "oversized request must not execute: {reply}");
@@ -488,7 +490,7 @@ fn whitespace_does_not_bypass_mcp_request_limit() {
 /// The transport must discard an oversized line in bounded space and resume on the next one.
 #[test]
 fn oversized_mcp_stdio_line_does_not_poison_the_next_request() {
-    let mut bytes = vec![b'X'; solidcraft_engine::MAX_LINE + 1];
+    let mut bytes = vec![b'X'; forma_engine::MAX_LINE + 1];
     bytes.extend_from_slice(b"\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n");
     let input = std::io::BufReader::with_capacity(64, std::io::Cursor::new(bytes));
     let mut output = Vec::new();
@@ -553,16 +555,16 @@ fn version_reply(backend: &mut dyn crate::Backend, args: Value) -> Value {
 #[test]
 fn version_identifies_the_headless_build_without_changing_the_design() {
     use crate::Backend;
-    let mut backend = Headless::new(solidcraft_engine_app::session());
+    let mut backend = Headless::new(forma_engine_app::session());
     let before = (backend.session.revision, backend.session.undo.len(), backend.session.is_dirty());
     assert_eq!(
         version_reply(&mut backend, json!({})),
-        json!({"version": env!("CARGO_PKG_VERSION"), "commit": solidcraft_engine::io::source_commit(), "mode": "headless"})
+        json!({"version": env!("CARGO_PKG_VERSION"), "commit": forma_engine::io::source_commit(), "mode": "headless"})
     );
     assert_eq!((backend.session.revision, backend.session.undo.len(), backend.session.is_dirty()), before);
     assert!(backend.call("ui.help", json!({"item": "about"})).is_err());
-    assert!(solidcraft_engine::control_pending::reads_only("ui.help", &json!({})));
-    assert!(!solidcraft_engine::control_pending::reads_only("ui.help", &json!({"item": "about"})));
+    assert!(forma_engine::control_pending::reads_only("ui.help", &json!({})));
+    assert!(!forma_engine::control_pending::reads_only("ui.help", &json!({"item": "about"})));
 }
 
 #[test]
@@ -606,14 +608,14 @@ fn version_uses_the_backend_found_during_automatic_discovery() {
     let port = Rc::new(Cell::new(None));
     let discover = port.clone();
     let mut auto =
-        crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || discover.get()), Some("0123456789abcdef0123456789abcdef"));
+        crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || discover.get()), Some("0123456789abcdef0123456789abcdef"));
     assert_eq!(version_reply(&mut auto, json!({}))["mode"], "headless");
     port.set(Some(addr.parse::<std::net::SocketAddr>().unwrap().port()));
     assert!(!auto.has_ui());
     assert_eq!(version_reply(&mut auto, json!({})), json!({"version": "0.12.3", "commit": "abc1234", "mode": "app"}));
     assert!(auto.has_ui());
 
-    let mut headless = Headless::new(solidcraft_engine_app::session());
+    let mut headless = Headless::new(forma_engine_app::session());
     headless.session.execute("solid.box", &json!({"length": 2, "width": 3, "height": 4})).unwrap();
     let mut kept = crate::Auto::new(headless, Box::new(move || port.get()), None);
     assert_eq!(version_reply(&mut kept, json!({}))["mode"], "headless");
@@ -638,7 +640,7 @@ fn an_auto_bridge_follows_the_app_to_its_new_port() {
     let port = Rc::new(Cell::new(Some(gone)));
     let discover = port.clone();
     let token = Some("0123456789abcdef0123456789abcdef");
-    let mut auto = crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || discover.get()), token);
+    let mut auto = crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || discover.get()), token);
     let error = auto.call("ui.help", json!({})).unwrap_err();
     assert!(error.starts_with(crate::backend::NOT_RUNNING) && error.contains(&gone.to_string()), "{error}");
     assert!(auto.has_ui(), "bridged to the app's first port");
@@ -663,7 +665,7 @@ fn an_auto_screenshot_follows_a_moved_app_before_checking_body_labels() {
     let port = Rc::new(Cell::new(Some(gone)));
     let discover = port.clone();
     let token = Some("0123456789abcdef0123456789abcdef");
-    let mut auto = crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || discover.get()), token);
+    let mut auto = crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || discover.get()), token);
     assert!(auto.supports_body_labels().unwrap_err().starts_with(crate::backend::NOT_RUNNING));
     port.set(Some(moved));
     assert!(auto.supports_body_labels().unwrap());
@@ -672,7 +674,7 @@ fn an_auto_screenshot_follows_a_moved_app_before_checking_body_labels() {
 
 #[test]
 fn version_is_refused_in_batches_including_execute_wrappers() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     for step in [json!({"command": "version"}), json!({"command": "execute", "params": {"command": "version"}})] {
         let (backend, reply, error) = recorded_batch(Ok(json!({})), json!({"commands": [{"command": "solid.box"}, step]}));
         assert!(error && backend.calls.is_empty(), "{reply}");
@@ -686,7 +688,7 @@ fn handshake_and_tools_list() {
     let init =
         call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}));
     assert_eq!(init["result"]["protocolVersion"], "2025-03-26");
-    assert_eq!(init["result"]["serverInfo"]["name"], "solidcraft");
+    assert_eq!(init["result"]["serverInfo"]["name"], "forma");
     assert!(init["result"]["capabilities"]["tools"].is_object());
     assert!(init["result"]["instructions"].as_str().unwrap().contains("headless"));
     assert!(s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
@@ -754,7 +756,7 @@ fn handshake_and_tools_list() {
         assert!(!text.contains("    "), "a run of spaces in {text:?}");
     }
     // Headless pictures are drawn on a GPU, by the CPU rasterizer only where no GPU driver can draw
-    // them or SOLIDCRAFT_GPU=cpu (#1555), and the reply names what drew them: the description says
+    // them or FORMA_GPU=cpu (#1555), and the reply names what drew them: the description says
     // so, not that each is a CPU render.
     let screenshot = tools["result"]["tools"].as_array().unwrap().iter().find(|t| t["name"] == "screenshot").unwrap();
     let described = screenshot["description"].as_str().unwrap();
@@ -768,9 +770,16 @@ fn handshake_and_tools_list() {
 
     let res = call(&mut s, 5, "resources/list", json!({}));
     let resources = res["result"]["resources"].as_array().unwrap();
-    assert_eq!(resources.len(), 3, "{res}");
+    assert_eq!(resources.len(), 4, "{res}");
     let uris: Vec<&str> = resources.iter().filter_map(|r| r["uri"].as_str()).collect();
     assert!(uris.contains(&"solidcraft://selection"), "{uris:?}");
+    assert!(uris.contains(&"forma://review"));
+    let read = call(&mut s, 51, "resources/read", json!({"uri":"forma://review"}));
+    let evidence: Value = serde_json::from_str(read["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(evidence["schema"], "forma.review/1");
+    assert!(evidence["revision"].is_u64());
+    assert_eq!(evidence["validation"]["revision_unchanged"], true);
+    assert!(evidence["inspection"]["timeline"].is_array());
     let d = call(&mut s, 6, "resources/read", json!({"uri": "solidcraft://design"}));
     assert!(d["result"]["contents"][0]["text"].as_str().unwrap().contains("timeline"));
     assert_eq!(call(&mut s, 7, "resources/read", json!({"uri": "solidcraft://nope"}))["error"]["code"], -32002);
@@ -808,7 +817,7 @@ fn skill_reference_returns_bundled_text_without_backend_calls() {
             include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/reference/report-template.md")),
         ),
         ("solidcraft-sheetmetal", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-sheetmetal/SKILL.md"))),
-        ("solidcraft-sheetmetal", "reference.md", solidcraft_engine::doc::develop::SHEETMETAL_REFERENCE),
+        ("solidcraft-sheetmetal", "reference.md", forma_engine::doc::develop::SHEETMETAL_REFERENCE),
     ];
     for (skill, file, expected) in docs {
         let args = json!({"skill": skill, "file": file});
@@ -914,7 +923,7 @@ fn skill_reference_is_advertised_as_read_only() {
 fn export_tool_writes_a_urdf_package() {
     let mut s = server();
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-urdf-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-urdf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let urdf = dir.join("robot.urdf");
     let r = tool(&mut s, "export", json!({"path": urdf.to_string_lossy(), "mesh_prefix": "package://robot/meshes/", "place_meshes": true}));
@@ -940,7 +949,7 @@ fn export_tool_writes_a_urdf_package() {
 fn export_tool_passes_the_mesh_quality_and_chord() {
     let mut s = server();
     tool(&mut s, "execute", json!({"command": "solid.cylinder", "params": {"diameter": 3, "height": 14}}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-chord-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-chord-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let triangles = |name: &str| -> u32 {
@@ -970,7 +979,7 @@ fn export_tool_lays_bodies_on_their_print_faces() {
     let mut s = server();
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 20, "width": 10, "height": 5, "body_name": "Block"}}));
     tool(&mut s, "execute", json!({"command": "body.print_face", "params": {"body": "Block", "point": [20, 5, 2.5]}}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-print-face-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-print-face-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let at = |name: &str| dir.join(name).to_string_lossy().to_string();
@@ -993,7 +1002,7 @@ fn export_tool_lays_bodies_on_their_print_faces() {
 fn export_tool_format_argument_accepts_iges() {
     let mut s = server();
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-iges-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-iges-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (format, expect) in [("iges", "Iges"), ("igs", "Iges"), ("stp", "Step")] {
         let path = dir.join(format!("part-{format}.out"));
@@ -1057,7 +1066,7 @@ fn agent_builds_box_fillet_hole() {
     }
 
     // Export, save, start over, open.
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let step = dir.join("part.step");
     tool(&mut s, "export", json!({"path": step.to_string_lossy()}));
@@ -1250,7 +1259,7 @@ fn measure_region_filters_bodies_and_totals_in_tools_and_batches() {
 fn open_stands_a_y_up_step_file_up() {
     let mut s = server();
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 40, "height": 5}}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-up-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-up-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let step = dir.join("tall.step").to_string_lossy().to_string();
     tool(&mut s, "export", json!({"path": step}));
@@ -1277,7 +1286,7 @@ fn open_stands_a_y_up_step_file_up() {
 fn save_selects_container_or_json_and_reopens_by_contents() {
     let mut s = server();
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 20, "height": 30}}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-encodings-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-encodings-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (name, format, is_json) in [
         ("default.solidcraft", None, false),
@@ -1324,7 +1333,7 @@ fn save_cache_false_omits_model_cache_and_schema_lists_cache() {
 
     let has_cache = |p: &std::path::Path| {
         let bytes = std::fs::read(p).unwrap();
-        solidcraft_engine::io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().has_model_cache()
+        forma_engine::io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().has_model_cache()
     };
     assert!(has_cache(&with_cache), "default save writes model cache");
     assert!(!has_cache(&no_cache), "save with cache: false omits model cache");
@@ -1377,7 +1386,7 @@ fn inspect_design_lists_joint_definitions() {
     // A sub-assembly held together as an import holds it: with `joints: "summary"` its rigid
     // joints are counted, not listed.
     for opts in [crate::Options::default(), crate::Options { compact: true, ..Default::default() }] {
-        let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_options(opts);
+        let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_options(opts);
         let mut exec = |command: &str, params: Value| tool(&mut s, "execute", json!({"command": command, "params": params}));
         for (name, corner) in [("A", [0, 0, 0]), ("B", [20, 0, 0])] {
             exec("component.activate", json!({"component": "root"}));
@@ -1427,7 +1436,7 @@ impl crate::Backend for NoJointList {
 /// `joints: "summary"` when the summary can't be had still says what the filter left out.
 #[test]
 fn inspect_design_keeps_the_omitted_count_without_a_summary() {
-    let mut s = Server::new(Box::new(NoJointList(Headless::new(solidcraft_engine_app::session()))));
+    let mut s = Server::new(Box::new(NoJointList(Headless::new(forma_engine_app::session()))));
     let mut exec = |command: &str, params: Value| tool(&mut s, "execute", json!({"command": command, "params": params}));
     exec("component.create", json!({"name": "Kit", "grounded": false}));
     for name in ["P1", "P2"] {
@@ -1618,7 +1627,7 @@ fn inspect_design_accepts_quoted_body_flags() {
 #[test]
 fn inspect_design_gives_a_timeline_summary_and_body_names_when_asked() {
     for opts in [crate::Options::default(), crate::Options { compact: true, ..Default::default() }] {
-        let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_options(opts);
+        let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_options(opts);
         parametric_box_with_cylinder(&mut s);
         tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10, "corner": [100, 0, 0]}}));
         let base = json!({"measure": true, "sketches": false, "joints": false});
@@ -1761,7 +1770,7 @@ impl crate::backend::Backend for Answers {
 /// restore the checkpoint makes the call an error that says the values are still in.
 #[test]
 fn check_parameters_falls_back_per_name_and_says_when_the_restore_failed() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let app = |restore_ok: bool| Answers {
         calls: Vec::new(),
         answer: Box::new(move |method, p| {
@@ -1831,7 +1840,7 @@ fn check_parameters_falls_back_per_name_and_says_when_the_restore_failed() {
 fn call_command_waits_for_a_render_with_wait_s() {
     use std::cell::Cell;
     use std::rc::Rc;
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     // Each `render.status` gives the next phase of `phases`, the last one from then on.
     let app = |phases: &'static [&'static str]| {
         let n = Rc::new(Cell::new(0usize));
@@ -1941,7 +1950,7 @@ fn call_command_waits_for_a_render_with_wait_s() {
 fn a_cancelled_render_wait_answers_as_cancelled() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let cancel = Arc::new(AtomicBool::new(false));
     let flag = cancel.clone();
     let mut b = Answers {
@@ -1969,7 +1978,7 @@ fn a_cancelled_render_wait_answers_as_cancelled() {
 /// anything runs rather than dropped; the same step without it runs.
 #[test]
 fn a_batch_step_refuses_wait_s() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let mut b = Answers { calls: Vec::new(), answer: Box::new(|_, _| Ok(json!({"queue": {"running": 0, "waiting": 0}}))) };
     let step = |extra: Value| {
         let mut p = json!({"id": "render.status"});
@@ -2023,7 +2032,7 @@ fn a_lost_projection_in_a_reply_comes_with_the_commands_that_mend_it() {
     let h = hint(&lost).unwrap_or_else(|| panic!("no hint: {lost}"));
     for command in ["sketch.references", "sketch.edit", "sketch.repair_link", "sketch.remove_link", "sketch.update_references"] {
         assert!(h.contains(command), "{command}: {h}");
-        assert!(solidcraft_engine::command_specs().iter().any(|c| c.id == command), "the hint names a command that exists: {command}");
+        assert!(forma_engine::command_specs().iter().any(|c| c.id == command), "the hint names a command that exists: {command}");
     }
     assert_eq!(lost["result"]["content"].as_array().unwrap().len(), 2, "one hint: {lost}");
     assert_eq!(hint(&finished).is_some(), finished.to_string().contains("project it again"), "{finished}");
@@ -2032,8 +2041,8 @@ fn a_lost_projection_in_a_reply_comes_with_the_commands_that_mend_it() {
     let other = raw_tool(&mut s, "call_command", json!({"id": "sketch.edit", "params": {"sketch": "Nowhere"}}));
     assert_eq!(other["result"]["isError"], json!(true), "{other}");
     assert_eq!(hint(&other), None, "{other}");
-    assert!(solidcraft_engine::doc::mentions_lost_projection("S: 2 projected references are lost: a, b; delete each projection or project it again"));
-    assert!(!solidcraft_engine::doc::mentions_lost_projection("the reference `edge` no longer exists as it was picked; reselect it"));
+    assert!(forma_engine::doc::mentions_lost_projection("S: 2 projected references are lost: a, b; delete each projection or project it again"));
+    assert!(!forma_engine::doc::mentions_lost_projection("the reference `edge` no longer exists as it was picked; reselect it"));
 }
 
 /// Design properties (#1015) are set through `execute` and come back in `inspect_design`.
@@ -2174,10 +2183,10 @@ fn a_batch_that_leaves_a_feature_failing_is_an_error_that_names_it() {
 /// shell already fails, and the feature ids of the design the batch started on say nothing about it.
 #[test]
 fn a_batch_that_opens_a_design_with_a_failing_feature_names_nothing() {
-    let folder = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-batch-opened-{}", std::process::id()));
+    let folder = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-batch-opened-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("thick-wall.sc");
-    let mut saved = solidcraft_engine_app::session();
+    let mut saved = forma_engine_app::session();
     for (command, params) in [
         ("parameters.add", json!({"name": "wall", "expression": "1 mm"})),
         ("solid.box", json!({"length": 20, "width": 10, "height": 6, "corner": [0, 0, 0]})),
@@ -2202,7 +2211,7 @@ fn a_batch_that_opens_a_design_with_a_failing_feature_names_nothing() {
 /// other. Feature 1 of the design it switches to fails; the batch names nothing.
 #[test]
 fn a_batch_with_a_command_this_server_does_not_know_names_nothing_failing() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     struct OtherDesign {
         switched: bool,
     }
@@ -2442,10 +2451,10 @@ fn a_failed_batch_with_file_new_restores_the_original_design() {
 
 #[test]
 fn a_failed_headless_batch_can_restore_its_design_after_opening_another() {
-    let folder = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-batch-open-{}", std::process::id()));
+    let folder = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-batch-open-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("replacement.sc");
-    solidcraft_engine_app::session().execute("file.save_as", &json!({"path": path, "overwrite": true})).unwrap();
+    forma_engine_app::session().execute("file.save_as", &json!({"path": path, "overwrite": true})).unwrap();
 
     let mut s = server();
     tool(&mut s, "set_parameter", json!({"name": "width", "value": 5}));
@@ -3255,10 +3264,10 @@ fn list_commands_projects_ribbon_placements() {
 #[test]
 fn legacy_design_files_open_by_contents() {
     let mut s = server();
-    let saved = String::from_utf8(solidcraft_engine::io::write_design(&solidcraft_engine::doc::Document::default()).unwrap()).unwrap();
+    let saved = String::from_utf8(forma_engine::io::write_design(&forma_engine::doc::Document::default()).unwrap()).unwrap();
     assert!(saved.contains("\"solidcraft/"), "{saved}");
     let legacy = saved.replace("\"solidcraft/", "\"solvecraft/");
-    let path = std::env::temp_dir().join(format!("solidcraft-mcp-legacy-{}.solvecraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("forma-mcp-legacy-{}.solvecraft", std::process::id()));
     std::fs::write(&path, legacy).unwrap();
     tool(&mut s, "open", json!({"path": path.to_string_lossy()}));
     let _ = std::fs::remove_file(&path);
@@ -3267,7 +3276,7 @@ fn legacy_design_files_open_by_contents() {
 
     // `.sc` is what new designs are saved as; a `.solidcraft` file opens and `save {}` writes it
     // back under its own name.
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-ext-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-ext-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (new, old) = (dir.join("part.sc"), dir.join("part.solidcraft"));
@@ -3280,7 +3289,7 @@ fn legacy_design_files_open_by_contents() {
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 5, "width": 5, "height": 5}}));
     tool(&mut s, "save", json!({}));
     assert!(old.is_file() && !new.exists(), "save keeps the opened file's name");
-    assert_eq!(solidcraft_engine::io::read_design(&std::fs::read(&old).unwrap()).unwrap().features.len(), 2);
+    assert_eq!(forma_engine::io::read_design(&std::fs::read(&old).unwrap()).unwrap().features.len(), 2);
     tool(&mut s, "open", json!({"path": old.to_string_lossy()}));
     tool(&mut s, "save", json!({"path": new.to_string_lossy()}));
     tool(&mut s, "open", json!({"path": new.to_string_lossy()}));
@@ -3292,7 +3301,7 @@ fn legacy_design_files_open_by_contents() {
 /// refused without it and replaced with it.
 #[test]
 fn save_overwrite_replaces_a_design_file_changed_on_disk() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-overwrite-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-overwrite-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("part.sc");
@@ -3306,7 +3315,7 @@ fn save_overwrite_replaces_a_design_file_changed_on_disk() {
     let refused = raw_tool(&mut s, "save", json!({}));
     assert_eq!(refused["result"]["isError"], json!(true), "{refused}");
     tool(&mut s, "save", json!({"overwrite": true}));
-    assert_eq!(solidcraft_engine::io::read_design(&std::fs::read(&path).unwrap()).unwrap().features.len(), 1);
+    assert_eq!(forma_engine::io::read_design(&std::fs::read(&path).unwrap()).unwrap().features.len(), 1);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -3315,12 +3324,12 @@ fn save_overwrite_replaces_a_design_file_changed_on_disk() {
 fn compare_picture_returns_the_overlay_as_an_image() {
     use image::ImageEncoder as _;
     use std::io::Cursor;
-    // A scoped server, like `solidcraft-cli mcp`: the reference must be inside the folders.
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-compare-{}", std::process::id()));
+    // A scoped server, like `forma mcp`: the reference must be inside the folders.
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-compare-{}", std::process::id()));
     let recovery = base.join("recovery");
     std::fs::create_dir_all(&recovery).unwrap();
     let scope = crate::agent_scope_with(Some(recovery.clone()), []);
-    let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_path_scope(Some(scope));
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_path_scope(Some(scope));
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 20, "width": 10, "height": 30}}));
     // A white rectangle on grey with the box's front-view proportions (20 x 30 mm).
     let (w, h) = (200u32, 300u32);
@@ -3352,7 +3361,7 @@ fn compare_picture_returns_the_overlay_as_an_image() {
 
 #[test]
 fn compare_picture_part_fills_crop_is_accepted_and_forwarded() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use image::ImageEncoder as _;
     use std::io::Cursor;
 
@@ -3379,12 +3388,12 @@ fn compare_picture_part_fills_crop_is_accepted_and_forwarded() {
     // End-to-end through the MCP server schema check and headless engine: a uniform crop that
     // fills the frame fails background detection without `part_fills_crop: true`, and succeeds
     // with it both directly and as a `batch` step.
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-compare-fills-crop-{}", std::process::id()));
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-compare-fills-crop-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let recovery = base.join("recovery");
     std::fs::create_dir_all(&recovery).unwrap();
     let scope = crate::agent_scope_with(Some(recovery.clone()), []);
-    let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_path_scope(Some(scope));
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_path_scope(Some(scope));
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 20, "width": 10, "height": 30}}));
 
     let (w, h) = (100u32, 150u32);
@@ -3432,7 +3441,7 @@ fn compare_picture_part_fills_crop_is_accepted_and_forwarded() {
 /// design is open there, without its hidden files. The working folder doesn't count at all.
 #[test]
 fn the_default_folders_are_the_designs_the_recovery_folder_and_the_scratch_folder() {
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-defaults-{}", std::process::id()));
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-defaults-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (proj, other, recovery) = (base.join("proj"), base.join("other"), base.join("recovery"));
     std::fs::create_dir_all(&proj).unwrap();
@@ -3445,7 +3454,7 @@ fn the_default_folders_are_the_designs_the_recovery_folder_and_the_scratch_folde
     assert!(scope.roots().contains(&std::fs::canonicalize(&recovery).unwrap()), "{scope:?}");
     assert!(scope.roots().contains(&std::fs::canonicalize(crate::scratch_dir().unwrap()).unwrap()), "{scope:?}");
 
-    let mut session = solidcraft_engine_app::session();
+    let mut session = forma_engine_app::session();
     session.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
     session.execute("file.save_as", &json!({"path": at(&proj, "part.solidcraft")})).unwrap();
     let mut s = Server::new(Box::new(Headless::new(session))).with_path_scope(Some(scope));
@@ -3480,14 +3489,14 @@ fn the_default_folders_are_the_designs_the_recovery_folder_and_the_scratch_folde
 /// and a refused call adds nothing.
 #[test]
 fn a_folder_the_agent_saved_a_design_in_stays_its_folder() {
-    use solidcraft_engine::io::vfs::PathScope;
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-remembered-{}", std::process::id()));
+    use forma_engine::io::vfs::PathScope;
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-remembered-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (proj, other) = (base.join("proj"), base.join("other"));
     std::fs::create_dir_all(proj.join("sub")).unwrap();
     std::fs::create_dir_all(&other).unwrap();
     let at = |d: &std::path::Path, f: &str| d.join(f).to_string_lossy().to_string();
-    let mut session = solidcraft_engine_app::session();
+    let mut session = forma_engine_app::session();
     session.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
     session.execute("file.save_as", &json!({"path": at(&proj, "part.solidcraft")})).unwrap();
     let mut s = Server::new(Box::new(Headless::new(session))).with_path_scope(Some(PathScope::new([])));
@@ -3532,8 +3541,8 @@ fn a_folder_the_agent_saved_a_design_in_stays_its_folder() {
 /// symlink that leads out, is refused with a clear error and nothing is written.
 #[test]
 fn tool_calls_stay_inside_the_agents_folders() {
-    use solidcraft_engine::io::vfs::PathScope;
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-scope-{}", std::process::id()));
+    use forma_engine::io::vfs::PathScope;
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-scope-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (root, out) = (base.join("root"), base.join("out"));
     std::fs::create_dir_all(&root).unwrap();
@@ -3543,7 +3552,7 @@ fn tool_calls_stay_inside_the_agents_folders() {
     assert!(defaults.roots().contains(&std::fs::canonicalize(&root).unwrap()), "{defaults:?}");
     assert!(!defaults.roots().contains(&std::fs::canonicalize(std::env::temp_dir()).unwrap()), "{defaults:?}");
     // Only `root` here, to tell inside from outside within the temporary folder.
-    let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_path_scope(Some(PathScope::new([root.clone()])));
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_path_scope(Some(PathScope::new([root.clone()])));
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}}));
     tool(&mut s, "save", json!({"path": at(&root, "part.solidcraft")}));
     tool(&mut s, "export", json!({"path": at(&root, "part.step")}));
@@ -3584,7 +3593,7 @@ fn short_spelling(path: &std::path::Path) -> Option<std::path::PathBuf> {
     use std::os::windows::process::CommandExt;
     let out = std::process::Command::new("cmd").raw_arg(format!("/d /c for %I in (\"{}\") do @echo %~sI", path.display())).output().ok()?;
     Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
-        .filter(|s| solidcraft_engine::io::vfs::windows_refusal(s).is_some_and(|why| why.contains("8.3")))
+        .filter(|s| forma_engine::io::vfs::windows_refusal(s).is_some_and(|why| why.contains("8.3")))
         .map(Into::into)
 }
 
@@ -3592,11 +3601,11 @@ fn short_spelling(path: &std::path::Path) -> Option<std::path::PathBuf> {
 /// `NAME~1.XYZ` when its name is long). The server's own folders are spelled with long names
 /// there, so `screenshot` without a `path` (the scratch folder) and `doc.recovery_list` (the
 /// recovery folder) work; on such a machine both were refused as short names. Run in a child
-/// process whose `TMP`, `TEMP` and `SOLIDCRAFT_RECOVERY_DIR` are short spellings.
+/// process whose `TMP`, `TEMP` and `FORMA_RECOVERY_DIR` are short spellings.
 #[cfg(windows)]
 #[test]
 fn the_servers_own_folders_work_when_the_temporary_folder_has_a_short_name() {
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-short-names-{}", std::process::id()));
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-short-names-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (temp, recovery) = (base.join("temporary"), base.join("recovery folder"));
     std::fs::create_dir_all(&temp).unwrap();
@@ -3610,8 +3619,8 @@ fn the_servers_own_folders_work_when_the_temporary_folder_has_a_short_name() {
         .args(["--exact", "tests::short_names_child", "--test-threads=1", "--nocapture"])
         .env("TMP", &short_temp)
         .env("TEMP", &short_temp)
-        .env("SOLIDCRAFT_RECOVERY_DIR", &short_recovery)
-        .env("SOLIDCRAFT_MCP_SHORT_NAMES_CHILD", "1")
+        .env("FORMA_RECOVERY_DIR", &short_recovery)
+        .env("FORMA_MCP_SHORT_NAMES_CHILD", "1")
         .output()
         .unwrap();
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
@@ -3623,13 +3632,13 @@ fn the_servers_own_folders_work_when_the_temporary_folder_has_a_short_name() {
 #[cfg(windows)]
 #[test]
 fn short_names_child() {
-    if std::env::var_os("SOLIDCRAFT_MCP_SHORT_NAMES_CHILD").is_none() {
+    if std::env::var_os("FORMA_MCP_SHORT_NAMES_CHILD").or_else(|| std::env::var_os("SOLIDCRAFT_MCP_SHORT_NAMES_CHILD")).is_none() {
         return;
     }
-    use solidcraft_engine::io::vfs::windows_refusal;
+    use forma_engine::io::vfs::windows_refusal;
     let temp = std::env::temp_dir();
     assert!(windows_refusal(&temp.to_string_lossy()).is_some_and(|why| why.contains("8.3")), "{}", temp.display());
-    let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_path_scope(Some(crate::agent_scope([])));
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_path_scope(Some(crate::agent_scope([])));
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}}));
     if renders() {
         tool(&mut s, "screenshot", json!({"width": 32, "height": 32}));
@@ -3647,10 +3656,10 @@ fn short_names_child() {
 /// request's files the same way (`allow_paths`, crates/ui-egui/src/control.rs).
 #[test]
 fn a_bridged_request_carries_the_agents_folders() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, BufReader, Write};
 
-    use solidcraft_engine::io::vfs::{PathScope, scoped};
+    use forma_engine::io::vfs::{PathScope, scoped};
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap().to_string();
     let echo = std::thread::spawn(move || {
@@ -3678,11 +3687,11 @@ fn a_bridged_request_carries_the_agents_folders() {
 /// session confined to its own folders on the app side.
 #[test]
 fn bridged_open_design_flag_follows_explicit_allow_paths() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, BufReader, Write};
 
-    use solidcraft_engine::io::vfs::scoped;
-    let base = std::env::temp_dir().join(format!("solidcraft-mcp-open-flag-{}", std::process::id()));
+    use forma_engine::io::vfs::scoped;
+    let base = std::env::temp_dir().join(format!("forma-mcp-open-flag-{}", std::process::id()));
     let existing = base.join("allowed");
     std::fs::create_dir_all(&existing).unwrap();
     let missing = base.join("does-not-exist");
@@ -3759,9 +3768,9 @@ fn a_bridge_holds_no_idle_connection_and_survives_one_closed_before_its_first_ca
 /// resolves those against its own working folder).
 #[test]
 fn a_bridged_server_sends_the_folders_the_agent_saved_designs_in() {
-    solidcraft_engine_app::install();
-    use solidcraft_engine::io::vfs::PathScope;
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-bridged-folders-{}", std::process::id()));
+    forma_engine_app::install();
+    use forma_engine::io::vfs::PathScope;
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-bridged-folders-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (proj, other) = (base.join("proj"), base.join("other"));
     std::fs::create_dir_all(&proj).unwrap();
@@ -4001,7 +4010,7 @@ fn bridged_screenshots_with_guides_or_labels_are_model_renders() {
             "app".into()
         }
     }
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-guides-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-guides-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("shot.png").to_string_lossy().to_string();
     let shoot = |extra: Value, supports_labels| {
@@ -4163,7 +4172,7 @@ fn a_hidden_window_screenshot_says_so() {
             "app".into()
         }
     }
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-hidden-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-hidden-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("shot.png").to_string_lossy().to_string();
     let shoot = |extra: Value| {
@@ -4288,7 +4297,7 @@ fn hidden_body_stays_hidden_after_save_and_reopen() {
     };
     assert_eq!(visible(&mut s, "Variant"), false);
 
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-visibility-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-visibility-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let design = dir.join("variants.solidcraft");
     tool(&mut s, "save", json!({"path": design.to_string_lossy()}));
@@ -4402,7 +4411,7 @@ fn compact_reply_counts_repeated_mesh_warnings() {
 fn compact_batch_reply_of_parameters_export_and_script() {
     // A new folder for this test alone, removed however the test ends; each run writes its own
     // files, so the compact run's checks read what the compact run wrote (#19249).
-    let dir = tempfile::Builder::new().prefix("solidcraft-mcp-quiet-").tempdir_in(solidcraft_engine::io::vfs::temp_dir()).unwrap();
+    let dir = tempfile::Builder::new().prefix("forma-mcp-quiet-").tempdir_in(forma_engine::io::vfs::temp_dir()).unwrap();
     let (stl, script) = (dir.path().join("disc.stl"), dir.path().join("disc.json"));
     let steps = json!([
         {"command": "parameters.add", "params": {"name": "R", "expression": "20 mm"}},
@@ -4511,7 +4520,7 @@ fn headless_view_pick_answers_rays_on_the_exact_surface() {
     let z = hit["point"][2].as_f64().unwrap_or(f64::NAN);
     assert!((z - 300f64.sqrt()).abs() < 1e-9, "{r}");
     let refused = raw_tool(&mut s, "execute", json!({"command": "view.pick", "params": {"pixels": [[1, 1]]}}));
-    assert!(refused.to_string().contains("running SolidCraft app"), "{refused}");
+    assert!(refused.to_string().contains("running FORMA app"), "{refused}");
 }
 
 /// A connected app sees exactly one engine call; no inventory inspection is needed.
@@ -4685,7 +4694,7 @@ fn instructions_recipe_builds_a_parametric_shelled_box() {
 /// request in words, one flange feature with segments, and the numbers the file states.
 #[test]
 fn sheetmetal_skill_example_builds_as_documented() {
-    let doc = solidcraft_engine::doc::develop::SHEETMETAL_REFERENCE;
+    let doc = forma_engine::doc::develop::SHEETMETAL_REFERENCE;
     let start = doc.find("{\"commands\":[").expect("the reference has a worked example");
     let end = start + doc[start..].find("```").expect("the example's code block ends");
     let example: Value = serde_json::from_str(&doc[start..end]).expect("the example is JSON");
@@ -4834,7 +4843,7 @@ fn mechanisms_skill_linked_subassembly_example_moves_as_documented() {
     let section = doc.find("## Worked example: a hinge as a linked subassembly").expect("the reference has the linked subassembly example");
     let start = section + doc[section..].find("{\"commands\":[").expect("the example's commands");
     let end = start + doc[start..].find("```").expect("the example's code block ends");
-    let dir = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-linked-example-{}", std::process::id()));
+    let dir = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-linked-example-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let folder = dir.to_string_lossy().replace('\\', "/");
@@ -4897,10 +4906,10 @@ fn mechanisms_skill_linked_subassembly_example_moves_as_documented() {
 /// that name, never the tool's id).
 #[test]
 fn every_tool_has_a_name_for_the_person_watching() {
-    use solidcraft_engine::agent_tools::{MESSAGE_TOOLS, tool_command};
+    use forma_engine::agent_tools::{MESSAGE_TOOLS, tool_command};
     for tool in tool_definitions() {
         let name = tool["name"].as_str().unwrap();
-        assert!(tool_command(name).is_some() || MESSAGE_TOOLS.contains(&name), "tool `{name}` needs a name in solidcraft_engine::agent_tools");
+        assert!(tool_command(name).is_some() || MESSAGE_TOOLS.contains(&name), "tool `{name}` needs a name in forma_engine::agent_tools");
     }
 }
 
@@ -4922,7 +4931,7 @@ fn skills_name_only_real_tools_and_commands() {
         include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/SKILL.md")),
         include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/reference/report-template.md")),
         include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-sheetmetal/SKILL.md")),
-        solidcraft_engine::doc::develop::SHEETMETAL_REFERENCE,
+        forma_engine::doc::develop::SHEETMETAL_REFERENCE,
     ];
     let mut s = server();
     let tools: Vec<String> = tool_definitions().iter().filter_map(|t| t["name"].as_str()).map(str::to_owned).collect();
@@ -5032,7 +5041,7 @@ fn running_asks_the_app() {
 /// #743: bridged to an app that has `engine.batch`, a batch is one control request.
 #[test]
 fn batch_is_one_engine_batch_call() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let reply = json!({"completed": 2, "results": [{"feature": 1, "bodies": ["B"], "created_bodies": ["B"]}, {"x": 2}], "undone": 0});
     let steps = json!([{"command": "a.one", "params": {"v": 1}}, {"command": "a.two"}]);
     let (b, body, is_error) = recorded_batch(Ok(reply.clone()), json!({"commands": steps}));
@@ -5047,7 +5056,7 @@ fn batch_is_one_engine_batch_call() {
 
 #[test]
 fn batch_reports_a_failed_engine_batch_like_before() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let reply = json!({"completed": 1, "results": [{"x": 1}], "failed": {"index": 1, "command": "a.two", "error": "boom"}, "undone": 1});
     let (b, body, is_error) = recorded_batch(Ok(reply), json!({"commands": [{"command": "a.one"}, {"command": "a.two"}]}));
     assert_eq!(methods(&b), ["engine.batch"]);
@@ -5062,7 +5071,7 @@ fn batch_reports_a_failed_engine_batch_like_before() {
 /// `engine.batch` request, and a batch that failed is not measured.
 #[test]
 fn a_bridged_batch_measures_its_expect_after_the_one_batch_call() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let steps = json!([{"command": "a.one"}]);
     let reply = json!({"completed": 1, "results": [{"x": 1}], "undone": 0});
     let mut b = Recorder { calls: Vec::new(), batch: Ok(reply.clone()) };
@@ -5086,7 +5095,7 @@ fn a_bridged_batch_measures_its_expect_after_the_one_batch_call() {
 /// completed steps undone means the design did not go back.
 #[test]
 fn a_batch_the_app_could_not_roll_back_reports_it() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let failed = |reply: Value| {
         let (_, body, is_error) = recorded_batch(Ok(reply), json!({"commands": [{"command": "a.one"}, {"command": "a.two"}]}));
         assert!(is_error);
@@ -5105,7 +5114,7 @@ fn a_batch_the_app_could_not_roll_back_reports_it() {
 
 #[test]
 fn batch_falls_back_when_the_app_lacks_engine_batch() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (b, body, is_error) = recorded_batch(
         Err("unknown method `engine.batch`".into()),
         json!({"commands": [{"command": "parameters.add"}, {"command": "parameters.list"}]}),
@@ -5118,7 +5127,7 @@ fn batch_falls_back_when_the_app_lacks_engine_batch() {
 
 #[test]
 fn bridged_rollback_batch_refuses_commands_that_can_switch_design_tabs() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     for (step, command) in [
         (json!({"command": "view.next_tab"}), "view.next_tab"),
         (json!({"command": "execute", "params": {"command": " View.Previous_Tab "}}), "view.previous_tab"),
@@ -5151,7 +5160,7 @@ fn bridged_rollback_batch_refuses_commands_that_can_switch_design_tabs() {
 
 #[test]
 fn rollback_batch_does_not_retry_a_tab_switch_refused_by_a_newer_app() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let e = "engine.batch unavailable: step 1 (view.future_tab) switches to another design";
     let (b, body, is_error) = recorded_batch(Err(e.into()), json!({"commands": [{"command": "solid.box"}, {"command": "view.future_tab"}]}));
     assert!(is_error, "{body}");
@@ -5161,8 +5170,8 @@ fn rollback_batch_does_not_retry_a_tab_switch_refused_by_a_newer_app() {
 
 #[test]
 fn bridged_rollback_batch_checks_command_ids_before_sequential_execution() {
-    solidcraft_engine_app::install();
-    let large_text = "x".repeat(solidcraft_engine::MAX_LINE / 2);
+    forma_engine_app::install();
+    let large_text = "x".repeat(forma_engine::MAX_LINE / 2);
     let mut oversized = json!([
         {"command": "parameters.import", "params": {"text": large_text}},
         {"command": "parameters.import", "params": {"text": large_text}},
@@ -5193,7 +5202,7 @@ fn bridged_rollback_batch_checks_command_ids_before_sequential_execution() {
 
 #[test]
 fn rollback_batch_can_still_fall_back_for_a_loader_in_the_same_design() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let e = "engine.batch unavailable: step 0 (file.insert_step) loads a file";
     let (b, body, is_error) = recorded_batch(Err(e.into()), json!({"commands": [{"command": "file.insert_step", "params": {"path": "part.step"}}]}));
     assert!(!is_error, "{body}");
@@ -5203,7 +5212,7 @@ fn rollback_batch_can_still_fall_back_for_a_loader_in_the_same_design() {
 
 #[test]
 fn batch_falls_back_while_the_agent_cursor_is_shown() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (b, body, is_error) =
         recorded_batch(Err("engine.batch unavailable: the agent cursor is shown".into()), json!({"commands": [{"command": "parameters.list"}]}));
     assert!(!is_error, "{body}");
@@ -5213,9 +5222,9 @@ fn batch_falls_back_while_the_agent_cursor_is_shown() {
 /// The app may have run the batch: sending the steps again would apply them twice.
 #[test]
 fn batch_does_not_resend_after_a_transport_error() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (b, body, is_error) =
-        recorded_batch(Err("SolidCraft at 127.0.0.1:1: timed out".into()), json!({"commands": [{"command": "a.one"}, {"command": "a.two"}]}));
+        recorded_batch(Err("FORMA at 127.0.0.1:1: timed out".into()), json!({"commands": [{"command": "a.one"}, {"command": "a.two"}]}));
     assert_eq!(methods(&b), ["engine.batch"]);
     assert!(is_error);
     assert!(body.as_str().is_some_and(|t| t.contains("may have run") && t.contains("timed out")), "{body}");
@@ -5224,7 +5233,7 @@ fn batch_does_not_resend_after_a_transport_error() {
 /// A batch the user declined ran nothing: it is not reported as one that may have run.
 #[test]
 fn batch_declined_by_the_user_says_it_did_not_run() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (b, body, is_error) =
         recorded_batch(Err("not run: the user declined this call".into()), json!({"commands": [{"command": "a.one"}, {"command": "a.two"}]}));
     assert_eq!(methods(&b), ["engine.batch"]);
@@ -5235,8 +5244,8 @@ fn batch_declined_by_the_user_says_it_did_not_run() {
 /// A batch longer than one control line goes step by step instead of being refused unrun.
 #[test]
 fn batch_too_large_for_one_control_line_goes_per_step() {
-    solidcraft_engine_app::install();
-    let big = "x".repeat(solidcraft_engine::MAX_LINE);
+    forma_engine_app::install();
+    let big = "x".repeat(forma_engine::MAX_LINE);
     let (b, body, is_error) = recorded_batch(Ok(json!({})), json!({"commands": [{"command": "parameters.import", "params": {"text": big}}]}));
     assert!(!is_error, "{body}");
     assert!(!methods(&b).contains(&"engine.batch"), "{:?}", methods(&b));
@@ -5303,17 +5312,17 @@ fn remote_engine_batch_is_not_resent_after_a_lost_reply() {
 /// listens.
 #[test]
 fn a_bridge_made_before_the_app_runs_connects_once_it_does() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, BufReader, Write};
 
     use crate::backend::Backend;
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let addr = format!("127.0.0.1:{port}");
     let mut remote = crate::Remote::new(&addr, Some("0123456789abcdef0123456789abcdef"));
-    // Still "connected to the SolidCraft app", which the skills read as bridged.
-    assert!(remote.describe().starts_with("connected to the SolidCraft app") && remote.describe().contains("not running"), "{}", remote.describe());
+    // Still "connected to the FORMA app", which the skills read as bridged.
+    assert!(remote.describe().starts_with("connected to the FORMA app") && remote.describe().contains("not running"), "{}", remote.describe());
     let e = remote.call("engine.execute", json!({"command": "inspect.measure"})).unwrap_err();
-    assert!(e.starts_with(crate::backend::NOT_RUNNING) && e.contains(&format!("solidcraft --control {port}")), "{e}");
+    assert!(e.starts_with(crate::backend::NOT_RUNNING) && e.contains(&format!("forma --control {port}")), "{e}");
     let batch = crate::call_tool(&mut remote, "batch", &json!({"commands": [{"command": "solid.box"}]}));
     let text = batch["content"][0]["text"].as_str().unwrap_or_default();
     assert_eq!(batch["isError"], true);
@@ -5390,7 +5399,7 @@ fn cancel_forwards_to_the_app_and_reports() {
 /// listening, and the error says the call may have run, not just that the app is not running.
 #[test]
 fn an_app_that_quits_during_a_call_may_have_run_it() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, BufReader};
 
     use crate::backend::Backend;
@@ -5415,7 +5424,7 @@ fn an_app_that_quits_during_a_call_may_have_run_it() {
 /// again.
 #[test]
 fn an_app_with_every_connection_taken_refuses_the_call_unrun() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, BufReader, Write};
 
     use crate::backend::Backend;
@@ -5449,7 +5458,7 @@ fn an_app_with_every_connection_taken_refuses_the_call_unrun() {
 
 #[test]
 fn batch_refuses_missing_command_and_reports_app_refusal_without_did_not_answer() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, BufReader, Write};
 
     // 1. A step using `cmd` instead of `command` fails preflight cleanly before any backend call.
@@ -5641,7 +5650,7 @@ fn running() -> Value {
 /// connection (asking `control.pending`), and the call returns its real result.
 #[test]
 fn a_timed_out_request_is_waited_for_and_returns_its_result() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use crate::backend::Backend;
     use std::sync::atomic::{AtomicUsize, Ordering};
     let polls = AtomicUsize::new(0);
@@ -5670,7 +5679,7 @@ fn a_timed_out_request_is_waited_for_and_returns_its_result() {
 /// back behind it as other calls are, and asking it leaves that request outstanding.
 #[test]
 fn running_is_asked_at_once_behind_a_request_still_running() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use crate::backend::{Backend, STILL_RUNNING};
     let (addr, seen) = scripted_app(|req| match req["method"].as_str() {
         Some("engine.execute") => running(),
@@ -5759,7 +5768,7 @@ fn running_during_a_held_batch(back_to_back: bool) -> (Vec<Value>, bool) {
 /// connection of its own, not after the batch.
 #[test]
 fn running_answers_at_once_while_a_long_batch_runs() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (order, held) = running_during_a_held_batch(false);
     assert_eq!(order, [json!(2), json!(1)], "`running` first");
     assert!(held, "the app was asked `control.running` while it held the batch");
@@ -5769,7 +5778,7 @@ fn running_answers_at_once_while_a_long_batch_runs() {
 /// the batch off its queue.
 #[test]
 fn running_sent_right_behind_a_batch_is_not_queued_behind_it() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (order, held) = running_during_a_held_batch(true);
     assert_eq!(order, [json!(2), json!(1)], "`running` first");
     assert!(held, "the app was asked `control.running` while it held the batch");
@@ -5817,7 +5826,7 @@ fn headless_running_answers_at_once_and_names_the_call_in_progress() {
     use std::io::{BufRead, Write};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (started, release) = (std::sync::Arc::new(AtomicBool::new(false)), std::sync::Arc::new(AtomicBool::new(false)));
     let backend = HeldHeadless { started: started.clone(), release: release.clone() };
     let (stdin, mut to_server) = std::io::pipe().unwrap();
@@ -5866,7 +5875,7 @@ fn headless_running_answers_at_once_and_names_the_call_in_progress() {
 /// and `pending` has nothing. One that can't be cancelled is still waited for.
 #[test]
 fn cancel_frees_the_bridge_from_a_request_still_running() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use crate::backend::{Backend, STILL_RUNNING};
     use std::sync::atomic::{AtomicBool, Ordering};
     let stuck = std::sync::Arc::new(AtomicBool::new(false));
@@ -5909,7 +5918,7 @@ fn cancel_frees_the_bridge_from_a_request_still_running() {
 /// its result once it lands, on the same connection.
 #[test]
 fn a_request_still_running_is_left_to_the_pending_tool() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use crate::backend::{Backend, STILL_RUNNING};
     use std::sync::atomic::{AtomicBool, Ordering};
     let done = std::sync::Arc::new(AtomicBool::new(false));
@@ -6018,7 +6027,7 @@ fn stub_batch(fail: Vec<(&'static str, String)>, restore_ok: bool, rollback: boo
 /// step still running in the app counts as applied unless the rollback took it back.
 #[test]
 fn a_failed_batch_reports_what_really_happened() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let still = format!("{} `engine.execute` (parameters.change) is still running in the app", crate::backend::STILL_RUNNING);
     // Still running, and the rollback could not restore the checkpoint.
     let (b, body) = stub_batch(vec![("parameters.change", still.clone())], false, true);
@@ -6059,8 +6068,8 @@ fn a_failed_batch_reports_what_really_happened() {
 /// fails before anything runs.
 #[test]
 fn batch_runs_a_script_file() {
-    use solidcraft_engine::io::vfs::PathScope;
-    let base = solidcraft_engine::io::vfs::temp_dir().join(format!("solidcraft-mcp-script-{}", std::process::id()));
+    use forma_engine::io::vfs::PathScope;
+    let base = forma_engine::io::vfs::temp_dir().join(format!("forma-mcp-script-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (root, out) = (base.join("root"), base.join("out"));
     std::fs::create_dir_all(&root).unwrap();
@@ -6074,7 +6083,7 @@ fn batch_runs_a_script_file() {
         {"command": "set_parameter", "params": {"name": "w", "value": 20}},
         {"command": "solid.box", "params": {"length": "w", "width": 10, "height": 10}},
     ]);
-    let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_path_scope(Some(PathScope::new([root.clone()])));
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_path_scope(Some(PathScope::new([root.clone()])));
     let array = file(&root, "steps.json", &steps.to_string());
     let r = tool(&mut s, "batch", json!({"path": array}));
     assert_eq!((&r["completed"], &r["results"][0]["value"]), (&json!(2), &json!(20.0)), "{r}");
@@ -6089,7 +6098,7 @@ fn batch_runs_a_script_file() {
         assert_eq!(r["completed"], 1, "{r}");
     }
 
-    // `{commands}`, as `solidcraft-cli script` writes it; a failing step rolls the batch back.
+    // `{commands}`, as `forma script` writes it; a failing step rolls the batch back.
     let script = json!({"commands": [{"command": "solid.box", "params": {"length": 5, "width": 5, "height": 5}}, {"command": "parameters.change", "params": {"name": "h2", "expression": "1 +"}}]});
     let r = raw_tool(&mut s, "batch", json!({"path": file(&root, "script.json", &script.to_string())}));
     assert_eq!(r["result"]["isError"], true, "{r}");
@@ -6123,7 +6132,7 @@ fn batch_runs_a_script_file() {
 /// steps fail the batch before anything is sent.
 #[test]
 fn batch_steps_may_name_tools() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let catalog = json!([{"id": "solid.box", "label": "Box", "tab": "SOLID", "panel": "CREATE"}, {"id": "sketch.line", "label": "Line", "tab": "SKETCH", "panel": "CREATE"}]);
     let reply = json!({"completed": 3, "results": [catalog, {"value": 40}, {"value": 20}], "undone": 0});
     let steps = json!([
@@ -6193,7 +6202,7 @@ fn open_takes_the_kicad_board_options_of_doc_open() {
     let listed = call(&mut s, 1, "tools/list", json!({}));
     let open = listed["result"]["tools"].as_array().unwrap().iter().find(|t| t["name"] == "open").unwrap().clone();
     let properties = &open["inputSchema"]["properties"];
-    let published = solidcraft_engine::schema::file::kicad_open_properties();
+    let published = forma_engine::schema::file::kicad_open_properties();
     assert!(!published.is_empty());
     for (name, schema) in &published {
         assert_eq!(&properties[name.as_str()], schema, "`{name}` is doc.open's own");
@@ -6202,7 +6211,7 @@ fn open_takes_the_kicad_board_options_of_doc_open() {
     let text = open["description"].as_str().unwrap();
     assert!(text.contains("KiCad") && text.contains("`execute` with `doc.open`") && text.contains("--allow-path"), "{text}");
     // A board opens with the options, as `execute` with `doc.open` opens it.
-    let dir = std::env::temp_dir().join(format!("solidcraft-mcp-kicad-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mcp-kicad-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let board = dir.join("board.kicad_pcb");
     std::fs::write(
@@ -6259,8 +6268,8 @@ fn describe_command_and_strict_parameter_checking() {
     assert!(d["input"]["properties"].get("operation").is_some(), "{d}");
     assert!(d["output"]["properties"].get("created_bodies").is_some(), "{d}");
 
-    let mut headless = Headless::new(solidcraft_engine_app::session());
-    headless.session.param_check = solidcraft_engine::schema::ParamCheck::Strict;
+    let mut headless = Headless::new(forma_engine_app::session());
+    headless.session.param_check = forma_engine::schema::ParamCheck::Strict;
     let mut s = Server::new(Box::new(headless));
     call(&mut s, 1, "initialize", json!({"protocolVersion": PROTOCOL_VERSION, "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}));
     let r = raw_tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 5, "width": 5, "height": 5, "operaton": "cut"}}));
@@ -6278,8 +6287,8 @@ fn describe_command_and_strict_parameter_checking() {
 /// unchecked.
 #[test]
 fn a_bridged_server_checks_calls_at_its_param_check_level() {
-    solidcraft_engine_app::install();
-    use solidcraft_engine::schema::ParamCheck;
+    forma_engine_app::install();
+    use forma_engine::schema::ParamCheck;
     let (addr, seen) = scripted_app(|req| match req["method"].as_str() {
         Some("engine.batch") => {
             let n = req["params"]["commands"].as_array().map_or(0, Vec::len);
@@ -6304,7 +6313,7 @@ fn a_bridged_server_checks_calls_at_its_param_check_level() {
     assert_eq!(sent("engine.execute solid.box"), 0, "refused unsent");
     // A body command with no contract yet: the first stands for them all, so converting a command
     // doesn't break this.
-    let unchecked = solidcraft_engine_app::command_specs().into_iter().find(|c| c.contract.is_none() && c.id.starts_with("solid."));
+    let unchecked = forma_engine_app::command_specs().into_iter().find(|c| c.contract.is_none() && c.id.starts_with("solid."));
     if let Some(id) = unchecked.map(|c| c.id) {
         let r = raw_tool(&mut s, "execute", json!({"command": id, "params": {"nonsense": 1}}));
         assert_ne!(r["result"]["isError"], json!(true), "{id}: {r}");
@@ -6346,8 +6355,8 @@ fn a_bridged_server_checks_calls_at_its_param_check_level() {
 /// refused, and its answer is the one the agent sees.
 #[test]
 fn a_bridged_server_leaves_the_check_to_an_app_that_makes_it() {
-    solidcraft_engine_app::install();
-    use solidcraft_engine::schema::ParamCheck;
+    forma_engine_app::install();
+    use forma_engine::schema::ParamCheck;
     let levels = std::sync::Arc::new(std::sync::Mutex::new(Vec::<Value>::new()));
     let log = levels.clone();
     let (addr, seen) = scripted_app(move |req| {
@@ -6391,8 +6400,8 @@ fn a_bridged_server_leaves_the_check_to_an_app_that_makes_it() {
 /// call may have run unchecked, and from then on the server checks the calls itself.
 #[test]
 fn a_bridged_server_at_strict_refuses_an_unconfirmed_reply() {
-    solidcraft_engine_app::install();
-    use solidcraft_engine::schema::ParamCheck;
+    forma_engine_app::install();
+    use forma_engine::schema::ParamCheck;
     for echo in [Value::Null, json!("off")] {
         let (addr, seen) = scripted_app(move |req| match req["method"].as_str() {
             Some("control.capabilities") => json!({"ok": true, "result": {"param_check": ["off", "warn", "strict"]}}),
@@ -6419,7 +6428,7 @@ fn auto_session_bridges_to_a_late_app_only_while_empty() {
     // A port nothing listens on: the bridge exists, its calls say the app is not running.
     let port = Rc::new(Cell::new(None::<u16>));
     let seen = port.clone();
-    let mut s = Server::new(Box::new(crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || seen.get()), None)));
+    let mut s = Server::new(Box::new(crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || seen.get()), None)));
     let text = |r: &Value| r["result"]["content"].as_array().unwrap().iter().filter_map(|c| c["text"].as_str()).collect::<Vec<_>>().join("\n");
 
     let r = raw_tool(&mut s, "list_commands", json!({}));
@@ -6434,17 +6443,17 @@ fn auto_session_bridges_to_a_late_app_only_while_empty() {
     let r = raw_tool(&mut s, "inspect_design", json!({}));
     assert!(!text(&r).contains("headless session"), "{r}");
     assert!(s.backend().has_ui());
-    assert!(s.backend().describe().contains("connected to the SolidCraft app"));
+    assert!(s.backend().describe().contains("connected to the FORMA app"));
     // The headless session's `--param-check` level goes on checking the bridged calls.
-    let mut headless = Headless::new(solidcraft_engine_app::session());
-    headless.session.param_check = solidcraft_engine::schema::ParamCheck::Strict;
+    let mut headless = Headless::new(forma_engine_app::session());
+    headless.session.param_check = forma_engine::schema::ParamCheck::Strict;
     let mut strict = Server::new(Box::new(crate::Auto::new(headless, Box::new(|| Some(1)), None)));
     raw_tool(&mut strict, "inspect_design", json!({}));
     assert!(strict.backend().has_ui());
-    assert_eq!(strict.backend().param_check(), solidcraft_engine::schema::ParamCheck::Strict);
+    assert_eq!(strict.backend().param_check(), forma_engine::schema::ParamCheck::Strict);
 
     // A batch runs directly on the headless backend. Its own reply must already say it stays there.
-    let mut batch = Server::new(Box::new(crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(|| None), None)));
+    let mut batch = Server::new(Box::new(crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(|| None), None)));
     let step = json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}});
     let reply = raw_tool(&mut batch, "batch", json!({"commands": [step]}));
     assert_ne!(reply["result"]["isError"], json!(true), "{reply}");
@@ -6453,7 +6462,7 @@ fn auto_session_bridges_to_a_late_app_only_while_empty() {
     // With work in the headless session, the app showing up changes nothing.
     port.set(None);
     let mut s = Server::new(Box::new(crate::Auto::new(
-        Headless::new(solidcraft_engine_app::session()),
+        Headless::new(forma_engine_app::session()),
         Box::new({
             let p = port.clone();
             move || p.get()
@@ -6482,7 +6491,7 @@ fn auto_session_stays_headless_after_new_design() {
     // 1) Headless work followed by `new_design` stays headless even after an app starts.
     let port = Rc::new(Cell::new(None::<u16>));
     let seen = port.clone();
-    let mut s = Server::new(Box::new(crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || seen.get()), None)));
+    let mut s = Server::new(Box::new(crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || seen.get()), None)));
     let r = raw_tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}}));
     assert_ne!(r["result"]["isError"], json!(true), "{r}");
     let r = raw_tool(&mut s, "new_design", json!({"name": "PartB"}));
@@ -6495,7 +6504,7 @@ fn auto_session_stays_headless_after_new_design() {
     // 2) Calling `new_design` directly from a fresh headless session also commits the session to headless.
     let port = Rc::new(Cell::new(None::<u16>));
     let seen = port.clone();
-    let mut s = Server::new(Box::new(crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || seen.get()), None)));
+    let mut s = Server::new(Box::new(crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || seen.get()), None)));
     let r = raw_tool(&mut s, "new_design", json!({}));
     assert_ne!(r["result"]["isError"], json!(true), "{r}");
     port.set(Some(1));
@@ -6507,7 +6516,7 @@ fn auto_session_stays_headless_after_new_design() {
     // still commits the session to headless (its `file.new` effect was kept on the session).
     let port = Rc::new(Cell::new(None::<u16>));
     let seen = port.clone();
-    let mut auto = crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || seen.get()), None);
+    let mut auto = crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || seen.get()), None);
     let err = auto.call("engine.script", json!({"commands": [{"command": "file.new", "params": {}}, {"command": "no.such.command", "params": {}}]}));
     assert!(err.is_err(), "expected failing script step: {err:?}");
     port.set(Some(1));
@@ -6518,7 +6527,7 @@ fn auto_session_stays_headless_after_new_design() {
     // so a desktop app appearing afterward can still take over.
     let port = Rc::new(Cell::new(None::<u16>));
     let seen = port.clone();
-    let mut auto = crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || seen.get()), None);
+    let mut auto = crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || seen.get()), None);
     let err = auto.call("engine.script", json!({"commands": [{"command": "no.such.command", "params": {}}, {"command": "file.new", "params": {}}]}));
     assert!(err.is_err(), "expected failing script step: {err:?}");
     port.set(Some(1));
@@ -6531,7 +6540,7 @@ fn batch_keeps_the_auto_session_it_was_checked_in() {
     use crate::Backend;
     let mut ready = false;
     let mut backend =
-        crate::Auto::new(Headless::new(solidcraft_engine_app::session()), Box::new(move || std::mem::replace(&mut ready, true).then_some(1)), None);
+        crate::Auto::new(Headless::new(forma_engine_app::session()), Box::new(move || std::mem::replace(&mut ready, true).then_some(1)), None);
     let r = crate::tools::call_tool(
         &mut backend,
         "batch",
@@ -6554,7 +6563,7 @@ fn plain_headless_adds_no_notice() {
 
 /// A design with one 720-point sketch extruded into Body1, on a server with these options.
 fn server_with_big_sketch(options: crate::Options) -> Server {
-    let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_options(options);
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_options(options);
     let points: Vec<[f64; 2]> = (0..720)
         .map(|i| {
             let t = f64::from(i) / 720.0 * std::f64::consts::TAU;
@@ -6658,7 +6667,7 @@ fn compact_inspect_design_summarises_sketches_unless_asked() {
     );
     // Arguments are checked against the tools as listed: `bodies` only with compact output.
     let bodies = json!({"bodies": ["Body1"]});
-    let check = |options| solidcraft_mcp_server::check_arguments(&crate::tool_definitions_with(options), "inspect_design", &bodies);
+    let check = |options| forma_mcp_server::check_arguments(&crate::tool_definitions_with(options), "inspect_design", &bodies);
     assert!(check(crate::Options { compact: true, ..Default::default() }).is_ok());
     assert!(check(crate::Options::default()).is_err_and(|e| e.contains("bodies")));
 
@@ -6731,7 +6740,7 @@ fn inspect_design_is_compact(s: &mut Server) -> bool {
 fn compact_output_follows_the_apps_preference() {
     let asked = std::rc::Rc::new(std::cell::Cell::new(0));
     let app = |replies: Vec<Result<Option<Value>, String>>| {
-        Box::new(AppWithPrefs { inner: Headless::new(solidcraft_engine_app::session()), replies, asked: asked.clone() }) as Box<dyn crate::Backend>
+        Box::new(AppWithPrefs { inner: Headless::new(forma_engine_app::session()), replies, asked: asked.clone() }) as Box<dyn crate::Backend>
     };
     let not_running = Err(format!("{} 127.0.0.1:7878 (refused)", crate::backend::NOT_RUNNING));
 
@@ -7219,7 +7228,7 @@ fn app_management_is_not_resent_after_a_lost_reply() {
 
 #[test]
 fn ordinary_tool_calls_do_not_look_up_plugin_tools() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (addr, seen) = scripted_app(|req| {
         assert_ne!(req["params"]["command"], "plugin.tools", "an ordinary call must not query plugins");
         json!({"ok": true, "result": {"plugin_tools": true}})
@@ -7238,7 +7247,7 @@ fn ordinary_tool_calls_do_not_look_up_plugin_tools() {
 
 #[test]
 fn plugin_listing_without_an_advertised_capability_keeps_the_session_working() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     for capabilities in [
         json!({"ok": true, "result": {}}),
         json!({"ok": true, "result": {"plugin_tools": false}}),
@@ -7267,7 +7276,7 @@ fn plugin_listing_without_an_advertised_capability_keeps_the_session_working() {
 
 #[test]
 fn advertised_remote_plugin_tools_are_read_afresh_for_listings_and_calls() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let enabled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
     let installed = enabled.clone();
     let (addr, seen) = scripted_app(move |req| {
@@ -7367,7 +7376,7 @@ fn plugin_tool_arguments_must_be_objects_before_any_backend_call() {
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 #[test]
 fn plugin_panel_row_action_runs_the_same_entry_over_mcp() {
-    let root = std::env::temp_dir().join(format!("solidcraft-mcp-panel-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("forma-mcp-panel-{}", std::process::id()));
     let folder = root.join("sample");
     std::fs::create_dir_all(&folder).unwrap();
     let manifest = json!({"id":"sample","name":"Sample","version":"1","capabilities":["commands@0.2","ui@0.1"],"runtime":{
@@ -7379,7 +7388,7 @@ fn plugin_panel_row_action_runs_the_same_entry_over_mcp() {
             "bind":"/jobs","row_id":"id","columns":[{"key":"state","label":"state","unit":null}],"select":"single","on_select":"make","on_edit":"make"
         }}}]}}],"workspaces":[]}
     }});
-    let (package, version) = solidcraft_engine::plugin::API.split_once('@').unwrap();
+    let (package, version) = forma_engine::plugin::API.split_once('@').unwrap();
     let source = include_str!("../../craft-plugin-wasm/src/ui_fixture.wat")
         .replace("__PACKAGE__", package)
         .replace("__VERSION__", version)
@@ -7389,23 +7398,23 @@ fn plugin_panel_row_action_runs_the_same_entry_over_mcp() {
         .replace("__ARGS_LEN__", "2");
     std::fs::write(folder.join("plugin.json"), manifest.to_string()).unwrap();
     std::fs::write(folder.join("plugin.wasm"), wat::parse_str(source).unwrap()).unwrap();
-    let mut session = solidcraft_engine_app::session();
+    let mut session = forma_engine_app::session();
     session.plugin_state.plugins_dir = Some(root.clone());
     let mut backend = Headless::new(session);
     let initial = crate::call_tool(&mut backend, "sample.make", &json!({"panel":"jobs","event":"refresh"}));
     assert_ne!(initial["isError"], true, "{initial}");
     backend.session.merge_plugin_panel_data();
-    assert_eq!(backend.session.plugin_panels()[0].data.get("/jobs/0/state"), Some(&solidcraft_engine::plugin::ui::UiValue::Text("ready".into())));
-    let described = solidcraft_engine::plugin::describe_entry(&backend.session, "sample.make").unwrap().unwrap();
+    assert_eq!(backend.session.plugin_panels()[0].data.get("/jobs/0/state"), Some(&forma_engine::plugin::ui::UiValue::Text("ready".into())));
+    let described = forma_engine::plugin::describe_entry(&backend.session, "sample.make").unwrap().unwrap();
     assert!(described.pointer("/input/properties/ui_event").is_some(), "the explicit event envelope is discoverable");
-    backend.session.param_check = solidcraft_engine::schema::ParamCheck::Strict;
+    backend.session.param_check = forma_engine::schema::ParamCheck::Strict;
     let event = json!({"panel":"jobs","event":"edit","path":"/jobs","row":"op1","value":null});
-    let approval = solidcraft_engine::plugin::read_package(&folder.to_string_lossy()).unwrap().approval;
+    let approval = forma_engine::plugin::read_package(&folder.to_string_lossy()).unwrap().approval;
     let posted =
         crate::call_tool(&mut backend, "execute", &json!({"command":"sample.make","params":{"approval":approval,"params":event,"ui_event":event}}));
     assert_ne!(posted["isError"], true, "{posted}");
     backend.session.merge_plugin_panel_data();
-    assert_eq!(backend.session.plugin_panels()[0].data.get("/jobs/0/state"), Some(&solidcraft_engine::plugin::ui::UiValue::Text("posted".into())));
+    assert_eq!(backend.session.plugin_panels()[0].data.get("/jobs/0/state"), Some(&forma_engine::plugin::ui::UiValue::Text("posted".into())));
     assert!(backend.session.doc.features.is_empty(), "read entry updates panels without editing the design");
     std::fs::remove_dir_all(root).unwrap();
 }
@@ -7415,7 +7424,7 @@ fn plugin_panel_row_action_runs_the_same_entry_over_mcp() {
 /// as data, and gone from the next listing once removed.
 #[test]
 fn installed_plugins_are_listed_and_called_as_tools_until_removed() {
-    let root = std::env::temp_dir().join(format!("solidcraft-mcp-plugin-tools-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("forma-mcp-plugin-tools-{}", std::process::id()));
     let plugins = root.join("plugins");
     let write = |id: &str, manifest: Value| {
         std::fs::create_dir_all(plugins.join(id)).unwrap();
@@ -7439,13 +7448,10 @@ fn installed_plugins_are_listed_and_called_as_tools_until_removed() {
         "runtime":{"module":"plugin.wasm","commands":[],"entries":[{"name":"save","kind":"exporter","extensions":["out"],
         "input_schema":{"type":"object","properties":{"precision":{"type":"integer","minimum":1}}}}]}}),
     );
-    let mut session = solidcraft_engine_app::session();
+    let mut session = forma_engine_app::session();
     session.plugin_state.plugins_dir = Some(plugins.clone());
     // Grants approved for an older package: this one needs approving again.
-    session
-        .plugin_state
-        .grants
-        .insert("gears".into(), solidcraft_engine::plugin::Grants { package_hash: Some("older".into()), ..Default::default() });
+    session.plugin_state.grants.insert("gears".into(), forma_engine::plugin::Grants { package_hash: Some("older".into()), ..Default::default() });
     let mut s = Server::new(Box::new(Headless::new(session)));
     let listed = call(&mut s, 1, "tools/list", json!({}));
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -7527,7 +7533,7 @@ fn every_reply_carries_the_selection_and_none_when_nothing_is_selected() {
     let content = r["result"]["content"].as_array().unwrap();
     assert_eq!(content.len(), 2, "{r}");
     let block = content[1]["text"].as_str().unwrap();
-    assert!(block.starts_with("[Selected in SolidCraft right now: 2 item(s)."), "{block}");
+    assert!(block.starts_with("[Selected in FORMA right now: 2 item(s)."), "{block}");
     for want in ["Elements:", "face ", "· Body1", "Edge ", "index "] {
         assert!(block.contains(want), "{want:?} missing from {block}");
     }
@@ -7555,7 +7561,7 @@ fn selection_resource_and_bridged_tool_calls_expose_picked_composer_context() {
     let body_json: Value = serde_json::from_str(body_res["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert!(body_json["selection"].as_str().is_some_and(|t| t.contains("Bodies:\n- Box1")), "{body_json}");
 
-    let picked_block = "Picked context in Assistant composer:\n[Selected in SolidCraft when this message was sent: 1 item(s).]\n«1: Flat face · Box1»\nElements:\n- Flat face · Box1: name F1, planar, index 0";
+    let picked_block = "Picked context in Assistant composer:\n[Selected in FORMA when this message was sent: 1 item(s).]\n«1: Flat face · Box1»\nElements:\n- Flat face · Box1: name F1, planar, index 0";
     let picked_json = json!([
         {
             "id": 1,
@@ -7606,7 +7612,7 @@ fn the_instructions_tell_the_agent_to_use_the_selection() {
 #[test]
 fn inspect_design_lists_repeated_body_placements_and_filters_their_world_names() {
     for opts in [crate::Options::default(), crate::Options { compact: true, ..Default::default() }] {
-        let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_options(opts);
+        let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_options(opts);
         let exec = |s: &mut Server, command: &str, params: Value| tool(s, "execute", json!({"command":command, "params":params}));
         let part = exec(&mut s, "component.create", json!({"name":"Part", "grounded":false}));
         exec(&mut s, "solid.box", json!({"corner":[0,0,0], "length":10, "width":20, "height":30, "body_name":"Box", "name":"MadeBox"}));
@@ -7892,7 +7898,7 @@ fn completion_suggests_bodies_sketches_features_commands_skills_and_prompt_args(
     let cmd_sub = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://command/{id}"}), "id", "fillet");
     assert!(cmd_sub.iter().any(|c| c == "solid.fillet"), "{cmd_sub:?}");
 
-    let skills = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "skill", "solidcraft-m");
+    let skills = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "skill", "forma-m");
     assert_eq!(skills, ["solidcraft-mechanisms", "solidcraft-modeling"]);
     let all_files = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "file", "");
     assert_eq!(
@@ -8004,7 +8010,7 @@ fn batch_dry_run_refuses_disk_writing_and_external_steps_without_touching_disk_o
     let mut s = server();
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}}));
     let before = tool(&mut s, "inspect_design", json!({"measure": false, "sketches": false}));
-    let dir = tempfile::tempdir_in(solidcraft_engine::io::vfs::temp_dir()).unwrap();
+    let dir = tempfile::tempdir_in(forma_engine::io::vfs::temp_dir()).unwrap();
     let sc_path = dir.path().join("dry.sc");
     let step_path = dir.path().join("dry.step");
     let stl_path = dir.path().join("dry.stl");
@@ -8086,7 +8092,7 @@ fn batch_dry_run_default_and_false_preserve_normal_behavior() {
     assert_eq!(tool(&mut s, "inspect_design", json!({"measure": false}))["undo"], 1);
 
     // Explicit `dry_run: false` keeps edits and allows `save`.
-    let dir = tempfile::tempdir_in(solidcraft_engine::io::vfs::temp_dir()).unwrap();
+    let dir = tempfile::tempdir_in(forma_engine::io::vfs::temp_dir()).unwrap();
     let saved = dir.path().join("kept.sc");
     let r2 = tool(
         &mut s,
@@ -8232,7 +8238,7 @@ fn batch_report_gives_the_volume_a_parameter_moved_and_the_feature_it_broke() {
 
 #[test]
 fn batch_report_on_a_bridged_app_reads_the_design_around_the_one_engine_batch_call() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let reply = json!({"completed": 2, "results": [{"feature": 1}, {"body_count": 1}], "undone": 0});
     let steps = json!([{"command": "solid.box"}, {"command": "inspect.measure"}]);
     let reads = ["document.inspect", "engine.execute", "engine.execute", "engine.execute"];
@@ -8280,7 +8286,7 @@ fn batch_report_on_a_bridged_app_reads_the_design_around_the_one_engine_batch_ca
 
 #[test]
 fn batch_dry_run_works_on_bridged_app_with_and_without_engine_batch_and_reports_restore_failure() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     // Bridged app WITH `engine.batch`: takes checkpoint, runs one `engine.batch`, then restores checkpoint.
     let reply = json!({"completed": 2, "results": [{"feature": 1}, {"body_count": 1}], "undone": 0});
     let steps = json!([{"command": "solid.box"}, {"command": "inspect.measure"}]);
@@ -8354,7 +8360,7 @@ fn batch_dry_run_works_on_bridged_app_with_and_without_engine_batch_and_reports_
 /// With `expect` or `report` the batch is sent without `discard`.
 #[test]
 fn batch_dry_run_drops_the_checkpoint_when_the_app_ran_it_on_a_copy() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let steps = json!([{"command": "solid.box"}, {"command": "inspect.measure"}]);
     let forget = json!({"command": "edit.restore_checkpoint", "params": {"checkpoint": 3, "forget": true}});
     let restore = json!({"command": "edit.restore_checkpoint", "params": {"checkpoint": 3}});
@@ -8452,7 +8458,7 @@ fn batch_emits_progress_notifications_for_string_and_integer_tokens_and_none_wit
 /// `_meta.progressToken` is supplied, and emit none when `_meta.progressToken` is omitted.
 #[test]
 fn bridged_pending_wait_emits_progress_notifications_when_progress_token_supplied() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 
@@ -8509,7 +8515,7 @@ fn bridged_pending_wait_emits_progress_notifications_when_progress_token_supplie
 /// `Remote::side_channel()` → `control.cancel` and ignores mismatched `requestId`s.
 #[test]
 fn notifications_cancelled_out_of_band_cancels_matching_bridged_call_and_ignores_mismatch() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, Write};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -8616,7 +8622,7 @@ fn notifications_cancelled_aborts_local_headless_batch_and_rolls_back() {
     }
 
     let step0_done = Arc::new(AtomicBool::new(false));
-    let backend = GatedBatchBackend { headless: Headless::new(solidcraft_engine_app::session()), step0_done: step0_done.clone(), cancel_flag: None };
+    let backend = GatedBatchBackend { headless: Headless::new(forma_engine_app::session()), step0_done: step0_done.clone(), cancel_flag: None };
     let (stdin, mut to_server) = std::io::pipe().unwrap();
     let (from_server, stdout) = std::io::pipe().unwrap();
     let server_thread = std::thread::spawn(move || {
@@ -8679,7 +8685,7 @@ fn notifications_cancelled_aborts_local_headless_batch_and_rolls_back() {
 #[test]
 fn structured_results_carry_the_reply_as_data() {
     let structured = crate::Options { structured: true, ..Default::default() };
-    let mut s = Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_options(structured);
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_options(structured);
     let made = raw_tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 20, "height": 30}}));
     let r = &made["result"];
     assert_ne!(r["isError"], json!(true), "{r}");
@@ -8696,7 +8702,7 @@ fn structured_results_carry_the_reply_as_data() {
     assert!(refused["result"]["structuredContent"]["result"].as_str().is_some_and(|m| m.contains("no_such_command")), "{refused}");
 
     // Off: no structured copy on a success, as before.
-    let mut plain = Server::new(Box::new(Headless::new(solidcraft_engine_app::session())));
+    let mut plain = Server::new(Box::new(Headless::new(forma_engine_app::session())));
     let made = raw_tool(&mut plain, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 20, "height": 30}}));
     assert!(made["result"].get("structuredContent").is_none(), "{made}");
 }
@@ -8714,7 +8720,7 @@ fn structured_results_keep_notes_and_existing_keys() {
 }
 
 fn core_server() -> Server {
-    Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_options(crate::Options { core_tools: true, ..Default::default() })
+    Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_options(crate::Options { core_tools: true, ..Default::default() })
 }
 
 /// The core listing has the command search and call pair and the session tools, nothing else;
@@ -8754,7 +8760,7 @@ fn core_listing_offers_a_headless_picture() {
     let listed = call(&mut s, 1, "tools/list", json!({}));
     let shot = listed["result"]["tools"].as_array().unwrap().iter().find(|t| t["name"] == "screenshot").expect("screenshot is listed");
     let description = shot["description"].as_str().unwrap();
-    assert!(description.starts_with("A picture of the SolidCraft design") && description.contains("no arguments"), "{description}");
+    assert!(description.starts_with("A picture of the FORMA design") && description.contains("no arguments"), "{description}");
     assert!(shot["inputSchema"].get("required").is_none_or(|r| r.as_array().is_some_and(Vec::is_empty)), "nothing required: {shot}");
     let init = call(&mut s, 2, "initialize", json!({"protocolVersion": PROTOCOL_VERSION, "capabilities": {}}));
     assert!(init["result"]["instructions"].as_str().unwrap().contains("`screenshot {}`"));
@@ -8802,7 +8808,7 @@ fn core_listing_exposes_assistant_tools_for_external_desktop_clients_only() {
     };
 
     let mut external = Server::new(Box::new(DesktopCoreBackend {
-        headless: Headless::new(solidcraft_engine_app::session()),
+        headless: Headless::new(forma_engine_app::session()),
         in_app_assistant: false,
         fail_app_options: false,
     }))
@@ -8817,7 +8823,7 @@ fn core_listing_exposes_assistant_tools_for_external_desktop_clients_only() {
     assert_eq!(external_names.len(), crate::CORE_TOOLS.len() + crate::ASSISTANT_TOOLS.len());
 
     let mut in_app = Server::new(Box::new(DesktopCoreBackend {
-        headless: Headless::new(solidcraft_engine_app::session()),
+        headless: Headless::new(forma_engine_app::session()),
         in_app_assistant: true,
         fail_app_options: false,
     }))
@@ -8826,7 +8832,7 @@ fn core_listing_exposes_assistant_tools_for_external_desktop_clients_only() {
     assert_eq!(in_app_names, crate::CORE_TOOLS);
 
     let mut unavailable = Server::new(Box::new(DesktopCoreBackend {
-        headless: Headless::new(solidcraft_engine_app::session()),
+        headless: Headless::new(forma_engine_app::session()),
         in_app_assistant: false,
         fail_app_options: true,
     }))
@@ -8850,7 +8856,7 @@ fn core_instructions_name_only_listed_tools() {
     // `save` and `set_parameter` are named as batch steps, which they can be.
     for name in named {
         let known = if name.contains('.') {
-            solidcraft_engine_app::find_command(name).is_some()
+            forma_engine_app::find_command(name).is_some()
         } else {
             crate::CORE_TOOLS.contains(&name) || ["save", "set_parameter"].contains(&name)
         };
@@ -8992,7 +8998,7 @@ fn resource_subscribe_and_unsubscribe_validate_uris_and_enforce_limit() {
     assert!(bounded.subscribe("solidcraft://item/0").is_ok());
     // A 257th distinct URI is refused with InvalidParams.
     let err = bounded.subscribe("solidcraft://item/256").unwrap_err();
-    assert!(matches!(err, solidcraft_mcp_server::ResourceError::InvalidParams(_)), "{err:?}");
+    assert!(matches!(err, forma_mcp_server::ResourceError::InvalidParams(_)), "{err:?}");
     assert!(bounded.unsubscribe("solidcraft://item/0"));
     assert!(bounded.subscribe("solidcraft://item/256").is_ok());
 
@@ -9039,8 +9045,7 @@ fn mutating_tools_emit_resource_list_changed_and_updated_notifications() {
 
     let seen: Rc<RefCell<Vec<Value>>> = Rc::new(RefCell::new(Vec::new()));
     let sink = seen.clone();
-    let mut s =
-        Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_notification_sink(move |note| sink.borrow_mut().push(note));
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_notification_sink(move |note| sink.borrow_mut().push(note));
     let take = |seen: &Rc<RefCell<Vec<Value>>>| std::mem::take(&mut *seen.borrow_mut());
 
     // Subscribe to both design and static command catalog.
@@ -9139,8 +9144,7 @@ fn read_only_and_rolled_back_calls_emit_zero_spurious_notifications() {
 
     let seen: Rc<RefCell<Vec<Value>>> = Rc::new(RefCell::new(Vec::new()));
     let sink = seen.clone();
-    let mut s =
-        Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_notification_sink(move |note| sink.borrow_mut().push(note));
+    let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_notification_sink(move |note| sink.borrow_mut().push(note));
 
     assert!(s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
     assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
@@ -9262,7 +9266,7 @@ fn remote_external_changes_emit_resource_notifications_via_poll_and_serve() {
 /// MCP loop, instead of stalling behind it until deadline exceeded.
 #[test]
 fn side_call_serves_document_list_concurrently_while_slow_open_is_in_flight() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, Write};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -9345,7 +9349,7 @@ fn side_call_serves_document_list_concurrently_while_slow_open_is_in_flight() {
 /// session with no thread to read on is an error, not a panic (#26214).
 #[test]
 fn a_side_call_the_system_gives_no_thread_takes_its_turn() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, Write};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -9494,7 +9498,7 @@ fn a_side_call_with_arguments_its_tool_refuses_is_refused_not_run_without_them()
 /// `component.link_mode` call is blocked in flight on `scripted_app`, never stalling behind it.
 #[test]
 fn side_call_serves_measure_joint_list_and_component_links_concurrently_while_link_mode_is_in_flight() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::collections::HashMap;
     use std::io::{BufRead, Write};
     use std::sync::Arc;
@@ -9595,7 +9599,7 @@ fn side_call_serves_measure_joint_list_and_component_links_concurrently_while_li
 
 #[test]
 fn side_call_and_remote_read_only_classification_stay_aligned() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let read_only_commands = [
         "document.list",
         "document.revision",
@@ -9676,7 +9680,7 @@ fn side_call_and_remote_read_only_classification_stay_aligned() {
         assert!(crate::backend::remote::is_read_only_query(method, &json!({})), "{method} must be read_only");
     }
     // Design-content inspection waits behind an outstanding request on the same connection
-    // (matching SolidCraft::is_read_only on the control server); concurrent MCP calls use side_call.
+    // (matching StudioProtocol::is_read_only on the control server); concurrent MCP calls use side_call.
     assert!(!crate::backend::remote::is_read_only_query("document.inspect", &json!({})));
     assert!(crate::backend::remote::is_read_only_query("ui.documents", &json!({})));
     assert!(!crate::backend::remote::is_read_only_query("ui.documents", &json!({"action": "close"})));
@@ -9684,7 +9688,7 @@ fn side_call_and_remote_read_only_classification_stay_aligned() {
 
 #[test]
 fn document_argument_targets_remote_calls_and_guards_headless() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     for compact in [false, true] {
         let defs = crate::tool_definitions_with(crate::Options { compact, ..Default::default() });
         for name in ["execute", "batch", "inspect_design", "measure", "screenshot"] {
@@ -9711,7 +9715,7 @@ fn document_argument_targets_remote_calls_and_guards_headless() {
     assert_ne!(r["isError"], true, "{r}");
     let _log = seen.lock().unwrap();
 
-    let mut headless = Server::new(Box::new(crate::Headless::new(solidcraft_engine_app::session())));
+    let mut headless = Server::new(Box::new(crate::Headless::new(forma_engine_app::session())));
     let bad = raw_tool(&mut headless, "inspect_design", json!({"document": "other-tab", "measure": false}));
     assert_eq!(bad["result"]["isError"], true, "{bad}");
     let matching_id = {
@@ -9728,7 +9732,7 @@ fn document_argument_targets_remote_calls_and_guards_headless() {
 /// that tab is closed the call is refused instead of acting on another design.
 #[test]
 fn bridged_calls_without_document_act_on_the_tab_this_client_turned_to() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::sync::{Arc, Mutex};
     // The window: its open tabs, the tab it shows, and how many designs it made.
     let window = Arc::new(Mutex::new((vec!["first".to_string()], "first".to_string(), 0usize)));
@@ -10000,7 +10004,7 @@ fn remote_control_subscribe_pushes_changes_without_idle_revision_polling() {
 
 #[test]
 fn local_and_read_only_tools_skip_document_revision_polling() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::{Arc, Mutex};
 
@@ -10089,7 +10093,7 @@ fn local_and_read_only_tools_skip_document_revision_polling() {
 
 #[test]
 fn custom_backend_subscribe_changes_and_closed_fallback_work_in_serve() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     use std::io::{BufRead, Write};
     use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
     use std::sync::{Arc, mpsc};
@@ -10220,7 +10224,7 @@ fn custom_backend_subscribe_changes_and_closed_fallback_work_in_serve() {
 
 #[test]
 fn document_scoped_batch_preserves_explicit_app_refusal() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let (addr, seen) = scripted_app(|req| match req["method"].as_str() {
         Some("engine.batch") => {
             assert_eq!(req["params"]["document"], json!("bg-1"), "{req:?}");
@@ -10242,7 +10246,7 @@ fn document_scoped_batch_preserves_explicit_app_refusal() {
 }
 
 fn conjure_server(text_only: bool) -> Server {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     Server::new(Box::new(Headless::default())).with_options(crate::Options {
         core_tools: true,
         conjure: true,
@@ -10277,7 +10281,7 @@ fn conjure_listing_instructions_prompts_and_skill() {
         if ["closed", "valid", "problems", "warnings", "delta", "failure_type", "suggestion", "current_measurements"].contains(&name) {
             continue;
         }
-        let known = if name.contains('.') { solidcraft_engine_app::find_command(name).is_some() } else { crate::CONJURE_TOOLS.contains(&name) };
+        let known = if name.contains('.') { forma_engine_app::find_command(name).is_some() } else { crate::CONJURE_TOOLS.contains(&name) };
         assert!(known, "conjure instructions name `{name}`, which is neither a CONJURE_TOOLS tool nor a real command");
     }
 
@@ -10553,8 +10557,8 @@ fn conjure_mode_tool_swaps_mcp_in_memory_and_emits_list_changed() {
 fn conjure_bridged_internal_checkpoint_preserves_all_16_user_slots() {
     use crate::Backend;
     use std::sync::{Arc, Mutex};
-    solidcraft_engine_app::install();
-    let app = Arc::new(Mutex::new(Headless::new(solidcraft_engine_app::session())));
+    forma_engine_app::install();
+    let app = Arc::new(Mutex::new(Headless::new(forma_engine_app::session())));
     let app_for_srv = Arc::clone(&app);
     let (addr, _seen) = scripted_app(move |request| {
         let method = request["method"].as_str().unwrap_or("");
@@ -10613,8 +10617,8 @@ fn conjure_bridged_rollback_refuses_when_revision_moved_externally() {
     use crate::Backend;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
-    solidcraft_engine_app::install();
-    let app = Arc::new(Mutex::new(Headless::new(solidcraft_engine_app::session())));
+    forma_engine_app::install();
+    let app = Arc::new(Mutex::new(Headless::new(forma_engine_app::session())));
     let app_for_srv = Arc::clone(&app);
     let inject_user_edit = Arc::new(AtomicBool::new(false));
     let inject_for_srv = Arc::clone(&inject_user_edit);
@@ -10672,8 +10676,8 @@ fn conjure_bridged_rollback_refuses_when_revision_moved_externally() {
 fn conjure_bridged_camera_is_restored_via_ui_camera() {
     use crate::Backend;
     use std::sync::{Arc, Mutex};
-    solidcraft_engine_app::install();
-    let app = Arc::new(Mutex::new(Headless::new(solidcraft_engine_app::session())));
+    forma_engine_app::install();
+    let app = Arc::new(Mutex::new(Headless::new(forma_engine_app::session())));
     // Simulate a live desktop viewport camera whose `ui.camera` reply includes `up: "z"`
     // (which `view.apply` rejects, while `ui.camera` accepts verbatim).
     let initial_cam = json!({
@@ -10863,8 +10867,7 @@ fn inspect_design_and_measure_count_and_page() {
     assert!(r["results"][1]["bodies_total"] == 12 && r["results"][1]["truncated"] == true, "{r}");
 
     for compact in [false, true] {
-        let mut s =
-            Server::new(Box::new(Headless::new(solidcraft_engine_app::session()))).with_options(crate::Options { compact, ..Default::default() });
+        let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_options(crate::Options { compact, ..Default::default() });
         build(&mut s);
         let quiet = json!({"measure": false, "sketches": false, "joints": false});
         let plain = tool(&mut s, "inspect_design", quiet.clone());
@@ -10910,15 +10913,15 @@ fn too_many_connections_error_names_holding_clients() {
         let mut line = String::new();
         BufReader::new(stream.try_clone().unwrap()).read_line(&mut line).unwrap();
         let req: Value = serde_json::from_str(&line).unwrap();
-        assert_eq!(req["client"]["name"], "solidcraft-mcp");
+        assert_eq!(req["client"]["name"], "forma-mcp");
         assert_eq!(req["client"]["pid"], std::process::id());
         let reply = json!({
             "ok": false,
             "error": "too many connections",
             "limit": 16,
             "clients": [
-                {"pid": 32430, "client": "solidcraft-mcp", "subscribed": true, "idle_s": 3720},
-                {"pid": 50470, "client": "solidcraft-mcp", "idle_s": 82},
+                {"pid": 32430, "client": "forma-mcp", "subscribed": true, "idle_s": 3720},
+                {"pid": 50470, "client": "forma-mcp", "idle_s": 82},
             ],
         });
         writeln!(&stream, "{reply}").unwrap();
@@ -10927,8 +10930,8 @@ fn too_many_connections_error_names_holding_clients() {
     let err = remote.call("engine.execute", json!({"command": "solid.box"})).unwrap_err();
     assert!(err.contains("refused this call without running it"), "{err}");
     assert!(err.contains("Holding connections (2):"), "{err}");
-    assert!(err.contains("solidcraft-mcp (PID 32430, subscribed, idle 1h 2m)"), "{err}");
-    assert!(err.contains("solidcraft-mcp (PID 50470, idle 1m 22s)"), "{err}");
+    assert!(err.contains("forma-mcp (PID 32430, subscribed, idle 1h 2m)"), "{err}");
+    assert!(err.contains("forma-mcp (PID 50470, idle 1m 22s)"), "{err}");
     app.join().unwrap();
 }
 
@@ -11137,12 +11140,12 @@ fn run_script_dry_run_refuses_every_command_that_writes_a_file() {
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join("never.out").to_string_lossy().into_owned();
     let with_path = json!({"path": path, "output_path": path, "overlay": path});
-    let writers: Vec<&str> = solidcraft_engine::command_specs()
+    let writers: Vec<&str> = forma_engine::command_specs()
         .into_iter()
         .filter(|s| s.planned.is_none())
         .map(|s| s.id)
         .filter(|id| {
-            solidcraft_engine::control_pending::command_effect(id, &with_path) == solidcraft_control::Effect::WritesFile
+            forma_engine::control_pending::command_effect(id, &with_path) == forma_control::Effect::WritesFile
                 || crate::tools::dry_run_refusal(id, Some(&with_path)).is_some()
         })
         .collect();
@@ -11201,7 +11204,7 @@ fn strict_mcp_suggestions_guide_common_agent_mistakes_without_fuzzing() {
         r["result"]["content"][0]["text"].as_str().unwrap_or_default().to_string()
     };
 
-    // Unknown command ranking: dot-prefix, namespace primary verb, CAD synonyms, solidcraft. prefix, describe parity.
+    // Unknown command ranking: dot-prefix, namespace primary verb, CAD synonyms, forma. prefix, describe parity.
     assert!(err_text(&mut s, "execute", json!({"command": "sketch.line.two_point", "params": {}})).contains("closest: `sketch.line`"));
     assert!(err_text(&mut s, "execute", json!({"command": "body.appearance", "params": {}})).contains("closest: `appearance.assign`"));
     assert!(err_text(&mut s, "execute", json!({"command": "material.set", "params": {}})).contains("closest: `material.assign`"));
@@ -11209,9 +11212,9 @@ fn strict_mcp_suggestions_guide_common_agent_mistakes_without_fuzzing() {
     assert!(err_text(&mut s, "execute", json!({"command": "body.move", "params": {}})).contains("closest: `solid.move`"));
     assert!(err_text(&mut s, "execute", json!({"command": "solid.translate", "params": {}})).contains("closest: `solid.move`"));
     assert!(err_text(&mut s, "execute", json!({"command": "feature.update", "params": {}})).contains("closest: `timeline.edit`"));
-    assert!(err_text(&mut s, "execute", json!({"command": "solidcraft.skill_reference", "params": {}})).contains("is an MCP tool"));
-    let e = err_text(&mut s, "execute", json!({"command": "solidcraft.undo", "params": {}}));
-    assert!(e.starts_with("unknown command `solidcraft.undo`") && e.contains("`edit.undo`"), "{e}");
+    assert!(err_text(&mut s, "execute", json!({"command": "forma.skill_reference", "params": {}})).contains("is an MCP tool"));
+    let e = err_text(&mut s, "execute", json!({"command": "forma.undo", "params": {}}));
+    assert!(e.starts_with("unknown command `forma.undo`") && e.contains("`edit.undo`"), "{e}");
     let e = err_text(&mut s, "execute", json!({"command": "sketch.color.set", "params": {}}));
     assert!(!e.contains("appearance.assign"), "{e}");
     let e = err_text(&mut s, "execute", json!({"command": "component.color.set", "params": {}}));

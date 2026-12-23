@@ -1,6 +1,6 @@
 //! Settings an organization's administrator sets for the people who use this computer (#10260).
 //!
-//! On Windows the administrator writes values under `Software\Policies\SolidCraft`, with Group
+//! On Windows the administrator writes values under `Software\Policies\FORMA`, with Group
 //! Policy or Intune (the templates are in `packaging/windows/policies/`). On macOS they are a
 //! managed preference of the app's domain ([`MACOS_DOMAIN`]), from a configuration profile or MDM.
 //! On Linux and FreeBSD they are the JSON file [`SYSTEM_FILE`]. A value there is mandatory: it
@@ -12,7 +12,7 @@
 //! computer's managed preferences over the user's), value by value. A value of the wrong type or
 //! outside its range counts as not set. Nothing is written,
 //! nothing is sent anywhere, and a computer without these values behaves as it always has.
-//! Policy is read once, when SolidCraft starts.
+//! Policy is read once, when FORMA starts.
 //!
 //! This is not the launcher of `update::managed_by`, which installs and updates a copy.
 
@@ -20,7 +20,7 @@ use crate::SolveApp;
 use std::collections::BTreeMap;
 
 /// The registry key of the mandatory values, under either hive.
-pub const KEY: &str = r"Software\Policies\SolidCraft";
+pub const KEY: &str = r"Software\Policies\FORMA";
 
 /// The subkey of [`KEY`] with the recommended values.
 pub const RECOMMENDED: &str = "Recommended";
@@ -56,7 +56,7 @@ enum Kind {
     Switch,
     /// A `REG_SZ`: one of [`crate::prefs::UNITS`].
     Units,
-    /// A `REG_SZ`: `system` or the id of a language SolidCraft has.
+    /// A `REG_SZ`: `system` or the id of a language FORMA has.
     Language,
     /// A `REG_DWORD` from 0 to `max`.
     Number { max: u32 },
@@ -197,7 +197,7 @@ pub const THEME_FILE: &str = "ThemeFile";
 /// Features that send data outside the organization, or keep a copy of a design on the
 /// computer, and that its policy can turn off: the policy's value name (`REG_DWORD`, 0 turns the
 /// feature off, 1 leaves it on) and the feature. The host reads `crash_reports` before it installs
-/// crash capture (`solidcraft_engine::crash`).
+/// crash capture (`forma_engine::crash`).
 pub const ALLOWS: &[(&str, &str)] =
     &[("AllowCrashReports", "crash_reports"), ("AllowEasyPrint", "easyprint"), ("AllowProblemReports", "problem_reports")];
 
@@ -226,9 +226,9 @@ pub const MAX_FEED_URL: usize = 2048;
 /// The longest organization name shown, in characters; a longer one is cut.
 pub const MAX_NAME: usize = 64;
 
-/// The folder SolidCraft writes its log in (`crate::log_file`), in place of
+/// The folder FORMA writes its log in (`crate::log_file`), in place of
 /// `<data folder>/logs`: a `REG_SZ` or `REG_EXPAND_SZ` full path, in which each `%NAME%` is
-/// the environment variable `NAME` of the person running SolidCraft (`%LOCALAPPDATA%`,
+/// the environment variable `NAME` of the person running FORMA (`%LOCALAPPDATA%`,
 /// `%USERNAME%`). Mandatory only; it locks nothing.
 pub const LOG_FOLDER: &str = "LogFolder";
 
@@ -236,7 +236,7 @@ pub const LOG_FOLDER: &str = "LogFolder";
 pub const MAX_LOG_FOLDER: usize = 4096;
 
 /// The macOS preference domain of the managed values: the app's bundle identifier.
-pub const MACOS_DOMAIN: &str = "io.tangencylabs.solidcraft";
+pub const MACOS_DOMAIN: &str = "ai.hermon.forma";
 
 /// Where macOS keeps the managed preferences a profile installs: the computer's in this folder,
 /// a user's in its subfolder named after the user.
@@ -244,12 +244,12 @@ pub const MACOS_MANAGED: &str = "/Library/Managed Preferences";
 
 /// The policy file of Linux and FreeBSD: a JSON object like [`FILE_ENV`]'s. A file that anyone
 /// may write is not the administrator's and counts as no policy.
-pub const SYSTEM_FILE: &str = "/etc/solidcraft/policy.json";
+pub const SYSTEM_FILE: &str = "/etc/forma/policy.json";
 
 /// A policy file for tests and screenshots: a JSON object of the same value names, with the
 /// recommended ones in a `Recommended` object. A value the registry sets wins, so the variable
 /// cannot loosen an administrator's policy.
-pub const FILE_ENV: &str = "SOLIDCRAFT_POLICY_FILE";
+pub const FILE_ENV: &str = "FORMA_POLICY_FILE";
 
 /// A policy file is a few lines.
 #[cfg(not(target_arch = "wasm32"))]
@@ -482,8 +482,8 @@ fn parse(kind: Kind, value: &Value) -> Option<Setting> {
         }
         (Kind::Language, Value::Text(text)) if text.len() <= MAX_CHOICE => {
             let text = text.trim();
-            if text.eq_ignore_ascii_case(solidcraft_ui_text::SYSTEM) {
-                return Some(Setting::Text(solidcraft_ui_text::SYSTEM.into()));
+            if text.eq_ignore_ascii_case(forma_ui_text::SYSTEM) {
+                return Some(Setting::Text(forma_ui_text::SYSTEM.into()));
             }
             crate::i18n::LOCALES.iter().find(|locale| locale.id.eq_ignore_ascii_case(text)).map(|locale| Setting::Text(locale.id.into()))
         }
@@ -525,7 +525,7 @@ fn log_folder(value: &Value) -> Option<std::path::PathBuf> {
 }
 
 /// `value` as a [`LOG_FOLDER`]: trimmed, each `%NAME%` replaced by `var(NAME)`, then a full
-/// path (a relative one would depend on where SolidCraft was started) without control
+/// path (a relative one would depend on where FORMA was started) without control
 /// characters, at most [`MAX_LOG_FOLDER`] bytes; None for anything else. A variable that is
 /// not set or is empty, a lone `%`, or a name with a separator in it is None, not a folder
 /// with `%` in its name: two people would share it.
@@ -670,12 +670,12 @@ impl Policy {
         locked
     }
 
-    /// The administrator set a mandatory value: SolidCraft says it is managed.
+    /// The administrator set a mandatory value: FORMA says it is managed.
     pub fn managed(&self) -> bool {
         self.mandatory.any()
     }
 
-    /// The folder the administrator gave for SolidCraft's log, if any.
+    /// The folder the administrator gave for FORMA's log, if any.
     pub fn log_folder(&self) -> Option<&std::path::Path> {
         self.mandatory.log_folder.as_deref()
     }
@@ -985,7 +985,7 @@ pub fn badge(app: &mut SolveApp, ui: &mut egui::Ui, span: egui::Rect, labeled: b
 /// (Preferences and About). `handle` names it for scenarios.
 pub fn note(app: &SolveApp, ui: &mut egui::Ui, handle: &str) {
     let Some(text) = app.policy.managed_by() else { return };
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let line = ui.horizontal(|ui| {
         let (icon, _) = ui.allocate_exact_size(egui::vec2(t.space_16, t.space_16), egui::Sense::hover());
         crate::icons::paint_ink(ui.painter(), icon, "briefcase", t.text_dim);
@@ -1292,7 +1292,7 @@ mod tests {
 
     #[test]
     fn language_takes_system_or_a_language_the_app_has_and_anything_else_is_not_set() {
-        assert_eq!(one("Language", Value::Text("System".into())), text(solidcraft_ui_text::SYSTEM));
+        assert_eq!(one("Language", Value::Text("System".into())), text(forma_ui_text::SYSTEM));
         for locale in crate::i18n::LOCALES {
             assert_eq!(one("Language", Value::Text(locale.id.to_ascii_uppercase())), text(locale.id), "{}", locale.id);
         }
@@ -1417,7 +1417,7 @@ mod tests {
     #[test]
     fn the_log_folder_is_a_full_path_on_one_line_and_anything_else_is_not_set() {
         let folder = |v: Value| layer(&[(LOG_FOLDER, v)]).log_folder;
-        let full = if cfg!(windows) { r"C:\ProgramData\ACME\SolidCraft logs" } else { "/var/log/acme/solidcraft" };
+        let full = if cfg!(windows) { r"C:\ProgramData\ACME\FORMA logs" } else { "/var/log/acme/forma" };
         assert_eq!(folder(Value::Text(format!("  {full} "))).as_deref(), Some(std::path::Path::new(full)));
         for hostile in [
             Value::Text(String::new()),
@@ -1480,7 +1480,7 @@ mod tests {
     #[test]
     fn the_update_feed_is_one_https_url_without_credentials_and_anything_else_is_not_set() {
         let url = |v: Value| layer(&[(UPDATE_FEED_URL, v)]).update_feed_url;
-        let good = "https://updates.example.org/solidcraft/latest.json";
+        let good = "https://updates.example.org/forma/latest.json";
         assert_eq!(url(Value::Text(good.into())).as_deref(), Some(good));
         assert_eq!(url(Value::Text(format!("  {good}\n"))).as_deref(), Some(good), "spaces around it do not matter");
         assert_eq!(url(Value::Text("HTTPS://updates.example.org:8443/a?b=c".into())).as_deref(), Some("HTTPS://updates.example.org:8443/a?b=c"));
@@ -1493,7 +1493,7 @@ mod tests {
             Value::Text(String::new()),
             Value::Text("http://updates.example.org/latest.json".into()),
             Value::Text("ftp://updates.example.org/latest.json".into()),
-            Value::Text("file:///etc/solidcraft/latest.json".into()),
+            Value::Text("file:///etc/forma/latest.json".into()),
             Value::Text("/updates/latest.json".into()),
             Value::Text("updates.example.org/latest.json".into()),
             Value::Text("//updates.example.org/latest.json".into()),
@@ -1540,14 +1540,14 @@ mod tests {
     #[test]
     fn the_theme_file_is_one_line_path_and_anything_else_is_not_set() {
         assert_eq!(one(THEME_FILE, Value::Text(r"  C:\ProgramData\ACME\theme.json ".into())), text(r"C:\ProgramData\ACME\theme.json"));
-        assert_eq!(one(THEME_FILE, Value::Text("/etc/solidcraft/acme-theme.json".into())), text("/etc/solidcraft/acme-theme.json"));
+        assert_eq!(one(THEME_FILE, Value::Text("/etc/forma/acme-theme.json".into())), text("/etc/forma/acme-theme.json"));
         for hostile in [
             Value::Text(String::new()),
             Value::Text("  ".into()),
             Value::Text("a\nb".into()),
             Value::Text("a\u{0}b".into()),
-            Value::Text("\n/etc/solidcraft/theme.json\t".into()),
-            Value::Text("/etc/solidcraft/theme.json\r\n".into()),
+            Value::Text("\n/etc/forma/theme.json\t".into()),
+            Value::Text("/etc/forma/theme.json\r\n".into()),
             Value::Text("x".repeat(5000)),
             Value::Number(1),
         ] {
@@ -1558,7 +1558,7 @@ mod tests {
     #[test]
     fn the_settings_profile_is_one_line_absolute_path_and_anything_else_is_not_set() {
         let set = |value: Value| layer(&[(SETTINGS_PROFILE, value)]).settings_profiles.into_iter().next();
-        let absolute = if cfg!(windows) { r"C:\ProgramData\ACME\profile.json" } else { "/etc/solidcraft/profile.json" };
+        let absolute = if cfg!(windows) { r"C:\ProgramData\ACME\profile.json" } else { "/etc/forma/profile.json" };
         assert!(layer(&[]).settings_profiles.is_empty());
         assert_eq!(set(Value::Text(format!("  {absolute} "))).as_deref(), Some(absolute));
         let wide = format!("{}{}", if cfg!(windows) { r"C:\" } else { "/" }, "é".repeat(crate::theme_files::MAX_FOLLOW_PATH - 3));
@@ -1604,7 +1604,7 @@ mod tests {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let unique = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-        let dir = std::env::temp_dir().join(format!("solidcraft-policy-{name}-{}-{unique}-{nanos}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-policy-{name}-{}-{unique}-{nanos}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         Scratch(dir)
     }
@@ -1699,7 +1699,7 @@ mod tests {
     #[test]
     fn any_mandatory_value_makes_the_computer_managed_and_a_recommended_one_does_not() {
         crate::i18n::install();
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         assert!(!Policy::default().managed());
         assert_eq!(Policy::default().managed_by(), None);
         let named = Policy::from_json(r#"{"OrganizationName": "ACME"}"#);
@@ -1817,7 +1817,7 @@ mod tests {
         h.frame();
         assert!(h.app.preferences.show_discord_button);
         // Preferences shows each row greyed out with who set it.
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         crate::prefs::reveal_preference(&mut h, "prefs:show_donate_button");
         let tree = h.output.accesskit_update.as_ref().expect("an accessibility tree");
         for (label, on) in [("Show Donate button", false), ("Show Discord button", true)] {
@@ -1856,7 +1856,7 @@ mod tests {
         assert!(h.widget("Set by your organization").is_some(), "the export dialog says who set the choice");
         h.app.dialog = None;
         // Preferences shows the status bar row greyed out with who set it.
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         h.call("ui.prefs", json!({"open": "Layout"}));
         h.frames(3);
         crate::prefs::reveal_preference(&mut h, "prefs:status_bar");
@@ -2001,7 +2001,7 @@ mod tests {
         h.frame();
         assert_eq!((h.app.preferences.layout, h.app.ui.layout), (LayoutMode::Docked, LayoutMode::Docked));
         // Preferences shows the Panel style greyed out with who set it.
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         h.call("ui.prefs", json!({"open": "Layout"}));
         h.frames(3);
         let tree = h.output.accesskit_update.as_ref().expect("an accessibility tree");
@@ -2029,8 +2029,8 @@ mod tests {
         // Send to Slicer and Open in EasyPrint both start on the organization's slicer, greyed out and
         // noted; it stays when it is not installed, and sending keeps the person's own choice. On a
         // machine with installs of it, the dialog starts on one of them (`orca#<install>`).
-        let installed: Vec<String> = solidcraft_engine::slicers::detect().into_iter().filter(|s| s.base_id() == "orca").map(|s| s.id).collect();
-        let _language = solidcraft_ui_text::scope("en");
+        let installed: Vec<String> = forma_engine::slicers::detect().into_iter().filter(|s| s.base_id() == "orca").map(|s| s.id).collect();
+        let _language = forma_ui_text::scope("en");
         h.app.run("solid.box", json!({"length": 40, "width": 30, "height": 10})).unwrap();
         for id in ["file.send_to_slicer", "file.open_in_easyprint"] {
             h.app.dialog = None;
@@ -2047,7 +2047,7 @@ mod tests {
         assert_eq!(saved(&h.app)["send_slicer"], json!("prusa"));
         // A slicer none of the choices is no policy, and the choices are the engine's slicers and EasyPrint.
         assert!(Policy::from_json(r#"{"Slicer": "custom"}"#).locked().is_empty());
-        let known: Vec<_> = solidcraft_engine::slicers::ids().chain(["easyprint"]).collect();
+        let known: Vec<_> = forma_engine::slicers::ids().chain(["easyprint"]).collect();
         assert_eq!(SLICERS, known.as_slice());
     }
 
@@ -2083,7 +2083,7 @@ mod tests {
         assert_eq!(h.call("ui.prefs", json!({"theme_follow": "other.json"}))["ok"], json!(false));
         assert_eq!(h.app.preferences.theme, "nord");
         // Preferences shows the theme greyed out with who set it.
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         h.call("ui.prefs", json!({"open": "Appearance"}));
         h.frames(3);
         assert!(h.widget("Set by your organization").is_some());
@@ -2099,7 +2099,7 @@ mod tests {
     fn the_interface_font_is_set_by_the_policy_and_an_unknown_one_leaves_the_built_in_font() {
         use serde_json::json;
         crate::i18n::install();
-        let family = solidcraft_engine::sketch::DEFAULT_FONT_FAMILY;
+        let family = forma_engine::sketch::DEFAULT_FONT_FAMILY;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.policy = Policy::from_json(&json!({ "InterfaceFont": format!(" {family} ") }).to_string());
@@ -2111,7 +2111,7 @@ mod tests {
         assert_eq!(refused["ok"], json!(false), "{refused}");
         assert_eq!(h.app.preferences.ui_font, family);
         // Preferences shows the font greyed out with who set it.
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         h.call("ui.prefs", json!({"open": "Appearance"}));
         h.frames(3);
         assert!(h.widget("Set by your organization").is_some());
@@ -2129,10 +2129,10 @@ mod tests {
     #[test]
     fn a_theme_file_policy_is_followed_and_cannot_be_stopped_or_changed() {
         use egui::Color32;
+        use forma_theme::Tokens;
         use serde_json::json;
-        use solidcraft_theme::Tokens;
         crate::i18n::install();
-        let dir = std::env::temp_dir().join(format!("solidcraft-policy-theme-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-policy-theme-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("acme-theme.json");
         let path = file.to_string_lossy().to_string();
@@ -2183,7 +2183,7 @@ mod tests {
         assert!(out["result"]["policy"]["locked"].as_array().is_some_and(|l| l.contains(&json!("theme_follow"))), "{out}");
 
         // Preferences shows the row greyed out with who set it.
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         h.call("ui.prefs", json!({"open": "Appearance"}));
         h.frames(4);
         crate::prefs::reveal_preference(&mut h, "prefs:theme_follow_toggle");
@@ -2210,8 +2210,8 @@ mod tests {
 
     #[test]
     fn the_templates_offer_every_policy_the_app_reads() {
-        let admx = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/windows/policies/solidcraft.admx"));
-        let adml = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/windows/policies/en-US/solidcraft.adml"));
+        let admx = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/windows/policies/forma.admx"));
+        let adml = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/windows/policies/en-US/forma.adml"));
         for name in LOCKS.iter().map(|lock| lock.policy).chain(ALLOWS.iter().map(|(policy, _)| *policy)).chain([
             LOG_FOLDER,
             ORGANIZATION_NAME,
@@ -2220,8 +2220,8 @@ mod tests {
             UPDATE_FEED_URL,
             UPDATE_MAX_VERSION,
         ]) {
-            assert!(admx.contains(&format!(r#"valueName="{name}""#)), "{name} is missing from solidcraft.admx");
-            assert!(adml.contains(&format!(r#"<string id="{name}">"#)), "{name} is missing from solidcraft.adml");
+            assert!(admx.contains(&format!(r#"valueName="{name}""#)), "{name} is missing from forma.admx");
+            assert!(adml.contains(&format!(r#"<string id="{name}">"#)), "{name} is missing from forma.adml");
         }
         for lock in LOCKS {
             if let Kind::Choice(ids) = lock.kind {
@@ -2233,7 +2233,7 @@ mod tests {
         for unit in crate::prefs::UNITS {
             assert!(admx.contains(&format!("<string>{unit}</string>")), "DefaultUnits offers no {unit}");
         }
-        solidcraft_look::install_tables();
+        forma_look::install_tables();
         assert!(crate::theme_files::builtin().len() > 2, "the built-in themes are installed");
         for id in ["dark", "light"].into_iter().chain(crate::theme_files::builtin().iter().map(|t| t.id.as_str())) {
             assert!(admx.contains(&format!("<string>{id}</string>")), "Theme offers no {id}");
@@ -2285,7 +2285,7 @@ mod tests {
         #[cfg(all(unix, not(target_os = "macos")))]
         {
             use std::os::unix::fs::PermissionsExt as _;
-            let dir = std::env::temp_dir().join(format!("solidcraft-policy-file-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("forma-policy-file-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let path = dir.join("policy.json");
             std::fs::write(&path, r#"{"UsageStatistics": 0}"#).unwrap();
@@ -2303,9 +2303,9 @@ mod tests {
         let linux = Policy::from_json(include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/linux/policies/policy.json")));
         assert_eq!(linux.locked(), ["check_updates", "usage_statistics"]);
         assert_eq!(linux.organization(), Some("Example Corp"));
-        assert_eq!(linux.update_feed_url(), Some("https://updates.example.org/solidcraft/latest.json"));
-        let admx = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/windows/policies/solidcraft.admx"));
-        let mobileconfig = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/macos/policies/solidcraft.mobileconfig"));
+        assert_eq!(linux.update_feed_url(), Some("https://updates.example.org/forma/latest.json"));
+        let admx = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/windows/policies/forma.admx"));
+        let mobileconfig = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/packaging/macos/policies/forma.mobileconfig"));
         for name in [CHECK_FOR_UPDATES, USAGE_STATISTICS, UPDATE_CHECK_INTERVAL, ORGANIZATION_NAME, UPDATE_FEED_URL] {
             assert!(admx.contains(&format!("valueName=\"{name}\"")), "{name} in the ADMX");
             assert!(mobileconfig.contains(&format!("<key>{name}</key>")), "{name} in the profile");
@@ -2318,11 +2318,11 @@ mod tests {
 mod update_max_version_tests {
     #[test]
     fn update_max_version_windows_support_starts_at_0_70() {
-        let admx = include_str!("../../../packaging/windows/policies/solidcraft.admx");
+        let admx = include_str!("../../../packaging/windows/policies/forma.admx");
         let policy = admx.split("<policy name=\"UpdateMaxVersion\"").nth(1).unwrap().split("</policy>").next().unwrap();
-        assert!(policy.contains("SUPPORTED_SolidCraft_0_70"));
-        let adml = include_str!("../../../packaging/windows/policies/en-US/solidcraft.adml");
-        assert!(adml.contains("id=\"SUPPORTED_SolidCraft_0_70\">SolidCraft 0.70 or later"));
+        assert!(policy.contains("SUPPORTED_FORMA_0_70"));
+        let adml = include_str!("../../../packaging/windows/policies/en-US/forma.adml");
+        assert!(adml.contains("id=\"SUPPORTED_FORMA_0_70\">FORMA 0.70 or later"));
     }
 
     #[test]

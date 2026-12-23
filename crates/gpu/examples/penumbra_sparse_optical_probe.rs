@@ -6,14 +6,14 @@ mod core {
 }
 mod certificate {
     use super::core::V3;
-    #[cfg(test)]
-    use robust::{Coord3D, orient3d};
-    use solidcraft_geom::Vec3Geom;
-    use solidcraft_kernel_api::Vec3;
-    use solidcraft_render::{
+    use forma_geom::Vec3Geom;
+    use forma_kernel_api::Vec3;
+    use forma_render::{
         job::{CancelToken, ErrorCode, JobError, Result},
         optical_boundary::{ContactIndex, forbidden_contact},
     };
+    #[cfg(test)]
+    use robust::{Coord3D, orient3d};
     use std::collections::{BTreeMap, BTreeSet};
 
     pub(super) const MAX_FACES: usize = 128;

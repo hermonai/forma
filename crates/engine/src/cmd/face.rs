@@ -3,10 +3,10 @@
 //! edges become lines, circular edges circles or arcs, anything else a chain of lines.
 
 use cad_values::{Vec2, Vec3};
+use forma_doc::{EmbossFace, apply_point, mat_inverse, mat_mul};
+use forma_geom::prelude::*;
+use forma_kernel::SketchPlane;
 use serde_json::{Value, json};
-use solidcraft_doc::{EmbossFace, apply_point, mat_inverse, mat_mul};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::SketchPlane;
 
 use crate::params::{bad, str_, vec3};
 use crate::{Result, Session};
@@ -29,7 +29,7 @@ pub(super) fn face_normal_in(s: &Session, p: Vec3, body: Option<&str>) -> Option
 /// The outward normal of the face `hit` names when it is planar: a B-rep face's from its exact
 /// plane ([`exact_plane_normal`]), a mesh body's facet's from its first triangle, as a mesh body
 /// has no exact faces.
-fn face_normal_of(st: &solidcraft_doc::ModelState, hit: &FaceHit) -> Option<Vec3> {
+fn face_normal_of(st: &forma_doc::ModelState, hit: &FaceHit) -> Option<Vec3> {
     let b = st.body(&hit.body)?;
     if b.body.is_mesh() {
         return super::mesh::facet_normals(b, hit.face).first().copied();
@@ -42,7 +42,7 @@ fn face_normal_of(st: &solidcraft_doc::ModelState, hit: &FaceHit) -> Option<Vec3
 /// revolution the kernel finds flat (a disc a record keeps as a revolution) is a plane, as New
 /// Sketch's picker takes it (`Body::sketch_plane_of_face`). `None` for a mesh body, which has no
 /// exact faces (its triangles answer), and for no body of that name.
-fn exact_plane_normal(st: &solidcraft_doc::ModelState, name: &str, f: u32) -> Option<Option<Vec3>> {
+fn exact_plane_normal(st: &forma_doc::ModelState, name: &str, f: u32) -> Option<Option<Vec3>> {
     let b = st.body(name)?;
     if b.body.is_mesh() {
         return None;
@@ -73,7 +73,7 @@ pub(super) fn face_normal_world(s: &Session, p: Vec3) -> Option<Vec3> {
 
 /// The body and outward normal of the mesh body's facet at the world point `p` of `st`; `None`
 /// when the face there belongs to a B-rep body, or is not near `p`.
-pub(crate) fn mesh_facet(st: &solidcraft_doc::ModelState, p: Vec3) -> Option<(String, Vec3)> {
+pub(crate) fn mesh_facet(st: &forma_doc::ModelState, p: Vec3) -> Option<(String, Vec3)> {
     let hit = face_at_state(st, p, None).ok().flatten()?;
     let b = st.body(&hit.body)?;
     if !hit.near() || !b.body.is_mesh() {
@@ -110,27 +110,23 @@ pub(super) fn face_ref(s: &Session, v: &Value, body: Option<&str>, cmd: &str) ->
         FaceRefForm::Point(p) => Ok(p),
         FaceRefForm::Name(name) => {
             let st = if crate::frames::mapped() { s.model.state() } else { s.world_state()? };
-            solidcraft_doc::naming::named_face_point(&st, body, name).map_err(|why| bad(cmd, why))
+            forma_doc::naming::named_face_point(&st, body, name).map_err(|why| bad(cmd, why))
         }
     }
 }
 
 /// Resolve a single face on this exact model (placed or local). Unlike Offset Face,
 /// Transform Face must know which owner's frame to use before interpreting the motion.
-pub(crate) fn transform_face_owner<'a>(
-    st: &'a solidcraft_doc::ModelState,
-    face: &Value,
-    body: Option<&str>,
-) -> Result<&'a solidcraft_doc::ModelBody> {
+pub(crate) fn transform_face_owner<'a>(st: &'a forma_doc::ModelState, face: &Value, body: Option<&str>) -> Result<&'a forma_doc::ModelBody> {
     let cmd = "solid.transform_face";
     let point = match face_ref_form(face).map_err(|why| bad(cmd, why))? {
         FaceRefForm::Name(name) => {
-            let hit = solidcraft_doc::naming::locate_one(st, body, name).map_err(|why| bad(cmd, why))?;
+            let hit = forma_doc::naming::locate_one(st, body, name).map_err(|why| bad(cmd, why))?;
             return st.bodies.get(hit.body).ok_or_else(|| bad(cmd, format!("no face is named `{name}`")));
         }
         FaceRefForm::Point(p) => p,
     };
-    let holds = |b: &solidcraft_doc::ModelBody| -> Result<bool> {
+    let holds = |b: &forma_doc::ModelBody| -> Result<bool> {
         Ok(!b.body.is_mesh() && near_bounds(b, point) && b.body.face_at_point(point).map_err(|e| bad(cmd, e.to_string()))?.is_some())
     };
     if let Some(name) = body {
@@ -141,7 +137,7 @@ pub(crate) fn transform_face_owner<'a>(
         }
         return holds(b)?.then_some(b).ok_or_else(|| bad(cmd, format!("the picked point is not on a face of `{name}`")));
     }
-    let mut owner: Option<&solidcraft_doc::ModelBody> = None;
+    let mut owner: Option<&forma_doc::ModelBody> = None;
     for b in &st.bodies {
         if holds(b)? {
             if let Some(other) = owner {
@@ -151,7 +147,7 @@ pub(crate) fn transform_face_owner<'a>(
         }
     }
     owner.ok_or_else(|| {
-        let why = solidcraft_doc::construct::mesh_pick_refusal(st, point);
+        let why = forma_doc::construct::mesh_pick_refusal(st, point);
         bad(cmd, why.as_deref().unwrap_or("the picked point is not on a body face"))
     })
 }
@@ -197,7 +193,7 @@ pub(super) fn faces_body(s: &Session, p: &Value, refs: &[Value], points: &[Vec3]
 /// that was resolved against the placed model names its bodies, as for [`face_at_in`] (#419).
 /// A body's exact box, grown by a micrometre, skips bodies away from the point before the
 /// kernel's exact classification decides.
-pub(super) fn bodies_on_boundary(st: &solidcraft_doc::ModelState, p: Vec3) -> Vec<String> {
+pub(super) fn bodies_on_boundary(st: &forma_doc::ModelState, p: Vec3) -> Vec<String> {
     if let Some(names) = crate::frames::picked(p).filter(|n| !n.is_empty()) {
         return model_names(st, &names);
     }
@@ -207,7 +203,7 @@ pub(super) fn bodies_on_boundary(st: &solidcraft_doc::ModelState, p: Vec3) -> Ve
 /// [`bodies_on_boundary`] for the running command's `nth` pick seen at `p` (counting from 0): two
 /// picks on parts placed apart can be one point in their own frames, and the first pick's bodies
 /// are not the second's.
-pub(super) fn bodies_on_boundary_nth(st: &solidcraft_doc::ModelState, p: Vec3, nth: usize) -> Vec<String> {
+pub(super) fn bodies_on_boundary_nth(st: &forma_doc::ModelState, p: Vec3, nth: usize) -> Vec<String> {
     match crate::frames::picked_nth(p, nth).filter(|n| !n.is_empty()) {
         Some(names) => model_names(st, &names),
         None => bodies_holding(st, p),
@@ -215,16 +211,16 @@ pub(super) fn bodies_on_boundary_nth(st: &solidcraft_doc::ModelState, p: Vec3, n
 }
 
 /// The bodies whose exact boundary holds `p`, in model order.
-fn bodies_holding(st: &solidcraft_doc::ModelState, p: Vec3) -> Vec<String> {
+fn bodies_holding(st: &forma_doc::ModelState, p: Vec3) -> Vec<String> {
     st.bodies
         .iter()
         .filter(|b| near_bounds(b, p))
-        .filter(|b| matches!(b.body.classify_point(p), Ok(solidcraft_kernel::PointClass::OnBoundary)))
+        .filter(|b| matches!(b.body.classify_point(p), Ok(forma_kernel::PointClass::OnBoundary)))
         .map(|b| b.name.clone())
         .collect()
 }
 
-fn near_bounds(b: &solidcraft_doc::ModelBody, p: Vec3) -> bool {
+fn near_bounds(b: &forma_doc::ModelBody, p: Vec3) -> bool {
     let Ok(bounds) = b.body.exact_bounds() else { return true };
     let (lo, hi, grow) = (bounds.min, bounds.max, 1e-3);
     p.x >= lo.x - grow && p.x <= hi.x + grow && p.y >= lo.y - grow && p.y <= hi.y + grow && p.z >= lo.z - grow && p.z <= hi.z + grow
@@ -275,11 +271,11 @@ impl FacesBody {
     pub fn explain(&self, s: &Session, err: crate::EngineError) -> crate::EngineError {
         let Some((pt, tied)) = &self.tie else { return err };
         let text = err.to_string();
-        let Some((_, lost)) = solidcraft_doc::reselect_parts(&text) else { return err };
+        let Some((_, lost)) = forma_doc::reselect_parts(&text) else { return err };
         let st = s.model.state();
         let holds = |name: &str| lost == name || lost.strip_prefix(name).is_some_and(|rest| rest.starts_with('#') || rest.starts_with('['));
         let tied_face_lost =
-            tied.iter().any(|b| st.body(b).and_then(|b| solidcraft_doc::naming::face_name_at_body(b, *pt)).is_some_and(|name| holds(&name)));
+            tied.iter().any(|b| st.body(b).and_then(|b| forma_doc::naming::face_name_at_body(b, *pt)).is_some_and(|name| holds(&name)));
         if !tied_face_lost {
             return err;
         }
@@ -375,7 +371,7 @@ pub(super) fn body_under_pick(s: &Session, p: Vec3, nth: usize) -> Option<String
 }
 
 /// The names the model gives the bodies a pick met.
-fn model_names(st: &solidcraft_doc::ModelState, names: &[String]) -> Vec<String> {
+fn model_names(st: &forma_doc::ModelState, names: &[String]) -> Vec<String> {
     names.iter().map(|n| st.bodies.iter().find(|b| b.definition_name() == n.as_str()).map(|b| b.name.clone()).unwrap_or_else(|| n.clone())).collect()
 }
 
@@ -384,7 +380,7 @@ fn model_names(st: &solidcraft_doc::ModelState, names: &[String]) -> Vec<String>
 /// faces, never by its display mesh; a mesh body has no exact faces, so its nearest facet answers.
 /// Where faces of several bodies are equally near (bodies touching flush), the pick is ambiguous:
 /// `Err` names those bodies, in model order.
-pub(super) fn face_at_state(st: &solidcraft_doc::ModelState, p: Vec3, only: Option<&str>) -> std::result::Result<Option<FaceHit>, Vec<String>> {
+pub(super) fn face_at_state(st: &forma_doc::ModelState, p: Vec3, only: Option<&str>) -> std::result::Result<Option<FaceHit>, Vec<String>> {
     if !p.is_finite() {
         return Ok(None);
     }
@@ -538,9 +534,9 @@ pub(super) fn sketch_of_faces(s: &mut Session, points: &[Vec3], cmd: &str, face_
 }
 
 /// A point inside face `face` of `b`, off its boundary, from the kernel
-/// ([`solidcraft_kernel::Body::point_inside_face`]): a B-rep face's internal point, or a mesh
+/// ([`forma_kernel::Body::point_inside_face`]): a B-rep face's internal point, or a mesh
 /// body's facet's, the centroid of its largest triangle.
-fn point_inside(b: &solidcraft_doc::ModelBody, face: u32) -> Option<Vec3> {
+fn point_inside(b: &forma_doc::ModelBody, face: u32) -> Option<Vec3> {
     b.body.point_inside_face(face as usize).ok().filter(|p| p.is_finite())
 }
 

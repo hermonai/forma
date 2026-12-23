@@ -1,9 +1,9 @@
 //! solidcore's placement maths ([`Affine`]): each the solidcore-ops call this crate's callers
 //! made before the interface existed, its refusal's words kept whole.
 
+use forma_kernel_api::{Affine, AffineRefused, AxisRefusal, LoopPlacement, Matrix, SignedArea};
 use solidcore_ops::{affine as ops, prism};
 use solidcore_record::{Loop2, Region2, Seg2, Vec2};
-use solidcraft_kernel_api::{Affine, AffineRefused, AxisRefusal, LoopPlacement, Matrix, SignedArea};
 
 use super::Solidcore;
 

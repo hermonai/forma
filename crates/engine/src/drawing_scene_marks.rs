@@ -4,18 +4,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cad_values::{Seg2, Vec2};
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_doc::drawing::auto_marks::{
+use forma_doc::drawing::Drawing;
+use forma_doc::drawing::auto_marks::{
     CircularEdge, LineCandidate, MAX_GROUP_EDGES, MarkCandidate, axis_lines, bolt_circles, circular_edges, group_candidates, resolve_exclusions,
 };
-use solidcraft_doc::drawing::centre_line::ENDS;
-use solidcraft_doc::drawing::centre_mark::ARMS;
-use solidcraft_doc::drawing::view::ResolvedView;
-use solidcraft_feature_drawing::{detail_window, drawing_centre_mark};
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::paper::line::{LineGroup, LineKind};
-use solidcraft_geom::paper::{Dashes, Group, Item, ObjectKind};
-use solidcraft_geom::prelude::*;
+use forma_doc::drawing::centre_line::ENDS;
+use forma_doc::drawing::centre_mark::ARMS;
+use forma_doc::drawing::view::ResolvedView;
+use forma_feature_drawing::{detail_window, drawing_centre_mark};
+use forma_geom::drawing_view::ViewFrame;
+use forma_geom::paper::line::{LineGroup, LineKind};
+use forma_geom::paper::{Dashes, Group, Item, ObjectKind};
+use forma_geom::prelude::*;
 
 use super::{CMD, CentreEnd, CentreState, is_iso_a_sheet};
 use crate::drawing_view::{self, ShownSet, Unmeasured};
@@ -49,8 +49,8 @@ pub(super) struct Mark {
     pub why: Option<String>,
 }
 
-fn missing(status: solidcraft_doc::drawing::dimension::Status) -> String {
-    use solidcraft_doc::drawing::dimension::Status;
+fn missing(status: forma_doc::drawing::dimension::Status) -> String {
+    use forma_doc::drawing::dimension::Status;
     match status {
         Status::Failed(why) | Status::Lost(why, _) | Status::Unmeasurable(why) => why,
         Status::Ambiguous(_) => "its reference is ambiguous".into(),
@@ -236,7 +236,7 @@ pub(super) fn centre_groups(
                     excluded.insert((edge.body.clone(), edge.origin_feature, edge.path.clone(), edge.name.clone()));
                 }
             }
-            let is_excluded = |sources: &[solidcraft_doc::drawing::dimension::ModelEdge]| {
+            let is_excluded = |sources: &[forma_doc::drawing::dimension::ModelEdge]| {
                 sources.iter().any(|edge| excluded.contains(&(edge.body.clone(), edge.origin_feature, edge.path.clone(), edge.name.clone())))
             };
             let dropped: Vec<bool> = candidates.iter().map(|mark| is_excluded(&mark.sources)).collect();
@@ -310,13 +310,13 @@ pub(super) fn groups(
 
 /// The windows of the detail views among `frames`, in the sheet coordinates the marks are built
 /// in: each view's region on its parent's plane, through its frame, moved as its marks are.
-fn detail_windows(drawing: &Drawing, frames: &BTreeMap<u64, (ViewFrame, Vec2)>) -> BTreeMap<u64, solidcraft_geom::drawing_detail::Shape> {
-    use solidcraft_geom::drawing_detail::Shape;
+fn detail_windows(drawing: &Drawing, frames: &BTreeMap<u64, (ViewFrame, Vec2)>) -> BTreeMap<u64, forma_geom::drawing_detail::Shape> {
+    use forma_geom::drawing_detail::Shape;
     let mut out = BTreeMap::new();
     for (id, (frame, at)) in frames {
         let Some(region) = drawing
             .view(*id)
-            .filter(|view| matches!(view.kind, solidcraft_doc::drawing::view::ViewKind::Detail { .. }))
+            .filter(|view| matches!(view.kind, forma_doc::drawing::view::ViewKind::Detail { .. }))
             .and_then(|_| drawing.resolve_view(*id).ok())
             .and_then(|view| view.detail)
         else {
@@ -324,7 +324,7 @@ fn detail_windows(drawing: &Drawing, frames: &BTreeMap<u64, (ViewFrame, Vec2)>) 
         };
         let window = match crate::drawing_view::detail_window(&region, frame) {
             Shape::Circle { centre, radius } => Shape::Circle { centre: centre + *at, radius },
-            Shape::Rectangle(b) => Shape::Rectangle(solidcraft_geom::Aabb2 { min: b.min + *at, max: b.max + *at }),
+            Shape::Rectangle(b) => Shape::Rectangle(forma_geom::Aabb2 { min: b.min + *at, max: b.max + *at }),
         };
         out.insert(*id, window);
     }
@@ -334,14 +334,14 @@ fn detail_windows(drawing: &Drawing, frames: &BTreeMap<u64, (ViewFrame, Vec2)>) 
 /// A detail view's centre marks and lines cut to its window, as its lines are: what lies outside
 /// is not drawn, and a mark wholly outside draws nothing. Feature frames and datum boxes are
 /// placed by their owner and kept whole.
-fn to_detail_window(windows: &BTreeMap<u64, solidcraft_geom::drawing_detail::Shape>, mark: &mut Mark) {
+fn to_detail_window(windows: &BTreeMap<u64, forma_geom::drawing_detail::Shape>, mark: &mut Mark) {
     if !matches!(mark.kind, ObjectKind::CentreMark | ObjectKind::CentreLine) {
         return;
     }
     let (Some(group), Some(window)) = (mark.group.as_ref(), windows.get(&mark.view)) else {
         return;
     };
-    match solidcraft_geom::paper::clip::clipped(group, &detail_window::to_clip(*window)) {
+    match forma_geom::paper::clip::clipped(group, &detail_window::to_clip(*window)) {
         Ok(cut) if cut.items.is_empty() => mark.group = None,
         Ok(cut) => mark.group = Some(cut),
         Err(e) => {
@@ -444,7 +444,7 @@ pub(super) fn group(id: u64, centre: Vec2, radius: f64, overshoot: f64, line_gro
 
 /// [`group`] with each arm its own overshoot, in [`ARMS`] order: a manual mark's [`CentreMark::ends`].
 ///
-/// [`CentreMark::ends`]: solidcraft_doc::drawing::centre_mark::CentreMark::ends
+/// [`CentreMark::ends`]: forma_doc::drawing::centre_mark::CentreMark::ends
 fn group_ends(id: u64, centre: Vec2, radius: f64, overshoot: [f64; 4], line_group: LineGroup, iso: bool) -> Result<Group> {
     let lines = drawing_centre_mark::strokes_ends(centre, radius, overshoot).map_err(|e| bad(CMD, e.to_string()))?;
     let items = lines.into_iter().map(|line| stroke(line, line_group, iso)).collect();
@@ -455,7 +455,7 @@ fn group_ends(id: u64, centre: Vec2, radius: f64, overshoot: [f64; 4], line_grou
 /// before gaps are cut, in its record's order: for the grips that drag them on the sheet. None for an
 /// automatic mark, a pitch circle or a GD&T frame, and for one not drawn whole (a detail window cut).
 pub(super) fn ends(mark: &Mark) -> Option<CentreState> {
-    use solidcraft_kernel::api::record::Seg2;
+    use forma_kernel::api::record::Seg2;
     if mark.object == mark.view {
         return None;
     }
@@ -512,7 +512,7 @@ pub(super) fn bolt_circle_group(id: u64, centre: Vec2, radius: f64, line_group: 
     let mut items = Vec::new();
     if centre.is_finite() && radius.is_finite() && radius > 0.0 {
         for start in [0.0, PI] {
-            let arc = solidcraft_kernel::api::record::Seg2::Arc { center: centre, radius, start, sweep: PI };
+            let arc = forma_kernel::api::record::Seg2::Arc { center: centre, radius, start, sweep: PI };
             items.push(Item::Stroke { path: vec![arc], closed: false, width_mm: d, pattern: Some(chain(radius * PI, line_group, iso)) });
         }
     }
@@ -521,7 +521,7 @@ pub(super) fn bolt_circle_group(id: u64, centre: Vec2, radius: f64, line_group: 
 
 pub(super) fn stroke(line: cad_values::Seg2, line_group: LineGroup, iso: bool) -> Item {
     let (a, b) = (line.start(), line.end());
-    let length = solidcraft_feature_drawing::ops::paper_gaps::straight_length([a.x, a.y], [b.x, b.y]);
+    let length = forma_feature_drawing::ops::paper_gaps::straight_length([a.x, a.y], [b.x, b.y]);
     let d = LineKind::Centre.width_mm(line_group);
     Item::Stroke { path: vec![line], closed: false, width_mm: d, pattern: Some(chain(length, line_group, iso)) }
 }
@@ -544,8 +544,8 @@ pub(super) fn cut_gaps(mut group: Group, gaps: &mut drawing_centre_mark::GapCutt
         match item {
             Item::Stroke { path, closed: false, width_mm, pattern: Some(pattern) } if path.len() == 1 => {
                 let pieces = match path.first().copied() {
-                    Some(solidcraft_kernel::api::record::Seg2::Line { a, b }) => gaps.cut(a, b).map_err(|e| e.to_string())?,
-                    Some(solidcraft_kernel::api::record::Seg2::Arc { center, radius, start, sweep }) => {
+                    Some(forma_kernel::api::record::Seg2::Line { a, b }) => gaps.cut(a, b).map_err(|e| e.to_string())?,
+                    Some(forma_kernel::api::record::Seg2::Arc { center, radius, start, sweep }) => {
                         gaps.cut_arc(center, radius, start, sweep).map_err(|e| e.to_string())?
                     }
                     _ => {

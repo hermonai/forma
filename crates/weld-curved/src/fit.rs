@@ -1,9 +1,9 @@
 //! The bead's curves as the sewing takes them: cubic Bezier chains through points with the
 //! rates they are passed at, and the piece of a section a leg runs along on one face.
 
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::EdgeSpec;
-use solidcraft_kernel::api::Vec3;
+use forma_geom::prelude::*;
+use forma_kernel::EdgeSpec;
+use forma_kernel::api::Vec3;
 
 use crate::surf::{Cut, Surf};
 

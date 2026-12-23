@@ -20,8 +20,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use forma_doc::{BodyName, Document, FeatureKind, Model, ModelBody};
 use serde_json::Value;
-use solidcraft_doc::{BodyName, Document, FeatureKind, Model, ModelBody};
 
 use super::CommandSpec;
 use crate::params::{bad, str_};
@@ -44,7 +44,7 @@ pub static COMMANDS: &[CommandSpec] = &[CommandSpec::new("body.remove_history", 
     )];
 
 pub(super) enum FrozenPayload {
-    Records(solidcraft_kernel::SharedRecords),
+    Records(forma_kernel::SharedRecords),
     Step(std::sync::Arc<str>),
 }
 
@@ -64,25 +64,25 @@ pub(super) fn try_freeze_native(body: &ModelBody) -> Option<FrozenPayload> {
     }
     // Kept native only on a check that ran and passed (a mesh as always): `gate` takes a check
     // that did not run as not verified.
-    if !matches!(solidcraft_kernel::failing_check(&body.body).and_then(solidcraft_kernel::Checked::gate), Ok(None)) {
+    if !matches!(forma_kernel::failing_check(&body.body).and_then(forma_kernel::Checked::gate), Ok(None)) {
         return None;
     }
-    let entry = solidcraft_kernel::NativeRecordBody { name: body.name.clone(), body: &body.body, issues: Vec::new() };
-    let (records, _) = solidcraft_kernel::records_from_bodies(&body.name, &[entry]).ok()?;
-    let imp = solidcraft_kernel::records_import(&records).ok()?;
+    let entry = forma_kernel::NativeRecordBody { name: body.name.clone(), body: &body.body, issues: Vec::new() };
+    let (records, _) = forma_kernel::records_from_bodies(&body.name, &[entry]).ok()?;
+    let imp = forma_kernel::records_import(&records).ok()?;
     (imp.bodies.len() == 1 && imp.warnings.is_empty()).then_some(FrozenPayload::Records(records))
 }
 
 pub(super) fn freeze(s: &Session, body: &ModelBody) -> Result<Frozen> {
-    let names = solidcraft_doc::naming::face_names(body);
+    let names = forma_doc::naming::face_names(body);
     let component = s.doc.model_body_component(body);
     if let Some(payload) = try_freeze_native(body) {
         let faces = (0..body.body.face_count()).map(Some).collect();
         return Ok(Frozen { payload, faces, names, component });
     }
-    let exported = solidcraft_kernel::step_export_with_face_ids(&[&body.body], "SolidCraft base body")?;
+    let exported = forma_kernel::step_export_with_face_ids(&[&body.body], "FORMA base body")?;
     let step: std::sync::Arc<str> = exported.text.into();
-    let imported = solidcraft_kernel::step_import_shared(&step)?;
+    let imported = forma_kernel::step_import_shared(&step)?;
     let [read] = imported.bodies.as_slice() else {
         return Err(bad(CMD, format!("{} did not read back as one body from its B-rep ({} bodies)", body.name, imported.bodies.len())));
     };
@@ -123,11 +123,11 @@ pub(super) struct Shape {
     bbox_max: [f64; 3],
 }
 
-/// No motion: [`solidcraft_doc::kernel::Body::is_moved_from`] by it reads two records as the same.
+/// No motion: [`forma_doc::kernel::Body::is_moved_from`] by it reads two records as the same.
 const IDENTITY: [[f64; 4]; 4] = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]];
 
 pub(super) fn shape(body: &ModelBody) -> Result<Shape> {
-    let m = solidcraft_kernel::measure(&body.body)?;
+    let m = forma_kernel::measure(&body.body)?;
     Ok(Shape {
         faces: body.body.face_count(),
         edges: body.body.edge_count(),
@@ -195,8 +195,8 @@ fn renamed_text(text: &str, map: &BTreeMap<String, Option<String>>) -> Option<St
         return None;
     }
     let (none, none_bodies) = (BTreeMap::new(), BTreeMap::new());
-    let baseline = solidcraft_doc::remap_topology(text, &none, &none_bodies);
-    let mapped = solidcraft_doc::remap_topology_faces(text, &none, &none_bodies, map).ok()?;
+    let baseline = forma_doc::remap_topology(text, &none, &none_bodies);
+    let mapped = forma_doc::remap_topology_faces(text, &none, &none_bodies, map).ok()?;
     (mapped != baseline).then_some(mapped)
 }
 
@@ -206,7 +206,7 @@ fn renamed_text(text: &str, map: &BTreeMap<String, Option<String>>) -> Option<St
 fn names_any(v: &Value, map: &BTreeMap<String, Option<String>>) -> bool {
     match v {
         Value::String(text) => {
-            map.contains_key(text.as_str()) || map.contains_key(solidcraft_doc::naming::strip_piece(text)) || renames_or_fails(text, map)
+            map.contains_key(text.as_str()) || map.contains_key(forma_doc::naming::strip_piece(text)) || renames_or_fails(text, map)
         }
         Value::Array(items) => items.iter().any(|i| names_any(i, map)),
         Value::Object(fields) => fields.values().any(|i| names_any(i, map)),
@@ -220,8 +220,8 @@ fn renames_or_fails(text: &str, map: &BTreeMap<String, Option<String>>) -> bool 
         return false;
     }
     let (none, none_bodies) = (BTreeMap::new(), BTreeMap::new());
-    let baseline = solidcraft_doc::remap_topology(text, &none, &none_bodies);
-    solidcraft_doc::remap_topology_faces(text, &none, &none_bodies, map).map_or(true, |mapped| mapped != baseline)
+    let baseline = forma_doc::remap_topology(text, &none, &none_bodies);
+    forma_doc::remap_topology_faces(text, &none, &none_bodies, map).map_or(true, |mapped| mapped != baseline)
 }
 
 /// `item` with every face or edge name in it moved through `faces`; unchanged when none is.
@@ -242,7 +242,7 @@ fn value_mentions_import(v: &Value, fid_prefix: &str, body_prefix: &str, body_na
     }
 }
 
-fn feature_reads_import_topology(f: &solidcraft_doc::Feature, import_id: u64, body_name: &str) -> bool {
+fn feature_reads_import_topology(f: &forma_doc::Feature, import_id: u64, body_name: &str) -> bool {
     if matches!(&f.kind, FeatureKind::Import { .. } | FeatureKind::MeshImport { .. }) {
         return false;
     }
@@ -430,7 +430,7 @@ fn trial(
     };
     let taken = |doc: &Document, n: &str| doc.features.iter().any(|f| f.name == n);
     // The name itself while it is free, else the first numbered one that is.
-    let free = |doc: &Document, n: String| if taken(doc, &n) { solidcraft_doc::copy_name(&n, |c| taken(doc, c)) } else { n };
+    let free = |doc: &Document, n: String| if taken(doc, &n) { forma_doc::copy_name(&n, |c| taken(doc, c)) } else { n };
     let (base, remove) = if let Some(orig_id) = in_place {
         let f = doc.feature_mut(orig_id).ok_or_else(|| bad(CMD, format!("import feature {orig_id} is gone")))?;
         let file = match &f.kind {
@@ -496,7 +496,7 @@ fn trial(
     let state_now = s.model.state();
     let mut other_names: BTreeSet<&str> = BTreeSet::new();
     let other_faces: Vec<_> = if used {
-        state_now.bodies.iter().filter(|b| b.name != name && !b.body.is_mesh()).map(solidcraft_doc::naming::face_names).collect()
+        state_now.bodies.iter().filter(|b| b.name != name && !b.body.is_mesh()).map(forma_doc::naming::face_names).collect()
     } else {
         Vec::new()
     };
@@ -529,7 +529,7 @@ fn trial(
         m
     };
     let probe_state = || probe.get_or_init(evaluate_probe).state();
-    let notes = doc.rebind_frozen_faces_with(&s.doc, name, base, &renamed, &s.model.state(), solidcraft_doc::After::Later(&probe_state));
+    let notes = doc.rebind_frozen_faces_with(&s.doc, name, base, &renamed, &s.model.state(), forma_doc::After::Later(&probe_state));
     let rename = |text: &str| renamed_text(text, &map);
     // Features before the base still find the faces the features kept before them made.
     let at = doc.feature_index(base).unwrap_or(usize::MAX);
@@ -605,7 +605,7 @@ fn trial(
 /// changed, so `doc` is evaluated again.
 fn fold_moot_removes(s: &Session, doc: &mut Document, model: &Model, added: Option<u64>, removed: &mut Vec<u64>) -> Result<bool> {
     let mut deleted = Vec::new();
-    let mut trimmed: Vec<(u64, Vec<BodyName>, Vec<solidcraft_doc::FeatureId>)> = Vec::new();
+    let mut trimmed: Vec<(u64, Vec<BodyName>, Vec<forma_doc::FeatureId>)> = Vec::new();
     for (i, f) in doc.features.iter().enumerate() {
         let FeatureKind::Remove { bodies, body_features } = &f.kind else { continue };
         let worked = s.model.result(f.id).is_some_and(|r| r.error.is_none());

@@ -4,13 +4,13 @@
 
 use std::path::PathBuf;
 
-use solidcraft_derive::json;
-use solidcraft_doc::BrowserEntry;
+use forma_derive::json;
+use forma_doc::BrowserEntry;
 
 use crate::Session;
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-save-refresh-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-save-refresh-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -41,7 +41,7 @@ fn a_save_that_pins_names_leaves_the_design_clean_and_closable() {
     s.execute("file.save", &json!({})).unwrap();
     assert!(!s.doc.features[0].body_names.is_empty(), "the save pins the names");
     assert!(!s.is_dirty(), "nothing changes the design after the save writes it");
-    let disk = solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
+    let disk = forma_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(disk.features[0].body_names, s.doc.features[0].body_names);
     s.execute("document.close", &json!({})).unwrap();
     let _ = std::fs::remove_dir_all(&dir);

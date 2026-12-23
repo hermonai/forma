@@ -1237,22 +1237,22 @@ fn judge_font_path(path: &str, dirs: Vec<std::path::PathBuf>) -> Result<()> {
 }
 
 /// The folders installed fonts are looked up in (#29975): the system's, the user's and the
-/// ones `SOLIDCRAFT_FONT_DIRS` names. Single files in that list are not granted.
+/// ones `FORMA_FONT_DIRS` names. Single files in that list are not granted.
 fn installed_font_dirs() -> Vec<std::path::PathBuf> {
-    solidcraft_doc::sketch::font_folders().into_iter().filter(|d| d.is_dir()).collect()
+    forma_doc::sketch::font_folders().into_iter().filter(|d| d.is_dir()).collect()
 }
 
 /// The checks the layers below ask before reading a file a design names (sketch text's font
 /// files), and how the worker threads an evaluation starts keep this thread's scope and the
 /// servers allowed for its action. Done once; every session and agent scope does it.
 pub fn install_checks() {
-    solidcraft_doc::sketch::set_font_file_check(|p| check_font_path(&p.to_string_lossy(), installed_font_dirs()).map_err(|e| e.to_string()));
-    solidcraft_doc::worker_scope::set_carrier(carry_to_worker);
+    forma_doc::sketch::set_font_file_check(|p| check_font_path(&p.to_string_lossy(), installed_font_dirs()).map_err(|e| e.to_string()));
+    forma_doc::worker_scope::set_carrier(carry_to_worker);
 }
 
 /// This thread's scope, servers allowed for its action and count of refused paths, for a worker
 /// thread an evaluation starts.
-fn carry_to_worker() -> solidcraft_doc::worker_scope::Carried {
+fn carry_to_worker() -> forma_doc::worker_scope::Carried {
     let scope = current_scope();
     let hosts = current_allowed_hosts();
     let refusals = refusal_count();
@@ -1283,7 +1283,7 @@ pub(crate) fn invisible(c: char) -> bool {
     c.general_category() == GeneralCategory::Format
 }
 
-/// `path` spelled with long names, for the folders SolidCraft derives from the environment
+/// `path` spelled with long names, for the folders FORMA derives from the environment
 /// itself (the temporary folder, the recovery folder). On Windows those may hold a short (8.3)
 /// name: the temporary folder is often `…\NAME~1.XYZ\AppData\Local\Temp`, with the user folder's
 /// short name, when that folder's name is long, and [`windows_refusal`] refuses short names in
@@ -1360,7 +1360,7 @@ pub fn same_file(a: &str, b: &str) -> bool {
 /// in memory, neither stored nor downloaded (#7192).
 pub const BROWSER_TEMP: &str = "/tmp";
 
-/// The temporary folder spelled with long names ([`long_names`]), for the folders SolidCraft
+/// The temporary folder spelled with long names ([`long_names`]), for the folders FORMA
 /// makes in it; [`BROWSER_TEMP`] in the browser.
 pub fn temp_dir() -> std::path::PathBuf {
     if cfg!(target_arch = "wasm32") {
@@ -1373,7 +1373,7 @@ pub fn temp_dir() -> std::path::PathBuf {
 /// thread and `path` (an existing file, or one whose folder exists) lies inside that folder. An
 /// agent's design saved there is at risk: the system may empty the folder (Windows' Storage
 /// Sense and Disk Cleanup delete old files in it), and the MCP server's own folder in it
-/// (`solidcraft-mcp-<pid>-<n>`) is a new one each session, so a later session cannot reach it.
+/// (`forma-mcp-<pid>-<n>`) is a new one each session, so a later session cannot reach it.
 /// `None` without a scope: the user's own saves and the CLI are not judged.
 pub fn agent_path_in_temp_dir(path: &str) -> Option<std::path::PathBuf> {
     if cfg!(target_arch = "wasm32") || !SCOPE.with(|s| s.borrow().is_some()) {
@@ -1579,7 +1579,7 @@ mod tests {
     /// scope (the user's own saves) nothing is.
     #[test]
     fn agent_path_in_temp_dir_needs_a_scope_and_the_temporary_folder() {
-        let dir = super::temp_dir().join(format!("solidcraft-vfs-agent-temp-{}", std::process::id()));
+        let dir = super::temp_dir().join(format!("forma-vfs-agent-temp-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let new_file = dir.join("new.sc").to_string_lossy().to_string();
         let outside = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
@@ -1595,9 +1595,9 @@ mod tests {
     /// caller, so a plugin host sees it (#25682).
     #[test]
     fn a_path_refused_on_a_worker_counts_for_the_caller() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-refused-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-vfs-refused-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let outside = std::env::temp_dir().join("solidcraft-vfs-refused-outside.txt").to_string_lossy().into_owned();
+        let outside = std::env::temp_dir().join("forma-vfs-refused-outside.txt").to_string_lossy().into_owned();
         super::scoped(Some(super::PathScope::new([dir.clone()])), || {
             let before = super::refused_paths();
             let carried = super::carry_to_worker();
@@ -1619,7 +1619,7 @@ mod tests {
     /// outside both counts once (#25682).
     #[test]
     fn an_installed_font_outside_the_scope_is_not_a_refused_path() {
-        let root = std::env::temp_dir().join(format!("solidcraft-vfs-font-count-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-vfs-font-count-{}", std::process::id()));
         let (scope, fonts, other) = (root.join("scope"), root.join("fonts"), root.join("other"));
         for dir in [&scope, &fonts, &other] {
             std::fs::create_dir_all(dir).unwrap();
@@ -1641,7 +1641,7 @@ mod tests {
     /// ends over them (#25682).
     #[test]
     fn a_refused_new_design_path_and_a_read_only_write_count_as_refused() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-write-count-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-vfs-write-count-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let inside = dir.join("new.txt").to_string_lossy().into_owned();
         let scope = super::PathScope::new([dir.clone()]).with_read_only(vec![dir.clone()]);
@@ -1660,7 +1660,7 @@ mod tests {
     /// file a file command moves or trashes (#27594).
     #[test]
     fn same_file_never_resolves_a_refused_network_path() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-same-file-net-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-vfs-same-file-net-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let open = dir.join("assembly.solidcraft").to_string_lossy().into_owned();
         let calls = super::file_calls();
@@ -1676,7 +1676,7 @@ mod tests {
 
     #[test]
     fn same_file_uses_the_filesystem_without_folding_case() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-same-file-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-vfs-same-file-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("other")).unwrap();
         let path = dir.join("design.solidcraft");
         std::fs::write(&path, b"identity test").unwrap();
@@ -1702,7 +1702,7 @@ mod tests {
 
     #[test]
     fn files_round_trip() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-vfs-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let p = dir.join("a.txt").to_string_lossy().to_string();
         assert!(!super::exists(&p));
@@ -1733,7 +1733,7 @@ mod tests {
         assert!(e.to_string().contains("not a regular file"), "{e}");
         assert!(super::read_to_string("/dev/zero", 1024).is_err());
 
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-fifo-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-vfs-fifo-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let fifo = dir.join("p");
         let made = std::process::Command::new("mkfifo").arg(&fifo).status().map(|s| s.success()).unwrap_or(false);
@@ -1756,7 +1756,7 @@ mod tests {
     #[test]
     fn a_scope_confines_every_call_to_its_folders() {
         use super::{PathScope, scoped};
-        let base = std::env::temp_dir().join(format!("solidcraft-vfs-scope-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-vfs-scope-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (root, out) = (base.join("root"), base.join("out"));
         std::fs::create_dir_all(root.join("sub")).unwrap();
@@ -1819,7 +1819,7 @@ mod tests {
     #[test]
     fn a_library_file_is_read_through_a_scope_that_does_not_hold_it() {
         use super::{PathScope, read_in_library, scoped};
-        let base = std::env::temp_dir().join(format!("solidcraft-vfs-library-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-vfs-library-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (root, library, out) = (base.join("root"), base.join("library"), base.join("out"));
         for dir in [&root, &library, &out] {
@@ -1857,7 +1857,7 @@ mod tests {
     #[test]
     fn roots_are_folders_and_new_files_resolve_through_their_folder() {
         use super::PathScope;
-        let base = std::env::temp_dir().join(format!("solidcraft-vfs-prefix-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-vfs-prefix-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (a, ab, out) = (base.join("a"), base.join("ab"), base.join("out"));
         for d in [&a, &ab, &out] {
@@ -1948,7 +1948,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_unc_verbatim_drive_relative_and_device_paths_are_refused() {
-        let root = super::temp_dir().join(format!("solidcraft-vfs-win-{}", std::process::id()));
+        let root = super::temp_dir().join(format!("forma-vfs-win-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         let scope = super::PathScope::new([root.clone()]);
         let inside = |f: &str| root.join(f).to_string_lossy().to_string();
@@ -2053,7 +2053,7 @@ mod tests {
         Some(String::from_utf8_lossy(&out.stdout).trim().to_string()).filter(|s| s.split('\\').any(super::short_name)).map(Into::into)
     }
 
-    /// The folders SolidCraft derives from the environment are spelled with long names: on Windows
+    /// The folders FORMA derives from the environment are spelled with long names: on Windows
     /// the temporary folder's path often has a short (8.3) name (the user folder's `NAME~1.XYZ`
     /// when its name is long), and the server's own folders in it were refused like an agent's
     /// short names. An agent's own short spelling of a folder it may use stays refused.
@@ -2062,7 +2062,7 @@ mod tests {
     fn derived_folders_are_spelled_with_long_names_and_short_names_from_agents_stay_refused() {
         use super::{PathScope, long_names, short_name, temp_dir};
         assert!(!temp_dir().iter().any(|n| short_name(&n.to_string_lossy())), "{}", temp_dir().display());
-        let long = temp_dir().join(format!("solidcraft-vfs-long-names-{}", std::process::id()));
+        let long = temp_dir().join(format!("forma-vfs-long-names-{}", std::process::id()));
         std::fs::create_dir_all(&long).unwrap();
         let Some(short) = short_spelling(&long) else {
             eprintln!("skipped: {} has no short (8.3) name on this volume", long.display());
@@ -2090,7 +2090,7 @@ mod tests {
     #[test]
     fn the_designs_folder_counts_only_when_safe_and_never_reaches_hidden_files() {
         use super::{PathScope, design_folder_refusal_in as refusal};
-        let base = std::env::temp_dir().join(format!("solidcraft-vfs-design-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-vfs-design-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let home = base.join("home");
         let (proj, dotdir) = (home.join("work/proj"), home.join(".config/x"));
@@ -2143,7 +2143,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn future_destinations_preserve_scope_and_do_not_create_directories() {
-        let root = super::temp_dir().join(format!("solidcraft-vfs-new-{}", std::process::id()));
+        let root = super::temp_dir().join(format!("forma-vfs-new-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let path = root.join("plugins/sample/data/value.json");
@@ -2184,7 +2184,7 @@ mod tests {
     #[test]
     fn a_scope_keeps_the_latest_design_folders() {
         use super::{MAX_DESIGN_FOLDERS, PathScope};
-        let base = super::temp_dir().join(format!("solidcraft-vfs-design-folders-{}", std::process::id()));
+        let base = super::temp_dir().join(format!("forma-vfs-design-folders-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let dirs: Vec<_> = (0..=MAX_DESIGN_FOLDERS).map(|i| base.join(format!("d{i}"))).collect();
         for d in dirs.iter().chain([&base.join(".hidden")]) {
@@ -2216,7 +2216,7 @@ mod tests {
         }
         let base = (0_u64..)
             .find_map(|n| {
-                let path = super::temp_dir().join(format!("solidcraft-vfs-intersection-{}-{n}", std::process::id()));
+                let path = super::temp_dir().join(format!("forma-vfs-intersection-{}-{n}", std::process::id()));
                 match std::fs::create_dir(&path) {
                     Ok(()) => Some(path),
                     Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => None,
@@ -2295,7 +2295,7 @@ mod tests {
         }
         let base = (0_u64..)
             .find_map(|n| {
-                let path = super::temp_dir().join(format!("solidcraft-vfs-intersection-hidden-{}-{n}", std::process::id()));
+                let path = super::temp_dir().join(format!("forma-vfs-intersection-hidden-{}-{n}", std::process::id()));
                 match std::fs::create_dir(&path) {
                     Ok(()) => Some(path),
                     Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => None,
@@ -2340,7 +2340,7 @@ mod tests {
     #[test]
     fn a_link_is_judged_by_where_it_leads() {
         use super::PathScope;
-        let base = std::env::temp_dir().join(format!("solidcraft-vfs-link-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-vfs-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (root, out) = (base.join("root"), base.join("out"));
         std::fs::create_dir_all(&root).unwrap();
@@ -2426,7 +2426,7 @@ mod tests {
             }
         }
         // A local file is read as before.
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-design-path-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-vfs-design-path-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let p = dir.join("part.solidcraft").to_string_lossy().to_string();
         super::write(&p, b"x").unwrap();
@@ -2462,7 +2462,7 @@ mod tests {
 
     #[test]
     fn installed_font_folders_grant_only_contained_font_reads() {
-        let root = super::temp_dir().join(format!("solidcraft-font-scope-{}", std::process::id()));
+        let root = super::temp_dir().join(format!("forma-font-scope-{}", std::process::id()));
         let fonts = root.join("Fonts");
         std::fs::create_dir_all(&fonts).unwrap();
         let font = fonts.join("Bold.ttf");
@@ -2490,28 +2490,28 @@ mod tests {
     /// named in a process of its own, so no other test sees the variable.
     #[test]
     fn an_agent_reads_a_font_from_a_font_folder() {
-        const CHILD: &str = "SOLIDCRAFT_TEST_FONT_FOLDER";
+        const CHILD: &str = "FORMA_TEST_FONT_FOLDER";
         if let Some(folder) = std::env::var_os(CHILD) {
             let font = std::path::Path::new(&folder).join("Copy.ttf");
             super::install_checks();
             super::scoped(Some(super::PathScope::new([])), || {
-                let read = solidcraft_doc::sketch::font_data(Some(&font.to_string_lossy()));
+                let read = forma_doc::sketch::font_data(Some(&font.to_string_lossy()));
                 assert!(read.is_ok(), "{font:?}: {:?}", read.err());
                 assert!(super::check(&font.to_string_lossy()).is_err());
                 // By family name, as a sketch text asks for it: a family only that folder has.
-                let named = solidcraft_doc::sketch::font_data(Some("SolidCraft Drawing Symbols"));
+                let named = forma_doc::sketch::font_data(Some("FORMA Drawing Symbols"));
                 let symbols = std::path::Path::new(&folder).join("Symbols.ttf");
                 assert_eq!(named.ok().and_then(|data| data.path().map(std::path::Path::to_path_buf)), Some(symbols));
             });
             return;
         }
-        let root = super::temp_dir().join(format!("solidcraft-agent-font-{}", std::process::id()));
+        let root = super::temp_dir().join(format!("forma-agent-font-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("Copy.ttf"), include_bytes!("../../sketch/assets/fonts/liberation-sans/LiberationSans-Regular.ttf")).unwrap();
         std::fs::write(root.join("Symbols.ttf"), include_bytes!("../../sketch/assets/fonts/drawing-symbols/SolidCraftDrawingSymbols.ttf")).unwrap();
         let child = std::process::Command::new(std::env::current_exe().unwrap())
             .arg("an_agent_reads_a_font_from_a_font_folder")
-            .env("SOLIDCRAFT_FONT_DIRS", &root)
+            .env("FORMA_FONT_DIRS", &root)
             .env(CHILD, &root)
             .output()
             .unwrap();
@@ -2525,7 +2525,7 @@ mod tests {
     fn a_design_font_file_on_a_network_location_is_refused() {
         super::install_checks();
         let calls = super::file_calls();
-        let e = solidcraft_doc::sketch::font_data(Some(r"\\evil.example\fonts\x.ttf")).err().map(|e| e.to_string()).unwrap_or_default();
+        let e = forma_doc::sketch::font_data(Some(r"\\evil.example\fonts\x.ttf")).err().map(|e| e.to_string()).unwrap_or_default();
         assert!(e.contains(r"network location \\evil.example"), "{e}");
         assert_eq!(super::file_calls(), calls);
     }
@@ -2536,8 +2536,8 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn worker_threads_keep_the_callers_file_scope() {
-        use solidcraft_doc::{Document, FeatureKind, Model, PlaneRef};
-        let dir = std::env::temp_dir().join(format!("solidcraft-vfs-worker-scope-{}", std::process::id()));
+        use forma_doc::{Document, FeatureKind, Model, PlaneRef};
+        let dir = std::env::temp_dir().join(format!("forma-vfs-worker-scope-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let font = dir.join("Outside.ttf");
         let bundled = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../sketch/assets/fonts/liberation-sans/LiberationSans-Regular.ttf");
@@ -2677,7 +2677,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn read_only_folders_are_read_but_never_written() {
-        let root = std::env::temp_dir().join(format!("solidcraft-vfs-read-only-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-vfs-read-only-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let (ro, rw, nested) = (root.join("ro"), root.join("rw"), root.join("ro/inner"));
         std::fs::create_dir_all(&nested).unwrap();

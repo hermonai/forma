@@ -4,9 +4,9 @@ use super::{Dialog, Kind, plane_sel, plane_value, sels};
 use crate::SolveApp;
 use crate::selection::{AXES, BODIES, CURVES, FACES, FEATURES, PLANES, SelInput};
 use crate::tool_form::Field;
+use forma_engine::doc::{PlaneRef, PlaneTrim, PlaneTrimPiece};
+use forma_engine::{Sel, Session};
 use serde_json::{Value, json};
-use solidcraft_engine::doc::{PlaneRef, PlaneTrim, PlaneTrimPiece};
-use solidcraft_engine::{Sel, Session};
 
 pub(super) const SPLITTING_TOOL: &str = "Splitting tool";
 const PLANES_LABEL: &str = "ui.split_body.trim.planes";

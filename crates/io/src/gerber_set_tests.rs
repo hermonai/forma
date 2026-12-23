@@ -77,7 +77,7 @@ fn a_file_function_followed_by_more_commands_on_its_line_still_gives_the_layer()
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_boards_files_among_many_others_are_found() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-gerber-set-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-gerber-set-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     for i in 0..MAX_SET_FILES + 20 {
         std::fs::write(dir.join(format!("photo{i:03}.jpg")), "jpeg").unwrap();
@@ -94,7 +94,7 @@ fn a_boards_files_among_many_others_are_found() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn other_files_sorting_first_do_not_hide_the_board() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-gerber-set-first-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-gerber-set-first-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     for i in 0..MAX_SET_FILES + 20 {
         std::fs::write(dir.join(format!("a{i:03}.zip")), "PK").unwrap();
@@ -153,7 +153,7 @@ fn a_board_file_left_out_for_its_size_is_named_in_the_warnings() {
     let big = format!("{GERBER}{}", " ".repeat(MAX_DRAWING_BYTES));
     let expected = [format!("1 board file(s) larger than {} MB were left out: board.GTL", MAX_DRAWING_BYTES >> 20)];
 
-    let dir = std::env::temp_dir().join(format!("solidcraft-gerber-set-large-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-gerber-set-large-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     std::fs::write(dir.join("board.GKO"), GERBER).unwrap();
     std::fs::write(dir.join("board.GTL"), &big).unwrap();

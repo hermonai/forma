@@ -247,28 +247,28 @@ pub(crate) use stream::{deserialize_features, validate_columns_list, validate_pr
 
 use crate::{DocError, Document, Result};
 
-pub use solidcraft_format::{Alias, Newer};
+pub use forma_format::{Alias, Newer};
 
 /// A kind of file whose format is versioned here: designs, and drawings (#3890). Each family has
 /// its own format tag, its own numbers and its own folder of change files (`build.rs` lists them);
 /// reading a file's format, telling a file a newer build saved and the upgrade are the same code
-/// for every family, the shared `solidcraft_format`.
-pub type Family<'a> = solidcraft_format::Family<'a, DocError>;
+/// for every family, the shared `forma_format`.
+pub type Family<'a> = forma_format::Family<'a, DocError>;
 
 /// A family's upgrade path: the steps written out by hand (designs' up to [`HAND_WRITTEN`]), the
 /// folded formats after them (each a list of changes) and the pending changes, which make the
 /// next format.
-pub(crate) type Formats<'a> = solidcraft_format::Formats<'a, DocError>;
+pub(crate) type Formats<'a> = forma_format::Formats<'a, DocError>;
 
 /// One change to a family's file format: a file in its `v<N>/` or `pending/` folder.
-pub(crate) type Part = solidcraft_format::Part<DocError>;
+pub(crate) type Part = forma_format::Part<DocError>;
 
-impl From<solidcraft_format::FormatError> for DocError {
-    fn from(e: solidcraft_format::FormatError) -> Self {
+impl From<forma_format::FormatError> for DocError {
+    fn from(e: forma_format::FormatError) -> Self {
         match e {
-            solidcraft_format::FormatError::Invalid(why) => DocError::Invalid(why),
-            solidcraft_format::FormatError::Cancelled => DocError::Invalid("cancelled".into()),
-            too_large @ solidcraft_format::FormatError::TooLarge { .. } => DocError::Invalid(too_large.to_string()),
+            forma_format::FormatError::Invalid(why) => DocError::Invalid(why),
+            forma_format::FormatError::Cancelled => DocError::Invalid("cancelled".into()),
+            too_large @ forma_format::FormatError::TooLarge { .. } => DocError::Invalid(too_large.to_string()),
         }
     }
 }
@@ -293,7 +293,7 @@ const DESIGN_ALIASES: [Alias; 1] = [Alias { format: 29, name: "physical-material
 /// Designs (`solidcraft/N`): the upgrade steps written out up to format 22, then the change files
 /// in `src/format/`.
 pub const DESIGN: Family<'static> = Family {
-    app: "SolidCraft",
+    app: "FORMA",
     noun: "design",
     prefix: "solidcraft/",
     legacy_prefix: Some(LEGACY_FORMAT_PREFIX),
@@ -305,7 +305,7 @@ pub const DESIGN: Family<'static> = Family {
 /// Drawings (`solidcraft-drawing/N`, #3890): format 1 is the first drawing record, and every later
 /// change is a file in `src/drawing/format/`.
 pub const DRAWING: Family<'static> = Family {
-    app: "SolidCraft",
+    app: "FORMA",
     noun: "drawing",
     prefix: "solidcraft-drawing/",
     legacy_prefix: None,
@@ -354,7 +354,7 @@ const UNIT_WORD_PARAMS: &str = "unit_word_params";
 /// `words`, so a hostile file's size can't make it slow. A change that makes words units calls this from its step, with its
 /// own words as they were when it was made.
 fn list_unit_word_params(v: &mut Value, words: &[&str]) -> Result<()> {
-    let mut listed = solidcraft_format::take_names(v, UNIT_WORD_PARAMS, "design")?.unwrap_or_default();
+    let mut listed = forma_format::take_names(v, UNIT_WORD_PARAMS, "design")?.unwrap_or_default();
     let mut hit = vec![false; words.len()];
     let params =
         ["params", "text_params"].into_iter().filter_map(|key| v.get(key)).filter_map(Value::as_array).flatten().filter_map(|p| p.get("name"));
@@ -393,7 +393,7 @@ pub fn version_of(s: &str) -> Option<u32> {
 
 /// JSON-level upgrades up to [`HAND_WRITTEN`]: entry `i` turns format `i + 1` into `i + 2`.
 /// Never add to it: a new format is a file in `src/format/pending/`.
-type JsonStep = solidcraft_format::Step<DocError>;
+type JsonStep = forma_format::Step<DocError>;
 const JSON_STEPS: [JsonStep; HAND_WRITTEN as usize - 1] = [
     |_| Ok(()),
     v2_to_v3,
@@ -658,7 +658,7 @@ pub fn read(s: &str) -> Result<Document> {
     };
     if let Some(newer) = DESIGN.newer(header.version, header.applied.as_deref()) {
         let mut v = crate::json_budget::from_str_bounded(s, crate::json_budget::MAX_VALUE_MEMORY_BYTES)
-            .map_err(|e| DocError::Invalid(format!("not a SolidCraft design: {e}")))?;
+            .map_err(|e| DocError::Invalid(format!("not a FORMA design: {e}")))?;
         let (version, applied) = DESIGN.take_version(&mut v)?;
         return crate::newer_file::read(v, version, applied, newer, raw_drawings);
     }
@@ -685,10 +685,10 @@ pub fn read(s: &str) -> Result<Document> {
         return finish_decode(d, drawings, Vec::new(), &[], &[]);
     }
     let mut v = crate::json_budget::from_str_bounded(s, crate::json_budget::MAX_VALUE_MEMORY_BYTES)
-        .map_err(|e| DocError::Invalid(format!("not a SolidCraft design: {e}")))?;
+        .map_err(|e| DocError::Invalid(format!("not a FORMA design: {e}")))?;
     // Another program's `.json` has none of a design's marks; say that, not which field is missing.
     if v.as_object().is_some_and(|o| ["format", "name", "features"].iter().all(|mark| !o.contains_key(*mark))) {
-        return Err(DocError::Invalid("not a SolidCraft design".into()));
+        return Err(DocError::Invalid("not a FORMA design".into()));
     }
     let (version, applied) = DESIGN.take_version(&mut v)?;
     decode(v, version, applied.as_deref(), raw_drawings)
@@ -718,7 +718,7 @@ pub(crate) fn validate_design_value(v: &Value) -> Result<()> {
 
 /// Clear a `cut_from` (#8979) that names no curve, or a curve that is not linked: the piece
 /// stays where it is as an ordinary curve.
-pub(crate) fn repair_cut_pieces(sketch: &mut solidcraft_sketch::Sketch) {
+pub(crate) fn repair_cut_pieces(sketch: &mut forma_sketch::Sketch) {
     let linked: std::collections::BTreeSet<String> = sketch.curves.iter().filter(|c| c.link.is_some()).map(|c| c.id.clone()).collect();
     for curve in &mut sketch.curves {
         if curve.cut_from.as_ref().is_some_and(|id| !linked.contains(id)) {
@@ -729,8 +729,8 @@ pub(crate) fn repair_cut_pieces(sketch: &mut solidcraft_sketch::Sketch) {
 
 /// Restore display guides without changing tangent points. A failed candidate loses only
 /// its tangent data; the normal validators still check the remaining sketch strictly.
-pub(crate) fn repair_spline_handles(sketch: &mut solidcraft_sketch::Sketch) -> Result<Vec<String>> {
-    use solidcraft_sketch::{CurveKind, Sketch};
+pub(crate) fn repair_spline_handles(sketch: &mut forma_sketch::Sketch) -> Result<Vec<String>> {
+    use forma_sketch::{CurveKind, Sketch};
     use std::collections::{BTreeMap, BTreeSet};
     let splines: BTreeSet<_> = sketch.curves.iter().filter(|c| matches!(c.kind, CurveKind::Spline { .. })).map(|c| c.id.clone()).collect();
     let mut orphaned = 0;
@@ -825,7 +825,7 @@ pub(crate) fn repair_spline_handles(sketch: &mut solidcraft_sketch::Sketch) -> R
                 added.push(line);
             }
         }
-        if candidate.validate_spline_handles().is_ok() && original_count.saturating_add(added.len()) <= solidcraft_sketch::CEILING_CURVES {
+        if candidate.validate_spline_handles().is_ok() && original_count.saturating_add(added.len()) <= forma_sketch::CEILING_CURVES {
             let count = added.len() - start;
             if count > 0 {
                 let noun = if count == 1 { "line; it was" } else { "lines; they were" };
@@ -902,8 +902,8 @@ pub(crate) fn decode(
     let drawings = take_drawings(&mut v, drawing_text)?;
     let legacy_wires = legacy_wire_spaces(&v, version);
     DESIGN.upgrade(&mut v, version, applied)?;
-    let unit_words = solidcraft_format::take_names(&mut v, UNIT_WORD_PARAMS, "design")?.unwrap_or_default();
-    let recovered = solidcraft_format::take_names(&mut v, "recovered_unit_word_params", "design")?.unwrap_or_default();
+    let unit_words = forma_format::take_names(&mut v, UNIT_WORD_PARAMS, "design")?.unwrap_or_default();
+    let recovered = forma_format::take_names(&mut v, "recovered_unit_word_params", "design")?.unwrap_or_default();
     validate_design_value(&v)?;
     let d: Document = serde_json::from_value(v).map_err(|e| DocError::Invalid(format!("design file: {e}")))?;
     finish_decode(d, drawings, legacy_wires, &unit_words, &recovered)
@@ -926,7 +926,7 @@ fn finish_decode(
         if let Some(crate::Feature { kind: crate::FeatureKind::Sketch { sketch, .. }, .. }) = d.features.get_mut(feature_index) {
             let mut spaces = std::collections::BTreeMap::new();
             for link in &sketch.links {
-                spaces.entry(link.id.as_str()).or_insert_with(|| solidcraft_sketch::WireSpace::from_legacy_link(link));
+                spaces.entry(link.id.as_str()).or_insert_with(|| forma_sketch::WireSpace::from_legacy_link(link));
             }
             for wire_index in wire_indices {
                 if let Some(wire) = sketch.wires.get_mut(wire_index) {
@@ -1374,10 +1374,10 @@ fn normalise(d: &mut Document, unit_words: &[String]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_geom::prelude::*;
+    use forma_geom::prelude::*;
 
-    fn tangent_line_fixture() -> (Document, solidcraft_sketch::Sketch) {
-        use solidcraft_sketch::{CurveKind, Sketch};
+    fn tangent_line_fixture() -> (Document, forma_sketch::Sketch) {
+        use forma_sketch::{CurveKind, Sketch};
         let mut sketch = Sketch::new();
         // Keep the issue's point ordering and line orientation, using synthetic coordinates.
         for n in 1..=15 {
@@ -1409,7 +1409,7 @@ mod tests {
 
     #[test]
     fn loading_restores_a_missing_spline_tangent_line_without_changing_the_curve() {
-        use solidcraft_sketch::CurveKind;
+        use forma_sketch::CurveKind;
         let (doc, expected) = tangent_line_fixture();
         let mut json = serde_json::to_value(doc).unwrap();
         json["features"][0]["sketch"]["curves"].as_array_mut().unwrap().retain(|c| c["id"] != "h3");
@@ -1423,11 +1423,11 @@ mod tests {
                 .iter()
                 .any(|c| c.construction && c.spline_handle_of.as_deref() == Some("s1") && matches!(c.kind, CurveKind::Line { a: 3, b: 15 }))
         );
-        let sample = |sketch: &solidcraft_sketch::Sketch, t| {
+        let sample = |sketch: &forma_sketch::Sketch, t| {
             let CurveKind::Spline { pts, handles, .. } = &sketch.curves[0].kind else { panic!("spline") };
             let pts: Vec<_> = pts.iter().map(|p| sketch.point(*p).unwrap()).collect();
             let handles: Vec<_> = handles.iter().map(|p| sketch.point(*p).unwrap()).collect();
-            solidcraft_sketch::spline_point_with_handles(&pts, &handles, false, t)
+            forma_sketch::spline_point_with_handles(&pts, &handles, false, t)
         };
         for n in 0..=100 {
             assert_eq!(sample(sketch, n as f64 / 100.0), sample(&expected, n as f64 / 100.0));
@@ -1443,7 +1443,7 @@ mod tests {
         sketch.curves.push(second);
         sketch.curves.retain(|c| c.id != "h1" && c.id != "h3");
         let surviving = sketch.curves.iter().find(|c| c.id == "h2").unwrap().clone();
-        let constraint = sketch.add_constraint(solidcraft_sketch::ConstraintKind::Horizontal { l: 1 }, None).unwrap();
+        let constraint = sketch.add_constraint(forma_sketch::ConstraintKind::Horizontal { l: 1 }, None).unwrap();
         let notes = repair_spline_handles(&mut sketch).unwrap();
         assert_eq!(notes.len(), 2);
         sketch.validate_spline_handles().unwrap();
@@ -1469,7 +1469,7 @@ mod tests {
         live.cut_from = Some("src".into());
         sketch.curves.push(live);
         let text = serde_json::to_string(&sketch).unwrap();
-        let back: solidcraft_sketch::Sketch = serde_json::from_str(&text).unwrap();
+        let back: forma_sketch::Sketch = serde_json::from_str(&text).unwrap();
         assert_eq!(back.curves.iter().find(|c| c.id == "live").unwrap().cut_from.as_deref(), Some("src"));
         repair_cut_pieces(&mut sketch);
         let by = |id: &str| sketch.curves.iter().find(|c| c.id == id).unwrap().cut_from.clone();
@@ -1480,7 +1480,7 @@ mod tests {
     #[test]
     fn repair_periodic_and_orphan_guides() {
         let (_, mut sketch) = tangent_line_fixture();
-        if let solidcraft_sketch::CurveKind::Spline { pts, periodic, .. } = &mut sketch.curves[0].kind {
+        if let forma_sketch::CurveKind::Spline { pts, periodic, .. } = &mut sketch.curves[0].kind {
             pts.push(pts[0]);
             *periodic = true;
         }
@@ -1545,7 +1545,7 @@ mod tests {
             assert!(loaded.load_warnings[0].starts_with("Sketch3: spline s1 had invalid tangent handles"));
             let crate::FeatureKind::Sketch { sketch, .. } = &loaded.features[0].kind else { panic!("sketch") };
             sketch.validate_spline_handles().unwrap();
-            assert!(matches!(&sketch.curves[0].kind, solidcraft_sketch::CurveKind::Spline { handles, .. } if handles.is_empty()));
+            assert!(matches!(&sketch.curves[0].kind, forma_sketch::CurveKind::Spline { handles, .. } if handles.is_empty()));
             assert!(sketch.curves.iter().all(|c| c.spline_handle_of.is_none()));
         }
     }
@@ -1635,7 +1635,7 @@ mod tests {
             }
         }))
         .unwrap();
-        let sketch = document.add_feature(crate::FeatureKind::Sketch { plane, sketch: solidcraft_sketch::Sketch::new() }, Some("Attached")).unwrap();
+        let sketch = document.add_feature(crate::FeatureKind::Sketch { plane, sketch: forma_sketch::Sketch::new() }, Some("Attached")).unwrap();
         document.feature_mut(sketch).unwrap().component = component;
         let mut file: Value = serde_json::from_str(&document.to_json()).unwrap();
         // Predates the sketch-reference migration, including after its pending file is folded.
@@ -1973,9 +1973,9 @@ mod tests {
         // The number reads as Rust reads a `u32`, a leading `+` included, as in a design's tag.
         assert_eq!(DRAWING.version_of("solidcraft-drawing/+1"), Some(1));
         let error = DRAWING.take_version(&mut serde_json::json!({"format": format_string(FORMAT)})).unwrap_err().to_string();
-        assert_eq!(error, format!("not a SolidCraft drawing (format `solidcraft/{FORMAT}`)"));
+        assert_eq!(error, format!("not a FORMA drawing (format `solidcraft/{FORMAT}`)"));
         let error = read(&serde_json::json!({"format": DRAWING.format_string(1)}).to_string()).unwrap_err().to_string();
-        assert_eq!(error, "not a SolidCraft design (format `solidcraft-drawing/1`)");
+        assert_eq!(error, "not a FORMA design (format `solidcraft-drawing/1`)");
     }
 
     /// Every refusal names its family: a design's read exactly as they did before drawings had one
@@ -2003,10 +2003,10 @@ mod tests {
             assert_eq!(says(&DRAWING, tagged(&DRAWING, n)), Some(Newer { format: n, reads_up_to: current, unknown_changes: vec![] }));
         }
         for (family, noun) in [(&DESIGN, "design"), (&DRAWING, "drawing")] {
-            assert_eq!(refusal(family, tagged(family, 0)), format!("not a SolidCraft {noun} (format 0)"));
-            assert_eq!(refusal(family, json!([])), format!("not a SolidCraft {noun} (expected a JSON object)"));
-            assert_eq!(refusal(family, json!({"format": 1})), format!("not a SolidCraft {noun} (format is not a string)"));
-            assert_eq!(refusal(family, json!({"format": ""})), format!("not a SolidCraft {noun} (format ``)"));
+            assert_eq!(refusal(family, tagged(family, 0)), format!("not a FORMA {noun} (format 0)"));
+            assert_eq!(refusal(family, json!([])), format!("not a FORMA {noun} (expected a JSON object)"));
+            assert_eq!(refusal(family, json!({"format": 1})), format!("not a FORMA {noun} (format is not a string)"));
+            assert_eq!(refusal(family, json!({"format": ""})), format!("not a FORMA {noun} (format ``)"));
             // `format_pending`'s caps, on both sides of each.
             let mut file = tagged(family, 1);
             file["format_pending"] = vec!["x".repeat(128); 1000].into();
@@ -2024,7 +2024,7 @@ mod tests {
         let file = json!({"format": format_string(next), "format_pending": ["c-later"]});
         assert_eq!(says(&design, file), Some(Newer { format: next, reads_up_to: next, unknown_changes: vec!["c-later".into()] }));
         assert!(matches!(DESIGN.take_version(&mut json!({})), Ok((1, None))));
-        assert_eq!(refusal(&DRAWING, json!({})), "not a SolidCraft drawing (no format)");
+        assert_eq!(refusal(&DRAWING, json!({})), "not a FORMA drawing (no format)");
     }
 
     /// One drawing change pending, as a drawing's first change will be: the build writes format 2
@@ -2056,7 +2056,7 @@ mod tests {
         assert_eq!(drawing.newer(3, None).unwrap(), Newer { format: 3, reads_up_to: 2, unknown_changes: vec![] });
         assert_eq!(open(json!({"format": "solidcraft-drawing/3"})).unwrap(), Vec::<String>::new());
         // An upgrade called without `take_version` still says format 0 isn't one.
-        assert_eq!(drawing.upgrade(&mut json!({}), 0, None).unwrap_err().to_string(), "not a SolidCraft drawing (format 0)");
+        assert_eq!(drawing.upgrade(&mut json!({}), 0, None).unwrap_err().to_string(), "not a FORMA drawing (format 0)");
     }
 
     /// `format_pending` is read and checked: a damaged list is refused, a list of changes this
@@ -2145,12 +2145,12 @@ mod tests {
         let length = doc.feature(id).unwrap().param_names[0].clone();
         doc.rename_param(&length, "qqkg").unwrap();
         doc.set_param("wide", "qqkg * 2", Some("mm"), None).unwrap();
-        let mut sketch = solidcraft_sketch::Sketch::new();
+        let mut sketch = forma_sketch::Sketch::new();
         let a = sketch.add_point(cad_values::Vec2::ZERO, None).unwrap();
         let b = sketch.add_point(cad_values::Vec2::new(30.0, 0.0), None).unwrap();
         let line = sketch.add_line_pts(a, b, None).unwrap();
         let dimension = doc.new_model_param("qqlb * 3", "mm").unwrap();
-        sketch.add_constraint(solidcraft_sketch::ConstraintKind::Length { l: line, value: 30.0 }, Some(dimension.clone())).unwrap();
+        sketch.add_constraint(forma_sketch::ConstraintKind::Length { l: line, value: 30.0 }, Some(dimension.clone())).unwrap();
         doc.add_feature(crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch }, None).unwrap();
         doc.rename_param(&dimension, "qqml").unwrap();
         doc.set_favorite("qqg", true).unwrap();
@@ -2262,7 +2262,7 @@ mod tests {
         let mut model = crate::Model::new();
         model.evaluate(&opened);
         assert!(model.results.iter().all(|r| r.error.is_none()), "{:?}", model.results);
-        let volume = model.state().bodies.first().and_then(|b| solidcraft_kernel::measure(&b.body).ok()).map(|m| m.volume);
+        let volume = model.state().bodies.first().and_then(|b| forma_kernel::measure(&b.body).ok()).map(|m| m.volume);
         assert!(volume.is_some_and(|v| (v - 11.0 * 4.0 * 80.0).abs() < 1e-6), "{volume:?}");
         let mut configured = opened.clone();
         configured.apply_configuration("Default").unwrap();
@@ -2339,7 +2339,7 @@ mod tests {
     #[test]
     fn opens_strokes_from_the_standalone_grease_pencil_patch() {
         use cad_values::Vec3;
-        use solidcraft_sketch::{Sketch, WireSpace};
+        use forma_sketch::{Sketch, WireSpace};
 
         let mut document = Document::new("Studio notes");
         let mut sketch = Sketch::new();
@@ -2507,7 +2507,7 @@ mod tests {
     #[test]
     fn version_nine_wire_spaces_preserve_saved_points_and_explicit_markers() {
         use cad_values::Vec3;
-        use solidcraft_sketch::{LinkKind, LinkSource, Sketch, WireSpace};
+        use forma_sketch::{LinkKind, LinkSource, Sketch, WireSpace};
         let mut sketch = Sketch::new();
         sketch.add_drawn_wire(&[Vec3::new(12.0, 3.0, 4.0)]).unwrap();
         let link = sketch
@@ -2603,7 +2603,7 @@ mod tests {
         let mut document = Document::new("legacy named extent");
         document.set_param("offset", "2", Some("mm"), None).unwrap();
         let sketch = document
-            .add_feature(FeatureKind::Sketch { plane: PlaneRef::Origin { name: "XY".into() }, sketch: solidcraft_sketch::Sketch::new() }, None)
+            .add_feature(FeatureKind::Sketch { plane: PlaneRef::Origin { name: "XY".into() }, sketch: forma_sketch::Sketch::new() }, None)
             .unwrap();
         document
             .add_feature(
@@ -2697,7 +2697,7 @@ mod tests {
     #[test]
     fn saved_offset_cannot_alias_and_overwrite_its_source_geometry() {
         use cad_values::Vec2;
-        use solidcraft_sketch::{CurveKind, Sketch};
+        use forma_sketch::{CurveKind, Sketch};
         let mut sketch = Sketch::new();
         let center = sketch.add_point(Vec2::ZERO, None).unwrap();
         let major = sketch.add_point(Vec2::new(10.0, 0.0), None).unwrap();
@@ -2720,7 +2720,7 @@ mod tests {
         let mut document = Document::new("missing offset geometry");
         document
             .add_feature(
-                crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch: solidcraft_sketch::Sketch::new() },
+                crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch: forma_sketch::Sketch::new() },
                 None,
             )
             .unwrap();
@@ -2812,7 +2812,7 @@ mod tests {
             ("degree", serde_json::json!(2)),
             ("pts", serde_json::json!([0, 1, 2])),
             ("pts", serde_json::json!([0, 1, 2, u64::MAX])),
-            ("pts", serde_json::json!(vec![0; solidcraft_sketch::MAX_SPLINE_POINTS + 1])),
+            ("pts", serde_json::json!(vec![0; forma_sketch::MAX_SPLINE_POINTS + 1])),
         ] {
             let mut damaged = curve.clone();
             damaged[key] = malformed;
@@ -2857,7 +2857,7 @@ mod tests {
     #[test]
     fn periodic_file_validation_refuses_damaged_closed_geometry() {
         use cad_values::Vec2;
-        use solidcraft_sketch::{CurveKind, Sketch};
+        use forma_sketch::{CurveKind, Sketch};
         let mut sketch = Sketch::new();
         let mut pts = Vec::new();
         for point in [Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(0.0, 10.0), Vec2::ZERO] {
@@ -3116,7 +3116,7 @@ mod tests {
     #[test]
     fn version_seven_origin_sketch_keeps_geometry_dimension_ids_and_expressions() {
         use cad_values::Vec2;
-        use solidcraft_sketch::{ConstraintKind, Sketch};
+        use forma_sketch::{ConstraintKind, Sketch};
         let mut d = Document::new("legacy origin dimensions");
         d.set_param("reach", "25 mm", Some("mm"), None).unwrap();
         let dim = d.new_model_param("reach", "mm").unwrap();
@@ -3147,7 +3147,7 @@ mod tests {
     #[test]
     fn version_eight_persistent_angle_sweep_and_slot_dimensions_roundtrip() {
         use cad_values::Vec2;
-        use solidcraft_sketch::{ConstraintKind, Sketch};
+        use forma_sketch::{ConstraintKind, Sketch};
         let mut d = Document::new("persistent typed dimensions");
         let heading = d.new_model_param("45 deg", "deg").unwrap();
         let sweep = d.new_model_param("180 deg", "deg").unwrap();
@@ -3361,7 +3361,7 @@ mod tests {
     fn bulk_input_repair_gives_the_names_of_the_repair_that_restarted_its_search() {
         let mut kinds_doc = Document::new("kinds");
         let at = || ["0".into(), "0".into(), "0".into()];
-        let sketch = crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch: solidcraft_sketch::Sketch::new() };
+        let sketch = crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch: forma_sketch::Sketch::new() };
         let sphere = crate::FeatureKind::Sphere { center: at(), radius: "5".into(), operation: crate::Operation::NewBody };
         let torus = crate::FeatureKind::Torus { center: at(), major: "10".into(), minor: "2".into(), operation: crate::Operation::NewBody };
         for kind in [sketch, sphere, torus, input_repair_box()] {
@@ -3438,7 +3438,7 @@ mod tests {
     #[test]
     fn versions() {
         assert_eq!(version_of("solidcraft/1"), Some(1));
-        assert_eq!(version_of("solidcraft/x"), None);
+        assert_eq!(version_of("forma/x"), None);
         // Compatibility shim: files saved before the rename carry the legacy tag.
         assert_eq!(version_of("solvecraft/13"), Some(13));
         assert_eq!(version_of("solvecraftx/13"), None);
@@ -3483,7 +3483,7 @@ mod tests {
         assert!(read(&v.to_string()).is_ok(), "a file without a format is format 1");
         v["format"] = Value::from(format_string(FORMAT + 1));
         assert_eq!(read(&v.to_string()).unwrap().newer_file.unwrap().format, FORMAT + 1);
-        for bad in ["solidcraft/0", "acad/3", "solidcraft/-1", "solidcraft/99999999999999999999"] {
+        for bad in ["solidcraft/0", "acad/3", "forma/-1", "solidcraft/99999999999999999999"] {
             v["format"] = Value::from(bad);
             assert!(read(&v.to_string()).is_err(), "{bad}");
         }
@@ -3512,14 +3512,14 @@ mod tests {
     /// file too, before the arrays are deserialised.
     #[test]
     fn oversized_sketches_are_refused_before_typed_decoding() {
-        use solidcraft_sketch::{CEILING_CONSTRAINTS, CEILING_CURVES, CEILING_POINTS, MAX_POINTS, Sketch};
+        use forma_sketch::{CEILING_CONSTRAINTS, CEILING_CURVES, CEILING_POINTS, MAX_POINTS, Sketch};
 
         // A sketch right at the point cap, chained by coincident constraints.
         let mut sketch = Sketch::new();
         let mut previous = 0;
         while sketch.points.len() < MAX_POINTS {
             let i = sketch.add_point(cad_values::Vec2::new(0.001 * sketch.points.len() as f64, 0.0), None).unwrap();
-            sketch.add_constraint(solidcraft_sketch::ConstraintKind::Coincident { p: previous, q: i }, None).unwrap();
+            sketch.add_constraint(forma_sketch::ConstraintKind::Coincident { p: previous, q: i }, None).unwrap();
             previous = i;
         }
         let mut doc = Document::new("big sketch");
@@ -3542,9 +3542,9 @@ mod tests {
         // list is neither built nor pruned away.
         let mut sketch = Sketch::new();
         let v = cad_values::Vec3::new;
-        let w = sketch.add_drawn_wire_in(&[v(0.0, 0.0, 0.0), v(10.0, 0.0, 0.0)], solidcraft_sketch::WireSpace::Component).unwrap();
-        let p = solidcraft_sketch::WirePoint { wire: w, index: 0 };
-        sketch.add_wire_constraint(solidcraft_sketch::WireConstraintKind::Fix { p, at: v(0.0, 0.0, 0.0), exprs: None }).unwrap();
+        let w = sketch.add_drawn_wire_in(&[v(0.0, 0.0, 0.0), v(10.0, 0.0, 0.0)], forma_sketch::WireSpace::Component).unwrap();
+        let p = forma_sketch::WirePoint { wire: w, index: 0 };
+        sketch.add_wire_constraint(forma_sketch::WireConstraintKind::Fix { p, at: v(0.0, 0.0, 0.0), exprs: None }).unwrap();
         let mut doc = Document::new("3D constraints");
         doc.add_feature(crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch }, None).unwrap();
         let mut stale: Value = serde_json::from_str(&doc.to_json()).unwrap();
@@ -3570,7 +3570,7 @@ mod tests {
     /// Largest sketch was raised) passes the size check when it opens, whatever the limit here.
     #[test]
     fn a_sketch_past_the_default_limit_opens() {
-        use solidcraft_sketch::{MAX_CURVES, MAX_POINTS};
+        use forma_sketch::{MAX_CURVES, MAX_POINTS};
         let points: Vec<Value> = (0..MAX_POINTS + 1).map(|i| serde_json::json!({"id": format!("p{}", i + 1), "pos": [i as f64, 0.0]})).collect();
         let curves: Vec<Value> =
             (0..MAX_CURVES + 1).map(|i| serde_json::json!({"id": format!("l{}", i + 1), "kind": {"type": "line", "a": i, "b": i + 1}})).collect();
@@ -4033,10 +4033,10 @@ mod tests {
     }
 
     /// An integer-valued coordinate is range-checked like a float one, while ids and counters
-    /// may still be large integers (solidcraft#5021).
+    /// may still be large integers (forma#5021).
     #[test]
     fn integer_valued_coordinates_are_range_checked_and_large_ids_still_load() {
-        let mut sketch = solidcraft_sketch::Sketch::new();
+        let mut sketch = forma_sketch::Sketch::new();
         sketch.add_point(cad_values::Vec2::new(40.0, 0.0), None).unwrap();
         let mut d = Document::new("range");
         d.add_feature(crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch }, None).unwrap();
@@ -4115,7 +4115,7 @@ mod tests {
         assert!(DESIGN.needs_upgrade(1, None));
 
         let mut d = Document::new("Streaming");
-        let mut sk = solidcraft_sketch::Sketch::new();
+        let mut sk = forma_sketch::Sketch::new();
         sk.add_point(cad_values::Vec2::new(12.5, 3.0), None).unwrap();
         d.add_feature(crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch: sk }, Some("Sk")).unwrap();
         let base_json = d.to_json();
@@ -4151,17 +4151,17 @@ mod tests {
         assert!(why.starts_with("damaged design: the number ") && why.ends_with(" is out of range"), "{why}");
 
         // Header errors match Family::take_version exactly.
-        assert_eq!(read("[]").unwrap_err().to_string(), "not a SolidCraft design (expected a JSON object)");
+        assert_eq!(read("[]").unwrap_err().to_string(), "not a FORMA design (expected a JSON object)");
         for other in ["{}", r#"{"hello":1}"#, r#"{"mcpServers":{"demo":{"command":"x"}}}"#] {
-            assert_eq!(read(other).unwrap_err().to_string(), "not a SolidCraft design", "{other}");
+            assert_eq!(read(other).unwrap_err().to_string(), "not a FORMA design", "{other}");
         }
-        assert_eq!(read(r#"{"format":123}"#).unwrap_err().to_string(), "not a SolidCraft design (format is not a string)");
-        assert_eq!(read(r#"{"format":"solidcraft/0"}"#).unwrap_err().to_string(), "not a SolidCraft design (format 0)");
+        assert_eq!(read(r#"{"format":123}"#).unwrap_err().to_string(), "not a FORMA design (format is not a string)");
+        assert_eq!(read(r#"{"format":"solidcraft/0"}"#).unwrap_err().to_string(), "not a FORMA design (format 0)");
         assert_eq!(
             read(&format!(r#"{{"format":"{}","format_pending":42}}"#, format_string(FORMAT))).unwrap_err().to_string(),
             "damaged design: `format_pending` is not a short list of names"
         );
-        assert!(read("{bad json").unwrap_err().to_string().starts_with("not a SolidCraft design: "));
+        assert!(read("{bad json").unwrap_err().to_string().starts_with("not a FORMA design: "));
 
         // Legacy format 1 still upgrades through Value-level migrations identically.
         let legacy = r#"{"format":"solidcraft/1","name":"Old","params":[],"features":[],"appearances":{"Body1":[51,102,153]}}"#;
@@ -4211,7 +4211,7 @@ mod tests {
             newer[key] = Value::Array((1..=max + 1).map(record).collect());
             let why = read(&newer.to_string()).unwrap_err().to_string();
             assert!(
-                why.contains("saved by a newer SolidCraft") && why.contains("document too large") && why.ends_with("Update SolidCraft to open it"),
+                why.contains("saved by a newer FORMA") && why.contains("document too large") && why.ends_with("Update FORMA to open it"),
                 "{key}: {why}"
             );
         }

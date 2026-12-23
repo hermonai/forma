@@ -1,7 +1,7 @@
 use crate::SolveApp;
 use crate::selection_mode;
 use crate::ui_intent::*;
-use solidcraft_engine::PickMode;
+use forma_engine::PickMode;
 
 enum Choice {
     Heading,
@@ -63,7 +63,7 @@ impl SelectionFilter {
 const DIMENSIONS_ON_CLICK: &str = "select.dimensions_on_click";
 
 fn message(key: &str) -> Text {
-    super::command_catalog::label(key, solidcraft_ui_text::tr_label(key))
+    super::command_catalog::label(key, forma_ui_text::tr_label(key))
 }
 
 fn mode_target(current: PickMode, mode: PickMode, toggle: bool) -> PickMode {

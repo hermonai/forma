@@ -9,6 +9,7 @@ mod specimen;
 
 pub use app::*;
 pub use fixtures::*;
+pub use forma_ui_kit::panel_runtime::*;
 pub(crate) use plugin::instance_for as plugin_instance;
 pub(crate) use plugin::queue_selection;
 #[cfg(test)]
@@ -33,7 +34,6 @@ pub(crate) use production::sized_panels;
 pub(crate) use production::strip_height;
 #[cfg(test)]
 pub(crate) use production::timeline_tall;
-pub use solidcraft_ui_kit::panel_runtime::*;
 pub use specimen::*;
 
 #[cfg(test)]

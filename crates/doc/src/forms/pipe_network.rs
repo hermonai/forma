@@ -1,7 +1,7 @@
 //! Resolve persistent segment identities and apply their source-specific overrides.
 use crate::kernel::{self, api::Vec3};
-use solidcraft_feature_forms::pipe_network as forms_pipe;
-use solidcraft_feature_forms::{
+use forma_feature_forms::pipe_network as forms_pipe;
+use forma_feature_forms::{
     SubdivisionError,
     pipe_network::{BuiltPipe, Chain, PathEdge, PipeSettings, SegmentGeometry},
 };

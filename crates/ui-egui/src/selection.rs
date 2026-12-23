@@ -4,14 +4,14 @@
 
 use cad_values::Vec3;
 use egui::{Pos2, Rect};
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
 
 use crate::viewport::Hit;
 
-pub(crate) use solidcraft_engine::pick_pieces::polyline_mid;
-pub(crate) use solidcraft_engine::selection_context::same_item;
-pub(crate) use solidcraft_viewport_egui::nearest_glyph;
+pub(crate) use forma_engine::pick_pieces::polyline_mid;
+pub(crate) use forma_engine::selection_context::same_item;
+pub(crate) use forma_viewport_egui::nearest_glyph;
 
 /// A set of picks by [`same_item`] identity: model edges and faces by body and index in a hash
 /// set, anything else in a list.
@@ -60,7 +60,7 @@ impl ItemSet {
 
 /// Whether the selection holds the body `body`: selected on its own, or through a selected
 /// occurrence (the bodies its placement shows, as its Browser row lists them).
-pub(crate) fn holds_body(session: &solidcraft_engine::Session, body: &str) -> bool {
+pub(crate) fn holds_body(session: &forma_engine::Session, body: &str) -> bool {
     // Select All holds every shown body.
     if session.all_bodies_selected() {
         return session.body_visible(body);
@@ -74,21 +74,21 @@ pub(crate) fn holds_body(session: &solidcraft_engine::Session, body: &str) -> bo
 
 /// Two distinct point intents for the alignment command, without creating sketch points.
 pub(crate) fn alignment_points(selection: &[Sel]) -> Option<[serde_json::Value; 2]> {
-    solidcraft_engine::sketch_selection::alignment_points(selection)
+    forma_engine::sketch_selection::alignment_points(selection)
 }
 
 /// Coincident's two operands for a two-item selection.
 pub(crate) fn coincident_operands(selection: &[Sel]) -> Option<serde_json::Value> {
-    solidcraft_engine::sketch_selection::coincident_operands(selection)
+    forma_engine::sketch_selection::coincident_operands(selection)
 }
 
 /// The current middle of a finite straight sketch edge.
-pub(crate) fn line_midpoint(sk: &solidcraft_engine::sketch::Sketch, line: usize) -> Option<cad_values::Vec2> {
+pub(crate) fn line_midpoint(sk: &forma_engine::sketch::Sketch, line: usize) -> Option<cad_values::Vec2> {
     let curve = sk.curves.get(line)?;
     if curve.infinite {
         return None;
     }
-    let solidcraft_engine::sketch::CurveKind::Line { a, b } = &curve.kind else { return None };
+    let forma_engine::sketch::CurveKind::Line { a, b } = &curve.kind else { return None };
     Some((sk.point(*a)? + sk.point(*b)?) * 0.5)
 }
 
@@ -159,7 +159,7 @@ pub struct SelInput {
     /// Where the points picked into this input came from when a hovered flat face offered them
     /// (#11476): a corner, an edge's middle or a hole's centre of that face, with the face, its
     /// outward normal and the edge. A joint origin there lies on the face and follows it by name.
-    pub from_face: Vec<(Sel, solidcraft_engine::snap::SnapKind, solidcraft_engine::snap::SnapSource)>,
+    pub from_face: Vec<(Sel, forma_engine::snap::SnapKind, forma_engine::snap::SnapSource)>,
     /// Whether the input offers Tangent Chain, and whether it is on: `None` for no switch. On,
     /// an edge picked into it brings every edge that continues it smoothly as a curve (a path,
     /// rail or boundary to run along: [`crate::dialogs::Dialog::sync_input_chains`]).
@@ -278,7 +278,7 @@ impl SelInput {
                 Some(Sel::ConstructionPoint { name: name.clone(), feature: *feature })
             }
             Hit::ConstructionPoint { name, feature }
-                if solidcraft_engine::origins::item(name).is_some_and(|(_, item)| item == "O") && a & (ORIGIN | SNAP_POINTS) != 0 =>
+                if forma_engine::origins::item(name).is_some_and(|(_, item)| item == "O") && a & (ORIGIN | SNAP_POINTS) != 0 =>
             {
                 Some(Sel::ConstructionPoint { name: name.clone(), feature: *feature })
             }
@@ -549,7 +549,7 @@ fn segments_cross(p: Pos2, q: Pos2, r: Pos2, s: Pos2) -> bool {
 mod tests {
     use super::*;
     use egui::pos2;
-    use solidcraft_viewport::{Camera, StandardView};
+    use forma_viewport::{Camera, StandardView};
 
     #[test]
     fn origin_widget_keeps_its_screen_size() {

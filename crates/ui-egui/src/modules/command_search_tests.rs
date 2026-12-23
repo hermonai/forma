@@ -18,7 +18,7 @@ fn rankings() -> usize {
 }
 
 fn app() -> SolveApp {
-    SolveApp::new(solidcraft_engine::Session::default(), Default::default())
+    SolveApp::new(forma_engine::Session::default(), Default::default())
 }
 
 /// The rows a window that never ranked before gives for `query`, after `setup`. Its ranking runs
@@ -84,7 +84,7 @@ fn the_ranking_follows_the_language_and_the_workspace() {
     let before = rankings();
     let english = search(&app, "ex");
     {
-        let _ja = solidcraft_ui_text::scope("ja");
+        let _ja = forma_ui_text::scope("ja");
         let japanese = search(&app, "ex");
         assert_eq!(rankings(), before + 2, "another language: ranked again");
         assert_eq!(japanese, fresh("ex", |_| {}), "the labels of that language");
@@ -92,7 +92,7 @@ fn the_ranking_follows_the_language_and_the_workspace() {
         assert_eq!(rankings(), before + 2);
     }
     {
-        let _resolved = solidcraft_ui_text::resolved_labels();
+        let _resolved = forma_ui_text::resolved_labels();
         let resolved = search(&app, "ex");
         assert_eq!(rankings(), before + 3, "labels given back as they are: ranked again");
         assert_eq!(resolved, fresh("ex", |_| {}));
@@ -125,7 +125,7 @@ fn the_open_palette_does_not_rank_again_at_every_frame() {
 }
 
 /// PERF: what the open palette's results cost a frame, for a few queries.
-/// `cargo test -p solidcraft-ui-egui --lib -- modules::command_search_tests::palette_results_per_frame --ignored --nocapture`
+/// `cargo test -p forma-ui-egui --lib -- modules::command_search_tests::palette_results_per_frame --ignored --nocapture`
 #[test]
 #[ignore = "measurement"]
 fn palette_results_per_frame() {

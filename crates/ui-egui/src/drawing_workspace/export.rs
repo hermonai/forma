@@ -6,10 +6,10 @@
 use std::collections::HashSet;
 use std::path::Path;
 
+use forma_engine::doc::ids;
+use forma_engine::schema::drawing_export::LineColours;
+use forma_theme::Tokens;
 use serde_json::{Value, json};
-use solidcraft_engine::doc::ids;
-use solidcraft_engine::schema::drawing_export::LineColours;
-use solidcraft_theme::Tokens;
 
 use crate::SolveApp;
 use crate::drawing_sheet_page::active_sheet;
@@ -56,7 +56,7 @@ fn shows_line_colours(format: &str) -> bool {
 }
 
 fn tr(id: &'static str) -> &'static str {
-    solidcraft_ui_text::tr_by_id(id)
+    forma_ui_text::tr_by_id(id)
 }
 
 /// The `drawing.export` parameters for `form` on the sheet `sheet`, without the path.
@@ -81,7 +81,7 @@ fn params(form: &ExportForm, sheet: Option<u64>) -> Value {
 }
 
 /// `params` for `drawing.export` with the line colours you chose, when the file draws each kind of
-/// line in its colour and you chose any: yours, and SolidCraft's for the rest. A black file has none.
+/// line in its colour and you chose any: yours, and FORMA's for the rest. A black file has none.
 pub(crate) fn add_line_colours(app: &SolveApp, params: &mut Value) {
     let chosen = crate::drawing_sheet_page::chosen_line_colours(&app.preferences);
     if params["lines"] == "kinds" && chosen != LineColours::default() {
@@ -92,7 +92,7 @@ pub(crate) fn add_line_colours(app: &SolveApp, params: &mut Value) {
 /// The name an export starts from. A saved design with one drawing gives its file's name, so a
 /// design saved as a copy of another offers its own name, not the drawing name it was copied with.
 /// Otherwise the drawing's name, or the design's when the drawing has none.
-fn export_name(app: &SolveApp, drawing: Option<&solidcraft_engine::doc::drawing::Drawing>) -> String {
+fn export_name(app: &SolveApp, drawing: Option<&forma_engine::doc::drawing::Drawing>) -> String {
     let file = app.session.path.as_deref().and_then(|path| Path::new(path).file_stem()).map(|stem| stem.to_string_lossy().into_owned());
     match file.filter(|stem| !stem.is_empty() && app.session.doc.drawings.len() == 1) {
         Some(stem) => stem,
@@ -561,7 +561,7 @@ pub(super) mod tests {
         assert!(std::fs::read(&path).unwrap().starts_with(b"%PDF-"), "the file is still written");
         let key = if count == 1 { "ui.drawing_export.saved_outside_one" } else { "ui.drawing_export.saved_outside_other" };
         let said = h.app.status.as_ref().map(|s| s.0.clone()).unwrap_or_default();
-        assert_eq!(said, solidcraft_ui_text::format(key, &[("path", &path), ("count", &count.to_string())]));
+        assert_eq!(said, forma_ui_text::format(key, &[("path", &path), ("count", &count.to_string())]));
         assert!(said.contains(&path) && said.contains(&count.to_string()), "{said}");
     }
 

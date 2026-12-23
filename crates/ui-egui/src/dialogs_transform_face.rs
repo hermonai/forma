@@ -3,9 +3,9 @@
 use super::{Dialog, FACES, Kind, Sel, SelInput, Session, Value, ValueKind, Vec3, json, length_default, pt, shown_expr};
 use crate::SolveApp;
 use crate::gizmo::{self, Change};
-use solidcraft_engine::doc::{Feature, FeatureKind, ModelState, apply_point, apply_vector, is_identity, map_point_expr, map_vector_expr, naming};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_kernel::affine;
+use forma_engine::doc::{Feature, FeatureKind, ModelState, apply_point, apply_vector, is_identity, map_point_expr, map_vector_expr, naming};
+use forma_engine::geom::prelude::*;
+use forma_kernel::affine;
 use std::cell::RefCell;
 use std::sync::{Arc, Weak};
 
@@ -194,7 +194,7 @@ impl DragStart {
         })
     }
 
-    fn apply(&self, app: &SolveApp, kind: &mut Kind, change: Change, grid_ctx: solidcraft_engine::view::GridDrawContext) {
+    fn apply(&self, app: &SolveApp, kind: &mut Kind, change: Change, grid_ctx: forma_engine::view::GridDrawContext) {
         let Kind::TransformFace { translate, axis, custom_axis, angle, .. } = kind else { return };
         match (self, change) {
             (Self::Translate { fields, mm }, Change::Translate(delta)) => {
@@ -253,7 +253,7 @@ impl DragStart {
     }
 }
 
-pub(crate) fn drag(app: &SolveApp, d: &mut Dialog, g: gizmo::Drag, grid_ctx: solidcraft_engine::view::GridDrawContext) {
+pub(crate) fn drag(app: &SolveApp, d: &mut Dialog, g: gizmo::Drag, grid_ctx: forma_engine::view::GridDrawContext) {
     if pivot_input(d).is_some() {
         return;
     }

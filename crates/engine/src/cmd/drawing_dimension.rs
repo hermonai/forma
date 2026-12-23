@@ -3,8 +3,8 @@
 //! for a reference it lost, a reference moved onto something else, what it reads now, and where its
 //! text snaps while it is dragged; and `drawing.dimension_spacing.set`, how far the drawing places a
 //! new one from what it measures. What a dimension measures is picked (a point, or an edge's index)
-//! and saved by name, never by the point picked ([`solidcraft_doc::Document::edge_reference`]); its
-//! value comes from the model each time it is read ([`solidcraft_doc::Document::resolve_dimensions`]).
+//! and saved by name, never by the point picked ([`forma_doc::Document::edge_reference`]); its
+//! value comes from the model each time it is read ([`forma_doc::Document::resolve_dimensions`]).
 //! Adding, editing, repairing and attaching are one undo step of the drawing each, and none of the
 //! commands evaluates the model.
 
@@ -14,25 +14,25 @@ use std::sync::Arc;
 use cad_geom::dimension_snap::{Distances, Drawn, Snap, SnapKind, Snaps};
 
 use cad_values::{Seg2, Vec2, Vec3};
-use serde_json::{Value, json};
-use solidcraft_doc::display_units::unit_scale;
-use solidcraft_doc::drawing::dimension::{
+use forma_doc::display_units::unit_scale;
+use forma_doc::drawing::dimension::{
     AngleArm, Candidate, CornerPick, DEFAULT_DECIMALS, Dimension, DimensionKind, DimensionRole, DimensionSpacing, DimensionTolerance, EdgePick,
     LinePick, ModelEdge, ModelFace, ModelPoint, Reference, Resolved, RoundFace, SeenCylinder, SetKind, Silhouette, Status, TextPlace, along_view,
     check_chain_length, check_set_targets,
 };
-use solidcraft_doc::drawing::flat_ref::{FlatFeatures, FlatKind, FlatRef};
-use solidcraft_doc::drawing::length_format::LengthFormat;
-use solidcraft_doc::drawing::line_maths::LineCoords;
-use solidcraft_doc::drawing::measure::{LinearDirection, Reading, SilhouetteSide};
-use solidcraft_doc::drawing::{ByNumber, Drawing, kept_by_number};
-use solidcraft_doc::ids;
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::prelude::*;
+use forma_doc::drawing::flat_ref::{FlatFeatures, FlatKind, FlatRef};
+use forma_doc::drawing::length_format::LengthFormat;
+use forma_doc::drawing::line_maths::LineCoords;
+use forma_doc::drawing::measure::{LinearDirection, Reading, SilhouetteSide};
+use forma_doc::drawing::{ByNumber, Drawing, kept_by_number};
+use forma_doc::ids;
+use forma_geom::Aabb2;
+use forma_geom::prelude::*;
+use serde_json::{Value, json};
 
-use solidcraft_geom::paper::Scene;
-use solidcraft_geom::paper::annotate::EndStyle;
-use solidcraft_sketch::{PaperFonts, TextStyle};
+use forma_geom::paper::Scene;
+use forma_geom::paper::annotate::EndStyle;
+use forma_sketch::{PaperFonts, TextStyle};
 
 use super::CommandSpec;
 use super::drawing_view::{check_drawn, drawn_warning};
@@ -415,7 +415,7 @@ fn flat_of_view(s: &Session, record: &Drawing, view: u64) -> Result<(String, Fla
     };
     let state = s.model.state();
     let sheet = state.surface_sheets.iter().find(|sheet| sheet.body == of.body);
-    let sheet = sheet.ok_or_else(|| bad(ADD, solidcraft_doc::sheet::not_sheet_metal(&of.body)))?;
+    let sheet = sheet.ok_or_else(|| bad(ADD, forma_doc::sheet::not_sheet_metal(&of.body)))?;
     sheet.flat_matches_body()?;
     Ok((of.body, FlatFeatures::of(sheet)))
 }
@@ -445,7 +445,7 @@ fn flat_place(flat: &FlatFeatures, param: FlatPlaceParam) -> Result<FlatRef> {
 
 /// The kind of an overall width or height of `body` on view `view` of `record`: its two bounding
 /// faces, flat or round, the diameter of the one round that bounds it, or its two extreme corners
-/// ([`solidcraft_doc::Document::overall_kind`]), found on the session the view draws from.
+/// ([`forma_doc::Document::overall_kind`]), found on the session the view draws from.
 fn overall_kind(s: &mut Session, record: &Drawing, view: u64, body: &str, path: &[u64], vertical: bool) -> Result<DimensionKind> {
     let basis = record.resolve_view(view).map_err(|why| bad(ADD, why.to_string()))?.basis;
     let mut sessions = crate::drawing_view::ViewSessions::new(s);
@@ -686,7 +686,7 @@ fn repair(s: &mut Session, p: &Value) -> Result<Value> {
     let d = s.drawing(REPAIR)?;
     let view = d.dimension(id).ok_or_else(unknown)?.view;
     let read = crate::drawing_view::ViewSessions::new(s)
-        .read_on(d, &[(id, view)], solidcraft_doc::Document::resolve_dimensions)
+        .read_on(d, &[(id, view)], forma_doc::Document::resolve_dimensions)
         .map_err(|e| bad(REPAIR, e.to_string()))?;
     let now = read.into_iter().next().map(|r| r.status).ok_or_else(unknown)?;
     repair_reference(s, REPAIR, now, |s, copy| {
@@ -702,7 +702,7 @@ fn repair(s: &mut Session, p: &Value) -> Result<Value> {
         }
         // Read before it is kept, as add does: a reference its view can't measure would show nothing.
         let read = crate::drawing_view::ViewSessions::new(s)
-            .read_on(copy, &[(id, view)], solidcraft_doc::Document::resolve_dimensions)
+            .read_on(copy, &[(id, view)], forma_doc::Document::resolve_dimensions)
             .map_err(|e| bad(REPAIR, e.to_string()))?;
         if let Some(resolved) = read.first() {
             if let Status::Unmeasurable(why) = &resolved.status {
@@ -741,7 +741,7 @@ impl Slot<'_> {
         if finds_one {
             return Err(bad(cmd, "this reference still finds what it names: only a lost or ambiguous one is repaired"));
         }
-        let named = |why: solidcraft_doc::DocError| bad(cmd, why.to_string());
+        let named = |why: forma_doc::DocError| bad(cmd, why.to_string());
         match (self, pick) {
             (Slot::Edge(edge), PickParam::Edge(p)) => *edge = doc.edge_reference(model, p, &edge.path).map_err(named)?,
             (Slot::Point(point), PickParam::Corner(p)) => {
@@ -927,7 +927,7 @@ fn attached(s: &mut Session, request: &AttachParams) -> Result<Value> {
     let record = copy.dimension_index(id).and_then(|at| copy.dimensions.get_mut(at)).map(Arc::make_mut).ok_or_else(unknown)?;
     record.kind = kind;
     let read = crate::drawing_view::ViewSessions::new(s)
-        .read_on(&copy, &[(id, dimension.view)], solidcraft_doc::Document::resolve_dimensions)
+        .read_on(&copy, &[(id, dimension.view)], forma_doc::Document::resolve_dimensions)
         .map_err(|e| bad(ATTACH, e.to_string()))?;
     if let Some(resolved) = read.first() {
         if let Status::Unmeasurable(why) = &resolved.status {
@@ -1083,7 +1083,7 @@ fn edit(s: &mut Session, p: &Value) -> Result<Value> {
             let dimension = staged.dimension(id).ok_or_else(|| no_dimension(EDIT, id))?;
             check_drawn(s, &staged, dimension.view, dimension.kind.references(), EDIT)?;
             let read = crate::drawing_view::ViewSessions::new(s)
-                .read_on(&staged, &[(id, dimension.view)], solidcraft_doc::Document::resolve_dimensions)
+                .read_on(&staged, &[(id, dimension.view)], forma_doc::Document::resolve_dimensions)
                 .map_err(|e| bad(EDIT, e.to_string()))?;
             if let Some(Status::Unmeasurable(why)) = read.first().map(|r| &r.status) {
                 return Err(bad(EDIT, why.clone()));
@@ -1094,7 +1094,7 @@ fn edit(s: &mut Session, p: &Value) -> Result<Value> {
         if broken {
             let dimension = staged.dimension(id).ok_or_else(|| no_dimension(EDIT, id))?;
             let read = crate::drawing_view::ViewSessions::new(s)
-                .read_on(&staged, &[(id, dimension.view)], solidcraft_doc::Document::resolve_dimensions)
+                .read_on(&staged, &[(id, dimension.view)], forma_doc::Document::resolve_dimensions)
                 .map_err(|e| bad(EDIT, e.to_string()))?;
             if let Some(resolved) = read.first() {
                 super::drawing_break::check_dimension_anchors(&staged, dimension, resolved, EDIT)?;
@@ -1177,7 +1177,7 @@ impl Ready {
         drag_reads::count();
         let dimension = d.dimension(id).ok_or_else(|| no_dimension(cmd, id))?;
         let read = crate::drawing_view::ViewSessions::new(s)
-            .read_on(d, &[(id, dimension.view)], solidcraft_doc::Document::resolve_dimensions)
+            .read_on(d, &[(id, dimension.view)], forma_doc::Document::resolve_dimensions)
             .map_err(|e| bad(cmd, e.to_string()))?;
         let read = read.into_iter().next().ok_or_else(|| bad(cmd, format!("dimension {} wasn't read", ids::encode(id))))?;
         let on = crate::drawing_view::view_on_sheet(s, d, dimension.view, dimension.kind.flat_body().is_none(), cmd).map_err(|why| bad(cmd, why))?;
@@ -1274,7 +1274,7 @@ fn side_by_default(s: &Session, drawing: &Drawing, view: u64, direction: LinearD
     let beside = (basis.x * n.x + basis.y * n.y) * (LOOK_PAST_MM / resolved.scale.value.factor());
     let at = (*first + *last) * 0.5;
     let material = |p: Vec3| {
-        let class = |body: &solidcraft_doc::ModelBody| body.body.classify_point(p).is_ok_and(|c| c != solidcraft_kernel::PointClass::Outside);
+        let class = |body: &forma_doc::ModelBody| body.body.classify_point(p).is_ok_and(|c| c != forma_kernel::PointClass::Outside);
         shown.bodies.iter().filter_map(|b| shown.body(b)).any(class)
     };
     match (material(at + beside), material(at - beside)) {
@@ -1721,7 +1721,7 @@ fn snaps_on_sheet(s: &Session, d: &Drawing, dimension: &Dimension) -> Result<Opt
     let on_sheet: Vec<(u64, u64)> =
         d.dimensions.iter().filter(|o| lined(&o.kind) && d.view(o.view).map(|v| v.sheet) == sheet).map(|o| (o.id, o.view)).collect();
     let read = crate::drawing_view::ViewSessions::new(s)
-        .read_on(d, &on_sheet, solidcraft_doc::Document::resolve_dimensions)
+        .read_on(d, &on_sheet, forma_doc::Document::resolve_dimensions)
         .map_err(|e| bad(SNAPS, e.to_string()))?;
     let fonts = PaperFonts::new(&d.font, &d.language, false);
     let mut views = BTreeMap::new();
@@ -1802,7 +1802,7 @@ fn answer(s: &mut Session, cmd: &str, id: u64) -> Result<Value> {
     let d = s.drawing(cmd)?.clone();
     let dimension = d.dimension(id).ok_or_else(|| no_dimension(cmd, id))?;
     let resolved = crate::drawing_view::ViewSessions::new(s)
-        .read_on(&d, &[(id, dimension.view)], solidcraft_doc::Document::resolve_dimensions)
+        .read_on(&d, &[(id, dimension.view)], forma_doc::Document::resolve_dimensions)
         .map_err(|e| bad(cmd, e.to_string()))?;
     let r = resolved.into_iter().next().ok_or_else(|| bad(cmd, format!("dimension {} wasn't read", ids::encode(id))))?;
     let last_good = match r.measured {
@@ -1848,7 +1848,7 @@ fn answer(s: &mut Session, cmd: &str, id: u64) -> Result<Value> {
 
 /// A message when a length dimension reads less than its body reaches the same way: its edge stops
 /// where a rounded or chamfered corner begins, so it isn't the part's width or height. The body's
-/// reach is read from its exact box ([`solidcraft_doc::Document::body_extent_along`]).
+/// reach is read from its exact box ([`forma_doc::Document::body_extent_along`]).
 fn short_edge_warning(s: &mut Session, d: &Drawing, dimension: &Dimension, r: &Resolved) -> Option<String> {
     let DimensionKind::Length { edge, direction, .. } = &dimension.kind else { return None };
     let value = r.measured?.value;
@@ -1981,7 +1981,7 @@ pub fn preview_scene(s: &Session, params: &Value) -> Result<Scene> {
     let d = copy.drawing(ADD)?.clone();
     let dimension = d.dimension(id).ok_or_else(|| bad(ADD, "the dimension wasn't added"))?;
     let resolved = crate::drawing_view::ViewSessions::new(&copy)
-        .read_on(&d, &[(id, dimension.view)], solidcraft_doc::Document::resolve_dimensions)
+        .read_on(&d, &[(id, dimension.view)], forma_doc::Document::resolve_dimensions)
         .map_err(|e| bad(ADD, e.to_string()))?;
     let r = resolved.into_iter().next().ok_or_else(|| bad(ADD, "the dimension wasn't read"))?;
     alone_on_sheet(&copy, &d, dimension, &r).map(|(.., scene)| scene).map_err(|why| bad(ADD, why.unwrap_or_else(|| NO_PLACE.to_string())))
@@ -2019,7 +2019,7 @@ impl Outline {
     /// line across it; the add says why when the two make no distance otherwise.
     pub fn sides(&self, other: &Outline) -> Option<[SilhouetteSide; 2]> {
         let across = self.seen.way;
-        let gap = solidcraft_kernel::direction_cosine((other.seen.cylinder.origin - self.seen.cylinder.origin).into(), across.into())?;
+        let gap = forma_kernel::direction_cosine((other.seen.cylinder.origin - self.seen.cylinder.origin).into(), across.into())?;
         let toward = if gap > 0.0 {
             across
         } else if gap < 0.0 {
@@ -2027,7 +2027,7 @@ impl Outline {
         } else {
             return None;
         };
-        let side = |way: Vec3, toward: Vec3| match solidcraft_kernel::direction_cosine(way.into(), toward.into()) {
+        let side = |way: Vec3, toward: Vec3| match forma_kernel::direction_cosine(way.into(), toward.into()) {
             Some(cos) if cos > 0.0 => Some(SilhouetteSide::Near),
             Some(_) => Some(SilhouetteSide::Far),
             None => None,
@@ -2051,7 +2051,7 @@ pub struct PickedOutline {
     pub round: RoundFace,
     pub outline: Option<Outline>,
     /// The face's two round edges, by their index among the picked body's edges on the placed
-    /// design ([`solidcraft_doc::Document::face_round_ends`]): a whole cylinder's rims or a rounded
+    /// design ([`forma_doc::Document::face_round_ends`]): a whole cylinder's rims or a rounded
     /// corner's end arcs, between whose centres the outline's length runs. None unless it has two.
     pub ends: Option<[usize; 2]>,
 }
@@ -2097,7 +2097,7 @@ fn cylinder_outline(
         [true, true] => {
             let axis = on.frame.to_paper(c.origin);
             let (out, at) = (on.frame.to_paper(c.origin + seen.way * c.radius) - axis, at_mm - (on.centre + axis));
-            if solidcraft_kernel::direction_cosine([out.x, out.y, 0.0], [at.x, at.y, 0.0])? > 0.0 { seen.way } else { -seen.way }
+            if forma_kernel::direction_cosine([out.x, out.y, 0.0], [at.x, at.y, 0.0])? > 0.0 { seen.way } else { -seen.way }
         }
     };
     Some(Outline { seen, way })

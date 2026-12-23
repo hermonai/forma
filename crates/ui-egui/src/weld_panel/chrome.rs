@@ -43,7 +43,7 @@ pub(in crate::weld_panel) fn symbol_band(ui: &mut Ui, height: f32, state: &WeldP
     }
     m.preview = Some(rect);
     m.define = Some(rect);
-    solidcraft_ui_registry::publish_rect("weld:preview", rect);
-    solidcraft_ui_registry::publish_target("weld:define_symbol", rect);
+    forma_ui_registry::publish_rect("weld:preview", rect);
+    forma_ui_registry::publish_target("weld:define_symbol", rect);
     (response.clicked() && !reset, reset)
 }

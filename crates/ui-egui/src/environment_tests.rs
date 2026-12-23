@@ -98,14 +98,13 @@ fn finish_form(h: &mut Harness) {
 /// it is started from says what Finish makes, a solid or a surface. The card's Result row shows it.
 #[test]
 fn create_form_from_the_model_tab_makes_a_solid_and_from_the_surface_tab_a_surface() {
-    let specs = solidcraft_engine_app::command_specs();
+    let specs = forma_engine_app::command_specs();
     for tab in ["MODEL", "SURFACE"] {
         let panel = if tab == "MODEL" { "CREATE" } else { "FORMS" };
         let (commands, _) = crate::workspace::layout(tab, panel, &specs).unwrap();
         assert!(commands.iter().any(|c| c.id == "form.prototype.create"), "Create Form is on {tab} > {panel}");
     }
-    for (tab, made) in [("MODEL", solidcraft_engine::doc::forms::FormResult::Solid), ("SURFACE", solidcraft_engine::doc::forms::FormResult::Surface)]
-    {
+    for (tab, made) in [("MODEL", forma_engine::doc::forms::FormResult::Solid), ("SURFACE", forma_engine::doc::forms::FormResult::Surface)] {
         let mut h = Harness::new();
         h.app.home.open = false;
         h.app.ui.tab = tab.into();
@@ -226,7 +225,7 @@ fn open_from_far_face(h: &mut Harness, body: &str, form: u64) -> serde_json::Val
     h.frames(3);
     assert_eq!(h.app.session.forms_prototype.as_ref().and_then(|f| f.editing_feature), Some(form), "the original Form is open");
     assert!(
-        h.app.session.selection.contains(&solidcraft_engine::Sel::Feature { id: form }),
+        h.app.session.selection.contains(&forma_engine::Sel::Feature { id: form }),
         "the Form being edited is picked out in the browser and timeline, as an open sketch is"
     );
     assert_eq!(open(&h.app).map(|env| env.tab()), Some(FORM_TAB));
@@ -308,7 +307,7 @@ fn convert_to_freeform_opens_the_selected_face_s_net_in_form_mode() {
         .model
         .state()
         .body("Can")
-        .map(|b| solidcraft_engine::doc::appearance::one_face_at(b, solidcraft_kernel::api::Vec3::new(10.0, 0.0, 10.0)).unwrap())
+        .map(|b| forma_engine::doc::appearance::one_face_at(b, forma_kernel::api::Vec3::new(10.0, 0.0, 10.0)).unwrap())
         .unwrap();
     h.app.run("select.set", json!({"items": [{"type": "face", "body": "Can", "index": index, "point": [10, 0, 10]}]})).unwrap();
     h.app.start("form.edit_face");

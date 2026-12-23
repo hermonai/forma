@@ -1,8 +1,8 @@
 [package]
 # Include the ignored inputs staged by scripts/package-inputs.py before cargo package/publish.
 include = ["**"]
-name = "solidcraft-ui-egui"
-description = "SolidCraft user interface (egui + wgpu): the swappable front end"
+name = "forma-ui-egui"
+description = "FORMA user interface (egui + wgpu): the swappable front end"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,65 +16,65 @@ workspace = true
 default = ["usage-stats", "solidcore", "mesh-convert", "cadir"]
 # solidcore, the kernel we ship (crates/kernel's `solidcore`); off in the kernel stub build
 # (`cargo xtask kernel-stub`, docs/design/kernel-layer.md §3).
-solidcore = ["solidcraft-kernel/solidcore", "solidcraft-engine-app/solidcore"]
+solidcore = ["forma-kernel/solidcore", "forma-engine-app/solidcore"]
 # The engine's Convert Mesh Standard method and exact FreeCAD/Rhino/OpenUSD/IGES bodies, both
 # still on solidcore: defaults, so the UI's own build and tests have them (the workspace dependency
 # leaves them off, the app roots turn them on), and the kernel stub build's `--no-default-features
 # --tests` pass leaves them out with solidcore.
-mesh-convert = ["solidcraft-engine/mesh-convert"]
-cadir = ["solidcraft-engine/cadir"]
+mesh-convert = ["forma-engine/mesh-convert"]
+cadir = ["forma-engine/cadir"]
 bench-allocs = ["bench-support"]
 bench-support = []
 # Anonymous usage statistics (docs/privacy.md, src/usage_stats.rs). Without it none of the
 # counting, the notice, the network code or the endpoint is compiled in.
-usage-stats = ["dep:getrandom", "solidcraft-engine/usage-stats"]
+usage-stats = ["dep:getrandom", "forma-engine/usage-stats"]
 # The Mac App Store build (issue #26091): the store updates the app, so the updater is left out
 # (`update::STORE_BUILD`), and plugins install from a file only: no Workshop, URL or GitHub
 # update installs (App Review guideline 2.5.2). Never a default feature; every other build is
 # unchanged.
-mas = ["solidcraft-engine/mas"]
+mas = ["forma-engine/mas"]
 
 [dependencies]
 # det: the transcendental functions, the same bits on every platform (#13866).
 cad-geom = { workspace = true }
 # Security-scoped bookmarks of opened files and linked designs (Mac App Store build, #26091);
 # does nothing in any other build.
-solidcraft-bookmarks = { workspace = true }
-solidcraft-feature-weld = { workspace = true }
-solidcraft-feature-frames = { workspace = true }
-solidcraft-feature-cell-grid = { workspace = true }
-solidcraft-feature-drawing = { workspace = true }
+forma-bookmarks = { workspace = true }
+forma-feature-weld = { workspace = true }
+forma-feature-frames = { workspace = true }
+forma-feature-cell-grid = { workspace = true }
+forma-feature-drawing = { workspace = true }
 craft-plugin = { workspace = true }
-solidcraft-viewport-egui = { workspace = true }
-solidcraft-viewport-gpu = { workspace = true }
-solidcraft-viewport = { workspace = true }
-solidcraft-views = { workspace = true }
+forma-viewport-egui = { workspace = true }
+forma-viewport-gpu = { workspace = true }
+forma-viewport = { workspace = true }
+forma-views = { workspace = true }
 cad-values = { workspace = true }
-solidcraft-kernel = { workspace = true }
-solidcraft-engine = { workspace = true }
-solidcraft-engine-app = { workspace = true }
-solidcraft-feature-forms = { workspace = true }
-solidcraft-control = { workspace = true }
-solidcraft-control-egui = { workspace = true }
+forma-kernel = { workspace = true }
+forma-engine = { workspace = true }
+forma-engine-app = { workspace = true }
+forma-feature-forms = { workspace = true }
+forma-control = { workspace = true }
+forma-control-egui = { workspace = true }
 # The UI kit and its components (ribbon, app bar, history bar, navigation bar, view compass,
-# preferences window, start page, window chrome, theme files), drawn from SolidCraft's data.
-solidcraft-ui-kit = { workspace = true }
+# preferences window, start page, window chrome, theme files), drawn from FORMA's data.
+forma-ui-kit = { workspace = true }
 # Toolkit-free UI descriptions, intents and the module runtime (docs/design/ui-architecture.md).
-solidcraft-ui-intent = { workspace = true }
-# SolidCraft's look, installed into the kit: its icon set, glyphs, interface faces and built-in themes.
-solidcraft-look = { workspace = true }
+forma-ui-intent = { workspace = true }
+# FORMA's look, installed into the kit: its icon set, glyphs, interface faces and built-in themes.
+forma-look = { workspace = true }
 # The widget registry (handles, rects, counts) the UI kit publishes into.
-solidcraft-ui-registry = { workspace = true }
-solidcraft-color = { workspace = true }
-solidcraft-ui-text = { workspace = true }
+forma-ui-registry = { workspace = true }
+forma-color = { workspace = true }
+forma-ui-text = { workspace = true }
 # `msg!`: a message id the English catalog lacks does not compile, and becomes a number.
-solidcraft-ui-text-macros = { workspace = true }
+forma-ui-text-macros = { workspace = true }
 # The token contract every component draws with; the theme system here resolves and sets it.
-solidcraft-theme = { workspace = true }
+forma-theme = { workspace = true }
 egui = { workspace = true }
 egui-wgpu = { workspace = true }
-solidcraft-gpu = { workspace = true }
-solidcraft-space-mouse = { workspace = true, features = ["serde"] }
+forma-gpu = { workspace = true }
+forma-space-mouse = { workspace = true, features = ["serde"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
@@ -93,7 +93,7 @@ semver = { workspace = true }
 sha2 = { workspace = true }
 minisign-verify = "0.3"
 zip = { workspace = true }
-# Workshop links: the signed index's Ed25519 signature (already in the tree through solidcraft-io).
+# Workshop links: the signed index's Ed25519 signature (already in the tree through forma-io).
 ed25519-dalek = { workspace = true }
 # Rasterises the icon SVGs (crates/look/icons/design/svg) at the size they are drawn.
 tiny-skia = { workspace = true }
@@ -112,17 +112,17 @@ winreg = "0.56"
 
 [dev-dependencies]
 # Every command family installed when a test binary loads (engine-app's `test-support`), so no
-# test has to call solidcraft_engine_app::install() itself.
-solidcraft-engine-app = { workspace = true, features = ["test-support"] }
+# test has to call forma_engine_app::install() itself.
+forma-engine-app = { workspace = true, features = ["test-support"] }
 craft-plugin-wasm = { workspace = true }
 dhat = "0.3.3"
-solidcraft-io = { workspace = true }
+forma-io = { workspace = true }
 # Tests report a context locked inside its own lock (#21091).
 egui = { workspace = true, features = ["lock_nesting_report"] }
-# The kit's test fixtures for SolidCraft's tests of the kit with its data.
-solidcraft-ui-kit = { workspace = true, features = ["test-support"] }
+# The kit's test fixtures for FORMA's tests of the kit with its data.
+forma-ui-kit = { workspace = true, features = ["test-support"] }
 # test-support: the harness stops the clock its plugin calls' time limits read (see scenario::Harness::new).
-solidcraft-engine = { workspace = true, features = ["bundled-render-library", "profile", "test-support"] }
+forma-engine = { workspace = true, features = ["bundled-render-library", "profile", "test-support"] }
 # Parse the source guard structurally, including code after inline test modules.
 syn = { workspace = true, features = ["visit"] }
 # The catalog guard reads every UI source file as Rust tokens; already in the tree through
@@ -136,7 +136,7 @@ quote = { workspace = true }
 # egui-winit's clipboard.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Our own window painter's frame hook, which the blur draws through (tests paint as it does).
-solidcraft-window-gpu = { workspace = true }
+forma-window-gpu = { workspace = true }
 arboard = { version = "3.6", default-features = false, features = ["image-data"] }
 fontdb = { workspace = true }
 # Waits for wgpu error scopes when a plugin background effect is built.
@@ -148,8 +148,8 @@ wat = "1"
 
 [build-dependencies]
 serde_json = { workspace = true }
-# The catalogs packed as tables of numbered texts (`solidcraft_ui_text::numbered`), in display order.
-solidcraft-ui-text = { workspace = true }
+# The catalogs packed as tables of numbered texts (`forma_ui_text::numbered`), in display order.
+forma-ui-text = { workspace = true }
 # Deflates the tables of the message catalogs the app embeds (build.rs).
 flate2 = { workspace = true }
 

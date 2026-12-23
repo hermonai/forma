@@ -335,9 +335,9 @@ pub use vrml_in::is_vrml_path;
 pub use vrml_in::read_vrml;
 
 use cad_values::Vec3;
-use solidcraft_doc::{Document, Metadata, ModelState};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::{MassProperties, Mesh, weld_distance};
+use forma_doc::{Document, Metadata, ModelState};
+use forma_geom::prelude::*;
+use forma_geom::{MassProperties, Mesh, weld_distance};
 
 static SOURCE_COMMIT: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
@@ -430,9 +430,9 @@ pub enum IoError {
     #[error("{0}")]
     NotADesign(String),
     #[error(transparent)]
-    Kernel(#[from] solidcraft_kernel::KernelError),
+    Kernel(#[from] forma_kernel::KernelError),
     #[error(transparent)]
-    Doc(#[from] solidcraft_doc::DocError),
+    Doc(#[from] forma_doc::DocError),
 }
 
 pub type Result<T> = std::result::Result<T, IoError>;
@@ -534,13 +534,13 @@ fn choose_body_name(name: &str, common_face_name: Option<&String>, path: &[Strin
     chosen.cloned().unwrap_or_else(|| name.to_string())
 }
 
-fn body_name(b: &solidcraft_kernel::ImportedBody, names: StepNames) -> String {
+fn body_name(b: &forma_kernel::ImportedBody, names: StepNames) -> String {
     choose_body_name(&b.name, b.common_face_name.as_ref(), &b.path, b.instance.as_ref(), names)
 }
 
 /// The body names `records` produces under `names`, read directly from the stored metadata without
 /// rebuilding any B-rep bodies.
-pub fn records_body_names(records: &solidcraft_kernel::ImportRecords, names: StepNames) -> Vec<String> {
+pub fn records_body_names(records: &forma_kernel::ImportRecords, names: StepNames) -> Vec<String> {
     records.bodies.iter().map(|b| choose_body_name(&b.name, None, &b.path, b.instance.as_ref(), names)).collect()
 }
 
@@ -559,7 +559,7 @@ fn placeholder_name(n: &str) -> bool {
 /// named product's name instead (`Terminal`), and a body that is that product itself only its
 /// name (`R63`). A body in no named product keeps its name, or its nearest product's. Names are
 /// not made unique here: the Import feature numbers repeats, as for any import.
-pub fn flat_body_names(imp: &solidcraft_kernel::StepImport, chosen: &[String]) -> Vec<String> {
+pub fn flat_body_names(imp: &forma_kernel::StepImport, chosen: &[String]) -> Vec<String> {
     // One root product is the import itself (its component); several are parts of it.
     let below_root = usize::from(imp.report.single_root);
     imp.bodies
@@ -589,7 +589,7 @@ pub fn flat_body_names(imp: &solidcraft_kernel::StepImport, chosen: &[String]) -
 pub struct StepFeature {
     /// Timeline name: the root product's name, else the file name.
     pub name: String,
-    pub kind: solidcraft_doc::FeatureKind,
+    pub kind: forma_doc::FeatureKind,
     /// Body names from the file, as [`StepNames`] chose them (automatic by default).
     pub body_names: Vec<String>,
     /// By body, whether the file marks it invisible: the design starts with it hidden.
@@ -597,7 +597,7 @@ pub struct StepFeature {
     pub warnings: Vec<String>,
     /// The file as read. Hold it until the feature has been evaluated: the timeline then reuses
     /// it instead of reading the file again (it is freed with the last holder).
-    pub import: std::sync::Arc<solidcraft_kernel::StepImport>,
+    pub import: std::sync::Arc<forma_kernel::StepImport>,
 }
 
 /// Bytes the encoding detector sees at most: the lines with 8-bit bytes in the strings that are
@@ -730,17 +730,17 @@ pub fn step_import_feature(bytes: &[u8], file: &str) -> Result<StepFeature> {
     step_import_feature_named(bytes, file, StepNames::default())
 }
 
-/// Which reader turns a file's solids into SolidCraft's bodies.
+/// Which reader turns a file's solids into FORMA's bodies.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum StepReader {
-    /// SolidCraft's own STEP reader (solidcore's), which keeps the STEP text. A FreeCAD or Rhino
+    /// FORMA's own STEP reader (solidcore's), which keeps the STEP text. A FreeCAD or Rhino
     /// file is decoded by cadmpeg and restated as STEP by cadmpeg's STEP writer first, as before
     /// the records route.
     #[default]
     SolidCraft,
     /// cadmpeg's neutral model read straight into B-rep records, with no STEP text in between: a
     /// FreeCAD or Rhino file's solids, or a STEP file decoded by cadmpeg's STEP decoder (to
-    /// compare with SolidCraft's reader). IGES is always SolidCraft's. The Preferences switch
+    /// compare with FORMA's reader). IGES is always FORMA's. The Preferences switch
     /// "Import with cadmpeg" (off by default) chooses it in the window.
     Cadmpeg,
 }
@@ -751,7 +751,7 @@ impl StepReader {
         self == Self::SolidCraft && is_step_path(file) && !is_iges_path(file) && !is_native_cad_path(file)
     }
 
-    /// `solidcraft` or `cadmpeg` (any case); `None` for anything else.
+    /// `forma` or `cadmpeg` (any case); `None` for anything else.
     pub fn parse(s: &str) -> Option<StepReader> {
         match s.trim().to_ascii_lowercase().as_str() {
             "solidcraft" => Some(StepReader::SolidCraft),
@@ -772,8 +772,8 @@ pub fn step_import_feature_read(bytes: &[u8], file: &str, names: StepNames, read
 }
 
 /// [`step_import_feature_read`] reading only the body occurrence `body_index` names, when one is
-/// given (see [`solidcraft_kernel::step_import_selection_shared`]). Only a STEP file read by
-/// SolidCraft's own reader can be selected from.
+/// given (see [`forma_kernel::step_import_selection_shared`]). Only a STEP file read by
+/// FORMA's own reader can be selected from.
 pub fn step_import_feature_selection(
     bytes: &[u8],
     file: &str,
@@ -782,9 +782,9 @@ pub fn step_import_feature_selection(
     body_index: Option<usize>,
 ) -> Result<StepFeature> {
     if body_index.is_some() && !reader.supports_body_selection(file) {
-        return Err(IoError::Invalid("`body_index` requires a STEP file and the SolidCraft reader".into()));
+        return Err(IoError::Invalid("`body_index` requires a STEP file and the FORMA reader".into()));
     }
-    let _span = solidcraft_profile::span("import", "step_import_feature_named");
+    let _span = forma_profile::span("import", "step_import_feature_named");
     limits::check(limits::Kind::Step, bytes.len() as u64).map_err(IoError::Invalid)?;
     if reader == StepReader::Cadmpeg && is_iges_path(file) {
         return records_import_feature(cadmpeg_iges_records(bytes, file).map_err(IoError::Invalid)?, file, names);
@@ -800,7 +800,7 @@ pub fn step_import_feature_selection(
     let (text, iges_warnings) = if is_native_cad_path(file) {
         native_cad_to_step(bytes, file).map_err(IoError::Invalid)?
     } else if is_iges_path(file) {
-        solidcraft_kernel::iges_to_step_bytes(bytes, &iges_decoder(bytes)).map_err(IoError::Invalid)?
+        forma_kernel::iges_to_step_bytes(bytes, &iges_decoder(bytes)).map_err(IoError::Invalid)?
     } else {
         (step_text(bytes), Vec::new())
     };
@@ -808,7 +808,7 @@ pub fn step_import_feature_selection(
     // (#2721): the restated text is checked against the import limit, and the design file
     // limit applies to the design that is saved, which refuses it there.
     design::check_step_importable(&text)?;
-    let imp = solidcraft_kernel::step_import_selection_shared(&text, body_index)?;
+    let imp = forma_kernel::step_import_selection_shared(&text, body_index)?;
     let stem = std::path::Path::new(file)
         .file_stem()
         .map(|s| s.to_string_lossy().to_string())
@@ -841,14 +841,7 @@ pub fn step_import_feature_selection(
         name,
         body_names,
         invisible,
-        kind: solidcraft_doc::FeatureKind::Import {
-            file: file_name,
-            step: text.into(),
-            components: imp.tree.clone(),
-            skip,
-            records: None,
-            body_index,
-        },
+        kind: forma_doc::FeatureKind::Import { file: file_name, step: text.into(), components: imp.tree.clone(), skip, records: None, body_index },
         warnings: iges_warnings.into_iter().chain(imp.warnings.iter().cloned()).collect(),
         import: imp,
     })
@@ -882,7 +875,7 @@ impl UsdGeometry {
 /// an Import feature keeping records, as a FreeCAD or Rhino file read by cadmpeg is, with the
 /// bodies named after `names`; and whether the file says Y is up.
 pub fn usd_import_feature(bytes: &[u8], file: &str, names: StepNames) -> Result<(StepFeature, bool)> {
-    let _span = solidcraft_profile::span("import", "usd_import_feature");
+    let _span = forma_profile::span("import", "usd_import_feature");
     limits::check(limits::Kind::Step, bytes.len() as u64).map_err(IoError::Invalid)?;
     let (records, warnings, y_up) = usd_records(bytes, file).map_err(IoError::Invalid)?;
     let read = RecordsRead { records, warnings, freecad: false, preprocessor: String::new(), description: String::new() };
@@ -897,8 +890,8 @@ pub fn usd_import_feature(bytes: &[u8], file: &str, names: StepNames) -> Result<
 /// the one cadmpeg detects in the contents, not the file's name.
 fn records_import_feature(read: RecordsRead, file: &str, names: StepNames) -> Result<StepFeature> {
     let RecordsRead { records, warnings: decode_warnings, freecad, preprocessor, description } = read;
-    design::check_step_importable_bytes(solidcraft_kernel::records_digest(&records)?.bytes)?;
-    let mut imp = solidcraft_kernel::records_import_shared(&records)?;
+    design::check_step_importable_bytes(forma_kernel::records_digest(&records)?.bytes)?;
+    let mut imp = forma_kernel::records_import_shared(&records)?;
     // The rest of a STEP header, which the records do not keep, as a STEP import has it: with the
     // program (the records' `system`) it says whether the file has Y up. A copy, so the shared
     // import other reads of the same records find is not changed.
@@ -932,12 +925,12 @@ fn records_import_feature(read: RecordsRead, file: &str, names: StepNames) -> Re
         name,
         body_names,
         invisible,
-        kind: solidcraft_doc::FeatureKind::Import {
+        kind: forma_doc::FeatureKind::Import {
             file: file_name,
             step: "".into(),
             components: imp.tree.clone(),
             skip,
-            records: Some(solidcraft_kernel::SharedRecords::new(records)),
+            records: Some(forma_kernel::SharedRecords::new(records)),
             body_index: None,
         },
         warnings: decode_warnings.into_iter().chain(imp.warnings.iter().cloned()).collect(),
@@ -945,13 +938,13 @@ fn records_import_feature(read: RecordsRead, file: &str, names: StepNames) -> Re
     })
 }
 
-/// Package SolidCraft's own evaluated B-rep bodies directly into an Import feature keeping native
+/// Package FORMA's own evaluated B-rep bodies directly into an Import feature keeping native
 /// B-rep records (no STEP export/re-import round-trip), matching [`step_import_feature`]'s naming,
 /// size limits and shared-import caching.
-pub fn native_records_import_feature(design_name: &str, bodies: &[solidcraft_kernel::NativeRecordBody<'_>], file: &str) -> Result<StepFeature> {
-    let _span = solidcraft_profile::span("import", "native_records_import_feature");
-    let (records, imp) = solidcraft_kernel::records_from_bodies(design_name, bodies)?;
-    design::check_step_importable_bytes(solidcraft_kernel::records_digest(&records)?.bytes)?;
+pub fn native_records_import_feature(design_name: &str, bodies: &[forma_kernel::NativeRecordBody<'_>], file: &str) -> Result<StepFeature> {
+    let _span = forma_profile::span("import", "native_records_import_feature");
+    let (records, imp) = forma_kernel::records_from_bodies(design_name, bodies)?;
+    design::check_step_importable_bytes(forma_kernel::records_digest(&records)?.bytes)?;
     if imp.bodies.is_empty() {
         return Err(IoError::Invalid(format!("{file}: no bodies could be made of this file")));
     }
@@ -972,7 +965,7 @@ pub fn native_records_import_feature(design_name: &str, bodies: &[solidcraft_ker
         name,
         body_names,
         invisible,
-        kind: solidcraft_doc::FeatureKind::Import {
+        kind: forma_doc::FeatureKind::Import {
             file: file_name,
             step: "".into(),
             components: imp.tree.clone(),
@@ -999,7 +992,7 @@ pub fn is_mesh_path(path: &str) -> bool {
 pub struct MeshFeature {
     /// Timeline name: the only mesh's name, else the file name.
     pub name: String,
-    pub kind: solidcraft_doc::FeatureKind,
+    pub kind: forma_doc::FeatureKind,
     pub body_names: Vec<String>,
     pub warnings: Vec<String>,
 }
@@ -1021,12 +1014,8 @@ pub fn mesh_import_feature_in(bytes: &[u8], file: &str, mm_per_unit: f64) -> Res
 
 /// Read a mesh import and return the already validated mesh bodies, when the reader builds
 /// them to validate the source. The command can reuse them on its first evaluation.
-pub fn mesh_import_feature_in_prepared(
-    bytes: &[u8],
-    file: &str,
-    mm_per_unit: f64,
-) -> Result<(MeshFeature, Option<solidcraft_doc::PreparedMeshImport>)> {
-    let _span = solidcraft_profile::span("import", "mesh_import_feature");
+pub fn mesh_import_feature_in_prepared(bytes: &[u8], file: &str, mm_per_unit: f64) -> Result<(MeshFeature, Option<forma_doc::PreparedMeshImport>)> {
+    let _span = forma_profile::span("import", "mesh_import_feature");
     if !mm_per_unit.is_finite() || mm_per_unit <= 0.0 {
         return Err(IoError::Invalid("the unit must be a positive number of millimetres".into()));
     }
@@ -1074,7 +1063,7 @@ pub fn mesh_import_feature_in_prepared(
         read_3mf(bytes)?
     };
     if mm_per_unit != 1.0 {
-        let limit = solidcraft_doc::point_cloud::MAX_COORD;
+        let limit = forma_doc::point_cloud::MAX_COORD;
         for o in &mut objects {
             for p in &mut o.positions {
                 *p = *p * mm_per_unit;
@@ -1091,7 +1080,7 @@ pub fn mesh_import_feature_in_prepared(
     // Drop the decoded arrays before building a body from the packed arrays.
     let mut meshes: Vec<_> = objects
         .into_iter()
-        .map(|object| solidcraft_doc::MeshData {
+        .map(|object| forma_doc::MeshData {
             name: object.name,
             positions: object.positions.into_iter().flat_map(<[f64; 3]>::from).collect(),
             triangles: object.triangles.into_iter().flatten().collect(),
@@ -1102,15 +1091,15 @@ pub fn mesh_import_feature_in_prepared(
         .collect();
     // Check every mesh now, so the command fails rather than the timeline.
     let prepared = match meshes.as_mut_slice() {
-        [mesh] if ext == "stl" => solidcraft_doc::PreparedMeshImport::build_indexed_flat(mesh),
-        meshes => solidcraft_doc::PreparedMeshImport::build(meshes),
+        [mesh] if ext == "stl" => forma_doc::PreparedMeshImport::build_indexed_flat(mesh),
+        meshes => forma_doc::PreparedMeshImport::build(meshes),
     }
     .map_err(|e| IoError::Invalid(e.to_string()))?;
     let file_name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| file.to_string());
     let feature = MeshFeature {
         name,
         body_names: meshes.iter().map(|m| m.name.clone()).collect(),
-        kind: solidcraft_doc::FeatureKind::MeshImport { file: file_name, meshes },
+        kind: forma_doc::FeatureKind::MeshImport { file: file_name, meshes },
         warnings,
     };
     Ok((feature, Some(prepared)))
@@ -1234,46 +1223,46 @@ impl MeshQuality {
     /// The mesh path's spec for a body of size `size`: this quality's chord
     /// ([`MeshQuality::chord`]), no size asked (the mesh path's default, a fifth of the body's
     /// extent, less where a face's curvature asks for less) and the default smallest angle
-    /// ([`solidcraft_kernel::MESH_MIN_ANGLE`]).
-    pub fn spec(self, size: f64) -> solidcraft_kernel::MeshSpec {
-        solidcraft_kernel::MeshSpec::chord(self.chord(size))
+    /// ([`forma_kernel::MESH_MIN_ANGLE`]).
+    pub fn spec(self, size: f64) -> forma_kernel::MeshSpec {
+        forma_kernel::MeshSpec::chord(self.chord(size))
     }
 }
 
 /// What a mesh export asks of the mesh path: its [`MeshQuality`], and how the faces on a plane are
-/// meshed ([`solidcraft_kernel::PlanarFaces`]): shaped, as every export was, unless compact is
+/// meshed ([`forma_kernel::PlanarFaces`]): shaped, as every export was, unless compact is
 /// asked for, each flat face then from its boundary alone (a box is 12 triangles, #24520). Every
 /// export function takes a [`MeshQuality`] alone too, for the shaped faces.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct MeshOptions {
     pub quality: MeshQuality,
-    pub planar: solidcraft_kernel::PlanarFaces,
+    pub planar: forma_kernel::PlanarFaces,
     /// How the curved faces are meshed: shaped, or to the chord alone (#25950).
-    pub curved: solidcraft_kernel::CurvedFaces,
+    pub curved: forma_kernel::CurvedFaces,
 }
 
 impl MeshOptions {
     /// How the mesh meshes each kind of face.
     #[must_use]
-    pub fn faces(&self) -> solidcraft_kernel::FaceModes {
-        solidcraft_kernel::FaceModes { planar: self.planar, curved: self.curved }
+    pub fn faces(&self) -> forma_kernel::FaceModes {
+        forma_kernel::FaceModes { planar: self.planar, curved: self.curved }
     }
 }
 
 impl From<MeshQuality> for MeshOptions {
     fn from(quality: MeshQuality) -> Self {
-        MeshOptions { quality, planar: solidcraft_kernel::PlanarFaces::default(), curved: solidcraft_kernel::CurvedFaces::default() }
+        MeshOptions { quality, planar: forma_kernel::PlanarFaces::default(), curved: forma_kernel::CurvedFaces::default() }
     }
 }
 
 /// The export mesh of a body at standard quality ([`export_mesh_at`]).
-pub fn export_mesh(b: &solidcraft_kernel::Body) -> Result<Mesh> {
+pub fn export_mesh(b: &forma_kernel::Body) -> Result<Mesh> {
     export_mesh_at(b, MeshQuality::Standard)
 }
 
 /// The export mesh of a body at `quality` ([`export_mesh_noted`]), its notes logged as warnings.
 /// The exports themselves take [`export_mesh_noted`] and report the notes.
-pub fn export_mesh_at(b: &solidcraft_kernel::Body, quality: impl Into<MeshOptions>) -> Result<Mesh> {
+pub fn export_mesh_at(b: &forma_kernel::Body, quality: impl Into<MeshOptions>) -> Result<Mesh> {
     let (mesh, notes) = export_mesh_noted(b, quality)?;
     for n in notes {
         log::warn!("export mesh: {n}");
@@ -1281,18 +1270,18 @@ pub fn export_mesh_at(b: &solidcraft_kernel::Body, quality: impl Into<MeshOption
     Ok(mesh)
 }
 
-/// The export mesh of a body at `quality`: the mesh path ([`solidcraft_kernel::Body::export_mesh`],
+/// The export mesh of a body at `quality`: the mesh path ([`forma_kernel::Body::export_mesh`],
 /// to [`MeshQuality::spec`]), never the display's. Strict: a face it cannot mesh fails the
 /// export, naming the face. With it, a note for each face left short of the smallest angle or
 /// the chord tolerance (and each edge whose sampling stopped off it), for the export's warnings.
-pub fn export_mesh_noted(b: &solidcraft_kernel::Body, quality: impl Into<MeshOptions>) -> Result<(Mesh, Vec<String>)> {
+pub fn export_mesh_noted(b: &forma_kernel::Body, quality: impl Into<MeshOptions>) -> Result<(Mesh, Vec<String>)> {
     export_mesh_sized(b, b.size(), quality.into())
 }
 
 /// [`export_mesh_noted`] with the chord taken from `size` rather than the body's own: placements
 /// of one part ([`shared_placements`]) all take their first placement's, so they ask for the one
 /// mesh (a rotated copy's box, and so its own size, is not the part's).
-fn export_mesh_sized(b: &solidcraft_kernel::Body, size: f64, options: MeshOptions) -> Result<(Mesh, Vec<String>)> {
+fn export_mesh_sized(b: &forma_kernel::Body, size: f64, options: MeshOptions) -> Result<(Mesh, Vec<String>)> {
     #[cfg(test)]
     export_mesh_counter::hit();
     let spec = options.quality.spec(size);
@@ -1344,7 +1333,7 @@ mod export_mesh_counter {
 /// whose sampling stopped off its chord tolerance: what an export reports as warnings, so a
 /// mesh that falls short of its spec is never written silently. `spec` is the spec it was
 /// meshed to.
-fn mesh_notes(stats: &solidcraft_kernel::PlanStats, spec: &solidcraft_kernel::MeshSpec) -> Vec<String> {
+fn mesh_notes(stats: &forma_kernel::PlanStats, spec: &forma_kernel::MeshSpec) -> Vec<String> {
     let mut notes = Vec::new();
     for u in &stats.unshaped {
         let limits = if u.limits.is_empty() {
@@ -1395,10 +1384,10 @@ fn mesh_notes(stats: &solidcraft_kernel::PlanStats, spec: &solidcraft_kernel::Me
     notes
 }
 
-/// The display mesh of a body at `quality`'s chord ([`solidcraft_kernel::Body::mesh`]): for the
+/// The display mesh of a body at `quality`'s chord ([`forma_kernel::Body::mesh`]): for the
 /// GLB export, a format for viewing, and the mass properties.
-pub(crate) fn display_mesh_at(b: &solidcraft_kernel::Body, quality: MeshQuality) -> Result<Mesh> {
-    Ok(b.mesh(&solidcraft_kernel::MeshTolerance::chord(quality.chord(b.size())))?)
+pub(crate) fn display_mesh_at(b: &forma_kernel::Body, quality: MeshQuality) -> Result<Mesh> {
+    Ok(b.mesh(&forma_kernel::MeshTolerance::chord(quality.chord(b.size())))?)
 }
 
 /// The export's warning for a closed body whose welded mesh is not a clean closed surface: the
@@ -1501,7 +1490,7 @@ type WeldedMesh = (Vec<Vec3>, Vec<[u32; 3]>, Vec<u32>, Vec<Vec<u32>>, f64, Optio
 
 /// Topology check required for a welded body mesh: `Some(true)` for a closed solid, `Some(false)`
 /// for a single-face surface (no non-manifold edges, open boundary allowed), `None` otherwise.
-fn topology_check(b: &solidcraft_kernel::Body) -> Option<bool> {
+fn topology_check(b: &forma_kernel::Body) -> Option<bool> {
     let surface = b.is_surface();
     (!b.is_mesh() && (!surface || b.face_count() == 1)).then_some(!surface)
 }
@@ -1525,7 +1514,7 @@ pub(crate) fn stl_binary_facet_count(bytes: &[u8]) -> u32 {
 
 /// Scale `positions` to metres, run `f32`-precision exact welding/fold cancellation for `b`,
 /// and report `(metres_mesh, has_surviving_f32_facets, closed_manifold_in_f32)`.
-pub(crate) fn prepare_metres_stl(b: &solidcraft_kernel::Body, positions: &[Vec3], triangles: &[[u32; 3]]) -> (Mesh, bool, bool) {
+pub(crate) fn prepare_metres_stl(b: &forma_kernel::Body, positions: &[Vec3], triangles: &[[u32; 3]]) -> (Mesh, bool, bool) {
     let in_metres: Vec<Vec3> = positions.iter().map(|p| *p * 1e-3).collect();
     let (pos, tris, _, _, _, _) = weld_closed_lines(&in_metres, triangles, &[], &[], 0.0, topology_check(b), true);
     let has_facets = has_surviving_facets(&pos, &tris, true);
@@ -1614,7 +1603,7 @@ fn weld_closed_lines(
 
 /// Weld (`positions`, `triangles`) for body `b`, preserving closure / manifoldness for solids and single-face sheets.
 pub(crate) fn weld_body_mesh(
-    b: &solidcraft_kernel::Body,
+    b: &forma_kernel::Body,
     positions: &[Vec3],
     triangles: &[[u32; 3]],
     as_f32: bool,
@@ -1624,17 +1613,17 @@ pub(crate) fn weld_body_mesh(
 }
 
 /// Distance within which an exported mesh's vertices are welded (STL, 3MF and OBJ alike).
-fn weld_eps(b: &solidcraft_kernel::Body) -> f64 {
+fn weld_eps(b: &forma_kernel::Body) -> f64 {
     weld_distance(b.size())
 }
 
 /// Unit-density mass properties about a closed body's centre for reports and robot exports.
 /// Use the kernel's exact integral when available. Mesh bodies and bodies held by a kernel
 /// without an inertia integral use their welded mesh.
-pub fn inertia_properties(b: &solidcraft_kernel::Body) -> Result<Option<MassProperties>> {
-    if let Some(inertia) = solidcraft_kernel::measure_inertia(b)? {
+pub fn inertia_properties(b: &forma_kernel::Body) -> Result<Option<MassProperties>> {
+    if let Some(inertia) = forma_kernel::measure_inertia(b)? {
         // The same integration cached the volume and centroid.
-        let m = solidcraft_kernel::measure_mass(b)?;
+        let m = forma_kernel::measure_mass(b)?;
         return Ok(Some(MassProperties { volume: m.volume, centroid: m.centroid, inertia }));
     }
     mass_properties(b)
@@ -1642,7 +1631,7 @@ pub fn inertia_properties(b: &solidcraft_kernel::Body) -> Result<Option<MassProp
 
 /// Unit-density [`MassProperties`] of the body's welded display mesh at standard quality.
 /// Returns `None` when that mesh does not close.
-pub fn mass_properties(b: &solidcraft_kernel::Body) -> Result<Option<MassProperties>> {
+pub fn mass_properties(b: &forma_kernel::Body) -> Result<Option<MassProperties>> {
     let m = display_mesh_at(b, MeshQuality::Standard)?;
     let (positions, triangles, _) = weld_body_mesh(b, &m.positions, &m.triangles, false);
     Ok(Mesh { positions, triangles, ..Mesh::default() }.mass_properties())
@@ -1652,7 +1641,7 @@ pub fn mass_properties(b: &solidcraft_kernel::Body) -> Result<Option<MassPropert
 pub fn stl_binary(meshes: &[Mesh], name: &str) -> Vec<u8> {
     let n: usize = meshes.iter().map(|m| m.triangles.len()).sum();
     let mut out = Vec::with_capacity(84 + n * 50);
-    let mut header = format!("SolidCraft STL {name}").into_bytes();
+    let mut header = format!("FORMA STL {name}").into_bytes();
     header.resize(80, b' ');
     out.extend_from_slice(&header);
     out.extend_from_slice(&0u32.to_le_bytes());
@@ -1721,7 +1710,7 @@ fn stl_solid_name(raw: &str) -> String {
 /// welded as [`export_with_parts_noted`] does for STL, so the triangles are those of the body
 /// export, grouped by the face each came from.
 ///
-/// A block is named by its face's persistent name ([`solidcraft_doc::naming::face_names`]) made
+/// A block is named by its face's persistent name ([`forma_doc::naming::face_names`]) made
 /// safe by [`stl_solid_name`]; with several bodies each name is led by the body's name and `_`.
 /// A name already used in the file gets `_2`, `_3`, … after it, so names are unique and stable for
 /// a given design. A face without triangles has no block. Returns the bytes and what meshing the
@@ -1745,7 +1734,7 @@ pub fn export_stl_face_solids(state: &ModelState, bodies: &[String], quality: im
     let mut used = std::collections::HashSet::new();
     let mut out = String::new();
     for (b, (mesh, faces)) in &items {
-        let names = solidcraft_doc::naming::face_names(b);
+        let names = forma_doc::naming::face_names(b);
         let mut by_face: std::collections::BTreeMap<u32, Vec<&[u32; 3]>> = std::collections::BTreeMap::new();
         for (t, f) in mesh.triangles.iter().zip(faces) {
             by_face.entry(*f).or_default().push(t);
@@ -1819,11 +1808,11 @@ pub fn obj_files(bodies: &[ObjBody<'_>], mtl_name: &str) -> ObjFiles {
 /// [`obj_files`], using each body's optional topology check when known from its B-rep.
 fn obj_files_checked(bodies: &[ObjBody<'_>], checks: &[Option<bool>], mtl_name: &str) -> ObjFiles {
     let materials = material_names(bodies);
-    let mut obj = String::from("# SolidCraft OBJ export (mm)\n");
+    let mut obj = String::from("# FORMA OBJ export (mm)\n");
     let mut mtl = String::new();
     if materials.iter().any(|m| m.is_some()) {
         obj += &format!("mtllib {mtl_name}\n");
-        mtl = String::from("# SolidCraft material library\n");
+        mtl = String::from("# FORMA material library\n");
     }
     let mut warnings = Vec::new();
     let (mut vbase, mut nbase) = (1usize, 1usize);
@@ -1884,7 +1873,7 @@ fn weld_obj_mesh(positions: &[Vec3], triangles: &[[u32; 3]], source: &[u32], eps
 fn mesh_text(mesh: &Mesh, check: Option<Option<bool>>, vbase: usize, nbase: usize) -> (String, usize, usize, Option<String>) {
     use std::collections::HashMap;
     use std::fmt::Write as _;
-    let mut bounds = solidcraft_geom::Aabb3::EMPTY;
+    let mut bounds = forma_geom::Aabb3::EMPTY;
     for p in &mesh.positions {
         bounds.add(*p);
     }
@@ -2001,8 +1990,8 @@ fn kd(color: [f32; 3]) -> String {
 }
 
 /// The bodies of a model an export takes (all when `bodies` is empty).
-fn selected<'a>(state: &'a ModelState, bodies: &[String]) -> Result<Vec<&'a solidcraft_doc::ModelBody>> {
-    let sel: Vec<&solidcraft_doc::ModelBody> = state.bodies.iter().filter(|b| bodies.is_empty() || bodies.contains(&b.name)).collect();
+fn selected<'a>(state: &'a ModelState, bodies: &[String]) -> Result<Vec<&'a forma_doc::ModelBody>> {
+    let sel: Vec<&forma_doc::ModelBody> = state.bodies.iter().filter(|b| bodies.is_empty() || bodies.contains(&b.name)).collect();
     if sel.is_empty() {
         return Err(IoError::Empty);
     }
@@ -2020,8 +2009,8 @@ const NAMED_MESHES: usize = 3;
 /// body's name, as the mesh exports' skip notes are. When every body is a mesh there is nothing
 /// to write: the error names them, the first [`NAMED_MESHES`] and a count of the rest, and says
 /// how to make them solids.
-fn exact_bodies<'a>(sel: &[&'a solidcraft_doc::ModelBody], format: &str) -> Result<(Vec<&'a solidcraft_doc::ModelBody>, Vec<String>)> {
-    let (meshes, exact): (Vec<&solidcraft_doc::ModelBody>, Vec<&solidcraft_doc::ModelBody>) = sel.iter().copied().partition(|b| b.body.is_mesh());
+fn exact_bodies<'a>(sel: &[&'a forma_doc::ModelBody], format: &str) -> Result<(Vec<&'a forma_doc::ModelBody>, Vec<String>)> {
+    let (meshes, exact): (Vec<&forma_doc::ModelBody>, Vec<&forma_doc::ModelBody>) = sel.iter().copied().partition(|b| b.body.is_mesh());
     if exact.is_empty() && !meshes.is_empty() {
         let n = meshes.len();
         let mut names: Vec<String> = meshes.iter().take(NAMED_MESHES).map(|b| format!("`{}`", b.name)).collect();
@@ -2049,14 +2038,14 @@ fn exact_bodies<'a>(sel: &[&'a solidcraft_doc::ModelBody], format: &str) -> Resu
 /// assembly. Unlike [`step_assembly`], this takes placed bodies, so the occurrences need no
 /// further transform. Mesh bodies are skipped with a note as for a flat STEP export.
 pub fn export_step_products(state: &ModelState, bodies: &[String], name: &str, meta: &Metadata) -> Result<(Vec<u8>, Vec<String>)> {
-    use solidcraft_kernel::{ExportBody, ExportProduct};
+    use forma_kernel::{ExportBody, ExportProduct};
     let (bodies, notes) = exact_bodies(&selected(state, bodies)?, "STEP")?;
     let mut products = vec![ExportProduct {
         part_number: meta.part_number().unwrap_or_default().into(),
         revision: meta.revision().unwrap_or_default().into(),
         name: name.to_string(),
         bodies: Vec::new(),
-        children: bodies.iter().enumerate().map(|(i, b)| (i + 1, solidcraft_doc::IDENTITY, b.name.clone())).collect(),
+        children: bodies.iter().enumerate().map(|(i, b)| (i + 1, forma_doc::IDENTITY, b.name.clone())).collect(),
     }];
     products.extend(bodies.into_iter().map(|b| ExportProduct {
         part_number: String::new(),
@@ -2066,7 +2055,7 @@ pub fn export_step_products(state: &ModelState, bodies: &[String], name: &str, m
         children: Vec::new(),
     }));
     let header = step_header(format!("{name}.step"), meta);
-    Ok((solidcraft_kernel::step_export_products(&products, 0, &header)?.into_bytes(), notes))
+    Ok((forma_kernel::step_export_products(&products, 0, &header)?.into_bytes(), notes))
 }
 
 /// Names for flat STEP export by placed body name and persistent face reference.
@@ -2074,7 +2063,7 @@ pub type StepFaceNames = std::collections::BTreeMap<String, std::collections::BT
 
 /// Resolve face references on the exported bodies before writing anything. With `persistent`,
 /// every face that `names` leaves out is named by its persistent name
-/// ([`solidcraft_doc::naming::face_names`], what `model.faces` lists); `names` wins where it
+/// ([`forma_doc::naming::face_names`], what `model.faces` lists); `names` wins where it
 /// names a face.
 pub fn export_named_step(
     state: &ModelState,
@@ -2099,7 +2088,7 @@ pub fn export_step_with_pmi(
     persistent: bool,
     name: &str,
     meta: &Metadata,
-    annotations: &solidcraft_doc::annotations::Annotations,
+    annotations: &forma_doc::annotations::Annotations,
     units: &str,
 ) -> Result<(Vec<u8>, Vec<String>, PmiReport)> {
     let none = StepFaceNames::new();
@@ -2112,18 +2101,17 @@ pub fn export_step_with_pmi(
 }
 
 fn export_step_bodies(
-    selected: &[&solidcraft_doc::ModelBody],
+    selected: &[&forma_doc::ModelBody],
     name: &str,
     meta: &Metadata,
     names: Option<(&StepFaceNames, bool)>,
-    pmi: Option<(&solidcraft_doc::annotations::Annotations, &str)>,
+    pmi: Option<(&forma_doc::annotations::Annotations, &str)>,
 ) -> Result<(Vec<u8>, Vec<String>, Option<PmiReport>)> {
     let (bodies, notes) = exact_bodies(selected, "STEP")?;
     let header = step_header(format!("{name}.step"), meta);
-    let exported: Vec<_> =
-        bodies.iter().map(|b| solidcraft_kernel::ExportBody { name: b.name.clone(), body: &b.body, color: b.body.color() }).collect();
+    let exported: Vec<_> = bodies.iter().map(|b| forma_kernel::ExportBody { name: b.name.clone(), body: &b.body, color: b.body.color() }).collect();
     if names.is_none() && pmi.is_none() {
-        return Ok((solidcraft_kernel::step_export_bodies(&exported, &header)?.into_bytes(), notes, None));
+        return Ok((forma_kernel::step_export_bodies(&exported, &header)?.into_bytes(), notes, None));
     }
     let persistent = names.is_some_and(|(_, persistent)| persistent);
     let names = names.map(|(names, _)| names);
@@ -2133,7 +2121,7 @@ fn export_step_bodies(
         for (body, wanted) in names {
             let index = *by_body.get(body.as_str()).ok_or_else(|| IoError::Invalid(format!("STEP face names: body {body} is outside the export")))?;
             let placed = bodies.get(index).ok_or(IoError::Empty)?;
-            let refs = solidcraft_doc::naming::face_names(placed);
+            let refs = forma_doc::naming::face_names(placed);
             let mut seen = std::collections::BTreeSet::new();
             for (face, reference) in refs.iter().enumerate() {
                 if let Some(label) = wanted.get(reference) {
@@ -2153,10 +2141,10 @@ fn export_step_bodies(
             let (pmi, report) = step_pmi::step_pmi(annotations, units, &bodies);
             (pmi, Some(report))
         }
-        None => (solidcraft_kernel::StepPmi::default(), None),
+        None => (forma_kernel::StepPmi::default(), None),
     };
-    let refs: Vec<_> = if persistent { bodies.iter().map(|b| solidcraft_doc::naming::face_names(b)).collect() } else { Vec::new() };
-    let out = solidcraft_kernel::step_export_bodies_with_pmi(
+    let refs: Vec<_> = if persistent { bodies.iter().map(|b| forma_doc::naming::face_names(b)).collect() } else { Vec::new() };
+    let out = forma_kernel::step_export_bodies_with_pmi(
         &exported,
         &header,
         |body, face| match resolved.get(&(body, face)) {
@@ -2181,7 +2169,7 @@ pub fn export_obj(state: &ModelState, bodies: &[String], mtl_name: &str, quality
 }
 
 /// The OBJ export of the given bodies: the mesh file and the material library beside it.
-fn obj_export(sel: &[&solidcraft_doc::ModelBody], mtl_name: &str, quality: MeshOptions) -> Result<ObjFiles> {
+fn obj_export(sel: &[&forma_doc::ModelBody], mtl_name: &str, quality: MeshOptions) -> Result<ObjFiles> {
     let (items, mut warnings) = per_placed_body(sel, MeshFailures::KeepSuccessfulBodies, |b, body| body_mesh(b, body, quality))?;
     let bodies: Vec<ObjBody<'_>> = items.iter().map(|(b, mesh)| ObjBody { name: b.name.as_str(), mesh, color: b.body.color() }).collect();
     let checks: Vec<Option<bool>> = items.iter().map(|(b, _)| topology_check(&b.body)).collect();
@@ -2195,7 +2183,7 @@ fn obj_export(sel: &[&solidcraft_doc::ModelBody], mtl_name: &str, quality: MeshO
 /// ([`PartMesh::placed`]) for a placement of a part, else its own ([`export_mesh_sized`]), its
 /// chord from `size`, with its notes, each led by the body's name. A mesh it cannot make is an
 /// error led by the body's name too, so an export of several bodies says whose face it is.
-fn body_mesh(b: &solidcraft_doc::ModelBody, (body, size, part): &Placed, quality: MeshOptions) -> Result<(Mesh, Vec<String>)> {
+fn body_mesh(b: &forma_doc::ModelBody, (body, size, part): &Placed, quality: MeshOptions) -> Result<(Mesh, Vec<String>)> {
     #[cfg(test)]
     if test_unmeshable::is(&b.name) {
         return Err(IoError::Invalid(format!("{}: tessellation: face 7 (cylinder): boundary crosses itself", b.name)));
@@ -2218,31 +2206,31 @@ fn body_mesh(b: &solidcraft_doc::ModelBody, (body, size, part): &Placed, quality
 /// A body of an export as it is meshed ([`shared_placements`]): the body, the size its chord is
 /// taken from, and for a placement of a part or pattern copy, the part's meshes and the transform
 /// relative to the group's first body (`None` returns the leader's mesh unmoved).
-type Placed = (solidcraft_kernel::Body, f64, Option<(std::sync::Arc<PartMesh>, Option<solidcraft_doc::Mat>)>);
+type Placed = (forma_kernel::Body, f64, Option<(std::sync::Arc<PartMesh>, Option<forma_doc::Mat>)>);
 
 /// A part's export meshes (its first placement's body), made once for all its placements, by
 /// spec: asked again, the same mesh without meshing again. The lock is held while meshing, so
 /// placements asking for the mesh wait for that one mesh rather than make it too.
 struct PartMesh {
-    original: solidcraft_kernel::Body,
-    made: std::sync::Mutex<Vec<((u64, Option<u64>, u64, solidcraft_kernel::FaceModes), std::sync::Arc<(Mesh, solidcraft_kernel::PlanStats)>)>>,
+    original: forma_kernel::Body,
+    made: std::sync::Mutex<Vec<((u64, Option<u64>, u64, forma_kernel::FaceModes), std::sync::Arc<(Mesh, forma_kernel::PlanStats)>)>>,
 }
 
 /// Meshes a [`PartMesh`] keeps at most (the oldest goes first).
 const PART_MESHES: usize = 4;
 
 impl PartMesh {
-    fn new(original: solidcraft_kernel::Body) -> Self {
+    fn new(original: forma_kernel::Body) -> Self {
         PartMesh { original, made: std::sync::Mutex::new(Vec::new()) }
     }
 
     /// The part's mesh to `spec`, its faces as `faces` says
-    /// ([`solidcraft_kernel::Body::export_mesh_with`]), made now or kept.
+    /// ([`forma_kernel::Body::export_mesh_with`]), made now or kept.
     fn mesh(
         &self,
-        spec: &solidcraft_kernel::MeshSpec,
-        faces: impl Into<solidcraft_kernel::FaceModes>,
-    ) -> Result<std::sync::Arc<(Mesh, solidcraft_kernel::PlanStats)>> {
+        spec: &forma_kernel::MeshSpec,
+        faces: impl Into<forma_kernel::FaceModes>,
+    ) -> Result<std::sync::Arc<(Mesh, forma_kernel::PlanStats)>> {
         let faces = faces.into();
         let make = || {
             #[cfg(test)]
@@ -2262,19 +2250,19 @@ impl PartMesh {
         Ok(m)
     }
 
-    /// The part's mesh to `spec`, moved by `rel` ([`solidcraft_kernel::placed_mesh`]) when `Some`,
+    /// The part's mesh to `spec`, moved by `rel` ([`forma_kernel::placed_mesh`]) when `Some`,
     /// or cloned verbatim when `None` (the unmoved leader of a body-pattern group); `None` when
     /// `rel` is no rotation and translation.
     fn placed(
         &self,
-        spec: &solidcraft_kernel::MeshSpec,
-        faces: impl Into<solidcraft_kernel::FaceModes>,
-        rel: Option<&solidcraft_doc::Mat>,
+        spec: &forma_kernel::MeshSpec,
+        faces: impl Into<forma_kernel::FaceModes>,
+        rel: Option<&forma_doc::Mat>,
     ) -> Result<Option<(Mesh, Vec<String>)>> {
         let made = self.mesh(spec, faces)?;
         Ok(match rel {
             None => Some((made.0.clone(), mesh_notes(&made.1, spec))),
-            Some(rel) => solidcraft_kernel::placed_mesh(&made.0, rel).map(|m| (m, mesh_notes(&made.1, spec))),
+            Some(rel) => forma_kernel::placed_mesh(&made.0, rel).map(|m| (m, mesh_notes(&made.1, spec))),
         })
     }
 }
@@ -2293,13 +2281,13 @@ impl PartMesh {
 /// one mesh rather than make it again; other parts are meshed on other threads meanwhile. Any
 /// other body is meshed as it is at its own size, and so is a placement that is not its first
 /// placement moved ([`placed_vertices_match`]).
-fn shared_placements(sel: &[&solidcraft_doc::ModelBody]) -> Vec<Placed> {
+fn shared_placements(sel: &[&forma_doc::ModelBody]) -> Vec<Placed> {
     #[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
     enum Group {
         Component(String, u64),
         Pattern(usize),
     }
-    type Leader = (std::sync::Arc<PartMesh>, solidcraft_doc::Mat, f64);
+    type Leader = (std::sync::Arc<PartMesh>, forma_doc::Mat, f64);
     let referenced: std::collections::HashSet<usize> = sel
         .iter()
         .filter(|b| (b.source_name.is_none() || b.source_key() == 0) && !b.sheet && !b.body.is_mesh())
@@ -2312,13 +2300,13 @@ fn shared_placements(sel: &[&solidcraft_doc::ModelBody]) -> Vec<Placed> {
             let (group, mat, first_rel) = if let (Some(name), key) = (b.source_name.as_ref(), b.source_key())
                 && key != 0
             {
-                (Group::Component(name.clone(), key), *b.source_transform, Some(solidcraft_doc::IDENTITY))
+                (Group::Component(name.clone(), key), *b.source_transform, Some(forma_doc::IDENTITY))
             } else if !b.sheet
                 && let Some((id, m)) = b.placed_mesh_transform()
             {
                 (Group::Pattern(id), m, None)
             } else if !b.sheet && referenced.contains(&b.definition_solid_id()) {
-                (Group::Pattern(b.definition_solid_id()), solidcraft_doc::IDENTITY, None)
+                (Group::Pattern(b.definition_solid_id()), forma_doc::IDENTITY, None)
             } else {
                 return own;
             };
@@ -2333,7 +2321,7 @@ fn shared_placements(sel: &[&solidcraft_doc::ModelBody]) -> Vec<Placed> {
                     (b.body.clone(), size, Some((share, first_rel)))
                 }
                 Some((share, first, size)) => {
-                    let Some(rel) = solidcraft_doc::mat_inverse(first).map(|inv| solidcraft_doc::mat_mul(&mat, &inv)) else {
+                    let Some(rel) = forma_doc::mat_inverse(first).map(|inv| forma_doc::mat_mul(&mat, &inv)) else {
                         return own;
                     };
                     if !placed_vertices_match(&share.original, &b.body, &rel) {
@@ -2354,17 +2342,17 @@ fn shared_placements(sel: &[&solidcraft_doc::ModelBody]) -> Vec<Placed> {
 /// reshaped side is not the leader moved. Unverified procedural kinds (`PlacedRevolution`, or
 /// `Blend`/`Sweep` without a NURBS net) fail closed. A body with no record to compare (the stub
 /// build's) is no match: it is exported on its own.
-fn placed_vertices_match(original: &solidcraft_kernel::Body, copy: &solidcraft_kernel::Body, m: &solidcraft_doc::Mat) -> bool {
-    use solidcraft_kernel::api::record::brep::Loop as L;
+fn placed_vertices_match(original: &forma_kernel::Body, copy: &forma_kernel::Body, m: &forma_doc::Mat) -> bool {
+    use forma_kernel::api::record::brep::Loop as L;
     let (Ok(a), Ok(b)) = (original.try_record(), copy.try_record()) else {
         return false;
     };
     let eps = weld_distance(copy.size());
     let near_range = |x: [f64; 2], y: [f64; 2]| (x[0] - y[0]).abs() <= 1e-9 && (x[1] - y[1]).abs() <= 1e-9;
-    let at = |q: &solidcraft_kernel::api::record::brep::Vertex| Vec3::new(q.point[0], q.point[1], q.point[2]);
-    let moved: Vec<Vec3> = a.vertices.iter().map(|p| solidcraft_doc::apply_point(m, at(p))).collect();
+    let at = |q: &forma_kernel::api::record::brep::Vertex| Vec3::new(q.point[0], q.point[1], q.point[2]);
+    let moved: Vec<Vec3> = a.vertices.iter().map(|p| forma_doc::apply_point(m, at(p))).collect();
     let boxed = |ps: &mut dyn Iterator<Item = Vec3>| {
-        ps.fold(solidcraft_geom::Aabb3::EMPTY, |mut x, p| {
+        ps.fold(forma_geom::Aabb3::EMPTY, |mut x, p| {
             x.add(p);
             x
         })
@@ -2404,26 +2392,21 @@ fn placed_vertices_match(original: &solidcraft_kernel::Body, copy: &solidcraft_k
         })
 }
 
-fn same_moved_point(p: [f64; 3], q: [f64; 3], m: &solidcraft_doc::Mat, eps: f64) -> bool {
-    solidcraft_doc::apply_point(m, Vec3::new(p[0], p[1], p[2])).dist(Vec3::new(q[0], q[1], q[2])) <= eps
+fn same_moved_point(p: [f64; 3], q: [f64; 3], m: &forma_doc::Mat, eps: f64) -> bool {
+    forma_doc::apply_point(m, Vec3::new(p[0], p[1], p[2])).dist(Vec3::new(q[0], q[1], q[2])) <= eps
 }
 
-fn same_moved_vector(u: [f64; 3], v: [f64; 3], m: &solidcraft_doc::Mat) -> bool {
+fn same_moved_vector(u: [f64; 3], v: [f64; 3], m: &forma_doc::Mat) -> bool {
     let target = Vec3::new(v[0], v[1], v[2]);
     let len = target.dist(Vec3::ZERO);
-    len.is_finite() && solidcraft_doc::apply_vector(m, Vec3::new(u[0], u[1], u[2])).dist(target) <= 1e-6 * len.max(1e-12)
+    len.is_finite() && forma_doc::apply_vector(m, Vec3::new(u[0], u[1], u[2])).dist(target) <= 1e-6 * len.max(1e-12)
 }
 
-fn same_moved_frame(
-    a: &solidcraft_kernel::api::record::brep::Frame,
-    b: &solidcraft_kernel::api::record::brep::Frame,
-    m: &solidcraft_doc::Mat,
-    eps: f64,
-) -> bool {
+fn same_moved_frame(a: &forma_kernel::api::record::brep::Frame, b: &forma_kernel::api::record::brep::Frame, m: &forma_doc::Mat, eps: f64) -> bool {
     same_moved_point(a.origin, b.origin, m, eps) && same_moved_vector(a.x_axis, b.x_axis, m) && same_moved_vector(a.y_axis, b.y_axis, m)
 }
 
-fn same_moved_homogeneous(h: [f64; 4], k: [f64; 4], m: &solidcraft_doc::Mat, eps: f64) -> bool {
+fn same_moved_homogeneous(h: [f64; 4], k: [f64; 4], m: &forma_doc::Mat, eps: f64) -> bool {
     let (wa, wb) = (h[3], k[3]);
     wa.is_finite()
         && wb.is_finite()
@@ -2439,13 +2422,8 @@ fn same_knots(a: &[f64], b: &[f64]) -> bool {
 
 /// `f` and `g` carry the same surface geometry after `m`, within `eps`. Procedural `Blend` and
 /// `Sweep` faces are checked through their required NURBS nets (and fail closed when absent).
-fn same_face_surface(
-    f: &solidcraft_kernel::api::record::brep::Face,
-    g: &solidcraft_kernel::api::record::brep::Face,
-    m: &solidcraft_doc::Mat,
-    eps: f64,
-) -> bool {
-    use solidcraft_kernel::api::record::brep::Surface as S;
+fn same_face_surface(f: &forma_kernel::api::record::brep::Face, g: &forma_kernel::api::record::brep::Face, m: &forma_doc::Mat, eps: f64) -> bool {
+    use forma_kernel::api::record::brep::Surface as S;
     match (&f.surface, &g.surface) {
         (S::Blend { .. }, S::Blend { .. }) | (S::Sweep { .. }, S::Sweep { .. }) => {
             matches!((&f.nurbs, &g.nurbs), (Some(x), Some(y)) if same_surface(x, y, m, eps))
@@ -2464,13 +2442,8 @@ fn same_face_surface(
 /// `a` moved by `m` matches `b` within `eps`: every position, frame, radius, angle, knot vector
 /// and control point. Variants whose full geometry is not compared here (`PlacedRevolution`, bare
 /// `Blend`, bare `Sweep`) fail closed.
-fn same_surface(
-    a: &solidcraft_kernel::api::record::brep::Surface,
-    b: &solidcraft_kernel::api::record::brep::Surface,
-    m: &solidcraft_doc::Mat,
-    eps: f64,
-) -> bool {
-    use solidcraft_kernel::api::record::brep::Surface as S;
+fn same_surface(a: &forma_kernel::api::record::brep::Surface, b: &forma_kernel::api::record::brep::Surface, m: &forma_doc::Mat, eps: f64) -> bool {
+    use forma_kernel::api::record::brep::Surface as S;
     let near = |x: f64, y: f64| (x - y).abs() <= eps;
     match (a, b) {
         (S::Plane { origin: oa, u_axis: ua, v_axis: va }, S::Plane { origin: ob, u_axis: ub, v_axis: vb }) => {
@@ -2508,13 +2481,8 @@ fn same_surface(
 }
 
 /// [`same_surface`] for 3D curves.
-fn same_curve(
-    a: &solidcraft_kernel::api::record::brep::Curve,
-    b: &solidcraft_kernel::api::record::brep::Curve,
-    m: &solidcraft_doc::Mat,
-    eps: f64,
-) -> bool {
-    use solidcraft_kernel::api::record::brep::Curve as C;
+fn same_curve(a: &forma_kernel::api::record::brep::Curve, b: &forma_kernel::api::record::brep::Curve, m: &forma_doc::Mat, eps: f64) -> bool {
+    use forma_kernel::api::record::brep::Curve as C;
     let near = |x: f64, y: f64| (x - y).abs() <= eps;
     match (a, b) {
         (C::Line { start: sa, end: ea }, C::Line { start: sb, end: eb }) => same_moved_point(*sa, *sb, m, eps) && same_moved_point(*ea, *eb, m, eps),
@@ -2551,13 +2519,13 @@ enum MeshFailures {
 /// rest of the assembly can still be exported (#18780). If all bodies fail (or only one body was
 /// selected and failed), the first error is returned.
 fn per_placed_body<'a, R: Send>(
-    sel: &[&'a solidcraft_doc::ModelBody],
+    sel: &[&'a forma_doc::ModelBody],
     failures: MeshFailures,
-    f: impl Fn(&solidcraft_doc::ModelBody, &Placed) -> Result<(R, Vec<String>)> + Sync,
-) -> Result<(Vec<(&'a solidcraft_doc::ModelBody, R)>, Vec<String>)> {
+    f: impl Fn(&forma_doc::ModelBody, &Placed) -> Result<(R, Vec<String>)> + Sync,
+) -> Result<(Vec<(&'a forma_doc::ModelBody, R)>, Vec<String>)> {
     let meshed = shared_placements(sel);
-    let pairs: Vec<(&solidcraft_doc::ModelBody, &Placed)> = sel.iter().copied().zip(&meshed).collect();
-    let watch = solidcraft_kernel::watch::current();
+    let pairs: Vec<(&forma_doc::ModelBody, &Placed)> = sel.iter().copied().zip(&meshed).collect();
+    let watch = forma_kernel::watch::current();
     let cancelled = || watch.as_ref().is_some_and(|watch| watch.cancelled());
     let completed = std::sync::Mutex::new(0);
     if let Some(watch) = &watch {
@@ -2565,7 +2533,7 @@ fn per_placed_body<'a, R: Send>(
     }
     #[cfg(test)]
     let counter_scope = export_mesh_counter::current();
-    let thread_results = solidcraft_kernel::map_on_threads(&pairs, EXPORT_THREADS, |(b, body)| {
+    let thread_results = forma_kernel::map_on_threads(&pairs, EXPORT_THREADS, |(b, body)| {
         #[cfg(test)]
         let _counter_guard = export_mesh_counter::enter(counter_scope.clone());
         if cancelled() {
@@ -2645,8 +2613,8 @@ pub fn export(state: &ModelState, bodies: &[String], format: Format, name: &str)
 
 /// The STEP or IGES header of an export named `file_name`: the design's author, organization
 /// and description (#1015).
-fn step_header(file_name: String, meta: &Metadata) -> solidcraft_kernel::StepHeader {
-    solidcraft_kernel::StepHeader {
+fn step_header(file_name: String, meta: &Metadata) -> forma_kernel::StepHeader {
+    forma_kernel::StepHeader {
         part_number: meta.part_number().unwrap_or_default().into(),
         revision: meta.revision().unwrap_or_default().into(),
         file_name,
@@ -2691,7 +2659,7 @@ pub fn export_with_quality(
     meta: &Metadata,
     quality: impl Into<MeshOptions>,
 ) -> Result<Vec<u8>> {
-    let _span = solidcraft_profile::span("io", "export_with_quality");
+    let _span = forma_profile::span("io", "export_with_quality");
     export_with_parts(state, bodies, &[], format, name, meta, quality, None)
 }
 
@@ -2755,10 +2723,10 @@ pub fn export_with_parts_as_noted(
     // STEP and IGES write exact geometry, not a mesh: a compact flat-face mesh or a chord-only
     // curved one is refused there, not dropped without a word (#24520, #25950). Every other
     // format either writes it or is refused below.
-    if quality.planar == solidcraft_kernel::PlanarFaces::Compact && matches!(format, Format::Step | Format::Iges) {
+    if quality.planar == forma_kernel::PlanarFaces::Compact && matches!(format, Format::Step | Format::Iges) {
         return Err(IoError::Invalid("`flat_faces: compact` is for STL, 3MF and OBJ: STEP and IGES write exact geometry, not this mesh".into()));
     }
-    if quality.curved == solidcraft_kernel::CurvedFaces::Chord && matches!(format, Format::Step | Format::Iges) {
+    if quality.curved == forma_kernel::CurvedFaces::Chord && matches!(format, Format::Step | Format::Iges) {
         return Err(IoError::Invalid("`curved_faces: chord` is for STL, 3MF and OBJ: STEP and IGES write exact geometry, not this mesh".into()));
     }
     let sel = selected(state, bodies)?;
@@ -2805,9 +2773,9 @@ pub fn export_with_parts_as_noted(
         }
         Format::Iges => {
             let (exact, notes) = exact_bodies(&sel, "IGES")?;
-            let bs: Vec<solidcraft_kernel::ExportBody> =
-                exact.iter().map(|b| solidcraft_kernel::ExportBody { name: b.name.clone(), body: &b.body, color: b.body.color() }).collect();
-            (solidcraft_kernel::iges_export_bodies(&bs, &step_header(format!("{name}.igs"), meta))?.into_bytes(), notes)
+            let bs: Vec<forma_kernel::ExportBody> =
+                exact.iter().map(|b| forma_kernel::ExportBody { name: b.name.clone(), body: &b.body, color: b.body.color() }).collect();
+            (forma_kernel::iges_export_bodies(&bs, &step_header(format!("{name}.igs"), meta))?.into_bytes(), notes)
         }
         Format::ThreeMf | Format::ThreeMfTagged => {
             // The Save As Mesh dialog passes every body the user selected, including
@@ -2850,19 +2818,19 @@ pub struct TaggedMesh {
 
 /// [`TaggedMesh`] of a body at chord tolerance `tolerance` (mm, finite and above zero): at the
 /// export's chord ([`MeshQuality::spec`]) the tagged 3MF export's own mesh.
-pub fn tagged_mesh(body: &solidcraft_kernel::Body, tolerance: f64) -> Result<TaggedMesh> {
+pub fn tagged_mesh(body: &forma_kernel::Body, tolerance: f64) -> Result<TaggedMesh> {
     Ok(tagged_mesh_with_edges(body, tolerance)?.0)
 }
 
 /// [`tagged_mesh`] with the body's B-rep edges, in its edge order: the welded vertices along
 /// each, in order (empty for an edge the mesh does not hold), and the faces it bounds.
-pub fn tagged_mesh_with_edges(body: &solidcraft_kernel::Body, tolerance: f64) -> Result<(TaggedMesh, Vec<Vec<u32>>, Vec<Vec<u32>>)> {
+pub fn tagged_mesh_with_edges(body: &forma_kernel::Body, tolerance: f64) -> Result<(TaggedMesh, Vec<Vec<u32>>, Vec<Vec<u32>>)> {
     if !(tolerance.is_finite() && tolerance > 0.0) {
         return Err(IoError::Invalid(format!("chord tolerance {tolerance} is not a positive number")));
     }
     // The mesh path the exports take ([`export_mesh_noted`]), so at the export's chord this is
     // the tagged 3MF's mesh.
-    let (Mesh { positions, triangles, tri_face, edges, edge_faces, .. }, _) = body.export_mesh(&solidcraft_kernel::MeshSpec::chord(tolerance))?;
+    let (Mesh { positions, triangles, tri_face, edges, edge_faces, .. }, _) = body.export_mesh(&forma_kernel::MeshSpec::chord(tolerance))?;
     // Weld with each triangle's own index as its tag: the pieces of a split triangle keep it,
     // and its face follows from it.
     let n = u32::try_from(triangles.len()).map_err(|_| IoError::Invalid("mesh too large".into()))?;
@@ -2880,7 +2848,7 @@ type TaggedTriangles = (Vec<Vec3>, Vec<[u32; 3]>, Vec<u32>);
 
 /// A finely sampled solid or single face can have separate edges closer than the usual weld
 /// distance. If welding breaks topology, try smaller distances on the same triangles.
-fn weld_for_3mf(b: &solidcraft_doc::ModelBody, m: &Mesh, tagged: bool, notes: &mut Vec<String>) -> Result<TaggedTriangles> {
+fn weld_for_3mf(b: &forma_doc::ModelBody, m: &Mesh, tagged: bool, notes: &mut Vec<String>) -> Result<TaggedTriangles> {
     let n = u32::try_from(m.triangles.len()).map_err(|_| IoError::Invalid("mesh too large".into()))?;
     let source: Vec<u32> = (0..n).collect();
     let (positions, triangles, origin, _, _, note) =
@@ -2893,7 +2861,7 @@ fn weld_for_3mf(b: &solidcraft_doc::ModelBody, m: &Mesh, tagged: bool, notes: &m
 
 /// A body as a 3MF mesh: welded watertight (T-junctions split), coloured, and with `tagged`
 /// each triangle keeps the B-rep face it came from.
-fn mesh_object(b: &solidcraft_doc::ModelBody, body: &Placed, tagged: bool, quality: MeshOptions) -> Result<(MeshObject, Vec<String>)> {
+fn mesh_object(b: &forma_doc::ModelBody, body: &Placed, tagged: bool, quality: MeshOptions) -> Result<(MeshObject, Vec<String>)> {
     let (m, mut notes) = body_mesh(b, body, quality)?;
     // Faces with colours of their own tag their triangles.
     let paint = b.body.paint();
@@ -2960,7 +2928,7 @@ impl Default for StepAssemblyOptions {
 /// Export name for an assembly occurrence: either its full occurrence name or, with
 /// `instance_suffix == false`, the base name with a trailing `:<digits>` index suffix stripped
 /// unless that exact string is the component's own name.
-pub(crate) fn step_occurrence_name(doc: &Document, o: &solidcraft_doc::Occurrence, instance_suffix: bool) -> String {
+pub(crate) fn step_occurrence_name(doc: &Document, o: &forma_doc::Occurrence, instance_suffix: bool) -> String {
     if instance_suffix {
         return o.name.clone();
     }
@@ -3004,8 +2972,8 @@ pub fn step_assembly_from(
     root: StepAssemblyRoot,
     options: StepAssemblyOptions,
 ) -> Result<(Vec<u8>, Vec<String>)> {
-    let _span = solidcraft_profile::span("io", "step_assembly");
-    use solidcraft_kernel::{ExportBody, ExportProduct};
+    let _span = forma_profile::span("io", "step_assembly");
+    use forma_kernel::{ExportBody, ExportProduct};
     let mut index: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
     index.insert(0, 0);
     let mut products = vec![ExportProduct {
@@ -3025,11 +2993,11 @@ pub fn step_assembly_from(
             children: Vec::new(),
         });
     }
-    let framed: Vec<Option<solidcraft_kernel::Body>> = local
+    let framed: Vec<Option<forma_kernel::Body>> = local
         .bodies
         .iter()
         .map(|b| match doc.model_body_offset(b) {
-            Some(offset) if !solidcraft_doc::is_identity(offset) => solidcraft_kernel::transform_matrix(&b.body, *offset).map(Some),
+            Some(offset) if !forma_doc::is_identity(offset) => forma_kernel::transform_matrix(&b.body, *offset).map(Some),
             _ => Ok(None),
         })
         .collect::<std::result::Result<_, _>>()?;
@@ -3038,7 +3006,7 @@ pub fn step_assembly_from(
     if root == StepAssemblyRoot::Component && owners.contains(&0) {
         return Err(IoError::Invalid("`structure: component` needs a design with no bodies at the root".into()));
     }
-    let all: Vec<&solidcraft_doc::ModelBody> = local.bodies.iter().collect();
+    let all: Vec<&forma_doc::ModelBody> = local.bodies.iter().collect();
     let (_, notes) = exact_bodies(&all, "STEP")?;
     for ((b, framed), comp) in local.bodies.iter().zip(&framed).zip(owners) {
         if b.body.is_mesh() {
@@ -3053,7 +3021,7 @@ pub fn step_assembly_from(
     // children: such an occurrence gets products of its own.
     let mut posed = Posed::of(doc, &index, options.instance_suffix);
     for o in doc.active_occurrences() {
-        if root == StepAssemblyRoot::Component && o.parent == 0 && o.transform != solidcraft_doc::IDENTITY {
+        if root == StepAssemblyRoot::Component && o.parent == 0 && o.transform != forma_doc::IDENTITY {
             return Err(IoError::Invalid("`structure: component` needs a top-level occurrence without translation or rotation".into()));
         }
         let (Some(&parent), Some(&child)) = (index.get(&o.parent), index.get(&o.component)) else { continue };
@@ -3071,17 +3039,17 @@ pub fn step_assembly_from(
             _ => return Err(IoError::Invalid("`structure: component` needs exactly one top-level occurrence".into())),
         },
     };
-    Ok((solidcraft_kernel::step_export_products(&products, start, &step_header(format!("{name}.step"), &doc.metadata))?.into_bytes(), notes))
+    Ok((forma_kernel::step_export_products(&products, start, &step_header(format!("{name}.step"), &doc.metadata))?.into_bytes(), notes))
 }
 
 /// An occurrence's placement as the STEP writer takes it: its rotation made exact
-/// ([`solidcraft_doc::nearest_rotation`]) and its translation kept. The document takes a
-/// rotation within [`solidcraft_doc::ROTATION_TOLERANCE`] of one (a design file's entries written
+/// ([`forma_doc::nearest_rotation`]) and its translation kept. The document takes a
+/// rotation within [`forma_doc::ROTATION_TOLERANCE`] of one (a design file's entries written
 /// to a few decimals), the writer only one within float noise. An exact rotation is kept as it is.
-fn step_placement(m: &solidcraft_doc::Mat) -> solidcraft_doc::Mat {
+fn step_placement(m: &forma_doc::Mat) -> forma_doc::Mat {
     let mut turn = *m;
     turn[3] = [0.0, 0.0, 0.0, 1.0];
-    match solidcraft_doc::nearest_rotation(&turn) {
+    match forma_doc::nearest_rotation(&turn) {
         Some(mut exact) => {
             exact[3] = m[3];
             exact
@@ -3096,7 +3064,7 @@ struct Posed<'d> {
     /// The product every occurrence of a component shares, by component.
     index: &'d std::collections::HashMap<u64, usize>,
     /// The occurrences placed in each component.
-    children: std::collections::HashMap<u64, Vec<&'d solidcraft_doc::Occurrence>>,
+    children: std::collections::HashMap<u64, Vec<&'d forma_doc::Occurrence>>,
     /// The occurrences that have poses, each with the inner occurrences it has them for.
     poses: std::collections::HashMap<u64, std::collections::HashSet<u64>>,
     /// The occurrences a pose says its copy is under (`PlacedPose::through`).
@@ -3122,7 +3090,7 @@ impl<'d> Posed<'d> {
             poses.entry(pose.occurrence).or_default().insert(pose.inner);
             under.extend(pose.through.iter().copied());
         }
-        let mut children: std::collections::HashMap<u64, Vec<&solidcraft_doc::Occurrence>> = std::collections::HashMap::new();
+        let mut children: std::collections::HashMap<u64, Vec<&forma_doc::Occurrence>> = std::collections::HashMap::new();
         if !poses.is_empty() {
             for o in &doc.occurrences {
                 children.entry(o.parent).or_default().push(o);
@@ -3144,8 +3112,7 @@ impl<'d> Posed<'d> {
         }
         let inner: Vec<(u64, u64)> = self.children.get(&component).into_iter().flatten().map(|x| (x.id, x.component)).collect();
         let has = |poses: &Self, id: u64| poses.poses.get(&posed).is_some_and(|mine| mine.contains(&id));
-        let found =
-            depth < solidcraft_doc::MAX_PLACEMENT_DEPTH && inner.iter().any(|(id, below)| has(self, *id) || self.holds(*below, posed, depth + 1));
+        let found = depth < forma_doc::MAX_PLACEMENT_DEPTH && inner.iter().any(|(id, below)| has(self, *id) || self.holds(*below, posed, depth + 1));
         self.holds.insert((component, posed), found);
         found
     }
@@ -3155,10 +3122,10 @@ impl<'d> Posed<'d> {
     /// occurrence shares when no occurrence of the path has a pose inside it, else one of its
     /// own with its children where the world shows them along that path
     /// ([`Document::posed_local`]), made once for the occurrences of the path that decide that.
-    fn product<'a>(&mut self, products: &mut Vec<solidcraft_kernel::ExportProduct<'a>>, component: u64, path: &[u64], depth: usize) -> Result<usize> {
+    fn product<'a>(&mut self, products: &mut Vec<forma_kernel::ExportProduct<'a>>, component: u64, path: &[u64], depth: usize) -> Result<usize> {
         let lost = || IoError::Invalid("the design's occurrences do not lead from one to the next".into());
         let shared = *self.index.get(&component).ok_or_else(lost)?;
-        if depth > solidcraft_doc::MAX_PLACEMENT_DEPTH {
+        if depth > forma_doc::MAX_PLACEMENT_DEPTH {
             return Ok(shared);
         }
         let posed: Vec<u64> = path.iter().copied().filter(|id| self.poses.contains_key(id)).collect();
@@ -3172,7 +3139,7 @@ impl<'d> Posed<'d> {
         if let Some(made) = self.made.get(&(component, key.clone())) {
             return Ok(*made);
         }
-        if products.len() >= solidcraft_doc::MAX_PLACEMENTS {
+        if products.len() >= forma_doc::MAX_PLACEMENTS {
             return Err(IoError::Invalid(
                 "the design has more posed arrangements than a STEP assembly can hold: make fewer occurrences flexible".into(),
             ));
@@ -3181,13 +3148,13 @@ impl<'d> Posed<'d> {
             let plain = products.get(shared).ok_or_else(lost)?;
             let of =
                 matter.first().and_then(|posed| self.doc.occurrences.iter().find(|o| o.id == *posed)).map(|o| o.name.as_str()).unwrap_or_default();
-            let bodies = plain.bodies.iter().map(|b| solidcraft_kernel::ExportBody { name: b.name.clone(), body: b.body, color: b.color }).collect();
+            let bodies = plain.bodies.iter().map(|b| forma_kernel::ExportBody { name: b.name.clone(), body: b.body, color: b.color }).collect();
             (format!("{} ({of})", plain.name), bodies, plain.part_number.clone(), plain.revision.clone())
         };
         let at = products.len();
-        products.push(solidcraft_kernel::ExportProduct { part_number, revision, name, bodies, children: Vec::new() });
+        products.push(forma_kernel::ExportProduct { part_number, revision, name, bodies, children: Vec::new() });
         self.made.insert((component, key), at);
-        let inner: Vec<&'d solidcraft_doc::Occurrence> = self.children.get(&component).cloned().unwrap_or_default();
+        let inner: Vec<&'d forma_doc::Occurrence> = self.children.get(&component).cloned().unwrap_or_default();
         let mut children = Vec::with_capacity(inner.len());
         let mut below = path.to_vec();
         for x in inner {
@@ -3212,20 +3179,20 @@ pub(crate) fn is_dwg(bytes: &[u8]) -> bool {
 
 /// Read a design file's bytes.
 pub fn read_design(bytes: &[u8]) -> Result<Document> {
-    let _span = solidcraft_profile::span("io", "read_design");
+    let _span = forma_profile::span("io", "read_design");
     limits::check(limits::Kind::Design, bytes.len() as u64).map_err(|e| IoError::Invalid(format!("design {e}")))?;
     if is_design_container(bytes) {
         return design::read(bytes);
     }
     if is_dwg(bytes) {
         return Err(IoError::Invalid(
-            "this is a DWG file, which SolidCraft can't read: export the model as STEP and open that, or the drawing as DXF and use Insert DXF in a sketch".into(),
+            "this is a DWG file, which FORMA can't read: export the model as STEP and open that, or the drawing as DXF and use Insert DXF in a sketch".into(),
         ));
     }
     let s = std::str::from_utf8(bytes).map_err(|_| IoError::NotADesign("design file is not UTF-8 JSON".into()))?;
     // Only a file that isn't a design pays for asking whether it is a drawing.
     Document::from_json(s).map_err(|e| match file_kind(bytes) {
-        Ok(FileKind::Drawing) => IoError::Invalid("this file is a SolidCraft drawing, not a design: open it as a drawing".into()),
+        Ok(FileKind::Drawing) => IoError::Invalid("this file is a FORMA drawing, not a design: open it as a drawing".into()),
         _ if !starts_as_json_object(s) => IoError::NotADesign(e.to_string()),
         _ => e.into(),
     })
@@ -3370,11 +3337,11 @@ mod tests {
     use super::*;
     use cad_geom::det::DetMath;
     use cad_values::Vec3;
-    use solidcraft_doc::{FeatureKind, Model, Operation, point_expr};
+    use forma_doc::{FeatureKind, Model, Operation, point_expr};
 
     #[test]
     fn blend_editable_cages_preserve_units_faces_creases_and_multiple_objects() {
-        use solidcraft_feature_forms::{EdgeCrease, VertexCrease, primitives::Parameters};
+        use forma_feature_forms::{EdgeCrease, VertexCrease, primitives::Parameters};
         let mut cage = Parameters { segments: [1; 3], dimensions: [4., 6., 8.], ..Default::default() }.build().unwrap();
         let edge = [cage.faces[0][0], cage.faces[0][1]];
         cage.edge_creases.push(EdgeCrease { edge, sharpness: 2.5 });
@@ -3421,7 +3388,7 @@ mod tests {
 
     #[test]
     fn blend_hostile_headers_layouts_pointers_and_truncation_are_errors() {
-        let cage = solidcraft_feature_forms::primitives::Parameters { segments: [1; 3], ..Default::default() }.build().unwrap();
+        let cage = forma_feature_forms::primitives::Parameters { segments: [1; 3], ..Default::default() }.build().unwrap();
         let bytes = blend::write(&[blend::Object { name: "Hostile reference".into(), cage, levels: 2 }]).unwrap();
         for n in (0..bytes.len()).step_by(37) {
             assert!(blend::read(&bytes[..n]).is_err(), "truncated at {n}");
@@ -3518,11 +3485,11 @@ mod tests {
 
     fn mesh_volume(bytes: &[u8]) -> f64 {
         let f = mesh_import_feature(bytes, "x.stl").unwrap();
-        let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = f.kind else { panic!() };
+        let forma_doc::FeatureKind::MeshImport { meshes, .. } = f.kind else { panic!() };
         let m = &meshes[0];
         let pos: Vec<Vec3> = m.positions.chunks(3).map(|c| Vec3::new(c[0], c[1], c[2])).collect();
         let tris: Vec<[u32; 3]> = m.triangles.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
-        solidcraft_kernel::measure(&solidcraft_kernel::mesh_body(&pos, &tris).unwrap()).unwrap().volume
+        forma_kernel::measure(&forma_kernel::mesh_body(&pos, &tris).unwrap()).unwrap().volume
     }
 
     /// A unit scales an STL's coordinates to millimetres once, as it is read (an inch cube of 10 is
@@ -3533,11 +3500,11 @@ mod tests {
         let stl = cube_stl(&[], b"solid exported by something", None, [0.0; 3]);
         let volume = |mm: f64| {
             let f = mesh_import_feature_in(&stl, "x.stl", mm).unwrap();
-            let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = f.kind else { panic!() };
+            let forma_doc::FeatureKind::MeshImport { meshes, .. } = f.kind else { panic!() };
             let m = &meshes[0];
             let pos: Vec<Vec3> = m.positions.chunks(3).map(|c| Vec3::new(c[0], c[1], c[2])).collect();
             let tris: Vec<[u32; 3]> = m.triangles.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
-            solidcraft_kernel::measure(&solidcraft_kernel::mesh_body(&pos, &tris).unwrap()).unwrap().volume
+            forma_kernel::measure(&forma_kernel::mesh_body(&pos, &tris).unwrap()).unwrap().volume
         };
         assert!((volume(1.0) - 1000.0).abs() < 1e-6);
         assert!((volume(25.4) - 1000.0 * 25.4f64.det_powi(3)).abs() < 1e-3 * 25.4f64.det_powi(3));
@@ -3572,9 +3539,9 @@ mod tests {
         let (a, b, c, d) = ([0.5, -3.75, 1.25], [7.0, 0.25, -2.5], [-1.5, 4.0, 0.125], [2.0, 2.0, 9.5]);
         let triangles = [[a, b, c], [a, c, d], [a, d, b], [b, d, c]];
         let stl = stl_of(&triangles);
-        for (unit, mm) in solidcraft_doc::point_cloud::UNITS {
+        for (unit, mm) in forma_doc::point_cloud::UNITS {
             let feature = mesh_import_feature_in(&stl, "t.stl", mm).unwrap();
-            let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = feature.kind else { panic!() };
+            let forma_doc::FeatureKind::MeshImport { meshes, .. } = feature.kind else { panic!() };
             let want: Vec<f64> = triangles.iter().flatten().flatten().map(|v| f64::from(*v) * mm).collect();
             let mesh = &meshes[0];
             assert_eq!(mesh.positions.len(), 4 * 3, "{unit}");
@@ -3604,9 +3571,9 @@ mod tests {
             v.sort_by(f64::total_cmp);
             v
         };
-        for (unit, mm) in solidcraft_doc::point_cloud::UNITS {
+        for (unit, mm) in forma_doc::point_cloud::UNITS {
             let feature = mesh_import_feature_in(ply.as_bytes(), "t.ply", mm).unwrap();
-            let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = feature.kind else { panic!() };
+            let forma_doc::FeatureKind::MeshImport { meshes, .. } = feature.kind else { panic!() };
             let want: Vec<f64> = corners.iter().flatten().map(|v| f64::from(*v) * mm).collect();
             assert_eq!(sorted(meshes[0].positions.to_vec()), sorted(want), "{unit}");
         }
@@ -3710,7 +3677,7 @@ mod tests {
         for t in &tris {
             let [a, b, c] = t.map(|i| points[i - 1]);
             let smallest = corner(a, b, c).min(corner(b, c, a)).min(corner(c, a, b));
-            assert!(smallest >= solidcraft_kernel::MESH_MIN_ANGLE - 1e-6, "{smallest}°");
+            assert!(smallest >= forma_kernel::MESH_MIN_ANGLE - 1e-6, "{smallest}°");
             area += (b - a).cross(c - a).len() / 2.0;
             volume += a.dot(b.cross(c)) / 6.0;
         }
@@ -3777,7 +3744,7 @@ mod tests {
         };
         let x = model_xml(export_with_metadata(&m.state(), &[], Format::ThreeMf, "t", &meta).unwrap());
         for want in [
-            "<metadata name=\"Application\">SolidCraft</metadata>\n <metadata name=\"Title\">ACME &lt;enclosures&gt;</metadata>",
+            "<metadata name=\"Application\">FORMA</metadata>\n <metadata name=\"Title\">ACME &lt;enclosures&gt;</metadata>",
             "<metadata name=\"Designer\">Jane O&apos;Brien</metadata>",
             "<metadata name=\"Description\">Vented Gehäuse\nfor a Pi</metadata>",
             "<metadata name=\"LicenseTerms\">CC-BY-4.0</metadata>",
@@ -3790,7 +3757,7 @@ mod tests {
         }
         // Without properties the files are as they always were.
         let plain = String::from_utf8(export(&m.state(), &[], Format::Step, "t").unwrap()).unwrap();
-        assert!(plain.contains("FILE_DESCRIPTION(('SolidCraft model'),'2;1');\nFILE_NAME('t.step','',(''),(''),"));
+        assert!(plain.contains("FILE_DESCRIPTION(('FORMA model'),'2;1');\nFILE_NAME('t.step','',(''),(''),"));
         assert!(!model_xml(export(&m.state(), &[], Format::ThreeMf, "t").unwrap()).contains("Title"));
     }
 
@@ -3823,12 +3790,12 @@ mod tests {
 
     #[test]
     fn a_3mf_weld_keeps_disjoint_edges_on_a_single_face() -> Result<()> {
-        use solidcraft_kernel::api::record::{Plane, Seg2, Vec2};
-        use solidcraft_kernel::extrude_sheet;
+        use forma_kernel::api::record::{Plane, Seg2, Vec2};
+        use forma_kernel::extrude_sheet;
 
         let line = Seg2::Line { a: Vec2::new(0.0, 0.0), b: Vec2::new(1.0, 0.0) };
         let sheet = extrude_sheet(&Plane::XY, &[vec![line]], -2.0, 2.0)?;
-        let body = solidcraft_doc::ModelBody::new("Sheet".into(), sheet, 1);
+        let body = forma_doc::ModelBody::new("Sheet".into(), sheet, 1);
         assert!(body.body.is_surface() && body.body.face_count() == 1);
 
         // Each ridge has two triangles. Only the central edges lie within the usual weld
@@ -3865,7 +3832,7 @@ mod tests {
         broken_model_body.name = "BrokenSliver".into();
 
         let sel = [valid_body, &broken_model_body];
-        let mesh = |b: &solidcraft_doc::ModelBody, body: &Placed| {
+        let mesh = |b: &forma_doc::ModelBody, body: &Placed| {
             if b.name == "BrokenSliver" {
                 Err(IoError::Invalid("not supported yet: tessellation: face 0 (cylinder)".into()))
             } else {
@@ -3919,7 +3886,7 @@ mod tests {
     #[test]
     fn exact_formats_refuse_a_compact_mesh_option() {
         let (_, m) = model();
-        let compact = MeshOptions { planar: solidcraft_kernel::PlanarFaces::Compact, ..MeshOptions::default() };
+        let compact = MeshOptions { planar: forma_kernel::PlanarFaces::Compact, ..MeshOptions::default() };
         for format in [Format::Step, Format::Iges] {
             let e = export_with_quality(&m.state(), &[], format, "t", &Metadata::default(), compact).map(|_| ()).unwrap_err().to_string();
             assert!(e.contains("`flat_faces: compact` is for STL, 3MF and OBJ"), "{format:?}: {e}");
@@ -4031,7 +3998,7 @@ mod tests {
         assert!(text.contains("CLOSED_SHELL") && text.contains(&solid), "{solid}");
 
         let solid_body = st.bodies.iter().find(|b| b.name == solid).unwrap();
-        let face = solidcraft_doc::naming::face_names(solid_body)[0].clone();
+        let face = forma_doc::naming::face_names(solid_body)[0].clone();
         let names = [(solid.clone(), [(face.clone(), "outer".to_string())].into())].into();
         let (bytes, notes) = export_named_step(&st, &[], &names, false, "t", &Metadata::default()).unwrap();
         assert_eq!(String::from_utf8(bytes).unwrap().matches("ADVANCED_FACE('outer',").count(), 1);
@@ -4093,7 +4060,7 @@ mod tests {
         assert!(rebuilt.results.iter().all(|r| r.error.is_none()));
         let state = rebuilt.state();
         assert_eq!(state.bodies.len(), 1);
-        assert!((solidcraft_kernel::measure(&state.bodies[0].body).unwrap().volume - 6000.0).abs() < 1e-6);
+        assert!((forma_kernel::measure(&state.bodies[0].body).unwrap().volume - 6000.0).abs() < 1e-6);
         assert!(step_import_feature(b"ISO-10303-21;", "x.step").is_err());
         assert!(step_import_feature(&[0xff, 0xfe, 0x00], "x.step").is_err());
         assert!(Format::from_name("a.dwg").is_err());
@@ -4120,7 +4087,7 @@ mod tests {
     /// A frame holding a plate and two posts, whose solids carry the names of the last feature
     /// that made them, as some CAD systems write them; as STEP text.
     fn frame_step() -> String {
-        use solidcraft_kernel::{ExportBody, ExportProduct, StepHeader, box_solid, step_export_products};
+        use forma_kernel::{ExportBody, ExportProduct, StepHeader, box_solid, step_export_products};
         let plate = box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 2.0)).unwrap();
         let post = box_solid(Vec3::ZERO, Vec3::new(2.0, 2.0, 8.0)).unwrap();
         let at = |x: f64| [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [x, 0.0, 0.0, 1.0]];
@@ -4154,7 +4121,7 @@ mod tests {
         assert_eq!(names(&text, StepNames::Solid), ["Cut-Extrude3", "Boss-Extrude1", "Boss-Extrude1"]);
         assert_eq!(names(&text, StepNames::Product), ["Plate", "Post", "Post"]);
         assert_eq!(names(&text, StepNames::Instance), ["Plate-1", "Post-1", "Post-2"]);
-        // Meaningful solid names survive automatic naming, including SolidCraft exports.
+        // Meaningful solid names survive automatic naming, including FORMA exports.
         assert_eq!(step_import_feature(text.as_bytes(), "frame.step").unwrap().body_names, names(&text, StepNames::Solid));
         let generic = text.replace("'Cut-Extrude3'", "'Body1'").replace("'Boss-Extrude1'", "'Body 2 (3)'");
         assert_eq!(step_import_feature(generic.as_bytes(), "frame.step").unwrap().body_names, ["Plate", "Post", "Post"]);
@@ -4235,7 +4202,7 @@ mod tests {
         doc.add_feature(
             FeatureKind::Fillet {
                 faces: Vec::new(),
-                edges: vec![solidcraft_doc::Position(Vec3::new(0.0, 0.0, 5.0))],
+                edges: vec![forma_doc::Position(Vec3::new(0.0, 0.0, 5.0))],
                 radius: "4".into(),
                 body: None,
                 style: Default::default(),
@@ -4245,7 +4212,7 @@ mod tests {
                 turn: Default::default(),
                 tangent_chain: true,
                 edge_radii: Vec::new(),
-                overflow: solidcraft_doc::FilletOverflow::RollPast,
+                overflow: forma_doc::FilletOverflow::RollPast,
             },
             None,
         )
@@ -4253,7 +4220,7 @@ mod tests {
         doc.add_feature(
             FeatureKind::Cylinder {
                 base: point_expr(Vec3::new(80.0, 0.0, 0.0)),
-                axis: solidcraft_doc::dir_expr(Vec3::Z),
+                axis: forma_doc::dir_expr(Vec3::Z),
                 radius: "6".into(),
                 height: "15".into(),
                 operation: Operation::NewBody,
@@ -4295,7 +4262,7 @@ mod tests {
     }
 
     /// The smallest angle the mesh export asks for: `MeshSpec::chord`'s default.
-    const EXPORT_MIN_ANGLE: f64 = solidcraft_kernel::MESH_MIN_ANGLE;
+    const EXPORT_MIN_ANGLE: f64 = forma_kernel::MESH_MIN_ANGLE;
 
     /// How far an STL corner's angle may move from the mesh's own when the coordinates are
     /// rounded to `f32` (a relative 6e-8 of each coordinate, on parts of 10 to 30 mm with sides
@@ -4307,19 +4274,19 @@ mod tests {
     /// once for every placement.
     #[test]
     fn a_placed_copys_export_mesh_is_its_originals_moved() {
-        let part = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(30.0, 20.0, 10.0)).unwrap();
+        let part = forma_kernel::box_solid(Vec3::ZERO, Vec3::new(30.0, 20.0, 10.0)).unwrap();
         let share = PartMesh::new(part.clone());
         let (angle, shift) = (0.7f64, Vec3::new(50.0, -20.0, 5.0));
         let (c, s) = (angle.det_cos(), angle.det_sin());
         let t = [[c, s, 0., 0.], [-s, c, 0., 0.], [0., 0., 1., 0.], [shift.x, shift.y, shift.z, 1.]];
-        let spec = solidcraft_kernel::MeshSpec::chord(part.size() * 2e-4);
+        let spec = forma_kernel::MeshSpec::chord(part.size() * 2e-4);
         let (original, stats) = part.export_mesh(&spec).unwrap();
         for _ in 0..2 {
-            let (m, notes) = share.placed(&spec, solidcraft_kernel::PlanarFaces::Shaped, Some(&t)).unwrap().unwrap();
+            let (m, notes) = share.placed(&spec, forma_kernel::PlanarFaces::Shaped, Some(&t)).unwrap().unwrap();
             assert_eq!(m.triangles, original.triangles);
             assert_eq!(m.tri_face, original.tri_face);
             assert_eq!(notes, mesh_notes(&stats, &spec));
-            let placed = solidcraft_kernel::placed_mesh(&original, &t).unwrap();
+            let placed = forma_kernel::placed_mesh(&original, &t).unwrap();
             let far = m.positions.iter().zip(&placed.positions).map(|(p, q)| p.dist(*q)).fold(0.0, f64::max);
             assert!(far < 1e-9, "{far}");
         }
@@ -4330,14 +4297,13 @@ mod tests {
     /// another spec meshes anew.
     #[test]
     fn a_part_keeps_its_export_meshes_by_spec() {
-        let kept = PartMesh::new(solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(30.0, 20.0, 10.0)).unwrap());
-        let (a, b) =
-            (solidcraft_kernel::MeshSpec::chord(0.01), solidcraft_kernel::MeshSpec { min_angle: 20.0, ..solidcraft_kernel::MeshSpec::chord(0.01) });
-        let first = kept.mesh(&a, solidcraft_kernel::PlanarFaces::Shaped).unwrap();
-        let again = kept.mesh(&a, solidcraft_kernel::PlanarFaces::Shaped).unwrap();
+        let kept = PartMesh::new(forma_kernel::box_solid(Vec3::ZERO, Vec3::new(30.0, 20.0, 10.0)).unwrap());
+        let (a, b) = (forma_kernel::MeshSpec::chord(0.01), forma_kernel::MeshSpec { min_angle: 20.0, ..forma_kernel::MeshSpec::chord(0.01) });
+        let first = kept.mesh(&a, forma_kernel::PlanarFaces::Shaped).unwrap();
+        let again = kept.mesh(&a, forma_kernel::PlanarFaces::Shaped).unwrap();
         assert!(std::sync::Arc::ptr_eq(&first, &again));
         assert_eq!(kept.made.lock().unwrap().len(), 1, "one spec, one meshing");
-        let _ = kept.mesh(&b, solidcraft_kernel::PlanarFaces::Shaped).unwrap();
+        let _ = kept.mesh(&b, forma_kernel::PlanarFaces::Shaped).unwrap();
         assert_eq!(kept.made.lock().unwrap().len(), 2);
     }
 
@@ -4346,14 +4312,11 @@ mod tests {
     /// report has no notes.
     #[test]
     fn notes_say_short_only_for_a_face_under_the_angle() {
-        let spec = solidcraft_kernel::MeshSpec::chord(0.01);
-        assert!(mesh_notes(&solidcraft_kernel::PlanStats::default(), &spec).is_empty());
-        let unshaped = |face: usize, smallest_angle: f64| solidcraft_kernel::Unshaped {
-            face,
-            smallest_angle,
-            limits: vec![solidcraft_kernel::ShapeLimit::Rounds],
-        };
-        let stats = solidcraft_kernel::PlanStats { unshaped: vec![unshaped(3, 18.5), unshaped(7, 27.25)], ..Default::default() };
+        let spec = forma_kernel::MeshSpec::chord(0.01);
+        assert!(mesh_notes(&forma_kernel::PlanStats::default(), &spec).is_empty());
+        let unshaped =
+            |face: usize, smallest_angle: f64| forma_kernel::Unshaped { face, smallest_angle, limits: vec![forma_kernel::ShapeLimit::Rounds] };
+        let stats = forma_kernel::PlanStats { unshaped: vec![unshaped(3, 18.5), unshaped(7, 27.25)], ..Default::default() };
         let notes = mesh_notes(&stats, &spec);
         assert_eq!(notes.len(), 2);
         assert!(notes[0].starts_with("face 3: smallest angle 18.50°, short of the 25° asked"), "{}", notes[0]);
@@ -4404,7 +4367,7 @@ mod tests {
         });
         add(FeatureKind::Cylinder {
             base: point_expr(Vec3::new(40.0, 0.0, 0.0)),
-            axis: solidcraft_doc::dir_expr(Vec3::Z),
+            axis: forma_doc::dir_expr(Vec3::Z),
             radius: "6".into(),
             height: "15".into(),
             operation: Operation::NewBody,
@@ -4421,7 +4384,7 @@ mod tests {
     }
 
     /// A 10 × 20 × 30 box exported as STL has no triangle sharper than the mesh export's smallest
-    /// angle: every face goes through the mesh path (`solidcraft_kernel::services::tess::mesh`), planar ones too.
+    /// angle: every face goes through the mesh path (`forma_kernel::services::tess::mesh`), planar ones too.
     /// On the display path (`Body::mesh`, before #15622) it was 12 triangles, two per face, 4 of
     /// them under 25° (the 10 × 30 faces' halves), the smallest 18.43° (atan(10/30)).
     #[test]
@@ -4444,7 +4407,7 @@ mod tests {
         doc.add_feature(
             FeatureKind::Cylinder {
                 base: point_expr(Vec3::ZERO),
-                axis: solidcraft_doc::dir_expr(Vec3::Z),
+                axis: forma_doc::dir_expr(Vec3::Z),
                 radius: "6".into(),
                 height: "15".into(),
                 operation: Operation::NewBody,
@@ -4484,7 +4447,7 @@ mod tests {
         for (a, b) in st.bodies.iter().zip(&st2.bodies) {
             assert!(b.body.is_mesh() && b.body.is_closed_mesh(), "{} is not watertight", a.name);
             let v_stl = stl_volume(&export(&st, std::slice::from_ref(&a.name), Format::StlBinary, "t").unwrap());
-            let v = solidcraft_kernel::measure(&b.body).unwrap().volume;
+            let v = forma_kernel::measure(&b.body).unwrap().volume;
             assert!((v - v_stl).abs() <= 1e-6 * v_stl.abs(), "{}: {v} vs {v_stl}", a.name);
         }
     }
@@ -4509,7 +4472,7 @@ mod tests {
             assert_eq!(a.name, b.name);
             assert!(b.body.is_mesh() && b.body.is_closed_mesh(), "{} is not watertight", b.name);
             let v_stl = stl_volume(&export(&st, std::slice::from_ref(&a.name), Format::StlBinary, "t").unwrap());
-            let v = solidcraft_kernel::measure(&b.body).unwrap().volume;
+            let v = forma_kernel::measure(&b.body).unwrap().volume;
             assert!((v - v_stl).abs() <= 1e-6 * v_stl.abs(), "{}: {v} vs {v_stl}", a.name);
         }
         // Mesh bodies export again (3MF, STL, OBJ) but not as STEP.
@@ -4548,7 +4511,7 @@ mod tests {
         doc.add_feature(
             FeatureKind::Fillet {
                 faces: Vec::new(),
-                edges: vec![solidcraft_doc::Position(Vec3::new(0.1, -0.3, 5.0 + 1.0 / 3.0))],
+                edges: vec![forma_doc::Position(Vec3::new(0.1, -0.3, 5.0 + 1.0 / 3.0))],
                 radius: "4".into(),
                 body: None,
                 style: Default::default(),
@@ -4558,7 +4521,7 @@ mod tests {
                 turn: Default::default(),
                 tangent_chain: true,
                 edge_radii: Vec::new(),
-                overflow: solidcraft_doc::FilletOverflow::RollPast,
+                overflow: forma_doc::FilletOverflow::RollPast,
             },
             None,
         )
@@ -4595,7 +4558,7 @@ mod tests {
                 assert!(exact.contains(&attr(l, k).to_bits()), "{l}");
             }
         }
-        // Any 3MF reader opens it: SolidCraft's own ignores the tags and gets a closed mesh.
+        // Any 3MF reader opens it: FORMA's own ignores the tags and gets a closed mesh.
         let f = mesh_import_feature(&bytes, "tagged.3mf").unwrap();
         let mut d2 = Document::new("m");
         let id = d2.add_feature(f.kind, Some(&f.name)).unwrap();
@@ -4760,14 +4723,13 @@ mod tests {
         assert!(obj_checked.warnings[0].contains("OpenSolid"), "{:?}", obj_checked.warnings);
     }
 
-    fn thin_crescent_solid() -> solidcraft_kernel::Body {
-        use solidcraft_kernel::api::BoolOp;
-        use solidcraft_kernel::api::record::{Loop2, Plane, Region2, Seg2, Vec2};
-        use solidcraft_kernel::{boolean, box_solid, extrude, revolve, transform_matrix};
+    fn thin_crescent_solid() -> forma_kernel::Body {
+        use forma_kernel::api::BoolOp;
+        use forma_kernel::api::record::{Loop2, Plane, Region2, Seg2, Vec2};
+        use forma_kernel::{boolean, box_solid, extrude, revolve, transform_matrix};
 
         let (a, through, c) = (Vec2::new(30.0, 15.0), Vec2::new(28.5355551, 18.5355551), Vec2::new(25.0, 20.0));
-        let ([ux, uy], radius, mag) =
-            solidcraft_kernel::planar::three_point_circle([a.x, a.y], [c.x, c.y], [through.x, through.y]).expect("arc circle");
+        let ([ux, uy], radius, mag) = forma_kernel::planar::three_point_circle([a.x, a.y], [c.x, c.y], [through.x, through.y]).expect("arc circle");
         let center = Vec2::new(ux, uy);
         let start = (a.y - center.y).det_atan2(a.x - center.x);
         let sweep = if (through.x - a.x) * (c.y - a.y) - (through.y - a.y) * (c.x - a.x) >= 0.0 { mag } else { -mag };
@@ -5083,24 +5045,24 @@ mod tests {
         // Vertices and triangle centroids of a moved copy lie within requested chord tolerance of
         // that copy's exact B-rep surfaces.
         let copy6 = st.body("Plate (6)").unwrap();
-        let all_sel: Vec<&solidcraft_doc::ModelBody> = st.bodies.iter().collect();
+        let all_sel: Vec<&forma_doc::ModelBody> = st.bodies.iter().collect();
         let placed = shared_placements(&all_sel);
         let placed_copy6 = placed.iter().zip(&all_sel).find(|(_, b)| b.name == copy6.name).unwrap().0;
         let (copy6_mesh, _) = body_mesh(copy6, placed_copy6, MeshQuality::Standard.into()).unwrap();
         let faces: Vec<usize> = (0..copy6.body.face_count()).collect();
         let chord = MeshQuality::Standard.chord(copy6.body.size());
         for p in copy6_mesh.positions.iter().step_by(8) {
-            let d = solidcraft_kernel::point_closest(*p, &copy6.body, solidcraft_kernel::Members::Faces(&faces)).unwrap().unwrap().distance;
+            let d = forma_kernel::point_closest(*p, &copy6.body, forma_kernel::Members::Faces(&faces)).unwrap().unwrap().distance;
             assert!(d <= chord + 1e-6, "copy vertex off B-rep surface by {d} > chord {chord}");
         }
         for t in copy6_mesh.triangles.iter().step_by(16) {
-            let c = solidcraft_kernel::datum::centroid(&[
+            let c = forma_kernel::datum::centroid(&[
                 copy6_mesh.positions[t[0] as usize],
                 copy6_mesh.positions[t[1] as usize],
                 copy6_mesh.positions[t[2] as usize],
             ])
             .unwrap();
-            let d = solidcraft_kernel::point_closest(c, &copy6.body, solidcraft_kernel::Members::Faces(&faces)).unwrap().unwrap().distance;
+            let d = forma_kernel::point_closest(c, &copy6.body, forma_kernel::Members::Faces(&faces)).unwrap().unwrap().distance;
             assert!(d <= chord + 1e-5, "copy centroid off B-rep surface by {d} > chord {chord}");
         }
     }
@@ -5112,7 +5074,7 @@ mod tests {
         let mut doc = Document::new("component assembly main parity");
         let arm = doc.add_component(Some("Arm"), 0).unwrap();
         doc.occurrences.iter_mut().find(|o| o.component == arm).unwrap().transform =
-            solidcraft_doc::rigid(Vec3::new(40.0, 20.0, 10.0), Vec3::ZERO, Vec3::Z, 0.7);
+            forma_doc::rigid(Vec3::new(40.0, 20.0, 10.0), Vec3::ZERO, Vec3::Z, 0.7);
         let bx: FeatureKind = serde_json::from_value(serde_json::json!({
             "type": "box",
             "corner": [0.0, 0.0, 0.0],
@@ -5145,12 +5107,12 @@ mod tests {
         .unwrap();
         let cid = doc.add_feature(cut, None).unwrap();
         doc.feature_mut(cid).unwrap().component = arm;
-        doc.add_occurrence(arm, 0, solidcraft_doc::rigid(Vec3::new(120.0, -30.0, 5.0), Vec3::ZERO, Vec3::new(0.2, 0.4, 1.0), 1.4)).unwrap();
+        doc.add_occurrence(arm, 0, forma_doc::rigid(Vec3::new(120.0, -30.0, 5.0), Vec3::ZERO, Vec3::new(0.2, 0.4, 1.0), 1.4)).unwrap();
 
         let mut model = Model::new();
         model.evaluate(&doc);
         assert!(model.results.iter().all(|r| r.error.is_none()), "{:?}", model.results);
-        let world = solidcraft_doc::world_state(&doc, &model.state()).unwrap();
+        let world = forma_doc::world_state(&doc, &model.state()).unwrap();
         assert_eq!(world.bodies.len(), 2);
 
         let ((stl, notes), meshes) = export_mesh_counter::count(|| {
@@ -5164,11 +5126,11 @@ mod tests {
         // `(source_name, source_key)` with `placed_mesh(..., &IDENTITY)` and `placed_mesh(..., &rel)`).
         let occ1 = &world.bodies[0];
         let occ2 = &world.bodies[1];
-        let rel = solidcraft_doc::mat_mul(&occ2.source_transform, &solidcraft_doc::mat_inverse(&occ1.source_transform).unwrap());
+        let rel = forma_doc::mat_mul(&occ2.source_transform, &forma_doc::mat_inverse(&occ1.source_transform).unwrap());
         let spec = MeshQuality::Standard.spec(occ1.body.size());
-        let (occ1_mesh, _) = occ1.body.export_mesh_with(&spec, solidcraft_kernel::PlanarFaces::Shaped).unwrap();
-        let m1 = solidcraft_kernel::placed_mesh(&occ1_mesh, &solidcraft_doc::IDENTITY).unwrap();
-        let m2 = solidcraft_kernel::placed_mesh(&occ1_mesh, &rel).unwrap();
+        let (occ1_mesh, _) = occ1.body.export_mesh_with(&spec, forma_kernel::PlanarFaces::Shaped).unwrap();
+        let m1 = forma_kernel::placed_mesh(&occ1_mesh, &forma_doc::IDENTITY).unwrap();
+        let m2 = forma_kernel::placed_mesh(&occ1_mesh, &rel).unwrap();
         let (p1, t1, _) = weld_body_mesh(&occ1.body, &m1.positions, &m1.triangles, true);
         let (p2, t2, _) = weld_body_mesh(&occ2.body, &m2.positions, &m2.triangles, true);
         let expected_stl =
@@ -5181,7 +5143,7 @@ mod tests {
     /// same solid with a straight side still shares the leader's mesh.
     #[test]
     fn a_replaced_copy_with_a_bowed_side_is_not_meshed_as_the_leader() {
-        use solidcraft_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2};
+        use forma_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2};
         let mut doc = Document::new("bowed copy");
         let bx: FeatureKind = serde_json::from_value(serde_json::json!({
             "type": "box",
@@ -5233,9 +5195,9 @@ mod tests {
                 Seg2::Line { a: c, b: d }
             };
             let outer = Loop2 { segs: vec![Seg2::Line { a, b }, Seg2::Line { a: b, b: c }, far, Seg2::Line { a: d, b: a }] };
-            solidcraft_kernel::extrude(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 10.0).unwrap().pop().unwrap()
+            forma_kernel::extrude(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 10.0).unwrap().pop().unwrap()
         };
-        let counts = |body: &solidcraft_kernel::Body| {
+        let counts = |body: &forma_kernel::Body| {
             let r = body.try_record().unwrap();
             (r.faces.len(), r.edges.len(), r.vertices.len())
         };
@@ -5263,7 +5225,7 @@ mod tests {
     /// moved control points is not the leader moved; the same spline moved still shares one mesh.
     #[test]
     fn a_replaced_copy_with_moved_spline_controls_is_not_meshed_as_the_leader() {
-        use solidcraft_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2};
+        use forma_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2};
         let doc = pattern_plate_doc(2, 1, false);
         let mut model = Model::new();
         model.evaluate(&doc);
@@ -5276,9 +5238,9 @@ mod tests {
             let (c, d) = (Vec2::new(x0 + 30.0, 20.0), Vec2::new(x0, 20.0));
             let far = Seg2::Cubic { p0: c, p1: Vec2::new(x0 + 20.0, ctrl_y), p2: Vec2::new(x0 + 10.0, ctrl_y), p3: d };
             let outer = Loop2 { segs: vec![Seg2::Line { a, b }, Seg2::Line { a: b, b: c }, far, Seg2::Line { a: d, b: a }] };
-            solidcraft_kernel::extrude(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 10.0).unwrap().pop().unwrap()
+            forma_kernel::extrude(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 10.0).unwrap().pop().unwrap()
         };
-        let counts = |body: &solidcraft_kernel::Body| {
+        let counts = |body: &forma_kernel::Body| {
             let r = body.try_record().unwrap();
             (r.faces.len(), r.edges.len(), r.vertices.len())
         };
@@ -5309,7 +5271,7 @@ mod tests {
     /// arc moved still shares one mesh.
     #[test]
     fn a_replaced_copy_with_flipped_arc_side_is_not_meshed_as_the_leader() {
-        use solidcraft_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2};
+        use forma_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2};
         let doc = pattern_plate_doc(2, 1, false);
         let mut model = Model::new();
         model.evaluate(&doc);
@@ -5327,9 +5289,9 @@ mod tests {
                 Seg2::Arc { center: Vec2::new(x0 + 15.0, 35.0), radius, start: -std::f64::consts::FRAC_PI_4, sweep: -std::f64::consts::FRAC_PI_2 }
             };
             let outer = Loop2 { segs: vec![Seg2::Line { a, b }, Seg2::Line { a: b, b: c }, far, Seg2::Line { a: d, b: a }] };
-            solidcraft_kernel::extrude(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 10.0).unwrap().pop().unwrap()
+            forma_kernel::extrude(&Plane::XY, &[Region2 { outer, holes: Vec::new() }], 0.0, 10.0).unwrap().pop().unwrap()
         };
-        let counts = |body: &solidcraft_kernel::Body| {
+        let counts = |body: &forma_kernel::Body| {
             let r = body.try_record().unwrap();
             (r.faces.len(), r.edges.len(), r.vertices.len())
         };
@@ -5398,7 +5360,7 @@ mod tests {
         let mut m3 = Model::new();
         m3.evaluate(&p3);
         let mut st_stale = (*m3.state()).clone();
-        st_stale.bodies[1].body = solidcraft_kernel::box_solid(Vec3::new(0.0, 80.0, 0.0), Vec3::new(5.0, 85.0, 5.0)).unwrap();
+        st_stale.bodies[1].body = forma_kernel::box_solid(Vec3::new(0.0, 80.0, 0.0), Vec3::new(5.0, 85.0, 5.0)).unwrap();
         let ((stale_stl, _), stale_meshes) = export_mesh_counter::count(|| {
             export_with_parts_noted(&st_stale, &[], &[], Format::StlBinary, "t", &Metadata::default(), MeshQuality::Standard, None).unwrap()
         });
@@ -5488,17 +5450,13 @@ mod tests {
             .unwrap();
         rdoc.feature_mut(pid).unwrap().component = rack;
         for k in 1..4 {
-            rdoc.add_occurrence(
-                rack,
-                0,
-                solidcraft_doc::rigid(Vec3::new(0.0, 120.0 * k as f64, 20.0 * k as f64), Vec3::ZERO, Vec3::Z, 0.4 * k as f64),
-            )
-            .unwrap();
+            rdoc.add_occurrence(rack, 0, forma_doc::rigid(Vec3::new(0.0, 120.0 * k as f64, 20.0 * k as f64), Vec3::ZERO, Vec3::Z, 0.4 * k as f64))
+                .unwrap();
         }
         let mut rm = Model::new();
         rm.evaluate(&rdoc);
         assert!(rm.results.iter().all(|r| r.error.is_none()), "{:?}", rm.results);
-        let rworld = solidcraft_doc::world_state(&rdoc, &rm.state()).unwrap();
+        let rworld = forma_doc::world_state(&rdoc, &rm.state()).unwrap();
         assert_eq!(rworld.bodies.len(), 40);
         let ((rstl, _), rmeshes) = export_mesh_counter::count(|| {
             export_with_parts_noted(&rworld, &[], &[], Format::StlBinary, "t", &Metadata::default(), MeshQuality::Standard, None).unwrap()

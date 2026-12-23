@@ -8,19 +8,19 @@ mod stations;
 #[path = "penumbra_opus_v/vehicle.rs"]
 mod vehicle;
 
-use serde_json::{Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     Session,
     doc::{FeatureKind, MeshData, appearance::Look, pbr_appearance::PbrParameters},
 };
-use solidcraft_geom::{MeshGeom, Vec3Geom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use forma_geom::{MeshGeom, Vec3Geom};
+use forma_gpu::wavefront;
+use forma_kernel_api::Vec3;
+use forma_render::{
     ProductMesh, ProductScene,
     job::{self, CancelToken, ErrorCode, ImageHost, ImageRequest, JobError, JobHandle, JobId, JobOptions, JobStatus, Phase},
 };
-use solidcraft_viewport::Camera;
+use forma_viewport::Camera;
+use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     error::Error,
@@ -401,7 +401,7 @@ fn add_extension(input: &Path, v: &Value, out: &Path) -> R<()> {
     // Do not save anything to the input path. Create one distinct derivative,
     // verify it reopens, then attempt the official saved setup.
     let original_bytes = fs::read(input)?;
-    let mut original = Session::new(solidcraft_io::read_design(&original_bytes)?);
+    let mut original = Session::new(forma_io::read_design(&original_bytes)?);
     let source_scene = original.execute("render.scene", &json!({}))?;
     let source_setup = original.execute("render.settings.get", &json!({"name":"OPUS Master"}))?;
     let rows = stable_rows(&source_scene)?;
@@ -484,8 +484,8 @@ fn add_extension(input: &Path, v: &Value, out: &Path) -> R<()> {
     }
     assert!(optical_new.is_empty() && coatings.is_empty());
     derivative.execute("render.settings.set", &json!({"name":"Opus V","set":setup}))?;
-    let bytes = solidcraft_io::write_design_container(&derivative.doc)?;
-    let mut reopen = Session::new(solidcraft_io::read_design(&bytes)?);
+    let bytes = forma_io::write_design_container(&derivative.doc)?;
+    let mut reopen = Session::new(forma_io::read_design(&bytes)?);
     let saved = reopen.execute("render.scene", &json!({}))?;
     assert_eq!(stable_rows(&saved)?, new_rows);
     assert_eq!(reopen.execute("render.settings.get", &json!({"name":"OPUS Master"}))?, source_setup);
@@ -557,7 +557,7 @@ fn check_whole_scene(session: &mut Session, out: &Path, host: R<ImageHost>) -> (
 }
 
 fn main() -> R<()> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let a: Vec<_> = std::env::args_os().collect();
     if !(a.len() == 4 || a.len() == 5) {
         return Err("usage: penumbra_opus_v render VEHICLE_JSON NEW_DIR | compose VEHICLE_JSON NEW_DIR OPUS_IV.sc".into());
@@ -584,7 +584,7 @@ mod qualification_tests {
         // until pumped, and this test never pumps it.
         let host = ImageHost::cooperative();
         let prepared = host.prepare_submission(
-            ProductScene { meshes: Vec::new(), bounds: solidcraft_geom::Aabb3::EMPTY },
+            ProductScene { meshes: Vec::new(), bounds: forma_geom::Aabb3::EMPTY },
             req(Camera::default(), 8, 8),
             JobOptions::default(),
             None,

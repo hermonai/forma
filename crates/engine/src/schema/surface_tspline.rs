@@ -4,9 +4,9 @@
 //! `surface.tspline.merge`
 //! change one in place and return a [`TsplineEdited`].
 
+use forma_doc::tspline_surface::{MAX_PICKS, MAX_POINTS};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use solidcraft_doc::tspline_surface::{MAX_PICKS, MAX_POINTS};
 
 use super::types::{FeatureCommon, IdOrName, Move3, PlaneParam, Point3, feature_common};
 

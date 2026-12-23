@@ -10,9 +10,9 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use egui::Pos2;
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::view::{GridDrawContext, GridLadder, manipulator_snap_step};
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
+use forma_engine::view::{GridDrawContext, GridLadder, manipulator_snap_step};
 
 use crate::SolveApp;
 use crate::dialogs::{Kind, planar_face};
@@ -78,9 +78,9 @@ fn grid_step_ladder(ladder: GridLadder, scale: f64, drawn_mm: f64) -> Vec<f64> {
 
 /// One ladder unit expressed in model millimetres. Camera zoom changes travel per pixel,
 /// not the increments written to the model (#9035).
-fn step_scale(doc: &solidcraft_engine::doc::Document) -> f64 {
+fn step_scale(doc: &forma_engine::doc::Document) -> f64 {
     let unit = crate::length_input::unit(doc);
-    let mm_per_unit = solidcraft_engine::doc::expr::unit_info(unit).map_or(1.0, |(_, scale)| scale);
+    let mm_per_unit = forma_engine::doc::expr::unit_info(unit).map_or(1.0, |(_, scale)| scale);
     if matches!(unit, "in" | "inch") { mm_per_unit / 10.0 } else { mm_per_unit }
 }
 
@@ -270,7 +270,7 @@ pub fn step_note(app: &SolveApp) -> Option<String> {
 /// It sits below the pointer, clear of the distance box at the arrow tip.
 pub fn show(app: &SolveApp, painter: &egui::Painter) {
     let Some(g) = app.viewport.drag_extrude.gesture.as_ref().filter(|g| g.started) else { return };
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let scale = step_scale(&app.session.doc);
     let now = nearest_step(&g.steps, g.step / scale);
     let galley = |i: usize, current: bool| {
@@ -311,7 +311,7 @@ mod tests {
         let n = f64::from(ladder.uniform_factor());
         let mut reference: Vec<f64> = Vec::new();
         for unit in ["mm", "cm", "in"] {
-            let mut session = solidcraft_engine::Session::default();
+            let mut session = forma_engine::Session::default();
             session.doc_mut().units = unit.to_string();
             let scale = step_scale(&session.doc);
             let steps = grid_step_ladder(ladder, scale, 1.0);

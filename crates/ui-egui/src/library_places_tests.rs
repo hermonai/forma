@@ -99,11 +99,11 @@ fn a_scan_reads_only_what_its_scope_allows() {
     let (shop, other) = (Shop::new("scoped"), Shop::new("scope-root"));
     let mut h = Harness::new();
     // Set directly, so no frame outside the scope starts the scan first.
-    let place = solidcraft_engine::io::library::Place::Library(shop.path());
-    h.app.preferences.library_places = vec![solidcraft_engine::io::library::PlaceRow { place, read_only: false }];
-    let narrow = solidcraft_engine::io::vfs::PathScope::new([other.0.clone()]);
+    let place = forma_engine::io::library::Place::Library(shop.path());
+    h.app.preferences.library_places = vec![forma_engine::io::library::PlaceRow { place, read_only: false }];
+    let narrow = forma_engine::io::vfs::PathScope::new([other.0.clone()]);
     let ctx = h.ctx.clone();
-    solidcraft_engine::io::vfs::scoped(Some(narrow), || crate::library_places::sync(&mut h.app, &ctx));
+    forma_engine::io::vfs::scoped(Some(narrow), || crate::library_places::sync(&mut h.app, &ctx));
     finish(&mut h);
     let listed = places(&mut h);
     assert_eq!(listed[0]["scan"], json!("scanned"), "{listed:?}");
@@ -118,14 +118,14 @@ fn places_set_as_preferences_stay_inside_the_callers_scope() {
     let (allowed, elsewhere) = (Shop::new("prefs-allowed"), Shop::new("prefs-elsewhere"));
     let mut h = Harness::new();
     let row = |shop: &Shop| json!({"place": {"kind": "library", "path": shop.path()}, "read_only": false});
-    let scope = solidcraft_engine::io::vfs::PathScope::new([allowed.0.clone()]);
-    solidcraft_engine::io::vfs::scoped(Some(scope), || {
+    let scope = forma_engine::io::vfs::PathScope::new([allowed.0.clone()]);
+    forma_engine::io::vfs::scoped(Some(scope), || {
         assert!(crate::prefs::set(&mut h.app, &json!({"library_places": [row(&allowed)]})).is_ok());
         let refused = crate::prefs::set(&mut h.app, &json!({"library_places": [row(&allowed), row(&elsewhere)]}));
         assert!(refused.is_err(), "{refused:?}");
     });
     assert!(crate::prefs::set(&mut h.app, &json!({"library_places": [{"place": {"kind": "built_in"}, "read_only": true}]})).is_err());
-    // A relative or empty folder would be read from wherever SolidCraft started.
+    // A relative or empty folder would be read from wherever FORMA started.
     for folder in ["relative/lib", ""] {
         let row = json!({"place": {"kind": "folder", "path": folder}, "read_only": false});
         assert!(crate::prefs::set(&mut h.app, &json!({"library_places": [row]})).is_err(), "{folder:?}");
@@ -211,7 +211,7 @@ fn the_harness_app_has_no_my_library_after_a_restart() {
 fn copies_and_stars_of_library_entries_are_kept_in_the_preferences() {
     let mut h = Harness::new();
     run(&mut h, "solid.box", json!({"body_name": "Specimen", "length": 10, "width": 10, "height": 10}));
-    let listed = run(&mut h, "library.entry.list", json!({"library": "solidcraft.builtin"}));
+    let listed = run(&mut h, "library.entry.list", json!({"library": "forma.builtin"}));
     let ids = |kind: &str| -> Vec<String> {
         let entries = listed["entries"].as_array().cloned().unwrap_or_default();
         entries.iter().filter(|e| e["kind"] == kind).filter_map(|e| e["id"].as_str().map(str::to_string)).collect()

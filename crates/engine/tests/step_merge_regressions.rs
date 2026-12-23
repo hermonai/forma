@@ -3,9 +3,9 @@
 #![cfg(feature = "solidcore")]
 
 use cad_geom::det::DetMath;
+use forma_engine::Session;
+use forma_kernel::{measure, step_export, step_import};
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_kernel::{measure, step_export, step_import};
 
 fn run(s: &mut Session, script: Value) {
     for c in script.as_array().into_iter().flatten() {

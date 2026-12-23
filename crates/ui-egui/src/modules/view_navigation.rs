@@ -35,7 +35,7 @@ pub(crate) fn isolating(app: &SolveApp) -> bool {
 /// Something is selected that Isolate keeps: a placement, or a body or one of its faces, edges
 /// or vertices.
 pub(crate) fn can_isolate(app: &SolveApp) -> bool {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     // Select All's whole-body scope counts too.
     app.session.all_bodies_selected()
         || app.session.selection.iter().any(|item| match item {
@@ -175,8 +175,8 @@ struct ViewState {
     line_width_ideal: bool,
     nav: Option<NavMode>,
     spin: bool,
-    pick_mode: solidcraft_engine::PickMode,
-    drag_scope: solidcraft_engine::schema::drag_scope::DragScope,
+    pick_mode: forma_engine::PickMode,
+    drag_scope: forma_engine::schema::drag_scope::DragScope,
     visual_style: u8,
     projection_locked: bool,
     perspective: bool,
@@ -196,7 +196,7 @@ struct ViewState {
     chat: Option<bool>,
     isolating: bool,
     can_isolate: bool,
-    isolate_others: solidcraft_engine::schema::view_navigation::IsolateShow,
+    isolate_others: forma_engine::schema::view_navigation::IsolateShow,
     isolate_pick: bool,
 }
 

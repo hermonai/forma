@@ -11,7 +11,7 @@
 use crate::SolveApp;
 use crate::dialogs::{Dialog, Kind};
 use crate::selection::SelInput;
-use solidcraft_engine::Sel;
+use forma_engine::Sel;
 
 /// At most this many drags and picks of one dialog are kept.
 const KEPT: usize = 64;

@@ -2,10 +2,10 @@
 use crate::params::{bad, vec3};
 use crate::{Result, Session};
 use cad_values::Plane;
+use forma_doc::{EmbossFace, PlaneRef, apply_point, apply_vector, mat_inverse, mat_mul};
+use forma_geom::prelude::*;
+use forma_kernel::SketchPlane;
 use serde_json::Value;
-use solidcraft_doc::{EmbossFace, PlaneRef, apply_point, apply_vector, mat_inverse, mat_mul};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::SketchPlane;
 
 pub(in crate::cmd) fn is_face(p: &Value) -> bool {
     p.get("plane").and_then(|plane| plane.get("face")).is_some()
@@ -222,7 +222,7 @@ fn capture_impl(
             let local_point = apply_point(&inverse, point);
             let tolerance = (body.body.size() * 1e-4).max(1e-5);
             if body.body.is_mesh() {
-                if requested_body.is_some() || solidcraft_doc::construct::lies_on_mesh(body, local_point) {
+                if requested_body.is_some() || forma_doc::construct::lies_on_mesh(body, local_point) {
                     mesh_body.get_or_insert_with(|| doc.world_body_name(&state, &body.name, component, &path));
                 }
                 continue;
@@ -303,7 +303,7 @@ fn capture_impl(
                 }
                 .ok_or_else(|| bad(cmd, "invalid selected planar face"))?;
                 // The face's middle, on its plane; the axes stay as the face gives them.
-                let picked = match centred.then(|| solidcraft_doc::face_anchor::face_centroid(body, &[index])).flatten() {
+                let picked = match centred.then(|| forma_doc::face_anchor::face_centroid(body, &[index])).flatten() {
                     Some(middle) => {
                         let middle = apply_point(&relative, middle);
                         Plane::new(picked.to_world(picked.to_local(middle)), picked.x, picked.y)
@@ -350,10 +350,10 @@ fn capture_impl(
         return Ok(Ok(PlaneRef::Custom { plane }));
     }
     let at = apply_point(&author_inverse, point);
-    let name = solidcraft_doc::naming::face_names(body).get(index).cloned();
+    let name = forma_doc::naming::face_names(body).get(index).cloned();
     let anchor = match doc.capture_face_anchor(body, index, &plane, &path, s.active_component, &author_path) {
         Ok(anchor) => Some(Box::new(anchor)),
-        Err(solidcraft_doc::DocError::Invalid(message))
+        Err(forma_doc::DocError::Invalid(message))
             if internal
                 && matches!(
                     message.as_str(),
@@ -368,7 +368,7 @@ fn capture_impl(
             }
             None
         }
-        Err(solidcraft_doc::DocError::Invalid(message))
+        Err(forma_doc::DocError::Invalid(message))
             if matches!(
                 message.as_str(),
                 "this face has no exact planar source; choose a fixed plane instead"
@@ -388,7 +388,7 @@ fn capture_impl(
 }
 
 /// The sole durable face attachment beneath an offset/angle wrapper.
-pub(in crate::cmd) fn anchor(mut plane: &PlaneRef) -> Option<&solidcraft_doc::FaceAnchor> {
+pub(in crate::cmd) fn anchor(mut plane: &PlaneRef) -> Option<&forma_doc::FaceAnchor> {
     loop {
         match plane {
             PlaneRef::Offset { base, .. } | PlaneRef::ThroughPoint { base, .. } | PlaneRef::AtAngle { base, .. } | PlaneRef::Flipped { base, .. } => {
@@ -400,7 +400,7 @@ pub(in crate::cmd) fn anchor(mut plane: &PlaneRef) -> Option<&solidcraft_doc::Fa
     }
 }
 
-pub(in crate::cmd) fn anchor_mut(mut plane: &mut PlaneRef) -> Option<&mut solidcraft_doc::FaceAnchor> {
+pub(in crate::cmd) fn anchor_mut(mut plane: &mut PlaneRef) -> Option<&mut forma_doc::FaceAnchor> {
     loop {
         match plane {
             PlaneRef::Offset { base, .. } | PlaneRef::ThroughPoint { base, .. } | PlaneRef::AtAngle { base, .. } | PlaneRef::Flipped { base, .. } => {
@@ -428,13 +428,13 @@ fn shown_only(s: &Session, id: u64) -> bool {
 }
 
 /// Two placements are the same place within the model's tolerances: the translations within
-/// [`solidcraft_geom::LINEAR_TOL`], the axes within [`solidcraft_doc::ROTATION_TOLERANCE`]. An
+/// [`forma_geom::LINEAR_TOL`], the axes within [`forma_doc::ROTATION_TOLERANCE`]. An
 /// automatic exploded view leaves the part it does not move with a rounding residue, and a joint
 /// solve under a shown view works the view's entries out again with rounding (`joints.rs`, where
 /// a shown entry follows the part the solve moves) (#31065).
-pub(crate) fn same_place(a: &solidcraft_doc::Mat, b: &solidcraft_doc::Mat) -> bool {
+pub(crate) fn same_place(a: &forma_doc::Mat, b: &forma_doc::Mat) -> bool {
     a.iter().zip(b).enumerate().all(|(row, (a, b))| {
-        let tolerance = if row == 3 { solidcraft_geom::LINEAR_TOL } else { solidcraft_doc::ROTATION_TOLERANCE };
+        let tolerance = if row == 3 { forma_geom::LINEAR_TOL } else { forma_doc::ROTATION_TOLERANCE };
         a.iter().zip(b).all(|(a, b)| (a - b).abs() <= tolerance)
     })
 }

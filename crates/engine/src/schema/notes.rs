@@ -1,8 +1,8 @@
 //! Typed contracts for the note commands (#1631).
 
+use forma_doc::ids::ObjectId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use solidcraft_doc::ids::ObjectId;
 
 use super::types::{Point3, present};
 

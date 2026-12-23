@@ -1,12 +1,12 @@
 //! One field for geometry picked in the viewport, including the optional chain and item list.
 use crate::ui_kit::{self as kit, BackingTooltipExt as _};
-use solidcraft_ui_intent::form::{GeometryPick, PickColour, PickOutcome, PickTone};
+use forma_ui_intent::form::{GeometryPick, PickColour, PickOutcome, PickTone};
 
 /// The same accessible selection status for ordinary and inline geometry pickers.
 pub(super) fn selection_chip(ui: &mut egui::Ui, label: &str, text: &str, state: kit::Selection, enabled: bool) -> egui::Response {
     let chip = ui.add_enabled_ui(enabled, |ui| kit::selection_field(ui, text, state)).inner;
     chip.widget_info(|| {
-        let name = if label.is_empty() { text } else { solidcraft_ui_text::tr_label(label) };
+        let name = if label.is_empty() { text } else { forma_ui_text::tr_label(label) };
         let mut info = egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled() && enabled, name);
         info.current_text_value = Some(text.to_owned());
         info
@@ -16,7 +16,7 @@ pub(super) fn selection_chip(ui: &mut egui::Ui, label: &str, text: &str, state: 
 
 /// The theme's colour for a box's picks in the view, and for the strip beside the box.
 pub(crate) fn pick_colour(colour: PickColour) -> egui::Color32 {
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     match colour {
         PickColour::Selection => t.sel_face,
         PickColour::FirstAxis => t.principal_axis_1,
@@ -25,7 +25,7 @@ pub(crate) fn pick_colour(colour: PickColour) -> egui::Color32 {
 }
 
 pub(super) fn show(ui: &mut egui::Ui, id: &str, pick: &GeometryPick<'_>, out: &mut PickOutcome) {
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     out.shown = true;
     // the box's colour: a strip down the left of its chip and of each of its rows
     let strip = |ui: &egui::Ui, rect: egui::Rect| {
@@ -50,7 +50,7 @@ pub(super) fn show(ui: &mut egui::Ui, id: &str, pick: &GeometryPick<'_>, out: &m
                 out.clear = clear.clicked();
                 if let Some(open) = pick.expanded {
                     let at = rect.translate(egui::vec2(-square.x, 0.0));
-                    let tip = solidcraft_ui_text::tr_label(if open { "Hide the picked items" } else { "Show the picked items" });
+                    let tip = forma_ui_text::tr_label(if open { "Hide the picked items" } else { "Show the picked items" });
                     let toggle = kit::disclosure_button_at(ui, at, open, tip);
                     crate::scenario::publish_handle(&format!("dialog:list_toggle:{}", pick.label), toggle.rect.center());
                     out.toggle = toggle.clicked();
@@ -73,7 +73,7 @@ pub(super) fn show(ui: &mut egui::Ui, id: &str, pick: &GeometryPick<'_>, out: &m
         let step = row_height + spacing;
         // Ten rows before the list scrolls, and half the next to show that it does.
         egui::ScrollArea::vertical().id_salt(id).max_height(step * 10.5).show_rows(ui, row_height, list.count, |ui, visible| {
-            solidcraft_ui_registry::publish_rect(&format!("dialog:list_view:{}", pick.label), ui.clip_rect());
+            forma_ui_registry::publish_rect(&format!("dialog:list_view:{}", pick.label), ui.clip_rect());
             // The row lit from the view is scrolled into sight (a row in sight stays put).
             if let Some(lit) = list.lit {
                 let top = ui.max_rect().top() + (lit as f32 - visible.start as f32) * step;
@@ -109,7 +109,7 @@ pub(super) fn show(ui: &mut egui::Ui, id: &str, pick: &GeometryPick<'_>, out: &m
                 strip(ui, row.rect);
                 if list.lit == Some(index) {
                     ui.painter().set(background, egui::Shape::rect_filled(row.rect, t.radius_sm, t.hover));
-                    solidcraft_ui_registry::publish_rect(&format!("dialog:lit:{key}"), row.rect);
+                    forma_ui_registry::publish_rect(&format!("dialog:lit:{key}"), row.rect);
                 }
                 if row.hovered() {
                     out.hovered = Some(index);

@@ -1,13 +1,13 @@
 //! Drawing objects presented through the shared Browser.
 use egui::Id;
-use solidcraft_engine::doc::drawing::{
+use forma_engine::doc::drawing::{
     Drawing, Sheet, table,
     view::{ResolvedView, View, ViewKind},
 };
-use solidcraft_engine::doc::drawing_view::{HiddenBody, Shows};
-use solidcraft_engine::doc::ids::encode;
-use solidcraft_engine::geom::{PlaneGeom, drawing_view::NamedView};
-use solidcraft_theme::Tokens;
+use forma_engine::doc::drawing_view::{HiddenBody, Shows};
+use forma_engine::doc::ids::encode;
+use forma_engine::geom::{PlaneGeom, drawing_view::NamedView};
+use forma_theme::Tokens;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -148,7 +148,7 @@ fn picker(app: &mut SolveApp, ui: &mut egui::Ui) {
 /// Whether `object` of `drawing` is part of the selection: its row is drawn selected, as a
 /// selected body's is in the design's browser.
 fn picked(app: &SolveApp, drawing: &Drawing, object: u64) -> bool {
-    app.session.selection.iter().any(|s| matches!(s, solidcraft_engine::Sel::Drawing { drawing: d, object: o } if *d == drawing.id && *o == object))
+    app.session.selection.iter().any(|s| matches!(s, forma_engine::Sel::Drawing { drawing: d, object: o } if *d == drawing.id && *o == object))
 }
 
 /// The row of something on a sheet takes the clicks its place on the sheet takes: a click
@@ -158,7 +158,7 @@ fn object_clicks(app: &mut SolveApp, rows: &mut Rows<'_>, drawing: &Drawing, she
     if !drawing.has_object(object) {
         return;
     }
-    let sel = solidcraft_engine::Sel::Drawing { drawing: drawing.id, object };
+    let sel = forma_engine::Sel::Drawing { drawing: drawing.id, object };
     let held = crate::tool_modifiers::Held::from_modifiers(rows.ui().input(|input| input.modifiers));
     if let Some(at) = hit.secondary {
         select_sheet(app, sheet);
@@ -317,7 +317,7 @@ fn show_objects(app: &mut SolveApp, rows: &mut Rows<'_>, drawing: &Drawing, shee
             let label = match table_kind {
                 Some(table::Kind::PartsList(_)) => tr!(app, "ui.drawing_browser_parts_list").to_string(),
                 Some(table::Kind::Revision) => tr!(app, "ui.drawing_browser_revision_table").to_string(),
-                None => solidcraft_ui_text::format(&format!("ui.drawing_browser_{kind}"), &[("number", &(index + 1).to_string())]),
+                None => forma_ui_text::format(&format!("ui.drawing_browser_{kind}"), &[("number", &(index + 1).to_string())]),
             };
             let editor = matches!(kind, "table" | "dimension" | "note" | "balloon" | "revision_tag").then(|| page_for(drawing, object)).flatten();
             let hit = row(

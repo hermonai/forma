@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use super::{SplitBodyParams, SplitFaceParams};
 use crate::Session;
@@ -311,8 +311,7 @@ fn bent_sheet() -> Session {
 /// The volumes of the bodies made from `Cube`, smallest first.
 fn cube_parts(s: &Session) -> Vec<f64> {
     let st = s.model.state();
-    let mut v: Vec<f64> =
-        st.bodies.iter().filter(|b| b.name.starts_with("Cube")).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
+    let mut v: Vec<f64> = st.bodies.iter().filter(|b| b.name.starts_with("Cube")).map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
     v.sort_by(f64::total_cmp);
     v
 }
@@ -339,7 +338,7 @@ fn split_body_cuts_with_picked_faces_or_the_whole_surface_body() {
         assert!(near(&cube_parts(&s), [437.5, 562.5]), "{p}: {:?}", cube_parts(&s));
         let saved = s.doc.to_json();
         assert!(saved.contains(&format!("\"tool_sheet\": \"{sheet}\"")), "{saved}");
-        let reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+        let reopened = crate::session_new(forma_doc::Document::from_json(&saved).unwrap());
         assert!(reopened.model.result(id).unwrap().error.is_none(), "{p}");
         assert!(near(&cube_parts(&reopened), [437.5, 562.5]), "{p}: {:?}", cube_parts(&reopened));
     }
@@ -377,8 +376,7 @@ fn split_body_by_faces_meets_a_moved_tool_where_it_is_shown() {
 /// The volumes of the bodies named `Block…`, smallest first.
 fn block_parts(s: &Session) -> Vec<f64> {
     let st = s.model.state();
-    let mut v: Vec<f64> =
-        st.bodies.iter().filter(|b| b.name.starts_with("Block")).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
+    let mut v: Vec<f64> = st.bodies.iter().filter(|b| b.name.starts_with("Block")).map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
     v.sort_by(f64::total_cmp);
     v
 }
@@ -426,7 +424,7 @@ fn split_body_by_an_extended_face_meets_a_moved_tool_where_it_is_shown() {
     }
 }
 
-/// `split-moved-tool-face-0.64.0.sc` was saved by the SolidCraft 0.64.0 release CLI from the
+/// `split-moved-tool-face-0.64.0.sc` was saved by the FORMA 0.64.0 release CLI from the
 /// sheet drawn at x = 3 and shown at x = 8 above (#33019), the block cut at x = 3: 300 and
 /// 700 mm³. Opened now, the rebuild says the block came out differently and keeps it as saved;
 /// Undo shows it rebuilt, cut where the sheet is shown: 200 and 800 mm³.
@@ -481,7 +479,7 @@ fn a_swept_surface_whose_edges_only_touch_the_body_splits_it() {
     let half = (x / 75.0).det_asin();
     let segment = 75.0 * 75.0 * (2.0 * half - (2.0 * half).det_sin()) / 2.0;
     let area = (125.0 + 2.0 * x) / 2.0 * (100.0 - y) + segment;
-    let total: f64 = parts.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum();
+    let total: f64 = parts.iter().map(|b| forma_kernel::measure(&b.body).unwrap().volume).sum();
     assert!((total - area * 60.0).abs() < 1e-6 * total, "{total} vs {}", area * 60.0);
 }
 
@@ -541,7 +539,7 @@ fn split_body_cuts_with_several_whole_surface_bodies() {
         assert!(near(&cube_parts(&s), &want), "{p}: {:?}", cube_parts(&s));
         let saved = s.doc.to_json();
         assert!(saved.contains("\"tool_bodies\""), "{saved}");
-        let reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+        let reopened = crate::session_new(forma_doc::Document::from_json(&saved).unwrap());
         assert!(reopened.model.result(id).unwrap().error.is_none(), "{p}");
         assert!(near(&cube_parts(&reopened), &want), "{p}: {:?}", cube_parts(&reopened));
     }
@@ -597,7 +595,7 @@ fn split_body_cuts_with_a_surface_body_where_its_placement_puts_it() {
     for (cmd, p) in [("component.rename", json!({"component": "Part", "name": "Panel"})), ("body.rename", json!({"body": "Slice", "name": "Blade"}))]
     {
         s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
-        let reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = crate::session_new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let error = reopened.model.result(id).and_then(|r| r.error.clone());
         assert!(error.is_none(), "{cmd} {p}: {error:?}");
         assert!(near(&cube_parts(&reopened), &[300.0, 300.0, 400.0]), "{cmd} {p}: {:?}", cube_parts(&reopened));
@@ -630,7 +628,7 @@ fn split_body_splits_a_surface_body_into_its_regions() {
         let st = s.model.state();
         let shells: Vec<_> = st.bodies.iter().filter(|b| b.name.starts_with("Shell")).collect();
         assert!(shells.iter().all(|b| b.body.is_surface()), "every piece is a surface body");
-        let mut v: Vec<f64> = shells.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().area).collect();
+        let mut v: Vec<f64> = shells.iter().map(|b| forma_kernel::measure(&b.body).unwrap().area).collect();
         v.sort_by(f64::total_cmp);
         v
     };
@@ -659,7 +657,7 @@ fn split_body_splits_a_surface_body_into_its_regions() {
     let id = s.execute("solid.split_body", &both).unwrap_or_else(|e| panic!("{both}: {e}"))["feature"].as_u64().unwrap();
     let want = [pad2, pad, whole - pad - pad2];
     assert!(near(&areas(&s), &want), "{:?}", areas(&s));
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = crate::session_new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(reopened.model.result(id).unwrap().error.is_none());
     assert!(near(&areas(&reopened), &want), "{:?}", areas(&reopened));
 }
@@ -689,7 +687,7 @@ fn split_body_splits_a_closed_surface_body_into_its_regions() {
     let st = s.model.state();
     let rings: Vec<_> = st.bodies.iter().filter(|b| b.name.starts_with("Ring")).collect();
     assert!(rings.iter().all(|b| b.is_surface() && b.body.is_surface()), "every piece is an open surface body");
-    let mut areas: Vec<f64> = rings.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().area).collect();
+    let mut areas: Vec<f64> = rings.iter().map(|b| forma_kernel::measure(&b.body).unwrap().area).collect();
     areas.sort_by(f64::total_cmp);
     let pi = std::f64::consts::PI;
     let segment = |r: f64| r * r * (2.0 / r).det_acos() - 2.0 * (r * r - 4.0).sqrt();
@@ -737,7 +735,7 @@ fn split_body_splits_a_surface_body_along_sketch_curves() {
         let st = s.model.state();
         let shells: Vec<_> = st.bodies.iter().filter(|b| b.name.starts_with("Shell")).collect();
         assert!(shells.iter().all(|b| b.body.is_surface()), "{cut}: every piece is a surface body");
-        let mut areas: Vec<f64> = shells.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().area).collect();
+        let mut areas: Vec<f64> = shells.iter().map(|b| forma_kernel::measure(&b.body).unwrap().area).collect();
         areas.sort_by(f64::total_cmp);
         let want = [past, whole - past];
         assert!(areas.len() == 2 && areas.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-3 * b), "{cut} {p}: {areas:?} want {want:?}");

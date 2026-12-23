@@ -3,8 +3,8 @@
 //! window's loft dialogs call the same code ([`crate::Session::loft_handles`],
 //! [`crate::Session::loft_handles_of`]).
 
+use forma_doc::FeatureKind;
 use serde_json::Value;
-use solidcraft_doc::FeatureKind;
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -58,7 +58,7 @@ fn loft_handles(s: &mut Session, p: &Value, cmd: &str, loft: &str) -> Result<Val
     let at = match given("at") {
         None => None,
         Some(v) => Some(
-            serde_json::from_value::<solidcraft_doc::LoftHandleAt>(v.clone())
+            serde_json::from_value::<forma_doc::LoftHandleAt>(v.clone())
                 .ok()
                 .filter(|a| {
                     a.section < 50 && !a.curve.is_empty() && a.curve.len() <= 256 && a.fraction.is_finite() && (0.0..=1.0).contains(&a.fraction)

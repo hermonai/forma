@@ -2,8 +2,8 @@
 use super::{Result, TraceError};
 use crate::job::Sun;
 use cad_values::Vec3;
-use solidcraft_geom::prelude::*;
-use solidcraft_viewport::surface::unit_direction;
+use forma_geom::prelude::*;
+use forma_viewport::surface::unit_direction;
 use std::f64::consts::{PI, TAU};
 
 pub(super) struct Sample {

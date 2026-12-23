@@ -2,13 +2,13 @@
 //! models, as the app spends it. A test binary of its own, so a timing round builds only this
 //! file against the engine, not the engine's whole test module.
 
+use forma_doc::kernel::Body;
+use forma_doc::weld::{WeldPick, WeldRecord, WeldSettings};
+use forma_doc::weld_joints::{DEFAULT_REACH_MM, find_joints_among, welds_on_joints};
+use forma_engine::Session;
+use forma_engine::doc::ModelState;
+use forma_engine::weld_beads::{build_weld_preview_noted, weld_groove_shape, weld_runs_closed};
 use serde_json::json;
-use solidcraft_doc::kernel::Body;
-use solidcraft_doc::weld::{WeldPick, WeldRecord, WeldSettings};
-use solidcraft_doc::weld_joints::{DEFAULT_REACH_MM, find_joints_among, welds_on_joints};
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::ModelState;
-use solidcraft_engine::weld_beads::{build_weld_preview_noted, weld_groove_shape, weld_runs_closed};
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -51,7 +51,7 @@ type Box3 = ([f64; 3], [f64; 3]);
 /// How many faces of `beads` lie on each kind of surface (bherbruck: welds as analytic surfaces),
 /// e.g. "plane 6 cylinder 2 spline 1".
 fn face_kinds(beads: &[Body]) -> String {
-    use solidcraft_doc::kernel::{FaceSurface, FaceSurfaceKind, face_surface_kind};
+    use forma_doc::kernel::{FaceSurface, FaceSurfaceKind, face_surface_kind};
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     for b in beads {
         for f in 0..b.face_count() {
@@ -76,19 +76,19 @@ fn face_kinds(beads: &[Body]) -> String {
 /// again (what a move costs). Welds along joints are put on the joints found (as "weld all found
 /// joints" does); the others are picked by rays from each set's own box, so the models may be
 /// moved about. `WT_MODEL_A` / `WT_MODEL_B` name other files. Run with
-/// `cargo test -p solidcraft-engine --test weld_timing -- --ignored --nocapture`.
+/// `cargo test -p forma-engine --test weld_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "a timing probe on the playground models: run by hand"]
 fn weld_timing_on_the_playground_models() {
     // this binary names nothing else of the command families, so their load-time install is
     // not linked in
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let ms = |start: Instant| start.elapsed().as_secs_f64() * 1e3;
     let mid = |a: f64, b: f64| 0.5 * (a + b);
     let down = [0.0, 0.0, -1.0];
     // the profiler's top spans since it was last reset, by their own time
     let spans = || {
-        let rows = solidcraft_profile::report().sorted();
+        let rows = forma_profile::report().sorted();
         rows.iter()
             .take(6)
             .map(|r| format!("{:.0} ms {}/{} x{}", r.self_time.as_secs_f64() * 1e3, r.category, r.name, r.count))
@@ -292,8 +292,8 @@ fn weld_timing_on_the_playground_models() {
                 symbol_deleted: false,
             };
             let w = serde_json::from_value::<WeldRecord>(serde_json::to_value(&record).unwrap()).unwrap().settings;
-            solidcraft_profile::reset();
-            solidcraft_profile::set_enabled(true);
+            forma_profile::reset();
+            forma_profile::set_enabled(true);
             let start = Instant::now();
             let groove = weld_groove_shape(&w, &world);
             let groove_ms = ms(start);
@@ -303,7 +303,7 @@ fn weld_timing_on_the_playground_models() {
             let start = Instant::now();
             let built = build_weld_preview_noted(&w, &world);
             let build_ms = ms(start);
-            solidcraft_profile::set_enabled(false);
+            forma_profile::set_enabled(false);
             let outcome = match &built {
                 Ok((beads, _)) => format!("{} beads, faces {}", beads.len(), face_kinds(beads)),
                 Err(why) => format!("REFUSED: {why}"),
@@ -348,13 +348,13 @@ fn weld_timing_on_the_playground_models() {
         s.execute("solid.move", &json!({"bodies": [moved.as_str()], "translate": [0.5, 0, 0]})).unwrap();
         let after = s.world_state().unwrap();
         let move_ms = ms(start);
-        solidcraft_profile::reset();
-        solidcraft_profile::set_enabled(true);
+        forma_profile::reset();
+        forma_profile::set_enabled(true);
         let start = Instant::now();
         let shown = s.with_weld_beads(after.clone());
         let rebuild_ms = ms(start);
-        solidcraft_profile::set_enabled(false);
-        let rebuilt = solidcraft_profile::report().sorted().iter().find(|r| r.name == "build_weld").map_or(0, |r| r.count);
+        forma_profile::set_enabled(false);
+        let rebuilt = forma_profile::report().sorted().iter().find(|r| r.name == "build_weld").map_or(0, |r| r.count);
         let beads = shown.bodies.len() - after.bodies.len();
         println!("WT MOVE {model}: {moved} 0.5 mm along x, model {move_ms:.0} ms, welds again {rebuild_ms:.0} ms; spans {}", spans());
         table.push(format!("WT | {model}: {moved} moved 0.5 mm, the model rebuilt | {move_ms:.1} | - | - | - | - |"));
@@ -373,12 +373,12 @@ fn weld_timing_on_the_playground_models() {
 /// all-weld-types-with-pipes.sc, its outside foot edge clicked once, All around, a3, face
 /// standard, square ends, as the Weld panel sends it: the preview is one bead, corners wrapped
 /// (the doc test's 1880 mm³). Run with
-/// `cargo test -p solidcraft-engine --test weld_timing -- --ignored box_section`.
+/// `cargo test -p forma-engine --test weld_timing -- --ignored box_section`.
 #[test]
 #[ignore = "opens the playground file on this PC: run by hand"]
 fn box_section_all_around_from_one_foot_edge_on_the_playground_file() {
     // (a test binary links engine-app's commands only where it names the crate)
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let path = r"F:\Solidcraft Fork\claude-code-kit\weld-playground-models\sc\all-weld-types-with-pipes.sc";
     let mut s = Session::default();
     s.execute("doc.open", &json!({"path": path})).unwrap();
@@ -406,9 +406,9 @@ fn box_section_all_around_from_one_foot_edge_on_the_playground_file() {
         // what the view draws: faces the mesher left out show as holes (open corners) although
         // the solid is whole
         for b in &beads {
-            use solidcraft_engine::geom::MeshGeom;
+            use forma_engine::geom::MeshGeom;
             let unmeshed = b.unmeshed_faces();
-            let mesh = b.mesh(&solidcraft_doc::kernel::MeshTolerance::chord(0.05)).unwrap();
+            let mesh = b.mesh(&forma_doc::kernel::MeshTolerance::chord(0.05)).unwrap();
             println!(
                 "W2 PLAYGROUND MESH {corners:?}: {} faces, {unmeshed} unmeshed (coarse), mesh volume {:.1}",
                 b.face_count(),
@@ -426,16 +426,16 @@ fn box_section_all_around_from_one_foot_edge_on_the_playground_file() {
 /// pg2 group 8: what one kernel cylinder costs, by radius, length and axis (a curved spot builds
 /// 16, each about 127 ms on 12 Dec, where a box extrude costs 1-4 ms), and the sizes of the
 /// curved sheets a spot's cylinders reach across. Run with
-/// `cargo test -p solidcraft-engine --test weld_timing probe_cylinder_cost -- --ignored --nocapture`.
+/// `cargo test -p forma-engine --test weld_timing probe_cylinder_cost -- --ignored --nocapture`.
 #[test]
 #[ignore = "a timing probe: run by hand"]
 fn probe_cylinder_cost() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     for axis in [[0.0, 0.0, 1.0], [0.3, 0.2, 0.932_737_905_308_881_5]] {
         for radius in [0.5, 2.5, 25.0] {
             for height in [10.0, 100.0, 1000.0] {
                 let start = Instant::now();
-                let made = (0..5).filter(|_| solidcraft_kernel::cylinder([1.0, 2.0, 3.0].into(), axis.into(), radius, height).is_ok()).count();
+                let made = (0..5).filter(|_| forma_kernel::cylinder([1.0, 2.0, 3.0].into(), axis.into(), radius, height).is_ok()).count();
                 let each = start.elapsed().as_secs_f64() * 1e3 / 5.0;
                 println!("CYL axis {axis:?} r {radius} h {height}: {each:.1} ms each ({made} of 5 built)");
             }
@@ -532,14 +532,14 @@ type Case = Box<dyn Fn(&ModelState) -> Option<Vec<WeldSettings>>>;
 /// Each case is measured cold (the model opened afresh) and warm (the same preview again); a drag
 /// (several settings in a row) is its first step cold, then each step warm, as the pointer moves.
 /// `WT_ONLY` keeps the cases whose name holds it. Run with
-/// `cargo test -p solidcraft-engine --test weld_timing weld_interactions_timing -- --ignored --nocapture`.
+/// `cargo test -p forma-engine --test weld_timing weld_interactions_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "a timing probe on the playground model: run by hand"]
 fn weld_interactions_timing() {
-    solidcraft_engine_app::install();
-    use solidcraft_doc::kernel::MeshTolerance;
-    use solidcraft_doc::weld::WeldSpans;
-    use solidcraft_engine::weld_beads::build_weld_preview_saving;
+    forma_engine_app::install();
+    use forma_doc::kernel::MeshTolerance;
+    use forma_doc::weld::WeldSpans;
+    use forma_engine::weld_beads::build_weld_preview_saving;
     let ms = |start: Instant| start.elapsed().as_secs_f64() * 1e3;
     let path = std::env::var("WT_MODEL_A")
         .unwrap_or_else(|_| r"F:\Solidcraft Fork\claude-code-kit\weld-playground-models\sc\all-weld-types-with-pipes.sc".into());
@@ -558,7 +558,7 @@ fn weld_interactions_timing() {
         let clicks: Vec<(&str, usize, bool, [f64; 3])> =
             w.picks.values().flatten().filter_map(|p| Some((p.body.as_deref()?, p.index?, p.edge.is_some(), p.edge.or(p.face)?))).collect();
         let start = Instant::now();
-        let _ = solidcraft_doc::weld_build::weld_type_for(&parts, &clicks);
+        let _ = forma_doc::weld_build::weld_type_for(&parts, &clicks);
         let tell = ms(start);
         let start = Instant::now();
         let _ = weld_groove_shape(w, world);
@@ -585,7 +585,7 @@ fn weld_interactions_timing() {
         format!("tell {:.0} groove {:.0} closed {:.0} build {:.0} mesh {:.0} = {sum:.0}", t[0], t[1], t[2], t[3], t[4])
     };
     let spans = || {
-        solidcraft_profile::report()
+        forma_profile::report()
             .sorted()
             .iter()
             .take(8)
@@ -596,7 +596,7 @@ fn weld_interactions_timing() {
     // the stages inside the general fillet builder and the pass layout, by their whole time (the
     // kernel's booleans and sweeps under them included)
     let stage_spans = || {
-        solidcraft_profile::report()
+        forma_profile::report()
             .sorted()
             .iter()
             .filter(|r| r.category == "weld" && (r.name.starts_with("fillet_") || r.name.starts_with("passes_")))
@@ -654,22 +654,22 @@ fn weld_interactions_timing() {
             println!("WI | {name} | parts, faces or joint not found |");
             continue;
         };
-        solidcraft_profile::reset();
-        solidcraft_profile::set_enabled(true);
+        forma_profile::reset();
+        forma_profile::set_enabled(true);
         // with the engine's `solidcore-profile` feature, the kernel's own scopes inside the cold
         // preview's solidcore-ops calls (a bead sweep's stations, fits and checks) by own time
         #[cfg(feature = "solidcore-profile")]
-        let ((cold, outcome), calls) = solidcraft_doc::kernel::profiled(|| preview(&steps[0], world));
+        let ((cold, outcome), calls) = forma_doc::kernel::profiled(|| preview(&steps[0], world));
         #[cfg(not(feature = "solidcore-profile"))]
         let (cold, outcome) = preview(&steps[0], world);
-        solidcraft_profile::set_enabled(false);
+        forma_profile::set_enabled(false);
         #[cfg(feature = "solidcore-profile")]
         println!("WI   kernel own/total (cold) {}", kernel_top!(&calls));
         let cold_spans = spans();
         let cold_stages = stage_spans();
         // the panel's stand-in, shown while a slow build runs
         let start = Instant::now();
-        let quick = solidcraft_engine::weld_beads::weld_stand_in(&steps[0], world);
+        let quick = forma_engine::weld_beads::weld_stand_in(&steps[0], world);
         println!("WI   stand-in {:.0} ms, {} beads", ms(start), quick.map_or(0, |q| q.len()));
         if steps.len() == 1 {
             let (warm, _) = preview(&steps[0], world);
@@ -695,11 +695,11 @@ fn weld_interactions_timing() {
         if let Some(points) = two.picks.get_mut("point") {
             points.truncate(2);
         }
-        let shown = solidcraft_engine::weld_beads::build_weld_preview_saving(&mut two, &world);
+        let shown = forma_engine::weld_beads::build_weld_preview_saving(&mut two, &world);
         let last = shown.ok().map(|p| (two, world.clone(), p));
         for pass in ["cold", "warm"] {
             let start = Instant::now();
-            let built = solidcraft_engine::weld_beads::build_weld_preview_adding(&mut three.clone(), &world, last.as_ref());
+            let built = forma_engine::weld_beads::build_weld_preview_adding(&mut three.clone(), &world, last.as_ref());
             let took = ms(start);
             let outcome = built.map_or_else(|why| format!("REFUSED: {why}"), |p| format!("{} beads", p.beads.len()));
             println!("WI | {name} | {pass} build {took:.0} | {outcome} |");
@@ -713,14 +713,14 @@ fn weld_interactions_timing() {
 /// meshes them. Any build of these beads costs at least that, so where the warm preview is under
 /// 100 times the floor, 100x is impossible for that weld. `WT_ONLY` keeps the cases whose name
 /// holds it. Run with
-/// `cargo test -p solidcraft-engine --test weld_timing weld_floor_timing -- --ignored --nocapture`.
+/// `cargo test -p forma-engine --test weld_timing weld_floor_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "a timing probe on the playground model: run by hand"]
 fn weld_floor_timing() {
-    solidcraft_engine_app::install();
-    use solidcraft_doc::kernel::MeshTolerance;
-    use solidcraft_doc::weld::WeldSpans;
-    use solidcraft_engine::weld_beads::build_weld_preview_saving;
+    forma_engine_app::install();
+    use forma_doc::kernel::MeshTolerance;
+    use forma_doc::weld::WeldSpans;
+    use forma_engine::weld_beads::build_weld_preview_saving;
     let ms = |start: Instant| start.elapsed().as_secs_f64() * 1e3;
     let path = std::env::var("WT_MODEL_A")
         .unwrap_or_else(|_| r"F:\Solidcraft Fork\claude-code-kit\weld-playground-models\sc\all-weld-types-with-pipes.sc".into());
@@ -740,7 +740,7 @@ fn weld_floor_timing() {
         let clicks: Vec<(&str, usize, bool, [f64; 3])> =
             w.picks.values().flatten().filter_map(|p| Some((p.body.as_deref()?, p.index?, p.edge.is_some(), p.edge.or(p.face)?))).collect();
         let start = Instant::now();
-        let _ = solidcraft_doc::weld_build::weld_type_for(&parts, &clicks);
+        let _ = forma_doc::weld_build::weld_type_for(&parts, &clicks);
         let _ = weld_groove_shape(w, world);
         let _ = weld_runs_closed(w, world);
         let built = build_weld_preview_saving(&mut w.clone(), world).map(|p| p.beads);
@@ -953,16 +953,16 @@ fn weld_floor_timing() {
             continue;
         };
         #[cfg(feature = "solidcore-profile")]
-        let ((cold, built), calls) = solidcraft_doc::kernel::profiled(|| preview(&w, &world));
+        let ((cold, built), calls) = forma_doc::kernel::profiled(|| preview(&w, &world));
         #[cfg(not(feature = "solidcore-profile"))]
         let (cold, built) = preview(&w, &world);
         #[cfg(feature = "solidcore-profile")]
         println!("WF   kernel own/total (cold) {}", kernel_top!(&calls));
-        solidcraft_profile::reset();
-        solidcraft_profile::set_enabled(true);
+        forma_profile::reset();
+        forma_profile::set_enabled(true);
         let (warm, _) = preview(&w, &world);
-        solidcraft_profile::set_enabled(false);
-        let warm_spans: Vec<String> = solidcraft_profile::report()
+        forma_profile::set_enabled(false);
+        let warm_spans: Vec<String> = forma_profile::report()
             .sorted()
             .iter()
             .take(12)
@@ -971,15 +971,15 @@ fn weld_floor_timing() {
         println!("WF   spans (warm) {}", warm_spans.join("; "));
         // the first picture (#24180 Q4): the panel's stand-in, shown while a slow build runs, and
         // its mesh, warm (after one call), with its own spans
-        let _ = solidcraft_engine::weld_beads::weld_stand_in(&w, &world);
-        solidcraft_profile::reset();
-        solidcraft_profile::set_enabled(true);
+        let _ = forma_engine::weld_beads::weld_stand_in(&w, &world);
+        forma_profile::reset();
+        forma_profile::set_enabled(true);
         let start = Instant::now();
-        let quick = solidcraft_engine::weld_beads::weld_stand_in(&w, &world).unwrap_or_default();
+        let quick = forma_engine::weld_beads::weld_stand_in(&w, &world).unwrap_or_default();
         let meshed = quick.iter().filter(|b| b.mesh(&tolerance(b)).is_ok()).count();
         let first = ms(start);
-        solidcraft_profile::set_enabled(false);
-        let quick_spans: Vec<String> = solidcraft_profile::report()
+        forma_profile::set_enabled(false);
+        let quick_spans: Vec<String> = forma_profile::report()
             .sorted()
             .iter()
             .take(8)
@@ -1000,7 +1000,7 @@ fn weld_floor_timing() {
         };
         // the floor: the finished beads' records (taken outside the timing) made into bodies,
         // then meshed as the preview meshes them; the least of 3 tries
-        let records: Vec<_> = beads.iter().filter_map(|b| solidcraft_kernel::brep_record(b).ok()).collect();
+        let records: Vec<_> = beads.iter().filter_map(|b| forma_kernel::brep_record(b).ok()).collect();
         let (mut make, mut mesh) = (f64::INFINITY, f64::INFINITY);
         for _ in 0..3 {
             let start = Instant::now();
@@ -1030,15 +1030,15 @@ fn weld_floor_timing() {
 /// members; a fillet a3 on one joint, as the Weld panel builds it, on 20 joints; the same by
 /// `weld.create`; one weld over 32 joints; reopening the design that has a weld on every joint and
 /// building every bead (`weld.status`, 42-46 s in part 37). Lines start `TS`. Run with
-/// `cargo test -p solidcraft-engine --test weld_timing weld_scale_timing -- --ignored --nocapture`.
+/// `cargo test -p forma-engine --test weld_timing weld_scale_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "a timing on the part-37 frame: run by hand"]
 fn weld_scale_timing() {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let ms = |start: Instant| start.elapsed().as_secs_f64() * 1e3;
     // the profiler's largest spans since `profiled` started, by their own time
     let spans = |n: usize| {
-        let rows = solidcraft_profile::report().sorted();
+        let rows = forma_profile::report().sorted();
         rows.iter()
             .take(n)
             .map(|r| format!("{:.0} ms {}/{} x{}", r.self_time.as_secs_f64() * 1e3, r.category, r.name, r.count))
@@ -1046,10 +1046,10 @@ fn weld_scale_timing() {
             .join("; ")
     };
     let profiled = |f: &mut dyn FnMut()| {
-        solidcraft_profile::reset();
-        solidcraft_profile::set_enabled(true);
+        forma_profile::reset();
+        forma_profile::set_enabled(true);
         f();
-        solidcraft_profile::set_enabled(false);
+        forma_profile::set_enabled(false);
     };
     // the least, the middle and the most of `times` (ms)
     let spread = |times: &[f64]| {
@@ -1063,8 +1063,8 @@ fn weld_scale_timing() {
     // the floor (as weld_floor_timing's): the finished beads made again from their records and
     // meshed as the view meshes them, the least of 3 tries; no build of them costs less
     let floor = |beads: &[Body]| -> (f64, f64) {
-        use solidcraft_doc::kernel::MeshTolerance;
-        let records: Vec<_> = beads.iter().filter_map(|b| solidcraft_kernel::brep_record(b).ok()).collect();
+        use forma_doc::kernel::MeshTolerance;
+        let records: Vec<_> = beads.iter().filter_map(|b| forma_kernel::brep_record(b).ok()).collect();
         let (mut make, mut mesh) = (f64::INFINITY, f64::INFINITY);
         for _ in 0..3 {
             let start = Instant::now();
@@ -1204,7 +1204,7 @@ fn weld_scale_timing() {
     });
     println!("TS REOPEN weld.status, every bead built: {status} | {}", spans(32));
     // the general fillet builder's tries, by why each was made, whatever their own time
-    let rows = solidcraft_profile::report().sorted();
+    let rows = forma_profile::report().sorted();
     let tries: Vec<String> = [
         "fillet_try_first",
         "fillet_try_skip",

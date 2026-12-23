@@ -2,9 +2,9 @@
 //! [`crate::planar_regions_boolean`], the loop offset of [`crate::offset_loop`] and the point
 //! classification of [`crate::region_place`].
 
+use forma_kernel_api::{BoolOp, PlanarFaceOn, PlaneDirection, RegionPlace, Regions};
 use solidcore_ops::prism;
 use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2};
-use solidcraft_kernel_api::{BoolOp, PlanarFaceOn, PlaneDirection, RegionPlace, Regions};
 
 use super::Solidcore;
 use crate::{Body, Result};
@@ -34,7 +34,7 @@ impl Regions for Solidcore {
         Ok(faces.into_iter().map(|f| PlanarFaceOn { face: f.face, outward: f.outward, regions: f.regions }).collect())
     }
 
-    fn parallel_faces(&self, body: &Body, plane: &Plane) -> Result<solidcraft_kernel_api::ParallelFaces> {
+    fn parallel_faces(&self, body: &Body, plane: &Plane) -> Result<forma_kernel_api::ParallelFaces> {
         crate::parallel_faces(body, plane)
     }
 
@@ -49,8 +49,8 @@ impl Regions for Solidcore {
 
 #[cfg(test)]
 mod tests {
+    use forma_kernel_api::{BoolOp, PlaneDirection, RegionPlace, Regions};
     use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-    use solidcraft_kernel_api::{BoolOp, PlaneDirection, RegionPlace, Regions};
 
     use crate::backend::Solidcore;
 

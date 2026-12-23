@@ -50,23 +50,23 @@
 //! - `ui.resize {width, height}`, `app.quit`
 //!
 //! `control.pending` and `control.cancel` belong to the connection: its host answers them
-//! (`solidcraft_control::server`) through each request's [`ControlRequest::ticket`].
+//! (`forma_control::server`) through each request's [`ControlRequest::ticket`].
 
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 
+use forma_engine::io::vfs;
+use forma_engine::schema::ParamCheck;
+use forma_engine::{batch_params, timing};
+use forma_viewport::{Camera, StandardView};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use solidcraft_engine::io::vfs;
-use solidcraft_engine::schema::ParamCheck;
-use solidcraft_engine::{batch_params, timing};
-use solidcraft_viewport::{Camera, StandardView};
 
 use crate::SolveApp;
 use crate::control_params as params;
 
 // The request, its reply and the design watch are the shared control channel's
-// (`solidcraft_control`); SolidCraft's handlers below answer them.
-pub(crate) use solidcraft_control::{ControlRequest, ControlResponse, DOCUMENT_WATCH, DocumentWatch, cancelled_chat_response, chat_turn_cancelled};
+// (`forma_control`); FORMA's handlers below answer them.
+pub(crate) use forma_control::{ControlRequest, ControlResponse, DOCUMENT_WATCH, DocumentWatch, cancelled_chat_response, chat_turn_cancelled};
 
 /// Publish the active design for subscribed connections ([`DocumentWatch`]). Called at the end of
 /// each frame's logic (which runs while the window is hidden too) and of its drawing, so a
@@ -97,7 +97,7 @@ fn publish_revision(app: &mut SolveApp, watch: &DocumentWatch) -> u64 {
             .features
             .iter()
             .zip(fingerprints)
-            .map(|(f, (id, fingerprint))| solidcraft_control::KeptFeature { id, component: f.component, fingerprint })
+            .map(|(f, (id, fingerprint))| forma_control::KeptFeature { id, component: f.component, fingerprint })
             .collect();
         watch.publish_features_live(id, revision, features, in_progress);
     } else {
@@ -152,7 +152,7 @@ pub(crate) fn post_design_saved_for(
     app: &mut SolveApp,
     document_id: &str,
     path: Option<String>,
-    disk: Option<solidcraft_engine::io::design_lock::FileStamp>,
+    disk: Option<forma_engine::io::design_lock::FileStamp>,
     previous: Option<String>,
 ) {
     let watch = app.design_watch;
@@ -186,10 +186,10 @@ fn ok(v: Value) -> Outcome {
 fn err(e: impl std::fmt::Display) -> Outcome {
     let text = e.to_string();
     let mut reply = json!({"ok": false, "error": text});
-    if let Some(reason) = solidcraft_engine::panels::commands::structured_error(&text) {
+    if let Some(reason) = forma_engine::panels::commands::structured_error(&text) {
         reply["panel_error"] = reason;
     }
-    if let Some(reason) = solidcraft_engine::plugin::structured_tool_error(&text) {
+    if let Some(reason) = forma_engine::plugin::structured_tool_error(&text) {
         reply["plugin_error"] = reason;
     }
     Outcome::Done(reply)
@@ -276,7 +276,7 @@ fn ui_state(app: &SolveApp) -> Value {
 /// Run one command as `engine.execute` does: through `app.run`, then the first-body fit and the
 /// camera the command asked for.
 pub(crate) fn execute(app: &mut SolveApp, id: &str, params: Value) -> Result<Value, String> {
-    if solidcraft_engine::panels::commands::is_command(id) {
+    if forma_engine::panels::commands::is_command(id) {
         // No first-body meshing, camera-follow or fit tail for application layout.
         return app.run(id, params);
     }
@@ -288,9 +288,7 @@ pub(crate) fn execute(app: &mut SolveApp, id: &str, params: Value) -> Result<Val
             for row in rows.iter_mut().filter_map(Value::as_object_mut) {
                 let key = row.get("id").and_then(Value::as_str).and_then(|id| crate::keymap::effective(app, id));
                 row.insert("shortcut".into(), json!(key));
-                if let Some(action) =
-                    row.get("id").and_then(Value::as_str).and_then(solidcraft_engine::panels::ContextualPanelAction::from_command_id)
-                {
+                if let Some(action) = row.get("id").and_then(Value::as_str).and_then(forma_engine::panels::ContextualPanelAction::from_command_id) {
                     let reason = app.panel_contextual_disabled_reason(action);
                     row.insert("enabled".into(), json!(reason.is_none()));
                     row.insert("disabled_reason".into(), json!(reason));
@@ -307,7 +305,7 @@ pub(crate) fn execute(app: &mut SolveApp, id: &str, params: Value) -> Result<Val
         return crate::view_pick::pick_command(app, &params);
     }
     // Eligibility follows the same case-insensitive IDs as the engine.
-    let fit_id = solidcraft_engine::find_command(id).map_or(id, |spec| spec.id);
+    let fit_id = forma_engine::find_command(id).map_or(id, |spec| spec.id);
     let fit_command = !matches!(
         fit_id,
         "view.fit"
@@ -389,13 +387,13 @@ fn command(step: &Value) -> Option<&str> {
 }
 
 fn save_command(step: &Value) -> Option<&'static str> {
-    let id = solidcraft_engine::find_command(command(step)?)?.id;
+    let id = forma_engine::find_command(command(step)?)?.id;
     matches!(id, "file.save" | "file.save_as").then_some(id)
 }
 
 /// A batch step's parameters: missing or null is no parameters; text or a list is refused.
 fn step_params(step: &Value) -> Result<Value, String> {
-    let p = solidcraft_engine::step_params(step).map_err(|e| e.to_string())?;
+    let p = forma_engine::step_params(step).map_err(|e| e.to_string())?;
     Ok(if p.is_null() { json!({}) } else { p })
 }
 
@@ -417,7 +415,7 @@ const OPENS_A_TAB: [&str; 2] = ["file.new", "doc.open"];
 
 /// `command` names the command `id`, in any of the spellings the engine takes.
 fn is_command(command: Option<&str>, id: &str) -> bool {
-    command.and_then(solidcraft_engine::find_command).is_some_and(|spec| spec.id == id)
+    command.and_then(forma_engine::find_command).is_some_and(|spec| spec.id == id)
 }
 
 /// The command of `step` when it goes to another design's tab.
@@ -461,7 +459,7 @@ fn form_validation_refusal(app: &SolveApp, steps: &[Value]) -> Option<&'static s
 
 /// `engine.batch {commands, rollback?, timings?, profile?}`: the steps in one request, so in one
 /// frame (#743). With `timings` the reply adds each step's time and `total_ms`, with `profile`
-/// each step's kernel share too (`solidcraft_engine::timing`, #1833); a reading answered ahead on
+/// each step's kernel share too (`forma_engine::timing`, #1833); a reading answered ahead on
 /// a copy ([`crate::control_job::ReadAnswers`]) reports the copy's time, which `total_ms` counts. Each
 /// step runs as `engine.execute` runs it; the first failure stops the batch and, with
 /// `rollback` (the default), the design goes back to its checkpoint. Step failures are part of
@@ -478,33 +476,33 @@ fn batch(app: &mut SolveApp, q: params::Batch) -> Outcome {
     if app.services.persist_design.is_some() && steps.iter().any(|step| save_command(step).is_some()) {
         return err("send file.save or file.save_as as a standalone command to wait for browser storage");
     }
-    let panels = steps.iter().filter(|step| command(step).is_some_and(solidcraft_engine::panels::commands::is_command)).count();
+    let panels = steps.iter().filter(|step| command(step).is_some_and(forma_engine::panels::commands::is_command)).count();
     if panels > 0 {
         if let Some(why) = batch_refusal(steps) {
             return err(why);
         }
         let rollback = q.rollback;
-        if let Some(refusal) = solidcraft_engine::batch_preflight::check(steps, app.session.param_check, &["view.pick"]) {
+        if let Some(refusal) = forma_engine::batch_preflight::check(steps, app.session.param_check, &["view.pick"]) {
             return ok(refusal.reply(steps.len(), rollback));
         }
         if rollback {
             if panels != steps.len() {
-                return err(solidcraft_engine::panels::commands::error_text(solidcraft_engine::panels::error(
-                    solidcraft_engine::panels::Rule::Capability,
+                return err(forma_engine::panels::commands::error_text(forma_engine::panels::error(
+                    forma_engine::panels::Rule::Capability,
                     "atomic mixed document/layout batches are unavailable; use rollback:false or separate transactions",
                 )));
             }
-            return wrap(app.run_panel_batch(steps).map_err(solidcraft_engine::panels::commands::error_text));
+            return wrap(app.run_panel_batch(steps).map_err(forma_engine::panels::commands::error_text));
         }
         // Explicit sequential mode has per-command atomicity and no document
         // checkpoint; previous application changes are truthfully retained.
-        let failing_before = solidcraft_engine::batch_failing::Before::read(&app.session);
+        let failing_before = forma_engine::batch_failing::Before::read(&app.session);
         let mut results = Vec::new();
         for (i, step) in steps.iter().enumerate() {
             let result = command(step).ok_or_else(|| "missing command".to_string()).and_then(|id| execute(app, id, step_params(step)?));
             match result {
                 Ok(result) => results.push(result),
-                Err(error) => return ok(solidcraft_engine::panels::commands::sequential_failure(i, command(step), error, results)),
+                Err(error) => return ok(forma_engine::panels::commands::sequential_failure(i, command(step), error, results)),
             }
         }
         return ok(failing_before.add_to(&app.session, json!({"completed":results.len(),"results":results,"undone":0})));
@@ -516,16 +514,16 @@ fn batch(app: &mut SolveApp, q: params::Batch) -> Outcome {
     }
     let rollback = q.rollback;
     // A step the batch would refuse at its turn refuses it now, before anything runs (#5853).
-    if let Some(refusal) = solidcraft_engine::batch_preflight::check(steps, app.session.param_check, &["view.pick"]) {
+    if let Some(refusal) = forma_engine::batch_preflight::check(steps, app.session.param_check, &["view.pick"]) {
         return ok(refusal.reply(steps.len(), rollback));
     }
     batch_steps(app, &q, defer_edit_runs())
 }
 
 /// Whether a batch's runs of `timeline.edit` steps evaluate the design once
-/// (`Session::set_defer_edit_refreshes`); `SOLIDCRAFT_BATCH_DEFER_EDITS=0` turns it off.
+/// (`Session::set_defer_edit_refreshes`); `FORMA_BATCH_DEFER_EDITS=0` turns it off.
 pub(crate) fn defer_edit_runs() -> bool {
-    std::env::var("SOLIDCRAFT_BATCH_DEFER_EDITS").map_or(true, |v| v.trim() != "0")
+    std::env::var("FORMA_BATCH_DEFER_EDITS").or_else(|_| std::env::var("SOLIDCRAFT_BATCH_DEFER_EDITS")).map_or(true, |v| v.trim() != "0")
 }
 
 /// Whether step `i` is a `timeline.edit` the next step of which is one too: it leaves the design
@@ -558,7 +556,7 @@ fn batch_steps(app: &mut SolveApp, q: &params::Batch, defer: bool) -> Outcome {
     // The time of the readings answered ahead on a copy, before the run here (in `total_ms`).
     let mut ahead_ms = 0.0;
     let checkpoint = if rollback { app.run("edit.checkpoint", json!({})).ok().and_then(|v| v["checkpoint"].as_u64()) } else { None };
-    let failing_before = solidcraft_engine::batch_failing::Before::read(&app.session);
+    let failing_before = forma_engine::batch_failing::Before::read(&app.session);
     let mut results = Vec::with_capacity(steps.len());
     // Whether the step before left the design for the next edit to evaluate.
     let mut after_deferred = false;
@@ -685,7 +683,7 @@ fn script(app: &mut SolveApp, p: &Value) -> Outcome {
     if steps.is_some_and(|steps| has_plugin_management_steps(steps)) {
         return err(tr!("ui.plugin_management_standalone"));
     }
-    let steps = match solidcraft_engine::script_steps(p) {
+    let steps = match forma_engine::script_steps(p) {
         Ok(steps) => steps,
         Err(e) => return err(e),
     };
@@ -698,7 +696,7 @@ fn script(app: &mut SolveApp, p: &Value) -> Outcome {
     if let Some(c) = steps.iter().find_map(switches_design) {
         return err(format!("engine.script unavailable: {c} switches to another design (send it on its own)"));
     }
-    let panels = steps.iter().any(|step| command(step).is_some_and(solidcraft_engine::panels::commands::is_command));
+    let panels = steps.iter().any(|step| command(step).is_some_and(forma_engine::panels::commands::is_command));
     let mut results = Vec::with_capacity(steps.len());
     for (i, step) in steps.iter().enumerate() {
         let Some(id) = command(step) else {
@@ -712,7 +710,7 @@ fn script(app: &mut SolveApp, p: &Value) -> Outcome {
             Ok(result) => results.push(result),
             Err(error) if panels => {
                 let mut reply = json!({"ok": false, "error": error, "step": i + 1});
-                if let Some(reason) = solidcraft_engine::panels::commands::structured_error(&error) {
+                if let Some(reason) = forma_engine::panels::commands::structured_error(&error) {
                     reply["panel_error"] = reason;
                 }
                 return Outcome::Done(reply);
@@ -739,7 +737,7 @@ pub(crate) const OUTSIDE_ACTIVE_DESIGN_ERR: &str = "the active design is outside
 /// Whether `req` is confined to explicit caller folders (not an in-app assistant turn and without
 /// `allow_open_design: true`), returning its parsed caller scope for deferred TOCTOU checks
 /// (pending screenshots and queued file-load operations, #26031).
-pub(crate) fn confined_request_scope(session: &solidcraft_engine::Session, req: &ControlRequest) -> Option<vfs::PathScope> {
+pub(crate) fn confined_request_scope(session: &forma_engine::Session, req: &ControlRequest) -> Option<vfs::PathScope> {
     if req.chat_turn.is_some()
         || !req.params.get("allow_paths").is_some_and(Value::is_array)
         || req.params.get("allow_open_design").and_then(Value::as_bool) == Some(true)
@@ -759,7 +757,7 @@ fn allows_outside_active_design(method: &str, params: &Value) -> bool {
     if !matches!(method, "engine.execute" | "command") {
         return false;
     }
-    let Some(id) = command(params).and_then(solidcraft_engine::find_command).map(|spec| spec.id) else {
+    let Some(id) = command(params).and_then(forma_engine::find_command).map(|spec| spec.id) else {
         return false;
     };
     let new_tab = params.get("params").and_then(|p| p.get("new_tab")).and_then(Value::as_bool) == Some(true);
@@ -774,7 +772,7 @@ pub fn request_scope(app: &SolveApp, params: &Value) -> Result<Option<vfs::PathS
 }
 
 /// [`request_scope`] against a specific design session (including a background tab).
-pub(crate) fn request_scope_for_session(session: &solidcraft_engine::Session, params: &Value) -> Result<Option<vfs::PathScope>, String> {
+pub(crate) fn request_scope_for_session(session: &forma_engine::Session, params: &Value) -> Result<Option<vfs::PathScope>, String> {
     request_scope_for_request(session, "", params, true)
 }
 
@@ -782,13 +780,13 @@ pub(crate) fn request_scope_for_session(session: &solidcraft_engine::Session, pa
 /// to explicit folders (`allow_paths` without `allow_open_design: true` and outside an in-app
 /// assistant turn) cannot read, edit, export, or replace an active design whose saved file lies
 /// outside its folders (#26031).
-pub(crate) fn request_scope_for_control(session: &solidcraft_engine::Session, req: &ControlRequest) -> Result<Option<vfs::PathScope>, String> {
+pub(crate) fn request_scope_for_control(session: &forma_engine::Session, req: &ControlRequest) -> Result<Option<vfs::PathScope>, String> {
     request_scope_for_request(session, &req.method, &req.params, req.chat_turn.is_some())
 }
 
 /// [`request_scope_for_control`] from unpacked request fields (for `Ahead::restart`).
 pub(crate) fn request_scope_for_request(
-    session: &solidcraft_engine::Session,
+    session: &forma_engine::Session,
     method: &str,
     params: &Value,
     in_chat_turn: bool,
@@ -810,7 +808,7 @@ pub(crate) fn request_scope_for_request(
         Some(v) => v.as_bool().ok_or_else(|| "`allow_open_design` must be a boolean".to_string())?,
     };
     // Plus the app's own recovery folder.
-    let roots = roots.into_iter().chain(solidcraft_engine::recovery::default_dir());
+    let roots = roots.into_iter().chain(forma_engine::recovery::default_dir());
     let scope = designs.iter().fold(vfs::PathScope::new(roots), |s, d| s.with_design_folder(d));
     // An in-app assistant turn is attached to its tab, and a bridged MCP server without explicit
     // `--allow-path` flags (`allow_open_design: true`) follows whichever design is open in the app.
@@ -831,18 +829,18 @@ pub(crate) fn request_scope_for_request(
 /// What a picture of the view shows: the model as the window shows it (theme and colour vision
 /// mode, the section the viewport shows: an open Section Analysis dialog's preview, a sketch's
 /// Slice), with the grid and the origin's axes as `guides` says.
-pub(crate) fn view_scene(app: &SolveApp, guides: solidcraft_engine::view::Guides) -> Result<solidcraft_viewport::Scene, String> {
+pub(crate) fn view_scene(app: &SolveApp, guides: forma_engine::view::Guides) -> Result<forma_viewport::Scene, String> {
     ViewLook::of(app, guides).scene(&app.session, &app.cam)
 }
 
 /// [`view_scene`] for a background design tab (its own session, camera, and section state).
 pub(crate) fn view_scene_for(
-    session: &solidcraft_engine::Session,
+    session: &forma_engine::Session,
     cam: &Camera,
     preferences: &crate::prefs::Prefs,
     dark: bool,
-    guides: solidcraft_engine::view::Guides,
-) -> Result<solidcraft_viewport::Scene, String> {
+    guides: forma_engine::view::Guides,
+) -> Result<forma_viewport::Scene, String> {
     ViewLook::of_tab(session, preferences, dark, guides).scene(session, cam)
 }
 
@@ -850,54 +848,49 @@ pub(crate) fn view_scene_for(
 /// and how the cut is hatched, the grid and the origin's axes. Taken on the window's thread; the
 /// scene is built from it on any thread ([`ViewLook::scene`]).
 struct ViewLook {
-    palette: solidcraft_engine::view::Palette,
-    section: Vec<solidcraft_engine::SectionPlane>,
+    palette: forma_engine::view::Palette,
+    section: Vec<forma_engine::SectionPlane>,
     plain_cap: bool,
     one_hatch: bool,
-    guides: solidcraft_engine::view::Guides,
+    guides: forma_engine::view::Guides,
 }
 
 impl ViewLook {
     /// The active design's look, as the viewport shows it.
-    fn of(app: &SolveApp, guides: solidcraft_engine::view::Guides) -> ViewLook {
+    fn of(app: &SolveApp, guides: forma_engine::view::Guides) -> ViewLook {
         let section = crate::viewport::section_planes(app);
         ViewLook::with(app.viewport_dark(), &app.preferences, section, !crate::viewport::section_hatch(app), guides)
     }
 
     /// A background design tab's look (its own section state).
-    fn of_tab(
-        session: &solidcraft_engine::Session,
-        preferences: &crate::prefs::Prefs,
-        dark: bool,
-        guides: solidcraft_engine::view::Guides,
-    ) -> ViewLook {
+    fn of_tab(session: &forma_engine::Session, preferences: &crate::prefs::Prefs, dark: bool, guides: forma_engine::view::Guides) -> ViewLook {
         ViewLook::with(dark, preferences, session.section_cuts(), !session.section_hatch, guides)
     }
 
     fn with(
         dark: bool,
         preferences: &crate::prefs::Prefs,
-        section: Vec<solidcraft_engine::SectionPlane>,
+        section: Vec<forma_engine::SectionPlane>,
         plain_cap: bool,
-        guides: solidcraft_engine::view::Guides,
+        guides: forma_engine::view::Guides,
     ) -> ViewLook {
         let mut palette = crate::viewport::scene_palette(dark, preferences.color_vision);
         // The view's own background, one colour (#7688) or a gradient (#9230).
-        if let Some(solidcraft_theme::ViewBackground { top: [r, g, b], middle, bottom: [r2, g2, b2] }) = preferences.viewport_background_colours() {
-            palette.background = (solidcraft_viewport::Rgb(r, g, b), solidcraft_viewport::Rgb(r2, g2, b2));
-            palette.background_middle = middle.map(|[r, g, b]| solidcraft_viewport::Rgb(r, g, b));
+        if let Some(forma_theme::ViewBackground { top: [r, g, b], middle, bottom: [r2, g2, b2] }) = preferences.viewport_background_colours() {
+            palette.background = (forma_viewport::Rgb(r, g, b), forma_viewport::Rgb(r2, g2, b2));
+            palette.background_middle = middle.map(|[r, g, b]| forma_viewport::Rgb(r, g, b));
         }
         let one_hatch = preferences.section_hatch == crate::prefs::SectionHatch::One;
         ViewLook { palette, section, plain_cap, one_hatch, guides }
     }
 
     /// `session` seen by `cam` in this look.
-    fn scene(&self, session: &solidcraft_engine::Session, cam: &Camera) -> Result<solidcraft_viewport::Scene, String> {
-        let mut scene = solidcraft_engine::view::scene_with_thread_markings(
+    fn scene(&self, session: &forma_engine::Session, cam: &Camera) -> Result<forma_viewport::Scene, String> {
+        let mut scene = forma_engine::view::scene_with_thread_markings(
             session,
             cam,
             &self.section,
-            solidcraft_engine::view::world_curve_parts,
+            forma_engine::view::world_curve_parts,
             &self.palette,
             self.guides,
             true,
@@ -912,8 +905,8 @@ impl ViewLook {
 }
 
 /// The grid and the origin's axes as the window shows them (the Grid and Origin switches).
-pub(crate) fn window_guides(app: &SolveApp) -> solidcraft_engine::view::Guides {
-    solidcraft_engine::view::Guides {
+pub(crate) fn window_guides(app: &SolveApp) -> forma_engine::view::Guides {
+    forma_engine::view::Guides {
         grid: (app.session.active_sketch.is_some() || app.ui.show_grid) && !crate::viewport::active_view(app).hide_grid,
         axes: app.origin_visible(),
         viewport_height_px: 0,
@@ -926,16 +919,16 @@ pub(crate) fn window_guides(app: &SolveApp) -> solidcraft_engine::view::Guides {
 pub(crate) fn view_rgba(app: &SolveApp, w: u32, h: u32) -> Result<Vec<u8>, String> {
     let mut guides = window_guides(app);
     guides.viewport_height_px = h;
-    solidcraft_engine::capture::rgba(&view_scene(app, guides)?, &app.cam, w, h).map(|p| p.rgba)
+    forma_engine::capture::rgba(&view_scene(app, guides)?, &app.cam, w, h).map(|p| p.rgba)
 }
 
 /// [`view_rgba`] as PNG.
 pub fn view_png(app: &SolveApp, w: u32, h: u32) -> Result<Vec<u8>, String> {
     let rgba = view_rgba(app, w, h)?;
-    solidcraft_viewport::png(w as usize, h as usize, rgba).ok_or_else(|| "PNG encoding failed".to_string())
+    forma_viewport::png(w as usize, h as usize, rgba).ok_or_else(|| "PNG encoding failed".to_string())
 }
 
-fn origin_shown_for(session: &solidcraft_engine::Session, preferences: &crate::prefs::Prefs) -> bool {
+fn origin_shown_for(session: &forma_engine::Session, preferences: &crate::prefs::Prefs) -> bool {
     if let Some(hidden) = session.visibility.origin_hidden {
         return !hidden;
     }
@@ -948,8 +941,8 @@ fn origin_shown_for(session: &solidcraft_engine::Session, preferences: &crate::p
 
 /// The Automatic Origin: shown until the first sketch starts or the design has a body. Cancelling
 /// that sketch removes its feature, which is what shows the Origin again.
-pub(crate) fn automatic_origin_shown(session: &solidcraft_engine::Session) -> bool {
-    use solidcraft_engine::doc::FeatureKind;
+pub(crate) fn automatic_origin_shown(session: &forma_engine::Session) -> bool {
+    use forma_engine::doc::FeatureKind;
     let reach = session.doc.marker.unwrap_or(usize::MAX);
     session.model.state().bodies.is_empty()
         && session.active_sketch.is_none()
@@ -958,7 +951,7 @@ pub(crate) fn automatic_origin_shown(session: &solidcraft_engine::Session) -> bo
 
 /// [`view_png`] for a background design tab.
 pub(crate) fn view_png_for(
-    session: &solidcraft_engine::Session,
+    session: &forma_engine::Session,
     cam: &Camera,
     preferences: &crate::prefs::Prefs,
     dark: bool,
@@ -966,15 +959,15 @@ pub(crate) fn view_png_for(
     w: u32,
     h: u32,
 ) -> Result<Vec<u8>, String> {
-    let guides = solidcraft_engine::view::Guides {
+    let guides = forma_engine::view::Guides {
         grid: session.active_sketch.is_some() || show_grid,
         axes: origin_shown_for(session, preferences),
         viewport_height_px: h,
         ladder: crate::prefs::grid_ladder(preferences, &session.doc.units),
     };
     let scene = view_scene_for(session, cam, preferences, dark, guides)?;
-    let rgba = solidcraft_engine::capture::rgba(&scene, cam, w, h).map(|p| p.rgba)?;
-    solidcraft_viewport::png(w as usize, h as usize, rgba).ok_or_else(|| "PNG encoding failed".to_string())
+    let rgba = forma_engine::capture::rgba(&scene, cam, w, h).map(|p| p.rgba)?;
+    forma_viewport::png(w as usize, h as usize, rgba).ok_or_else(|| "PNG encoding failed".to_string())
 }
 
 /// Reply returned when a screenshot request cannot run because its design tab is not active.
@@ -983,7 +976,7 @@ pub(crate) fn background_screenshot_refusal() -> Value {
         "ok": false,
         "error": format!(
             "{} `ui.screenshot` requires the design tab to be active; use `ui.render` to capture a background tab",
-            solidcraft_control::NOT_RUN,
+            forma_control::NOT_RUN,
         ),
     })
 }
@@ -1048,8 +1041,8 @@ pub(crate) fn save_reply(result: Result<Value, String>, level: Option<ParamCheck
 fn as_agent_request(app: &mut SolveApp, req: &ControlRequest, run: impl FnOnce(&mut SolveApp) -> Outcome) -> Outcome {
     // What a request does is an agent's action in usage statistics (`usage_stats`).
     #[cfg(feature = "usage-stats")]
-    let _source = solidcraft_engine::usage::from(solidcraft_engine::usage::Source::Agent);
-    // Opted in (`SOLIDCRAFT_AGENT_BACKGROUND_CHECKS=1`), an agent's request runs as the
+    let _source = forma_engine::usage::from(forma_engine::usage::Source::Agent);
+    // Opted in (`FORMA_AGENT_BACKGROUND_CHECKS=1`), an agent's request runs as the
     // window's own commands do: it settles the checks that have ended and does not wait for the
     // rest, so it can answer before the SMLib checks of its last features end (a check that then
     // refuses a feature fails it as it does for a command from the window).
@@ -1081,10 +1074,12 @@ fn as_agent_request(app: &mut SolveApp, req: &ControlRequest, run: impl FnOnce(&
 }
 
 /// Whether agents' requests leave feature checks running as the window's commands do
-/// (`SOLIDCRAFT_AGENT_BACKGROUND_CHECKS=1`): off by default, so a reply has every feature checked.
+/// (`FORMA_AGENT_BACKGROUND_CHECKS=1`): off by default, so a reply has every feature checked.
 pub(crate) fn agent_background_checks() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| env_switch_on(std::env::var("SOLIDCRAFT_AGENT_BACKGROUND_CHECKS").ok().as_deref()))
+    *ON.get_or_init(|| {
+        env_switch_on(std::env::var("FORMA_AGENT_BACKGROUND_CHECKS").or_else(|_| std::env::var("SOLIDCRAFT_AGENT_BACKGROUND_CHECKS")).ok().as_deref())
+    })
 }
 
 /// An environment switch is on when set to `1`, `true`, `yes` or `on` (in any case).
@@ -1247,9 +1242,9 @@ fn switch_checked(app: &mut SolveApp, ctx: &egui::Context, method: &str, p: &Val
 /// session at `level` (one that switches design, one the file loader runs): `Err` refuses the
 /// call, `Ok` holds the warnings for its result.
 pub(crate) fn contract_check_before_run(id: &str, params: &Value, level: ParamCheck) -> Result<Vec<String>, String> {
-    let issues: Vec<String> = solidcraft_engine::schema::issues(id, params).into_iter().map(|i| i.message).collect();
+    let issues: Vec<String> = forma_engine::schema::issues(id, params).into_iter().map(|i| i.message).collect();
     match (level, issues.first()) {
-        (ParamCheck::Strict, Some(first)) => Err(solidcraft_engine::params::bad(id, first.as_str()).to_string()),
+        (ParamCheck::Strict, Some(first)) => Err(forma_engine::params::bad(id, first.as_str()).to_string()),
         (ParamCheck::Warn, _) => Ok(issues),
         _ => Ok(Vec::new()),
     }
@@ -1275,7 +1270,7 @@ fn with<T: DeserializeOwned>(p: &Value, f: impl FnOnce(T) -> Outcome) -> Outcome
 /// Active viewport selection in `selection`, plus (for external callers only) any validated,
 /// referenced pills in the Assistant composer under `picked_context`.
 fn document_selection(app: &mut SolveApp, in_chat_turn: bool) -> Value {
-    let viewport = solidcraft_engine::selection_context::selection_reply(&mut app.session);
+    let viewport = forma_engine::selection_context::selection_reply(&mut app.session);
     if in_chat_turn {
         return json!({"selection": viewport});
     }
@@ -1448,7 +1443,7 @@ fn dispatch(app: &mut SolveApp, ctx: &egui::Context, method: &str, p: &Value, in
             Ok(()) => ok(json!({"custom_titlebar": app.custom_titlebar, "maximized": ctx.input(|i| i.viewport().maximized)})),
             Err(e) => err(e),
         }),
-        "ui.resize" => wrap(solidcraft_control_egui::window::resize(ctx, p, crate::window_chrome::MIN_INNER_SIZE)),
+        "ui.resize" => wrap(forma_control_egui::window::resize(ctx, p, crate::window_chrome::MIN_INNER_SIZE)),
         "ui.screenshot" => with(p, |q: params::Screenshot| match q.path.as_deref().map(vfs::check) {
             Some(Err(e)) => err(e),
             _ => Outcome::Screenshot { path: q.path },
@@ -1562,7 +1557,7 @@ fn ui_edit_feature(app: &mut SolveApp, q: params::EditFeature) -> Outcome {
 /// `ui.editFolder {folder}`: open a timeline folder's edit dialog, by id or name.
 fn ui_edit_folder(app: &mut SolveApp, p: &Value) -> Outcome {
     let Some(id) = (match p.get("folder") {
-        Some(Value::Number(n)) => n.as_u64().map(solidcraft_engine::doc::ids::ObjectId::numbered),
+        Some(Value::Number(n)) => n.as_u64().map(forma_engine::doc::ids::ObjectId::numbered),
         Some(Value::String(x)) => app.session.doc.timeline_groups.iter().find(|group| group.name == *x).map(|group| group.id),
         _ => return err("`folder` must be a timeline folder id or name"),
     }) else {
@@ -1769,7 +1764,7 @@ fn ui_home(app: &mut SolveApp, q: params::Home) -> Outcome {
     // no sample and says nothing, so the request would look like it had worked (#9087).
     let sample = match q.sample {
         Some(sample) => {
-            let count = solidcraft_engine::sample::samples().len();
+            let count = forma_engine::sample::samples().len();
             let Some(index) = sample.as_i64() else {
                 return err(format!("`sample` must be an index from 0 to {}", count - 1));
             };
@@ -1796,7 +1791,7 @@ fn ui_home(app: &mut SolveApp, q: params::Home) -> Outcome {
 }
 
 /// Visibility lists name sets of items; order and repeated items do not change the view.
-fn same_visibility(a: &solidcraft_engine::Visibility, b: &solidcraft_engine::Visibility) -> bool {
+fn same_visibility(a: &forma_engine::Visibility, b: &forma_engine::Visibility) -> bool {
     fn same_items<T: Ord>(a: &[T], b: &[T]) -> bool {
         a.iter().collect::<std::collections::BTreeSet<_>>() == b.iter().collect()
     }
@@ -1880,7 +1875,7 @@ fn ui_set(app: &mut SolveApp, p: &Value) -> Outcome {
         Ok(s) => s,
         Err(e) => return err(e),
     };
-    match (serde_json::from_value::<crate::UiState>(cur), serde_json::from_value::<solidcraft_engine::Visibility>(vis)) {
+    match (serde_json::from_value::<crate::UiState>(cur), serde_json::from_value::<forma_engine::Visibility>(vis)) {
         (Ok(mut u), Ok(mut v)) => {
             if let Some(shown) = sketches {
                 v.hidden_folders.retain(|k| k != SKETCHES_FOLDER);
@@ -1940,7 +1935,7 @@ fn ui_view(app: &mut SolveApp, ctx: &egui::Context, q: params::View) -> Outcome 
     match v {
         "fit" => app.fit_view(),
         // The design's own Home view as it was set (#19972), else the iso view fitted.
-        "home" => match solidcraft_engine::view::home_view(&app.session) {
+        "home" => match forma_engine::view::home_view(&app.session) {
             Some(home) => app.cam = home,
             None => {
                 app.cam.set_view(StandardView::Iso);
@@ -1961,7 +1956,7 @@ fn ui_view(app: &mut SolveApp, ctx: &egui::Context, q: params::View) -> Outcome 
 fn ui_start(app: &mut SolveApp, q: params::Start) -> Outcome {
     let id = q.command.as_str();
     if id == "plugin.edit" {
-        let p: solidcraft_engine::schema::plugin::EditParams = match serde_json::from_value(q.params) {
+        let p: forma_engine::schema::plugin::EditParams = match serde_json::from_value(q.params) {
             Ok(p) => p,
             Err(e) => return err(e.to_string()),
         };
@@ -2022,7 +2017,7 @@ fn start_on_sketch(app: &mut SolveApp, id: &str, params: &Value) -> Outcome {
         Some(Value::String(name)) => name.clone(),
         _ => return err("`sketch` must be a sketch id or name"),
     };
-    let sketch = app.session.doc.find_feature(&key).filter(|f| matches!(f.kind, solidcraft_engine::doc::FeatureKind::Sketch { .. }));
+    let sketch = app.session.doc.find_feature(&key).filter(|f| matches!(f.kind, forma_engine::doc::FeatureKind::Sketch { .. }));
     let Some(sketch) = sketch.map(|f| f.id) else { return err(format!("no sketch `{key}`")) };
     crate::dialogs::start_from_sketch(app, id, sketch);
     ok(started(app))
@@ -2269,14 +2264,14 @@ struct ModelRender {
 }
 
 impl ModelRender {
-    fn draw(self, session: &solidcraft_engine::Session) -> Outcome {
+    fn draw(self, session: &forma_engine::Session) -> Outcome {
         // A path outside the request's folders is refused before anything is drawn.
         if let Some(Err(e)) = self.q.path.as_deref().map(vfs::check) {
             return err(e);
         }
         // Bodies this picture hides, isolates or fades: drawn from a copy, the design and its
         // undo history stay as they are.
-        let shown = match solidcraft_engine::view::picture_shown(session, &self.q.shown()) {
+        let shown = match forma_engine::view::picture_shown(session, &self.q.shown()) {
             Ok(shown) => shown,
             Err(e) => return err(e.to_string()),
         };
@@ -2295,7 +2290,7 @@ fn model_render(app: &SolveApp, q: params::Render) -> ModelRender {
     // them, unless the request says: `grid` and `axes` leave them out or put them in.
     // The same clamp `render_model` uses for the picture, so minor lines fade on that height.
     let shown = window_guides(app);
-    let guides = solidcraft_engine::view::Guides {
+    let guides = forma_engine::view::Guides {
         grid: q.grid.unwrap_or(shown.grid),
         axes: q.axes.unwrap_or(shown.axes),
         viewport_height_px: q.height.clamp(16.0, 8192.0) as u32,
@@ -2305,9 +2300,9 @@ fn model_render(app: &SolveApp, q: params::Render) -> ModelRender {
 }
 
 /// A background design tab's [`ModelRender`].
-fn model_render_for(session: &solidcraft_engine::Session, cam: &Camera, bg: &BackgroundContext<'_>, q: params::Render) -> ModelRender {
+fn model_render_for(session: &forma_engine::Session, cam: &Camera, bg: &BackgroundContext<'_>, q: params::Render) -> ModelRender {
     // The same clamp `render_model` uses for the picture, so minor lines fade on that height.
-    let guides = solidcraft_engine::view::Guides {
+    let guides = forma_engine::view::Guides {
         grid: q.grid.unwrap_or(session.active_sketch.is_some() || bg.show_grid),
         axes: q.axes.unwrap_or_else(|| origin_shown_for(session, bg.preferences)),
         viewport_height_px: q.height.clamp(16.0, 8192.0) as u32,
@@ -2321,7 +2316,7 @@ fn model_render_for(session: &solidcraft_engine::Session, cam: &Camera, bg: &Bac
 /// folders.
 pub(crate) struct RenderBeside {
     render: ModelRender,
-    copy: solidcraft_engine::Session,
+    copy: forma_engine::Session,
     scope: Option<vfs::PathScope>,
 }
 
@@ -2363,24 +2358,24 @@ pub(crate) fn ui_render_beside_tab(slot: &mut crate::documents::DocSlot, bg: &Ba
 /// ended are settled now; while one still runs, or with a Thickness analysis shown (the window's
 /// thread shows only the values already measured, a worker would measure the rest), it is drawn
 /// here, as before.
-fn render_beside(session: &mut solidcraft_engine::Session, req: &ControlRequest) -> Option<(params::Render, Option<vfs::PathScope>)> {
+fn render_beside(session: &mut forma_engine::Session, req: &ControlRequest) -> Option<(params::Render, Option<vfs::PathScope>)> {
     if req.method != "ui.render" {
         return None;
     }
     let q: params::Render = params::parse(&req.params).ok()?;
     let scope = request_scope_for_control(session, req).ok()?;
     session.settle_feature_checks(false);
-    let thickness = matches!(session.analysis, Some(solidcraft_engine::SurfaceAnalysis::Thickness { .. }));
+    let thickness = matches!(session.analysis, Some(forma_engine::SurfaceAnalysis::Thickness { .. }));
     (!session.model.checking_features() && !thickness).then_some((q, scope))
 }
 
-/// A copy of `session` to draw a picture of the view from ([`solidcraft_engine::Session::drawn_copy`]).
-fn drawn_copy(session: &solidcraft_engine::Session) -> solidcraft_engine::Session {
+/// A copy of `session` to draw a picture of the view from ([`forma_engine::Session::drawn_copy`]).
+fn drawn_copy(session: &forma_engine::Session) -> forma_engine::Session {
     session.drawn_copy()
 }
 
-fn render_model(session: &solidcraft_engine::Session, cam: &Camera, mut scene: solidcraft_viewport::Scene, q: params::Render) -> Outcome {
-    use solidcraft_engine::capture;
+fn render_model(session: &forma_engine::Session, cam: &Camera, mut scene: forma_viewport::Scene, q: params::Render) -> Outcome {
+    use forma_engine::capture;
     let w = q.width.clamp(16.0, 8192.0) as u32;
     let h = q.height.clamp(16.0, 8192.0) as u32;
     match q.supersample {
@@ -2459,7 +2454,7 @@ fn camera(app: &mut SolveApp, p: &Value) -> Result<Value, String> {
     }
     // A `frame` key says the frame the angles are in (null: none); a bad one is refused, as the
     // view commands refuse it (#6455).
-    let stated = solidcraft_viewport::stated_frame(p)?;
+    let stated = forma_viewport::stated_frame(p)?;
     let mut cam = drawn(app);
     let sets = o.keys().any(|k| k != "fit");
     if sets {
@@ -2476,7 +2471,7 @@ fn camera(app: &mut SolveApp, p: &Value) -> Result<Value, String> {
         if given == app.cam.frame {
             cam.frame = app.cam.frame;
         } else {
-            cam = solidcraft_viewport::Camera { frame: given, ..cam }.in_frame(app.cam.frame);
+            cam = forma_viewport::Camera { frame: given, ..cam }.in_frame(app.cam.frame);
         }
         // The distance cap is far past any Fit (so every reply replays) and still finite in f32.
         if !cam.is_valid() || cam.distance > 1e15 || cam.pitch.abs() > std::f64::consts::FRAC_PI_2 {
@@ -2536,7 +2531,7 @@ pub(crate) fn drawn(app: &SolveApp) -> Camera {
 }
 
 /// An occurrence by id or name (or a component's name: its first occurrence); 0 is the root.
-fn occurrence(s: &solidcraft_engine::Session, v: &Value) -> Result<u64, String> {
+fn occurrence(s: &forma_engine::Session, v: &Value) -> Result<u64, String> {
     let key = match v {
         Value::Number(n) => n.to_string(),
         Value::String(x) => x.clone(),
@@ -2558,7 +2553,7 @@ fn occurrence(s: &solidcraft_engine::Session, v: &Value) -> Result<u64, String> 
 /// the browser keeps it in memory: std's would panic there).
 pub fn save_screenshot(image: &egui::ColorImage, path: Option<&str>) -> Value {
     let [w, h] = image.resolution();
-    let path = path.map(str::to_string).unwrap_or_else(|| vfs::temp_dir().join("solidcraft-shot.png").to_string_lossy().to_string());
+    let path = path.map(str::to_string).unwrap_or_else(|| vfs::temp_dir().join("forma-shot.png").to_string_lossy().to_string());
     match write_screenshot(image, &path) {
         Ok(()) => json!({"ok": true, "result": {"path": path, "width": w, "height": h}}),
         Err(e) => json!({"ok": false, "error": e}),
@@ -2569,7 +2564,7 @@ pub fn save_screenshot(image: &egui::ColorImage, path: Option<&str>) -> Value {
 /// [`vfs`] like every other save: the disk natively, a download or browser storage in the web
 /// app (#7192).
 pub(crate) fn write_screenshot(image: &egui::ColorImage, path: &str) -> Result<(), String> {
-    let bytes = solidcraft_control_egui::screenshot::encode(image, path)?;
+    let bytes = forma_control_egui::screenshot::encode(image, path)?;
     vfs::write(path, &bytes).map_err(|e| e.to_string())
 }
 
@@ -2595,7 +2590,7 @@ pub(crate) struct BackgroundContext<'a> {
     pub(crate) help_gpu: Option<&'a str>,
     pub(crate) custom_titlebar: bool,
     pub(crate) persist_design_present: bool,
-    pub(crate) open_documents: Vec<solidcraft_engine::schema::documents::OpenDocument>,
+    pub(crate) open_documents: Vec<forma_engine::schema::documents::OpenDocument>,
     /// The design the window shows (`document.list`'s `shown_document_id`).
     pub(crate) shown_document_id: String,
     /// Whether the File / Start page covers the designs (`document.list`'s `start_page`).
@@ -2636,8 +2631,8 @@ pub(crate) fn post_background_saved(app: &mut SolveApp, events: Vec<BackgroundSa
 }
 
 /// Frame `cam` on `session`'s bounds for a background design tab (no viewport layout needed).
-pub(crate) fn fit_background_camera(session: &solidcraft_engine::Session, cam: &mut Camera, fov: f64) {
-    let bounds = solidcraft_engine::view::bounds(session).unwrap_or(solidcraft_engine::geom::Aabb3::EMPTY);
+pub(crate) fn fit_background_camera(session: &forma_engine::Session, cam: &mut Camera, fov: f64) {
+    let bounds = forma_engine::view::bounds(session).unwrap_or(forma_engine::geom::Aabb3::EMPTY);
     if bounds.is_empty() {
         cam.target = cad_values::Vec3::ZERO;
         cam.distance = 150.0;
@@ -2645,7 +2640,7 @@ pub(crate) fn fit_background_camera(session: &solidcraft_engine::Session, cam: &
     }
     let previous = *cam;
     cam.fov = fov;
-    cam.fit(&solidcraft_engine::render::view_bounds(&bounds));
+    cam.fit(&forma_engine::render::view_bounds(&bounds));
     cam.fov = previous.fov;
     if !cam.is_valid() {
         *cam = previous;
@@ -2664,7 +2659,7 @@ pub(crate) fn handle_background_slot(
         return cancelled_chat_response();
     }
     #[cfg(feature = "usage-stats")]
-    let _source = solidcraft_engine::usage::from(solidcraft_engine::usage::Source::Agent);
+    let _source = forma_engine::usage::from(forma_engine::usage::Source::Agent);
 
     let crate::documents::DocSlot { session, agent_chat, cam, big_operation, sketch_last_views, .. } = slot;
     let background = session.background_checks();
@@ -2685,7 +2680,7 @@ pub(crate) fn handle_background_slot(
 }
 
 fn handle_background_request(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     cam: &mut Camera,
     big_operation: &mut bool,
     sketch_last_views: &mut crate::SketchLastViews,
@@ -2718,7 +2713,7 @@ fn handle_background_request(
         p_owned = p;
         &p_owned
     };
-    let mut run = |session: &mut solidcraft_engine::Session| {
+    let mut run = |session: &mut forma_engine::Session| {
         let own = session.param_check;
         if let Some(level) = level {
             session.param_check = level;
@@ -2747,7 +2742,7 @@ fn outcome_value(outcome: Outcome) -> Value {
 }
 
 fn dispatch_background(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     cam: &mut Camera,
     big_operation: &mut bool,
     sketch_last_views: &mut crate::SketchLastViews,
@@ -2759,7 +2754,7 @@ fn dispatch_background(
         "mcp.options" => ok(json!({"compact": bg.preferences.mcp_compact})),
         "ui.help" => with(p, |q: params::Help| {
             if q.item.is_some() {
-                return err(format!("{} `ui.help` with an item requires the design tab to be active", solidcraft_control::NOT_RUN));
+                return err(format!("{} `ui.help` with an item requires the design tab to be active", forma_control::NOT_RUN));
             }
             let diagnostics = crate::help::diagnostics_for_session(bg.has_gpu, bg.help_gpu, bg.custom_titlebar, bg.policy, session);
             ok(
@@ -2768,7 +2763,7 @@ fn dispatch_background(
         }),
         "document.inspect" => wrap(session.execute("document.inspect", p).map_err(|e| e.to_string())),
         "document.revision" => wrap(session.execute("document.revision", p).map_err(|e| e.to_string())),
-        "document.selection" => ok(json!({"selection": solidcraft_engine::selection_context::selection_reply(session)})),
+        "document.selection" => ok(json!({"selection": forma_engine::selection_context::selection_reply(session)})),
         "engine.commands" => wrap(execute_background(session, cam, big_operation, sketch_last_views, bg, "engine.commands", json!({}))),
         "ui.render" => with(p, |q: params::Render| ui_render_background(session, cam, bg, q)),
         "ui.view" => with(p, |q: params::View| ui_view_background(session, cam, bg, q)),
@@ -2779,22 +2774,22 @@ fn dispatch_background(
         "engine.batch" => with(p, |q: params::Batch| batch_background(session, cam, big_operation, sketch_last_views, bg, q)),
         "engine.script" => script_background(session, cam, big_operation, sketch_last_views, bg, p),
         "ui.screenshot" => Outcome::Done(background_screenshot_refusal()),
-        other => err(format!("{} `{other}` requires the design tab to be active", solidcraft_control::NOT_RUN)),
+        other => err(format!("{} `{other}` requires the design tab to be active", forma_control::NOT_RUN)),
     }
 }
 
-fn ui_render_background(session: &solidcraft_engine::Session, cam: &Camera, bg: &BackgroundContext<'_>, q: params::Render) -> Outcome {
+fn ui_render_background(session: &forma_engine::Session, cam: &Camera, bg: &BackgroundContext<'_>, q: params::Render) -> Outcome {
     model_render_for(session, cam, bg, q).draw(session)
 }
 
-fn ui_view_background(session: &solidcraft_engine::Session, cam: &mut Camera, bg: &BackgroundContext<'_>, q: params::View) -> Outcome {
+fn ui_view_background(session: &forma_engine::Session, cam: &mut Camera, bg: &BackgroundContext<'_>, q: params::View) -> Outcome {
     let v = q.view.as_str();
     if v != "fit" && v != "home" && StandardView::parse(v).is_none() {
         return err(format!("unknown view `{v}`"));
     }
     match v {
         "fit" => fit_background_camera(session, cam, bg.view_fov),
-        "home" => match solidcraft_engine::view::home_view(session) {
+        "home" => match forma_engine::view::home_view(session) {
             Some(home) => *cam = home,
             None => {
                 cam.set_view(StandardView::Iso);
@@ -2813,7 +2808,7 @@ fn ui_view_background(session: &solidcraft_engine::Session, cam: &mut Camera, bg
 /// Commands that require the design tab to be active (window chrome, tab switches, file loaders,
 /// viewport picking, live playback, or foreground GPU render workspace preparation).
 fn background_only_refusal(id: &str) -> Option<String> {
-    let foreground_only = solidcraft_engine::panels::commands::is_command(id)
+    let foreground_only = forma_engine::panels::commands::is_command(id)
         || LOADS_A_FILE.contains(&id)
         || SWITCHES_DESIGN.contains(&id)
         || id.starts_with("tab.")
@@ -2847,11 +2842,11 @@ fn background_only_refusal(id: &str) -> Option<String> {
                 | "plugin.install"
                 | "plugin.remove"
         );
-    foreground_only.then(|| format!("{} `{id}` requires the design tab to be active", solidcraft_control::NOT_RUN))
+    foreground_only.then(|| format!("{} `{id}` requires the design tab to be active", forma_control::NOT_RUN))
 }
 
 fn execute_background(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     cam: &mut Camera,
     big_operation: &mut bool,
     sketch_last_views: &mut crate::SketchLastViews,
@@ -2860,19 +2855,19 @@ fn execute_background(
     params: Value,
 ) -> Result<Value, String> {
     let mut params = params;
-    let id = solidcraft_engine::find_command(id).map_or(id, |spec| spec.id);
+    let id = forma_engine::find_command(id).map_or(id, |spec| spec.id);
     if let Some(why) = background_only_refusal(id) {
         return Err(why);
     }
     if id == "document.list" {
-        let _: solidcraft_engine::schema::documents::DocumentListParams =
+        let _: forma_engine::schema::documents::DocumentListParams =
             serde_json::from_value(if params.is_null() { json!({}) } else { params }).map_err(|e| format!("{id}: {e}"))?;
         // The caller's commands act on this background design, not on the shown one.
         let active = &session.document_id;
         let documents: Vec<_> = bg
             .open_documents
             .iter()
-            .map(|doc| solidcraft_engine::schema::documents::OpenDocument {
+            .map(|doc| forma_engine::schema::documents::OpenDocument {
                 document_id: doc.document_id.clone(),
                 name: doc.name.clone(),
                 path: doc.path.clone().filter(|p| vfs::check(p).is_ok()),
@@ -2880,7 +2875,7 @@ fn execute_background(
                 dirty: doc.dirty,
             })
             .collect();
-        return serde_json::to_value(solidcraft_engine::schema::documents::DocumentListResult {
+        return serde_json::to_value(forma_engine::schema::documents::DocumentListResult {
             active_document_id: active.clone(),
             shown_document_id: Some(bg.shown_document_id.clone()).filter(|shown| shown != active),
             documents,
@@ -2899,12 +2894,12 @@ fn execute_background(
         }
         return Ok(commands);
     }
-    if id.eq_ignore_ascii_case("plugin.run") || solidcraft_engine::plugin::resolve_call(session, id, &params).map_err(|e| e.to_string())?.is_some() {
+    if id.eq_ignore_ascii_case("plugin.run") || forma_engine::plugin::resolve_call(session, id, &params).map_err(|e| e.to_string())?.is_some() {
         let key = if cfg!(target_arch = "wasm32") { "ui.plugins_desktop" } else { "ui.plugin_standalone" };
-        return Err(solidcraft_ui_text::Locale::for_language(&bg.preferences.language).text(key).into());
+        return Err(forma_ui_text::Locale::for_language(&bg.preferences.language).text(key).into());
     }
     if matches!(id, "file.save" | "file.save_as") && bg.persist_design_present {
-        return Err(format!("{} `{id}` requires the design tab to be active", solidcraft_control::NOT_RUN));
+        return Err(format!("{} `{id}` requires the design tab to be active", forma_control::NOT_RUN));
     }
     if matches!(id, "file.move" | "file.trash")
         && params.get("path").and_then(Value::as_str).is_some_and(|path| bg.open_paths.iter().any(|open| crate::documents::same_path(open, path)))
@@ -2912,7 +2907,7 @@ fn execute_background(
         return Err("Close designs using this file before renaming, moving, or trashing it".into());
     }
     if id == "file.save_mesh" {
-        solidcraft_engine::slicers::set_chosen_programs(&bg.preferences.custom_slicers);
+        forma_engine::slicers::set_chosen_programs(&bg.preferences.custom_slicers);
     }
     if id == "drawing.create" {
         params = crate::prefs::new_drawing_params_for(&session.doc, bg.preferences, params);
@@ -2937,7 +2932,7 @@ fn execute_background(
     // A line of the log, as the shown design's commands have.
     crate::issue_report::ticket::log_command(id, &result, " on a background tab");
 
-    let language = solidcraft_ui_text::Locale::for_language(&bg.preferences.language);
+    let language = forma_ui_text::Locale::for_language(&bg.preferences.language);
     match &result {
         Ok(v) => {
             if v.get("continuous").and_then(Value::as_bool) != Some(true) {
@@ -2979,7 +2974,7 @@ fn execute_background(
             if id == "view.fit" {
                 fit_background_camera(session, cam, bg.view_fov);
             } else if id == "view.home" {
-                match solidcraft_engine::view::home_view(session) {
+                match forma_engine::view::home_view(session) {
                     Some(home) => *cam = home,
                     None => {
                         cam.set_view(StandardView::Iso);
@@ -3008,7 +3003,7 @@ fn execute_background(
 }
 
 fn batch_background(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     cam: &mut Camera,
     big_operation: &mut bool,
     sketch_last_views: &mut crate::SketchLastViews,
@@ -3027,7 +3022,7 @@ fn batch_background(
     }
     for step in steps {
         if let Some(raw) = command(step) {
-            let cid = solidcraft_engine::find_command(raw).map_or(raw, |spec| spec.id);
+            let cid = forma_engine::find_command(raw).map_or(raw, |spec| spec.id);
             if let Some(why) = background_only_refusal(cid) {
                 return err(why);
             }
@@ -3043,14 +3038,14 @@ fn batch_background(
 /// tab's batch, and a dry run's batch on a copy of the window's design. `answers`: those of the
 /// readings computed ahead, whose times the timing rows give. The batch's result.
 pub(crate) fn batch_on(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     q: &params::Batch,
     answers: Option<&crate::control_job::ReadAnswers>,
-    mut run: impl FnMut(&mut solidcraft_engine::Session, &str, Value) -> Result<Value, String>,
+    mut run: impl FnMut(&mut forma_engine::Session, &str, Value) -> Result<Value, String>,
 ) -> Value {
     let steps = &q.commands;
     let rollback = q.rollback;
-    if let Some(refusal) = solidcraft_engine::batch_preflight::check(steps, session.param_check, &["view.pick"]) {
+    if let Some(refusal) = forma_engine::batch_preflight::check(steps, session.param_check, &["view.pick"]) {
         return refusal.reply(steps.len(), rollback);
     }
     let profile = q.profile;
@@ -3059,7 +3054,7 @@ pub(crate) fn batch_on(
     let clock = timing::Clock::start();
     let mut ahead_ms = 0.0;
     let checkpoint = if rollback { session.execute("edit.checkpoint", &json!({})).ok().and_then(|v| v["checkpoint"].as_u64()) } else { None };
-    let failing_before = solidcraft_engine::batch_failing::Before::read(session);
+    let failing_before = forma_engine::batch_failing::Before::read(session);
     let mut results = Vec::with_capacity(steps.len());
     let coalesce = q.coalesce_parameters;
     for run_of in batch_params::plan(steps, coalesce) {
@@ -3113,7 +3108,7 @@ pub(crate) fn batch_on(
 }
 
 fn script_background(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     cam: &mut Camera,
     big_operation: &mut bool,
     sketch_last_views: &mut crate::SketchLastViews,
@@ -3127,7 +3122,7 @@ fn script_background(
     if steps.is_some_and(|steps| has_plugin_management_steps(steps)) {
         return err(tr!("ui.plugin_management_standalone"));
     }
-    let steps = match solidcraft_engine::script_steps(p) {
+    let steps = match forma_engine::script_steps(p) {
         Ok(steps) => steps,
         Err(e) => return err(e),
     };
@@ -3139,7 +3134,7 @@ fn script_background(
     }
     for step in steps {
         if let Some(raw) = command(step) {
-            let cid = solidcraft_engine::find_command(raw).map_or(raw, |spec| spec.id);
+            let cid = forma_engine::find_command(raw).map_or(raw, |spec| spec.id);
             if let Some(why) = background_only_refusal(cid) {
                 return err(why);
             }
@@ -3229,8 +3224,8 @@ pub(crate) mod tests {
         assert_eq!(units["kind"]["action"]["label"], json!({"user":"mm"}));
         assert_eq!(units["kind"]["action"]["help"]["msg"]["id"], "status.units_tip");
         {
-            let _language = solidcraft_ui_text::scope("de");
-            let tip = solidcraft_ui_text::tr_by_id("status.units_tip");
+            let _language = forma_ui_text::scope("de");
+            let tip = forma_ui_text::tr_by_id("status.units_tip");
             assert_ne!(tip, "status.units_tip");
             assert_eq!(view["strings"]["status.units_tip"], tip);
         }
@@ -3872,7 +3867,7 @@ pub(crate) mod tests {
         let finish = json!({"action": "finish", "movement": movement});
         let r = joint_drive(&mut h, &other, json!({"action": "update", "movement": movement, "value": 15}));
         assert_eq!(r["ok"], true, "{r}");
-        crate::documents::open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        crate::documents::open_tab(&mut h.app, forma_engine_app::session()).unwrap();
         crate::documents::switch(&mut h.app, 0);
         assert_eq!(h.app.session.document_id, document_id);
         assert_eq!(joint_drive(&mut h, &other, finish)["ok"], false);
@@ -3995,8 +3990,8 @@ pub(crate) mod tests {
     fn panel_command_app() -> crate::SolveApp {
         use crate::panel_runtime::*;
         let h = PanelMountHarness::new(false).unwrap();
-        let catalogue = solidcraft_engine::panels::fixture_command_catalogue(h.runtime.layout().registry()).unwrap();
-        let mut app = crate::SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let catalogue = forma_engine::panels::fixture_command_catalogue(h.runtime.layout().registry()).unwrap();
+        let mut app = crate::SolveApp::new(forma_engine::Session::default(), Default::default());
         app.enable_panel_runtime(h.runtime, Box::<FakeAppPanelServices>::default()).unwrap();
         app.panel_runtime_mut().unwrap().set_command_adapters(Box::new(catalogue), Box::new(FakeNativeAdapter::new(false))).unwrap();
         app.enable_universal_panel_host(HostOptions::default()).unwrap();
@@ -4004,7 +3999,7 @@ pub(crate) mod tests {
         app
     }
     fn prepare_panel_commands(app: &mut crate::SolveApp) {
-        use solidcraft_engine::panels::{LogicalRect, Point, Size};
+        use forma_engine::panels::{LogicalRect, Point, Size};
         let capacity = LogicalRect { origin: Point { x: 0.0, y: 0.0 }, size: Size { width: 1400.0, height: 1000.0 } };
         app.panel_runtime.as_mut().unwrap().prepare_host(&app.session, capacity).unwrap();
     }
@@ -4024,7 +4019,7 @@ pub(crate) mod tests {
     }
     #[test]
     fn panel_control_single_atomic_batch_and_script_share_live_runtime_without_geometry_or_camera_work() {
-        use solidcraft_engine::panels::ActionSink;
+        use forma_engine::panels::ActionSink;
         let mut single = panel_command_app();
         let mut batch = panel_command_app();
         let mut script = panel_command_app();
@@ -4064,8 +4059,8 @@ pub(crate) mod tests {
     }
     #[test]
     fn panel_control_reports_structured_missing_capability_unknown_fields_and_lifecycle_batch_errors() {
-        use solidcraft_engine::panels::ActionSink;
-        let mut disabled = crate::SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        use forma_engine::panels::ActionSink;
+        let mut disabled = crate::SolveApp::new(forma_engine::Session::default(), Default::default());
         let reply = panel_control(&mut disabled, "engine.execute", json!({"command":"layout.get"}));
         assert_eq!(reply["ok"], false);
         assert_eq!(reply["panel_error"]["rule"], "capability");
@@ -4252,9 +4247,9 @@ pub(crate) mod tests {
         assert!(matches!(h.app.blur.capability(), crate::blur::Capability::Unavailable(_)), "clearing a fixture cannot manufacture a GPU");
     }
 
+    use forma_engine::panels::ActionSink;
+    use forma_engine::{Sel, Session};
     use serde_json::json;
-    use solidcraft_engine::panels::ActionSink;
-    use solidcraft_engine::{Sel, Session};
 
     use super::*;
     use crate::Services;
@@ -4269,7 +4264,7 @@ pub(crate) mod tests {
             let evaluations = app.session.evaluation_count();
             let undo = app.session.undo.len();
             let before = crate::panel_runtime::inspect_host_specimen(app).unwrap();
-            let command = solidcraft_engine_app::find_command("panel.focus.next").unwrap();
+            let command = forma_engine_app::find_command("panel.focus.next").unwrap();
             let interactive = crate::render_workspace::interactive_command_info(app, command);
             let commands = execute(app, "engine.commands", json!({})).unwrap();
             let row = commands.as_array().unwrap().iter().find(|row| row["id"] == "panel.focus.next").unwrap();
@@ -4318,9 +4313,9 @@ pub(crate) mod tests {
         let section = h.app.universal_panel_frame().unwrap().layout.sections[0].section.clone();
         let stale_revision = h.app.universal_panel_frame().unwrap().layout.revision;
         h.app
-            .dispatch_panel_layout(solidcraft_engine::panels::LayoutAction::Apply {
+            .dispatch_panel_layout(forma_engine::panels::LayoutAction::Apply {
                 expected_revision: Some(stale_revision),
-                mutations: vec![solidcraft_engine::panels::Mutation::Collapse { section, collapsed: true }],
+                mutations: vec![forma_engine::panels::Mutation::Collapse { section, collapsed: true }],
             })
             .unwrap();
         assert_ne!(h.app.panel_runtime().unwrap().layout().inspect().revision, stale_revision);
@@ -4601,7 +4596,7 @@ pub(crate) mod tests {
         click_visible_guard(&mut h, &guard);
         h.step(&json!({"panel_fixture":{"enabled":false}})).unwrap();
         let layout = h.app.panel_runtime().unwrap().layout().layout();
-        let browser = solidcraft_engine::panels::InstanceId::new("browser").unwrap();
+        let browser = forma_engine::panels::InstanceId::new("browser").unwrap();
         assert!(layout.instance(&browser).is_ok(), "the workspace restores production panels after teardown");
     }
 
@@ -4615,7 +4610,7 @@ pub(crate) mod tests {
             local: crate::panel_runtime::FakeLocalServices,
         }
         impl crate::panel_runtime::AppPanelServices for Provider {
-            fn refresh_read_only(&mut self, _: &Session) -> solidcraft_engine::panels::PanelResult<()> {
+            fn refresh_read_only(&mut self, _: &Session) -> forma_engine::panels::PanelResult<()> {
                 Ok(())
             }
             fn services(&mut self) -> crate::panel_runtime::ContentServices<'_> {
@@ -5211,14 +5206,14 @@ pub(crate) mod tests {
     #[test]
     fn a_tab_opening_and_closing_is_reported_with_its_path() {
         static WATCH: DocumentWatch = DocumentWatch::new();
-        let dir = std::env::temp_dir().join(format!("solidcraft-design-events-tabs-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-design-events-tabs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let second = dir.join("second.solidcraft");
-        let mut other = solidcraft_engine_app::session();
+        let mut other = forma_engine_app::session();
         other.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         other.execute("file.save_as", &json!({"path": second.to_string_lossy()})).unwrap();
         let opened = || {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = forma_engine_app::session();
             s.execute("doc.open", &json!({"path": second.to_string_lossy()})).unwrap();
             s
         };
@@ -5295,7 +5290,7 @@ pub(crate) mod tests {
     #[test]
     fn a_design_is_reported_opened_before_its_save() {
         static WATCH: DocumentWatch = DocumentWatch::new();
-        let dir = std::env::temp_dir().join(format!("solidcraft-design-events-order-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-design-events-order-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut h = crate::scenario::Harness::new();
         h.app.design_watch = &WATCH;
@@ -5318,7 +5313,7 @@ pub(crate) mod tests {
     #[test]
     fn save_as_reports_the_file_it_left_and_a_first_save_has_none() {
         static WATCH: DocumentWatch = DocumentWatch::new();
-        let dir = std::env::temp_dir().join(format!("solidcraft-design-events-saves-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-design-events-saves-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (first, second) = (dir.join("first.solidcraft"), dir.join("second.solidcraft"));
         let mut h = crate::scenario::Harness::new();
@@ -5347,7 +5342,7 @@ pub(crate) mod tests {
     #[test]
     fn file_save_to_another_path_names_the_file_it_left() {
         static WATCH: DocumentWatch = DocumentWatch::new();
-        let dir = std::env::temp_dir().join(format!("solidcraft-design-events-file-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-design-events-file-save-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (first, second) = (dir.join("first.solidcraft"), dir.join("second.solidcraft"));
         let mut h = crate::scenario::Harness::new();
@@ -5393,7 +5388,7 @@ pub(crate) mod tests {
     #[test]
     fn nothing_is_kept_while_nobody_is_subscribed() {
         static WATCH: DocumentWatch = DocumentWatch::new();
-        let dir = std::env::temp_dir().join(format!("solidcraft-design-events-idle-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-design-events-idle-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut h = crate::scenario::Harness::new();
         h.app.design_watch = &WATCH;
@@ -5436,11 +5431,11 @@ pub(crate) mod tests {
     /// answers it without clicking: Discard deletes the autosave and closes the prompt.
     #[test]
     fn inspect_reports_the_recovery_prompt_and_ui_recover_discards() {
-        use solidcraft_engine::recovery::{Autosaver, orphans};
-        let dir = std::env::temp_dir().join(format!("solidcraft-recover-prompt-{}", std::process::id()));
+        use forma_engine::recovery::{Autosaver, orphans};
+        let dir = std::env::temp_dir().join(format!("forma-recover-prompt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         // An app that crashed with an unsaved box: its autosave is left unlocked.
-        let mut crashed = solidcraft_engine_app::session();
+        let mut crashed = forma_engine_app::session();
         crashed.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         let mut a = Autosaver::new(&dir, std::time::Duration::from_secs(3600)).unwrap();
         assert!(a.save(&crashed).unwrap());
@@ -5465,10 +5460,10 @@ pub(crate) mod tests {
     /// limit refuses keeps its entry offered.
     #[test]
     fn ui_recover_refuses_a_non_string_id_and_keeps_an_entry_the_limit_refuses() {
-        use solidcraft_engine::recovery::{Autosaver, orphans};
-        let dir = std::env::temp_dir().join(format!("solidcraft-recover-refuse-{}", std::process::id()));
+        use forma_engine::recovery::{Autosaver, orphans};
+        let dir = std::env::temp_dir().join(format!("forma-recover-refuse-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let mut crashed = solidcraft_engine_app::session();
+        let mut crashed = forma_engine_app::session();
         crashed.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         let mut a = Autosaver::new(&dir, std::time::Duration::from_secs(3600)).unwrap();
         assert!(a.save(&crashed).unwrap());
@@ -5512,10 +5507,10 @@ pub(crate) mod tests {
         if !crate::gpu::test_picture_renderer() {
             return;
         }
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let mut app = SolveApp::new(s, Services::default());
-        let dir = std::env::temp_dir().join(format!("solidcraft-render-theme-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-render-theme-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         use crate::theme::ViewportTheme;
         for (window, view) in
@@ -5533,7 +5528,7 @@ pub(crate) mod tests {
                 *counts.entry(img.get_pixel(x, 0).0).or_insert(0) += 1;
             }
             let top = counts.into_iter().max_by_key(|(_, n)| *n).map(|(c, _)| c).unwrap();
-            let want = if dark { solidcraft_theme::Tokens::dark() } else { solidcraft_theme::Tokens::light() }.viewport_top;
+            let want = if dark { forma_theme::Tokens::dark() } else { forma_theme::Tokens::light() }.viewport_top;
             let near = top.iter().zip([want.r(), want.g(), want.b()]).all(|(a, b)| a.abs_diff(b) <= 2);
             assert!(near, "{theme}: the render's top row is {top:?}, the view's background {want:?}");
         }
@@ -5547,10 +5542,10 @@ pub(crate) mod tests {
         if !crate::gpu::test_picture_renderer() {
             return;
         }
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let mut app = SolveApp::new(s, Services::default());
-        let dir = std::env::temp_dir().join(format!("solidcraft-render-section-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-render-section-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let whole = render(&mut app, &dir.join("whole.png"));
         app.session.selection = vec![Sel::Plane { name: "XZ".into(), feature: None }];
@@ -5612,12 +5607,12 @@ pub(crate) mod tests {
         if !crate::gpu::test_picture_renderer() {
             return;
         }
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20, "corner": [10, -15, -10]})).unwrap();
         let mut app = SolveApp::new(s, Services::default());
         app.preferences.hide_origin = crate::prefs::OriginDisplay::Shown;
-        app.cam.set_view(solidcraft_viewport::StandardView::Front);
-        let dir = std::env::temp_dir().join(format!("solidcraft-render-guides-{}", std::process::id()));
+        app.cam.set_view(forma_viewport::StandardView::Front);
+        let dir = std::env::temp_dir().join(format!("forma-render-guides-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("shot.png");
         // Every picture is compared byte for byte, so each must come from the same renderer.
@@ -5643,7 +5638,7 @@ pub(crate) mod tests {
             if got == *want {
                 return;
             }
-            let kept = std::env::temp_dir().join(format!("solidcraft-render-guides-failed-{}", std::process::id()));
+            let kept = std::env::temp_dir().join(format!("forma-render-guides-failed-{}", std::process::id()));
             let _ = std::fs::create_dir_all(&kept);
             let _ = std::fs::write(kept.join(format!("{step}-got.png")), &got);
             let _ = std::fs::write(kept.join(format!("{step}-want.png")), want);
@@ -5673,7 +5668,7 @@ pub(crate) mod tests {
     }
 
     /// Every part of a scene, to tell two scenes apart (`Scene` has no `PartialEq`).
-    fn scene_parts(scene: &solidcraft_viewport::Scene) -> String {
+    fn scene_parts(scene: &forma_viewport::Scene) -> String {
         use std::fmt::Write;
         let mut s = String::new();
         for m in &scene.meshes {
@@ -5712,7 +5707,7 @@ pub(crate) mod tests {
     /// frame, the Section Analysis dialog's preview.
     #[test]
     fn a_model_render_beside_the_window_builds_the_windows_scene() {
-        let mut app = SolveApp::new(solidcraft_engine_app::session(), Services::default());
+        let mut app = SolveApp::new(forma_engine_app::session(), Services::default());
         app.run("solid.box", json!({"corner": [0, 0, 0], "length": 40, "width": 30, "height": 20})).unwrap();
         app.run("component.create", json!({"name": "Slider"})).unwrap();
         app.run("solid.box", json!({"corner": [50, 0, 0], "length": 10, "width": 10, "height": 10, "operation": "new_body"})).unwrap();
@@ -5739,8 +5734,8 @@ pub(crate) mod tests {
         app.session.colored_components = Some(());
         assert!(same(&mut app, "the components' colours") != plain);
         app.session.colored_components = None;
-        app.session.analysis = Some(solidcraft_engine::SurfaceAnalysis::Zebra { stripes: 12.0 });
-        app.session.isocurves = vec![solidcraft_engine::IsoPick { body: "Body1".into(), at: cad_values::Vec3::new(20.0, 15.0, 20.0), count: 3 }];
+        app.session.analysis = Some(forma_engine::SurfaceAnalysis::Zebra { stripes: 12.0 });
+        app.session.isocurves = vec![forma_engine::IsoPick { body: "Body1".into(), at: cad_values::Vec3::new(20.0, 15.0, 20.0), count: 3 }];
         assert!(same(&mut app, "a surface analysis and its curves") != plain);
         app.session.analysis = None;
         app.session.isocurves.clear();
@@ -5750,7 +5745,7 @@ pub(crate) mod tests {
         let occurrence = app.session.doc.occurrences[0].clone();
         let mut moved = occurrence.transform;
         moved[3][0] += 25.0;
-        app.session.drag_preview = Some(solidcraft_engine::DragPreview {
+        app.session.drag_preview = Some(forma_engine::DragPreview {
             design: std::sync::Arc::clone(&app.session.doc),
             moves: [(occurrence.id, moved)].into_iter().collect(),
         });
@@ -5763,10 +5758,10 @@ pub(crate) mod tests {
         assert!(same(&mut app, "the Section Analysis dialog's preview") != plain);
         app.dialog = None;
         // A Thickness analysis is drawn on the window's thread, which shows only what is measured.
-        app.session.analysis = Some(solidcraft_engine::SurfaceAnalysis::Thickness {
+        app.session.analysis = Some(forma_engine::SurfaceAnalysis::Thickness {
             min: 1.0,
             max: None,
-            method: solidcraft_engine::ThicknessMethod::Ray,
+            method: forma_engine::ThicknessMethod::Ray,
             focus: false,
             edge_margin: 0.0,
         });
@@ -5778,7 +5773,7 @@ pub(crate) mod tests {
     /// with its checks running), the render settles them and is drawn beside the window.
     #[test]
     fn a_model_render_beside_the_window_settles_checks_that_have_ended() {
-        let mut app = SolveApp::new(solidcraft_engine_app::session(), Services::default());
+        let mut app = SolveApp::new(forma_engine_app::session(), Services::default());
         app.run("solid.box", json!({"corner": [0, 0, 0], "length": 40, "width": 30, "height": 20})).unwrap();
         app.session.settle_feature_checks(true);
         let (req, _reply) = ControlRequest::new("ui.render", json!({"width": 64, "height": 48}));
@@ -5849,7 +5844,7 @@ pub(crate) mod tests {
     #[test]
     fn excluded_control_view_commands_leave_a_cold_component_world_unplaced() {
         for id in ["view.grid", "VIEW.GRID", "view.tool.zoom", "VIEW.TOOL.ZOOM"] {
-            let mut saved = solidcraft_engine_app::session();
+            let mut saved = forma_engine_app::session();
             saved.execute("solid.box", &json!({"length":10,"width":10,"height":10,"body_name":"Cube"})).unwrap();
             saved.execute("component.from_bodies", &json!({"bodies":["Cube"]})).unwrap();
             let mut h = crate::scenario::Harness::new();
@@ -5978,7 +5973,7 @@ pub(crate) mod tests {
             };
 
             // (a) Earlier steps 0..2 executed exactly once (never re-executed on grouped-run failure).
-            let locale = solidcraft_ui_text::Locale::for_language(&h.app.preferences.language);
+            let locale = forma_ui_text::Locale::for_language(&h.app.preferences.language);
             let sphere_echo = tr!(locale, "ui.command_done", command = crate::agent_label::name_in(locale, "solid.sphere").as_str());
             let param_echo = tr!(locale, "ui.command_done", command = crate::agent_label::name_in(locale, "parameters.add").as_str());
             let log_tail = &h.app.session.log[log_start..];
@@ -6062,7 +6057,7 @@ pub(crate) mod tests {
         assert!(restored.is_ok(), "outer checkpoint must not be evicted: {restored:?}");
     }
 
-    /// `SOLIDCRAFT_AGENT_BACKGROUND_CHECKS` is off unless set to a yes.
+    /// `FORMA_AGENT_BACKGROUND_CHECKS` is off unless set to a yes.
     #[test]
     fn agent_background_checks_are_opt_in() {
         for v in [None, Some(""), Some("0"), Some("no"), Some("off")] {
@@ -6355,7 +6350,7 @@ pub(crate) mod tests {
         assert_eq!((after["bodies"].clone(), after["undo"].clone()), (before["bodies"].clone(), before["undo"].clone()), "nothing ran: {after}");
         // Strict checking refuses a broken contract up front too; off, the step runs (and the
         // box command reads what it knows).
-        h.app.session.param_check = solidcraft_engine::schema::ParamCheck::Strict;
+        h.app.session.param_check = forma_engine::schema::ParamCheck::Strict;
         let steps = json!([
             {"command": "solid.sphere", "params": {"radius": 3}},
             {"command": "solid.box", "params": {"lenght": 10, "width": 10, "height": 10}},
@@ -6365,7 +6360,7 @@ pub(crate) mod tests {
         assert!(v["result"]["failed"]["error"].as_str().is_some_and(|e| e.contains("lenght")), "{v}");
         assert_eq!(inspect(&mut h)["bodies"], before["bodies"], "nothing ran");
         // `view.pick` is answered by the app, outside the command registry: not refused.
-        h.app.session.param_check = solidcraft_engine::schema::ParamCheck::Off;
+        h.app.session.param_check = forma_engine::schema::ParamCheck::Off;
         let v = batch(&mut h, json!({"commands": [{"command": "view.pick", "params": {"x": 1, "y": 1}}]}));
         assert!(!v["result"]["failed"]["error"].as_str().is_some_and(|e| e.starts_with("unknown command")), "{v}");
     }
@@ -6375,7 +6370,7 @@ pub(crate) mod tests {
     /// afterwards. A command that switches designs keeps the app's level.
     #[test]
     fn a_request_carries_its_own_param_check_level() {
-        use solidcraft_engine::schema::ParamCheck;
+        use forma_engine::schema::ParamCheck;
         let mut h = crate::scenario::Harness::new();
         let before = inspect(&mut h);
         let warning = "unknown key `operaton`; did you mean `operation`?";
@@ -6481,7 +6476,7 @@ pub(crate) mod tests {
     #[test]
     fn engine_batch_stays_inside_allow_paths() {
         let mut h = crate::scenario::Harness::new();
-        let base = vfs::temp_dir().join(format!("solidcraft-batch-scope-{}", std::process::id()));
+        let base = vfs::temp_dir().join(format!("forma-batch-scope-{}", std::process::id()));
         let (root, out) = (base.join("root"), base.join("out"));
         std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(&out).unwrap();
@@ -6506,14 +6501,14 @@ pub(crate) mod tests {
     #[test]
     fn file_loads_stay_inside_allow_paths() {
         let mut h = crate::scenario::Harness::new();
-        let base = vfs::temp_dir().join(format!("solidcraft-load-scope-{}", std::process::id()));
+        let base = vfs::temp_dir().join(format!("forma-load-scope-{}", std::process::id()));
         let (root, out) = (base.join("root"), base.join("out"));
         std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(&out).unwrap();
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         for d in [&root, &out] {
-            std::fs::write(d.join("part.solidcraft"), solidcraft_engine::io::write_design(&s.doc).unwrap()).unwrap();
+            std::fs::write(d.join("part.solidcraft"), forma_engine::io::write_design(&s.doc).unwrap()).unwrap();
         }
         s.execute("file.export", &json!({"path": out.join("part.step").to_string_lossy()})).unwrap();
         let load = |command: &str, d: &std::path::Path, file: &str| json!({"command": command, "params": {"path": d.join(file).to_string_lossy()}, "allow_paths": [root.to_string_lossy()]});
@@ -6548,7 +6543,7 @@ pub(crate) mod tests {
 
     #[test]
     fn existing_single_body_control_queries_keep_the_current_camera_and_history() {
-        let mut saved = solidcraft_engine_app::session();
+        let mut saved = forma_engine_app::session();
         saved.execute("solid.box", &json!({"length":80,"width":50,"height":12,"body_name":"Subject"})).unwrap();
         let mut h = crate::scenario::Harness::new();
         crate::documents::open_tab(&mut h.app, Session::opened((*saved.doc).clone(), None)).unwrap();
@@ -6619,7 +6614,7 @@ pub(crate) mod tests {
             h.frames(4);
             let part_path = h.dir.join("part.sc");
             let assembly_path = h.dir.join("assembly.sc");
-            let mut part = solidcraft_engine_app::session();
+            let mut part = forma_engine_app::session();
             part.execute("solid.box", &json!({"length":80,"width":50,"height":12,"body_name":"Subject"})).unwrap();
             part.execute("file.save", &json!({"path":part_path})).unwrap();
             let component = h.app.run("component.insert_design", json!({"path":part_path})).unwrap()["component"].as_u64().unwrap();
@@ -6700,10 +6695,10 @@ pub(crate) mod tests {
     /// those folders; the same request without it, like the user's own dialogs, is unconfined.
     #[test]
     fn requests_with_allow_paths_stay_inside_them() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         let mut app = SolveApp::new(s, Services::default());
-        let base = vfs::temp_dir().join(format!("solidcraft-control-scope-{}", std::process::id()));
+        let base = vfs::temp_dir().join(format!("forma-control-scope-{}", std::process::id()));
         let (root, out) = (base.join("root"), base.join("out"));
         std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(&out).unwrap();
@@ -6760,7 +6755,7 @@ pub(crate) mod tests {
     /// in a later frame, outside the request's scope, as before.)
     #[test]
     fn screenshots_are_written_through_vfs_with_the_same_reply() {
-        let base = vfs::temp_dir().join(format!("solidcraft-shot-scope-{}", std::process::id()));
+        let base = vfs::temp_dir().join(format!("forma-shot-scope-{}", std::process::id()));
         let (root, out) = (base.join("root"), base.join("out"));
         std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(&out).unwrap();
@@ -6781,7 +6776,7 @@ pub(crate) mod tests {
     #[test]
     fn a_screenshot_without_a_path_goes_to_the_vfs_temporary_folder() {
         let image = egui::ColorImage::new([4, 3], vec![egui::Color32::GREEN; 12]);
-        let path = vfs::temp_dir().join("solidcraft-shot.png");
+        let path = vfs::temp_dir().join("forma-shot.png");
         let reply = save_screenshot(&image, None);
         assert_eq!(reply, json!({"ok": true, "result": {"path": path.to_string_lossy(), "width": 4, "height": 3}}));
         assert!(path.is_file());
@@ -6793,10 +6788,10 @@ pub(crate) mod tests {
     /// `vfs::MAX_DESIGN_FOLDERS` folders is refused.
     #[test]
     fn a_requests_design_folders_count_as_the_open_designs() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         let mut app = SolveApp::new(s, Services::default());
-        let base = vfs::temp_dir().join(format!("solidcraft-control-design-folders-{}", std::process::id()));
+        let base = vfs::temp_dir().join(format!("forma-control-design-folders-{}", std::process::id()));
         let (root, proj, out) = (base.join("root"), base.join("proj"), base.join("out"));
         for d in [&root, &proj.join(".git"), &out] {
             std::fs::create_dir_all(d).unwrap();
@@ -6837,7 +6832,7 @@ pub(crate) mod tests {
     fn scoped_caller_cannot_edit_or_read_active_design_outside_its_folders() {
         let mut app = SolveApp::new(Session::default(), Services::default());
         let ctx = crate::fonts::test_context();
-        let base = vfs::temp_dir().join(format!("solidcraft-control-two-sessions-{}", std::process::id()));
+        let base = vfs::temp_dir().join(format!("forma-control-two-sessions-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (dir_a, dir_b) = (base.join("dirA"), base.join("dirB"));
         std::fs::create_dir_all(&dir_a).unwrap();
@@ -7012,7 +7007,7 @@ pub(crate) mod tests {
     /// changes nothing.
     #[test]
     fn ui_camera_reads_sets_and_replays_the_view() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         for (name, x) in [("A", 0), ("B", 100)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -7112,7 +7107,7 @@ pub(crate) mod tests {
     /// the given values, driving nothing yet. A param it doesn't take is refused and closes it.
     #[test]
     fn ui_start_params_open_drive_joints_where_asked() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         for (name, x) in [("A", 0), ("B", 30), ("C", 60)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -7160,7 +7155,7 @@ pub(crate) mod tests {
     /// tool windows (Parameters, Bill of Materials) are reported by the command that opens them.
     #[test]
     fn dialogs_and_tool_windows_are_reported_as_data() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let mut h = crate::scenario::Harness::new();
         *h.app = SolveApp::new(s, Services::default());
@@ -7210,7 +7205,7 @@ pub(crate) mod tests {
     #[test]
     fn ui_home_refuses_a_sample_index_that_names_no_sample() {
         let mut h = crate::scenario::Harness::new();
-        let count = solidcraft_engine::sample::samples().len();
+        let count = forma_engine::sample::samples().len();
         for bad in [json!({"sample": count}), json!({"sample": 99}), json!({"sample": -1})] {
             let r = h.call("ui.home", bad.clone());
             assert_eq!(r["ok"], false, "{bad}: {r}");
@@ -7233,8 +7228,8 @@ pub(crate) mod tests {
     fn a_reply_from_a_framed_design_replays_and_keeps_its_frame() {
         let mut h = crate::scenario::Harness::new();
         h.call("engine.execute", json!({"command": "solid.box", "params": {"length": 20, "width": 10, "height": 5}}));
-        let mut cam = solidcraft_viewport::Camera::default();
-        cam.set_view(solidcraft_viewport::StandardView::Right);
+        let mut cam = forma_viewport::Camera::default();
+        cam.set_view(forma_viewport::StandardView::Right);
         cam.pitch = 0.2;
         h.call("engine.execute", json!({"command": "view.frame", "params": {"set": "front", "camera": cam}}));
         h.frames(3);
@@ -7256,8 +7251,8 @@ pub(crate) mod tests {
         h.frames(3);
         // A frameless design's Home, so the framed one below is shown to differ from it.
         let plain_home = h.app.cam.back();
-        let mut cam = solidcraft_viewport::Camera::default();
-        cam.set_view(solidcraft_viewport::StandardView::Right);
+        let mut cam = forma_viewport::Camera::default();
+        cam.set_view(forma_viewport::StandardView::Right);
         cam.pitch = 0.2;
         h.call("engine.execute", json!({"command": "view.frame", "params": {"set": "front", "camera": cam}}));
         h.call("ui.view", json!({"view": "home"}));
@@ -7286,16 +7281,16 @@ pub(crate) mod tests {
     fn a_reply_from_another_frame_replays_to_the_same_view() {
         let mut h = crate::scenario::Harness::new();
         h.call("engine.execute", json!({"command": "solid.box", "params": {"length": 20, "width": 10, "height": 5}}));
-        let mut right = solidcraft_viewport::Camera::default();
-        right.set_view(solidcraft_viewport::StandardView::Right);
+        let mut right = forma_viewport::Camera::default();
+        right.set_view(forma_viewport::StandardView::Right);
         right.pitch = 0.2;
         h.call("engine.execute", json!({"command": "view.frame", "params": {"set": "front", "camera": right}}));
         h.frames(3);
         let read = h.call("ui.camera", Value::Null)["result"].clone();
         let before = h.app.cam.back();
         h.call("engine.execute", json!({"command": "view.frame", "params": {"reset": true}}));
-        let mut front = solidcraft_viewport::Camera::default();
-        front.set_view(solidcraft_viewport::StandardView::Front);
+        let mut front = forma_viewport::Camera::default();
+        front.set_view(forma_viewport::StandardView::Front);
         h.call("engine.execute", json!({"command": "view.frame", "params": {"set": "top", "camera": front}}));
         h.frames(3);
         let again = h.call("ui.camera", read.clone());
@@ -7318,8 +7313,8 @@ pub(crate) mod tests {
         let read = h.call("ui.camera", Value::Null)["result"].clone();
         assert_eq!(read["frame"], Value::Null, "a reply always says its frame: {read}");
         let before = h.app.cam.back();
-        let mut front = solidcraft_viewport::Camera::default();
-        front.set_view(solidcraft_viewport::StandardView::Front);
+        let mut front = forma_viewport::Camera::default();
+        front.set_view(forma_viewport::StandardView::Front);
         h.call("engine.execute", json!({"command": "view.frame", "params": {"set": "top", "camera": front}}));
         h.frames(3);
         let frame = h.app.session.doc.view_frame;
@@ -7352,7 +7347,7 @@ pub(crate) mod tests {
     /// ui.view home replies with the design's frame.
     #[test]
     fn home_turns_into_the_designs_orientation_everywhere() {
-        use solidcraft_viewport::{Camera, StandardView};
+        use forma_viewport::{Camera, StandardView};
         let mut h = crate::scenario::Harness::new();
         h.call("engine.execute", json!({"command": "solid.box", "params": {"length": 20, "width": 10, "height": 5}}));
         // Home looks along -Y (the Front view); the new Front below looks along +X, so the two differ.
@@ -7409,7 +7404,7 @@ pub(crate) mod tests {
     /// and never leak unsent drafts to `chat_turn: Some(...)` callers.
     #[test]
     fn document_selection_exposes_active_composer_pills_to_external_callers_only() {
-        use solidcraft_engine::Sel;
+        use forma_engine::Sel;
         let mut h = crate::scenario::Harness::new();
         h.app.run("solid.box", json!({"length": 40, "width": 30, "height": 20, "body_name": "Body1"})).expect("a box");
         let face = h.app.session.execute("model.faces", &json!({"body": "Body1"})).expect("faces")["faces"][0].clone();
@@ -7458,7 +7453,7 @@ pub(crate) mod tests {
         h.app.session.selection = vec![face_sel.clone()];
         let combined = h.call("document.selection", json!({}));
         let combined_text = combined["result"]["selection"].as_str().expect("viewport selection");
-        assert!(combined_text.starts_with("[Selected in SolidCraft right now:"), "{combined_text}");
+        assert!(combined_text.starts_with("[Selected in FORMA right now:"), "{combined_text}");
         assert!(!combined_text.contains("Picked context in Assistant composer:"), "{combined_text}");
         assert!(combined["result"].get("picked_context").is_some(), "{combined}");
 
@@ -7468,7 +7463,7 @@ pub(crate) mod tests {
             panic!("expected synchronous outcome");
         };
         let turn_text2 = turn_reply2["result"]["selection"].as_str().expect("viewport selection");
-        assert!(turn_text2.starts_with("[Selected in SolidCraft right now:"), "{turn_text2}");
+        assert!(turn_text2.starts_with("[Selected in FORMA right now:"), "{turn_text2}");
         assert!(!turn_text2.contains("Picked context in Assistant composer:"), "{turn_text2}");
         assert!(turn_reply2["result"].get("picked_context").is_none(), "{turn_reply2}");
         h.app.session.selection.clear();

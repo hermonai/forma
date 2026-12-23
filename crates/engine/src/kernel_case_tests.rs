@@ -42,7 +42,7 @@ fn a_refused_fillet_rebuilds_as_a_rig_entry_with_its_code() {
     assert!(last["error"].is_string(), "{last}");
     assert_eq!(last["code"], json!({"call": code.call, "kind": code.kind, "operation": code.operation}));
     assert_eq!(entry["records"], format!("{}.bodies.json.gz", case.name));
-    assert_eq!((entry["solidcraft"].as_str(), entry["operation_expressible"].as_bool()), (Some("abc123"), Some(true)));
+    assert_eq!((entry["forma"].as_str(), entry["operation_expressible"].as_bool()), (Some("abc123"), Some(true)));
     // every body a call takes is a record given or an earlier call's output
     let records = gunzip(&case.bodies);
     let mut have: Vec<String> = records.as_object().unwrap().keys().cloned().collect();
@@ -77,7 +77,7 @@ fn a_case_holds_no_name_the_applications_error_quotes() {
     let s = wall();
     let fillet = json!({"edges": [[15, 0, 10], [15, 2, 10]], "radius": "1.5 mm"});
     let mut scratch = s.scratch();
-    let case = solidcraft_kernel::kernel_case("solid.fillet", "abc123", || {
+    let case = forma_kernel::kernel_case("solid.fillet", "abc123", || {
         scratch.execute("solid.fillet", &fillet).map_err(|e| format!("feature `Customer bracket` on body `Secret wall`: {e}"))
     })
     .unwrap();

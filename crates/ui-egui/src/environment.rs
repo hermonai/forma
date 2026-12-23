@@ -2,7 +2,7 @@
 //! tools in the header, and leave with Finish or Cancel: Sketch, Assemble and Form.
 //!
 //! An environment has two halves. The engine half is its row in the mode table
-//! (`solidcraft_engine::cmd::mode`): the commands that enter it, Finish and Cancel, what each
+//! (`forma_engine::cmd::mode`): the commands that enter it, Finish and Cancel, what each
 //! other command does while it is open (works inside it, finishes it first, or waits), the design
 //! as it was entered, for Cancel, and the undo steps taken in it, which Finish folds into one.
 //! The UI half is [`ContextualEnvironment`] here: the contextual tab it opens in the header, the
@@ -14,8 +14,8 @@
 //! asks [`ENVIRONMENTS`] instead, so a new environment gets all of it by adding a row there and a
 //! row in the engine's mode table. `docs/design/contextual-environments.md` has the survey.
 
-use solidcraft_engine::cmd::mode::{self, Mode};
-use solidcraft_engine::doc::FeatureKind;
+use forma_engine::cmd::mode::{self, Mode};
+use forma_engine::doc::FeatureKind;
 
 use crate::SolveApp;
 
@@ -169,13 +169,13 @@ impl ContextualEnvironment for Assemble {
 
     fn card_title(&self, app: &SolveApp) -> Option<String> {
         crate::assemble_snap::bar_shown(app).then(|| {
-            let label = solidcraft_engine::find_command("assemble.begin").map_or("", |spec| spec.label);
+            let label = forma_engine::find_command("assemble.begin").map_or("", |spec| spec.label);
             app.tr_command("assemble.begin", label).to_owned()
         })
     }
 
     fn card_icon(&self) -> &'static str {
-        solidcraft_engine::find_command("assemble.begin").map_or("component", |spec| spec.icon)
+        forma_engine::find_command("assemble.begin").map_or("component", |spec| spec.icon)
     }
 
     fn card_rows(&self, app: &mut SolveApp, ui: &mut egui::Ui) {
@@ -206,7 +206,7 @@ impl ContextualEnvironment for Assemble {
 pub(crate) struct Form;
 
 /// The contextual tab Form opens while a Form is edited.
-pub(crate) const FORM_TAB: &str = solidcraft_engine::ribbon::FORM_TAB;
+pub(crate) const FORM_TAB: &str = forma_engine::ribbon::FORM_TAB;
 
 impl ContextualEnvironment for Form {
     fn mode(&self) -> Mode {
@@ -242,7 +242,7 @@ impl ContextualEnvironment for Form {
     }
 
     fn card_icon(&self) -> &'static str {
-        solidcraft_engine::find_command("form.prototype.create").map_or("edit", |spec| spec.icon)
+        forma_engine::find_command("form.prototype.create").map_or("edit", |spec| spec.icon)
     }
 
     fn card_rows(&self, app: &mut SolveApp, ui: &mut egui::Ui) {

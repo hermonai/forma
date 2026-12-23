@@ -1,4 +1,4 @@
-//! Robustness checks on random inputs (`solidcraft-cli fuzz`, docs/robustness.md): a small
+//! Robustness checks on random inputs (`forma fuzz`, docs/robustness.md): a small
 //! seeded random generator, and the boolean volume identity on random pairs of primitives
 //! placed on a coarse grid, so coincident faces and tangencies come up often.
 
@@ -6,7 +6,7 @@ use solidcore_record::Vec3;
 
 /// The generator, the primitives and a check's findings: kernel-api's values, so a build with no
 /// kernel names them too.
-pub use solidcraft_kernel_api::fuzz::{BoolCase, Rng, Shape, boolean_shapes};
+pub use forma_kernel_api::fuzz::{BoolCase, Rng, Shape, boolean_shapes};
 
 use crate::{Body, BoolOp, boolean, box_solid, cylinder, measure, sphere, torus};
 

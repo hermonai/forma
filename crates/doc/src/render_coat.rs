@@ -4,8 +4,8 @@ use crate::{
     DocError, Result,
     render_surface::{RenderBodyTarget, bounded_sequence},
 };
+use forma_viewport::{clear_coat::ClearCoat, flakes::FlakeLayer, surface::srgb8_to_linear};
 use serde::{Deserialize, Serialize};
-use solidcraft_viewport::{clear_coat::ClearCoat, flakes::FlakeLayer, surface::srgb8_to_linear};
 use std::collections::BTreeSet;
 
 /// Matches the existing runtime clear-coat override bound for either executor.

@@ -1,11 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use forma_geom::cell::Format;
+use forma_geom::drawing_sheet::{self, DrawingBorderProfile, Orientation, PaperSize};
+use forma_geom::drawing_view::{NamedView, ProjectedSide};
+use forma_geom::title_block::default_block;
 use serde_json::json;
-use solidcraft_geom::cell::Format;
-use solidcraft_geom::drawing_sheet::{self, DrawingBorderProfile, Orientation, PaperSize};
-use solidcraft_geom::drawing_view::{NamedView, ProjectedSide};
-use solidcraft_geom::title_block::default_block;
 
 use super::*;
 use crate::drawing::view::{View, ViewKind, ViewPlace};

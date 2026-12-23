@@ -5,11 +5,11 @@
 //! `foot + dir · side · (s - x) + axis · z`, a rigid placement, so profile curves stay exact there.
 use cad_geom::det::DetMath;
 use cad_values::{Loop2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::Body;
-use solidcraft_kernel::api::record::brep::Curve;
-use solidcraft_kernel::api::topology::TopoLoop;
-use solidcraft_kernel::offset::Surf;
-use solidcraft_math::prelude::*;
+use forma_kernel::Body;
+use forma_kernel::api::record::brep::Curve;
+use forma_kernel::api::topology::TopoLoop;
+use forma_kernel::offset::Surf;
+use forma_math::prelude::*;
 
 use super::angle;
 
@@ -206,7 +206,7 @@ pub(super) fn tangent_flats(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_kernel::offset::surf_of;
+    use forma_kernel::offset::surf_of;
 
     #[test]
     fn the_planes_tangent_to_a_wall_carry_its_wrap_on() {
@@ -228,10 +228,10 @@ mod tests {
             assert!(matches!(surfaces[f.face], Some(Surf::Plane { .. })));
         }
         // The far end's plane is not tangent, and a wall without its planes has none.
-        let tube = solidcraft_kernel::boolean(
-            &solidcraft_kernel::cylinder(Vec3::ZERO, Vec3::Z, 10., 20.).unwrap(),
-            &solidcraft_kernel::box_solid(Vec3::new(0., -20., -1.), Vec3::new(20., 20., 21.)).unwrap(),
-            solidcraft_kernel::BoolOp::Cut,
+        let tube = forma_kernel::boolean(
+            &forma_kernel::cylinder(Vec3::ZERO, Vec3::Z, 10., 20.).unwrap(),
+            &forma_kernel::box_solid(Vec3::new(0., -20., -1.), Vec3::new(20., 20., 21.)).unwrap(),
+            forma_kernel::BoolOp::Cut,
         )
         .unwrap()
         .unwrap();

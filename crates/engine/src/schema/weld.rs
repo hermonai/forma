@@ -16,10 +16,10 @@ mod tests {
         // the settings weld.create saves (a weld needs picks to be saved: these check the values)
         let s = Session::default();
         let saved = |p: serde_json::Value| crate::cmd::weld::settings_of(&s, &p);
-        for typ in solidcraft_doc::weld::TYPES {
+        for typ in forma_doc::weld::TYPES {
             saved(json!({"weld_type":typ})).unwrap().validate().unwrap();
         }
-        assert_eq!(solidcraft_doc::weld::TYPES.len(), 9);
+        assert_eq!(forma_doc::weld::TYPES.len(), 9);
         for invalid in [
             json!({"weld_type":"groove"}),
             json!({"weld_type":"fillet","process":"MAG"}),
@@ -222,7 +222,7 @@ mod tests {
         assert!(conforms(&schema, &schema, &r), "{r}");
         assert_eq!(r["sequence"], json!([{"step":1,"id":ids[2],"weld":"W3"},{"step":2,"id":ids[0],"weld":"W1"}]), "{r}");
         assert_eq!(saved(&s)["weld_sequence"], json!([ids[2], ids[0]]));
-        let back = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+        let back = forma_doc::format::read(&s.doc.to_json()).unwrap();
         assert_eq!(back.weld_sequence, [ids[2], ids[0]], "read back");
         let undo = s.undo.len();
         s.execute("weld.sequence", &json!({"order":[ids[2], ids[0]]})).unwrap();
@@ -322,15 +322,15 @@ mod tests {
         assert_eq!(r["execution_class"], "EXC2", "{r}");
         assert!(conforms(&schema, &schema, &r), "{r}");
         assert_eq!(saved(&s)["weld_execution_class"], "EXC2");
-        let back = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
-        assert_eq!(back.weld_execution_class, Some(solidcraft_doc::weld::ExecutionClass::Exc2), "read back");
+        let back = forma_doc::format::read(&s.doc.to_json()).unwrap();
+        assert_eq!(back.weld_execution_class, Some(forma_doc::weld::ExecutionClass::Exc2), "read back");
         let undo = s.undo.len();
         s.execute("weld.execution_class", &json!({"class":"EXC2"})).unwrap();
         assert_eq!(s.execute("weld.execution_class", &json!({})).unwrap()["execution_class"], "EXC2");
         assert_eq!(s.undo.len(), undo, "setting the class it has, or reading it, adds no undo step");
         s.execute("weld.execution_class", &json!({"class":"EXC3"})).unwrap();
         s.execute("edit.undo", &json!({})).unwrap();
-        assert_eq!(s.doc.weld_execution_class, Some(solidcraft_doc::weld::ExecutionClass::Exc2), "undone");
+        assert_eq!(s.doc.weld_execution_class, Some(forma_doc::weld::ExecutionClass::Exc2), "undone");
         for wrong in [json!({"class":"EXC5"}), json!({"class":"exc2"}), json!({"class":"EXC1","clear":true}), json!({"level":"EXC1"})] {
             assert!(s.execute("weld.execution_class", &wrong).is_err(), "{wrong}");
         }
@@ -340,7 +340,7 @@ mod tests {
         // a class this build does not know is dropped on reading, not the design
         let mut v = saved(&s);
         v["weld_execution_class"] = json!("EXC9");
-        assert_eq!(solidcraft_doc::format::read(&v.to_string()).unwrap().weld_execution_class, None);
+        assert_eq!(forma_doc::format::read(&v.to_string()).unwrap().weld_execution_class, None);
     }
     /// T355: a fillet's leg up to a plate's edge is measured once, as a number; nothing is saved,
     /// and a pick off the joint's faces is refused in words.
@@ -675,7 +675,7 @@ mod tests {
     /// weld symbols; a key that is no weld is refused, and a deleted weld leaves its groups.
     #[test]
     fn weld_browser_groups() {
-        use solidcraft_doc::{BrowserEntry, ids::ObjectId};
+        use forma_doc::{BrowserEntry, ids::ObjectId};
         let mut s = Session { param_check: ParamCheck::Strict, ..Default::default() };
         let mut weld = |n: u32| {
             let p = crate::tests::tee_weld(&mut s, n, json!({}));
@@ -724,7 +724,7 @@ mod tests {
     /// the design's default (no id), each one undo step; hostile looks are refused.
     #[test]
     fn weld_symbol_look() {
-        use solidcraft_doc::weld_symbol_place::{Font, Look};
+        use forma_doc::weld_symbol_place::{Font, Look};
         let mut s = Session { param_check: ParamCheck::Strict, ..Default::default() };
         let create = crate::tests::tee_weld(&mut s, 0, json!({"symbol_look":{"colour":[200,30,30],"font_size":20}}));
         let id = s.execute("weld.create", &create).unwrap()["id"].as_u64().unwrap();
@@ -769,7 +769,7 @@ mod tests {
         let volume = beads[0].body.volume_at(1e-9).unwrap();
         assert!((volume - 720.0).abs() <= 1e-6 * 720.0, "volume {volume}");
         // its 3D symbol stands on the line, its leader from above the sketch
-        let tie = solidcraft_doc::weld_path::float_tie(&s.doc.welds[0].settings, &s.world_state().unwrap()).unwrap();
+        let tie = forma_doc::weld_path::float_tie(&s.doc.welds[0].settings, &s.world_state().unwrap()).unwrap();
         let near = |a: [f64; 3], b: [f64; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 1e-9);
         assert!(near(tie.run[0], [0.0; 3]) && near(tie.run[1], [40.0, 0.0, 0.0]) && near(tie.side, [0.0, 0.0, 1.0]), "{:?}", tie.run);
         // legs 6 at 60° below the sketch: ½ · 6 · 6 · sin 60° × 40; a V groove (ISO 9692-1 Table
@@ -864,7 +864,7 @@ mod tests {
     /// nothing.
     #[test]
     fn weld_tangentchain_brings_the_edges_running_on() {
-        use solidcraft_doc::weld::{WeldPick, WeldSettings};
+        use forma_doc::weld::{WeldPick, WeldSettings};
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":40,"width":20,"height":10,"body_name":"B"})).unwrap();
         s.execute("solid.fillet", &json!({"edges":[[40, 0, 5]],"radius":5})).unwrap();
@@ -884,15 +884,15 @@ mod tests {
         };
         let mut settings = WeldSettings { tangent_chain: true, ..WeldSettings::default() };
         settings.picks.insert("line".into(), vec![pick.clone()]);
-        solidcraft_doc::weld_path::chain_edge_picks(&mut settings, &state);
+        forma_doc::weld_path::chain_edge_picks(&mut settings, &state);
         let indices = |s: &WeldSettings| s.picks["line"].iter().map(|p| p.index.unwrap()).collect::<Vec<_>>();
         let got = indices(&settings);
         assert!(got.len() == 3 && got[0] == front && got.contains(&side), "{got:?}");
-        solidcraft_doc::weld_path::chain_edge_picks(&mut settings, &state);
+        forma_doc::weld_path::chain_edge_picks(&mut settings, &state);
         assert_eq!(indices(&settings), got, "taken once");
         let mut off = WeldSettings::default();
         off.picks.insert("line".into(), vec![pick]);
-        solidcraft_doc::weld_path::chain_edge_picks(&mut off, &state);
+        forma_doc::weld_path::chain_edge_picks(&mut off, &state);
         assert_eq!(indices(&off), [front], "off: the pick alone");
     }
 
@@ -1179,11 +1179,11 @@ pub struct WeldCreateParams {
     /// Welding symbol built from the settings; validated using the geometry record's rules.
     #[serde(default)]
     #[schemars(with = "Option<SymbolSchema>")]
-    pub symbol: Option<solidcraft_feature_weld::symbol_drawing::Weld>,
+    pub symbol: Option<forma_feature_weld::symbol_drawing::Weld>,
     /// How its symbol looks in the 3D view; a part left out takes the design's default.
     #[serde(default)]
     #[schemars(with = "Option<SymbolLookSchema>")]
-    pub symbol_look: Option<solidcraft_doc::weld_symbol_place::Look>,
+    pub symbol_look: Option<forma_doc::weld_symbol_place::Look>,
     /// The colour of its beads, sRGB, each 0 to 255. Omitted: weld blue with the process's tints.
     #[serde(default)]
     pub bead_colour: Option<[u8; 3]>,
@@ -1686,7 +1686,7 @@ pub struct WeldSymbolLookParams {
     /// The whole look, replacing the one there; left out or empty: back to the default.
     #[serde(default)]
     #[schemars(with = "Option<SymbolLookSchema>")]
-    pub look: Option<solidcraft_doc::weld_symbol_place::Look>,
+    pub look: Option<forma_doc::weld_symbol_place::Look>,
 }
 /// The look now set; left out: the default.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -1695,7 +1695,7 @@ pub struct WeldSymbolLooked {
     pub id: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Option<SymbolLookSchema>")]
-    pub look: Option<solidcraft_doc::weld_symbol_place::Look>,
+    pub look: Option<forma_doc::weld_symbol_place::Look>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub param_warnings: Vec<String>,
 }

@@ -53,7 +53,7 @@ fn named_selections_update_rename_delete_undo_and_are_saved() {
     assert_eq!(run(&mut s, "named_selection.update", json!({"selection": "LEDs"}))["count"], 3);
     run(&mut s, "named_selection.rename", json!({"selection": "LEDs", "name": "  Front panel  "}));
     assert_eq!(s.doc.named_selections[0].name, "Front panel");
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.named_selections, s.doc.named_selections);
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(s.doc.named_selections[0].name, "LEDs", "rename undoes");
@@ -90,7 +90,7 @@ fn an_item_a_design_file_cannot_hold_is_refused() {
                 json!({"name": "Far", "items": [item.clone()]})
             };
             let done = s.execute(command, &p);
-            let saved = solidcraft_io::write_design(&s.doc);
+            let saved = forma_io::write_design(&s.doc);
             assert!(saved.is_ok(), "{command} {item}: the design still saves: {:?}", saved.err());
             let e = done.unwrap_err().to_string();
             assert!(e.contains(why), "{command} {item}: {e}");
@@ -99,7 +99,7 @@ fn an_item_a_design_file_cannot_hold_is_refused() {
     }
     let near = json!({"type": "face", "body": "Board", "index": 0, "point": [1e9, 0, 0]});
     run(&mut s, "named_selection.save", json!({"name": "Near", "items": [near]}));
-    assert!(solidcraft_io::write_design(&s.doc).is_ok(), "a number at the file's limit is kept");
+    assert!(forma_io::write_design(&s.doc).is_ok(), "a number at the file's limit is kept");
 }
 
 /// A default name says what the selection holds, faces and edges included, and follows an
@@ -137,7 +137,7 @@ fn saved_faces_follow_edits_and_bodies_follow_renames() {
     let face_name = |s: &Session| -> Option<String> {
         let st = s.world_state().ok()?;
         s.selection.iter().find_map(|x| match x {
-            Sel::Face { body, index, .. } => st.body(body).and_then(|b| solidcraft_doc::naming::face_names(b).get(*index).cloned()),
+            Sel::Face { body, index, .. } => st.body(body).and_then(|b| forma_doc::naming::face_names(b).get(*index).cloned()),
             _ => None,
         })
     };
@@ -162,7 +162,7 @@ fn saved_faces_follow_edits_and_bodies_follow_renames() {
 }
 
 /// A name typed in the exact shape of a default name ("Selection7 – 2 faces", saved holding two
-/// faces) is still the user's: an update keeps it. A name SolidCraft made follows the update, and
+/// faces) is still the user's: an update keeps it. A name FORMA made follows the update, and
 /// stops following once the user renames the selection.
 #[test]
 fn a_typed_name_that_looks_like_a_default_stays_on_update() {
@@ -207,7 +207,7 @@ fn partial_face_and_edge_picks_follow_edits() {
     assert_eq!((applied["selected"].as_u64(), applied["skipped"].as_u64()), (Some(3), Some(0)), "{applied}");
     let st = s.world_state().unwrap();
     let b = st.body("Block").unwrap();
-    let (faces, edge_names) = (solidcraft_doc::naming::face_names(b), solidcraft_doc::naming::edge_names(b));
+    let (faces, edge_names) = (forma_doc::naming::face_names(b), forma_doc::naming::edge_names(b));
     let now: Vec<Option<String>> = s
         .selection
         .iter()
@@ -242,7 +242,7 @@ fn a_saved_face_moved_off_its_point_is_selected_by_a_point_that_picks_it_again()
         let st = s.world_state().ok()?;
         s.selection.iter().find_map(|x| match x {
             Sel::Face { body, index, point } => {
-                st.body(body).and_then(|b| solidcraft_doc::naming::face_names(b).get(*index).cloned()).map(|n| (n, [point.x, point.y, point.z]))
+                st.body(body).and_then(|b| forma_doc::naming::face_names(b).get(*index).cloned()).map(|n| (n, [point.x, point.y, point.z]))
             }
             _ => None,
         })
@@ -360,7 +360,7 @@ fn a_selection_is_saved_only_from_items_that_can_be_selected() {
 #[test]
 fn a_drawing_item_is_saved_only_when_its_object_is_in_the_open_drawing() {
     let mut s = crate::session();
-    let item = json!({"type": "drawing", "drawing": solidcraft_doc::ids::encode(1), "object": solidcraft_doc::ids::encode(1)});
+    let item = json!({"type": "drawing", "drawing": forma_doc::ids::encode(1), "object": forma_doc::ids::encode(1)});
     let saved = s.execute("named_selection.save", &json!({"name": "Sheet", "items": [item]}));
     assert!(saved.is_err(), "saved {item} with no drawing open: {saved:?}");
     assert!(s.doc.named_selections.is_empty());
@@ -369,9 +369,8 @@ fn a_drawing_item_is_saved_only_when_its_object_is_in_the_open_drawing() {
     run(&mut s, "drawing.create", json!({}));
     let front = run(&mut s, "drawing.view.base", json!({"sheet": "Sheet 1", "scale": "1:2", "position_mm": [140, 180]}))["view"].clone();
     let drawing = s.open_drawing.unwrap();
-    let front = solidcraft_doc::ids::decode(front.as_str().unwrap()).unwrap();
-    let item =
-        |object: u64| json!({"type": "drawing", "drawing": solidcraft_doc::ids::encode(drawing), "object": solidcraft_doc::ids::encode(object)});
+    let front = forma_doc::ids::decode(front.as_str().unwrap()).unwrap();
+    let item = |object: u64| json!({"type": "drawing", "drawing": forma_doc::ids::encode(drawing), "object": forma_doc::ids::encode(object)});
     run(&mut s, "named_selection.save", json!({"name": "Sheet", "items": [item(front)]}));
     let refused = s.execute("named_selection.save", &json!({"name": "Other", "items": [item(front + 100_000)]}));
     assert!(refused.is_err(), "saved an object the drawing has not got: {refused:?}");

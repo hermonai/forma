@@ -5,10 +5,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
+use forma_geom::Aabb3;
+use forma_kernel::profile::KernelTimes;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::Aabb3;
-use solidcraft_kernel::profile::KernelTimes;
 
 use super::{
     Answer, DEFAULT_BUDGET_S, DeclaredOverlap, Intents, Job, MAX_BUDGET_S, MAX_CACHED, MAX_INTERFERENCE_PAIRS, MESH_NOT_CHECKED, MassSlot,
@@ -126,7 +126,7 @@ fn pairs_left_when_the_budget_runs_out_are_listed_not_checked() {
 
 /// Two STL copies of a cube inserted into a design. Returns the names of the two mesh bodies.
 pub(super) fn insert_two_mesh_cubes(s: &mut Session, tag: &str) -> Vec<String> {
-    let dir = std::env::temp_dir().join(format!("solidcraft-mesh-unchecked-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-mesh-unchecked-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("cube.stl");
@@ -392,8 +392,8 @@ fn a_sliver_shared_by_two_large_envelopes_is_listed_not_cleared() {
 /// in it, whose intersection came back as the whole plate. A real overlap inside the pin passes.
 #[test]
 fn a_shared_part_bigger_than_the_smaller_body_is_not_an_overlap() {
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::api::record::Vec3;
+    use forma_geom::Aabb3;
+    use forma_kernel::api::record::Vec3;
     let bounds = |min: [f64; 3], max: [f64; 3]| Aabb3 { min: Vec3::new(min[0], min[1], min[2]), max: Vec3::new(max[0], max[1], max[2]) };
     let plate_box = bounds([0.0, 0.0, 0.0], [200.0, 100.0, 30.0]);
     let pin_box = bounds([96.0, 46.0, 10.0], [104.0, 54.0, 30.0]);
@@ -414,9 +414,9 @@ fn a_shared_part_bigger_than_the_smaller_body_is_not_an_overlap() {
 fn cached_impossible_overlap_matches_uncached_and_reuses_body_mass() {
     use std::sync::OnceLock;
 
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::MassMeasure;
-    use solidcraft_kernel::api::record::Vec3;
+    use forma_geom::Aabb3;
+    use forma_kernel::MassMeasure;
+    use forma_kernel::api::record::Vec3;
 
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 100, "width": 50, "height": 10, "corner": [0, 0, 0], "body_name": "Plate"}));
@@ -458,9 +458,9 @@ fn cached_impossible_overlap_matches_uncached_and_reuses_body_mass() {
 /// bounding box, and centroid inside their own bounding box).
 #[test]
 fn unchecked_overlap_sanity_accepts_bounded_overlap_and_rejects_corrupted_results() {
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::MassMeasure;
-    use solidcraft_kernel::api::record::Vec3;
+    use forma_geom::Aabb3;
+    use forma_kernel::MassMeasure;
+    use forma_kernel::api::record::Vec3;
 
     let bounds = |min: [f64; 3], max: [f64; 3]| Aabb3 { min: Vec3::new(min[0], min[1], min[2]), max: Vec3::new(max[0], max[1], max[2]) };
     let meas = |volume: f64, area: f64, centroid: [f64; 3], bbox: Aabb3| MassMeasure {
@@ -533,9 +533,9 @@ fn unchecked_overlap_sanity_accepts_bounded_overlap_and_rejects_corrupted_result
 fn result_only_check_refusal_falls_back_when_sane_and_stays_unchecked_otherwise() {
     use std::cell::Cell;
 
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::api::record::Vec3;
-    use solidcraft_kernel::{KernelError, MassMeasure};
+    use forma_geom::Aabb3;
+    use forma_kernel::api::record::Vec3;
+    use forma_kernel::{KernelError, MassMeasure};
 
     let result_only_err = || KernelError::Failed("SMLib boolean: SMLib's check refuses the result: 9 failed tests:\nSmFace::Test #33".into());
     let operand_bad_err =
@@ -734,14 +734,14 @@ fn result_only_check_refusal_falls_back_when_sane_and_stays_unchecked_otherwise(
 fn a_misread_order_falls_through_to_the_other_order() {
     use std::cell::Cell;
 
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::api::record::Vec3;
-    use solidcraft_kernel::{KernelError, MassMeasure};
+    use forma_geom::Aabb3;
+    use forma_kernel::api::record::Vec3;
+    use forma_kernel::{KernelError, MassMeasure};
 
     const NUT: f64 = 244.652;
     const MISREAD: f64 = 2_155_723.881;
     const FIT: f64 = 0.005;
-    let measure = |&v: &f64| -> solidcraft_kernel::Result<MassMeasure> {
+    let measure = |&v: &f64| -> forma_kernel::Result<MassMeasure> {
         Ok(MassMeasure {
             volume: v,
             area: 1.0,
@@ -904,10 +904,10 @@ fn a_misread_order_falls_through_to_the_other_order() {
 fn measure_overlap_stops_when_deadline_expires() {
     use std::cell::Cell;
 
-    use solidcraft_kernel::api::record::Vec3;
+    use forma_kernel::api::record::Vec3;
 
-    let a = solidcraft_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 10.0)).unwrap();
-    let b = solidcraft_kernel::box_solid(Vec3::new(5.0, 0.0, 0.0), Vec3::new(15.0, 10.0, 10.0)).unwrap();
+    let a = forma_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 10.0)).unwrap();
+    let b = forma_kernel::box_solid(Vec3::new(5.0, 0.0, 0.0), Vec3::new(15.0, 10.0, 10.0)).unwrap();
     let expired = web_time::Instant::now();
     let measure_calls = Cell::new(0usize);
     let got = super::measure_overlap(
@@ -915,7 +915,7 @@ fn measure_overlap_stops_when_deadline_expires() {
         &b,
         |body| {
             measure_calls.set(measure_calls.get() + 1);
-            solidcraft_kernel::measure_mass(body)
+            forma_kernel::measure_mass(body)
         },
         |_| None,
         |v| v > 0.0,
@@ -988,7 +988,7 @@ fn whole_body_overlap_contradicted_rejects_pocket_seated_disk_and_accepts_embedd
     let housing = &st.body("Housing").unwrap().body;
     let solid_block = &st.body("SolidBlock").unwrap().body;
     let disk = &st.body("Disk").unwrap().body;
-    let disk_mass = solidcraft_kernel::measure_mass(disk).unwrap();
+    let disk_mass = forma_kernel::measure_mass(disk).unwrap();
 
     let rejected_checked = super::impossible_overlap(&disk_mass, disk, housing);
     assert!(rejected_checked.as_deref().is_some_and(|r| r.contains("interior points classify outside")), "{rejected_checked:?}");
@@ -1144,7 +1144,7 @@ fn whole_body_overlap_contradicted_rejects_partial_overlap_claiming_entire_body(
     let st = s.world_state().unwrap();
     let plate = &st.body("Plate").unwrap().body;
     let screw = &st.body("Screw").unwrap().body;
-    let screw_mass = solidcraft_kernel::measure_mass(screw).unwrap();
+    let screw_mass = forma_kernel::measure_mass(screw).unwrap();
 
     // Fabricated 100% whole-screw overlap is caught by interior-point verification (bbox fits inside Plate).
     let rejected = super::impossible_overlap(&screw_mass, screw, plate);
@@ -1182,7 +1182,7 @@ fn whole_body_overlap_of_a_hollow_tube_is_checked_in_its_walls() {
     let housing = &st.body("Housing").unwrap().body;
     let solid = &st.body("Solid").unwrap().body;
     let tube = &st.body("Tube").unwrap().body;
-    let tube_mass = solidcraft_kernel::measure_mass(tube).unwrap();
+    let tube_mass = forma_kernel::measure_mass(tube).unwrap();
     let want = std::f64::consts::PI * (100.0 - 64.0) * 40.0;
     assert!((tube_mass.volume - want).abs() < 1e-3 * want, "{}", tube_mass.volume);
 
@@ -1226,10 +1226,10 @@ fn near_whole_overlap_with_protruding_stem_is_measured_not_refused() {
     let cover = &st.body("Cover").unwrap().body;
     let probes = stem_cube.material_points(super::WHOLE_BODY_PROBE_FACES).unwrap();
     let classes = cover.classify_points(&probes).unwrap();
-    assert!(classes.contains(&solidcraft_kernel::PointClass::Outside), "stem probes should classify outside Cover: {classes:?}");
+    assert!(classes.contains(&forma_kernel::PointClass::Outside), "stem probes should classify outside Cover: {classes:?}");
 
-    let shared = solidcraft_kernel::boolean(stem_cube, cover, solidcraft_kernel::BoolOp::Intersect).unwrap().unwrap();
-    let shared_mass = solidcraft_kernel::measure_mass(&shared).unwrap();
+    let shared = forma_kernel::boolean(stem_cube, cover, forma_kernel::BoolOp::Intersect).unwrap().unwrap();
+    let shared_mass = forma_kernel::measure_mass(&shared).unwrap();
     assert_eq!(super::impossible_overlap(&shared_mass, stem_cube, cover), None);
     assert_eq!(super::impossible_overlap(&shared_mass, cover, stem_cube), None);
     assert_eq!(super::unchecked_overlap_invalid(&shared_mass, stem_cube, cover), None);
@@ -1243,7 +1243,7 @@ fn near_whole_overlap_with_protruding_stem_is_measured_not_refused() {
 /// checked" instead of `None`.
 #[test]
 fn whole_body_overlap_with_high_tolerance_small_body_is_never_silently_accepted() {
-    use solidcraft_kernel::api::record::Vec3;
+    use forma_kernel::api::record::Vec3;
 
     // 1) 1 mm cube with tolerance 1e-2 (diag ~1.73 < 1e4 * tol = 100) inside a pocket of Housing.
     let mut s = Session::default();
@@ -1252,7 +1252,7 @@ fn whole_body_overlap_with_high_tolerance_small_body_is_never_silently_accepted(
     let st = s.world_state().unwrap();
     let housing = &st.body("Housing").unwrap().body;
 
-    let with_tolerance = |body: &solidcraft_kernel::Body, tol: f64| {
+    let with_tolerance = |body: &forma_kernel::Body, tol: f64| {
         let mut rec = body.record().clone();
         rec.tolerance = tol;
         for e in &mut rec.edges {
@@ -1261,12 +1261,12 @@ fn whole_body_overlap_with_high_tolerance_small_body_is_never_silently_accepted(
         for v in &mut rec.vertices {
             v.tolerance = tol;
         }
-        solidcraft_kernel::Body::from_record(rec).unwrap()
+        forma_kernel::Body::from_record(rec).unwrap()
     };
 
-    let base_small = solidcraft_kernel::box_solid(Vec3::new(-0.5, -0.5, -0.5), Vec3::new(0.5, 0.5, 0.5)).unwrap();
+    let base_small = forma_kernel::box_solid(Vec3::new(-0.5, -0.5, -0.5), Vec3::new(0.5, 0.5, 0.5)).unwrap();
     let small = with_tolerance(&base_small, 1e-2);
-    let small_mass = solidcraft_kernel::measure_mass(&small).unwrap();
+    let small_mass = forma_kernel::measure_mass(&small).unwrap();
     assert!(!small.material_points(super::WHOLE_BODY_PROBE_FACES).unwrap().is_empty());
 
     let refused_checked = super::impossible_overlap(&small_mass, &small, housing);
@@ -1276,9 +1276,9 @@ fn whole_body_overlap_with_high_tolerance_small_body_is_never_silently_accepted(
 
     // 2) Sub-tolerance 0.005 mm cube with tolerance 1e-2: no material point can be sampled, so a
     //    claimed whole-body overlap must report "not checked", never `None`.
-    let base_tiny = solidcraft_kernel::box_solid(Vec3::new(-0.0025, -0.0025, -0.0025), Vec3::new(0.0025, 0.0025, 0.0025)).unwrap();
+    let base_tiny = forma_kernel::box_solid(Vec3::new(-0.0025, -0.0025, -0.0025), Vec3::new(0.0025, 0.0025, 0.0025)).unwrap();
     let tiny = with_tolerance(&base_tiny, 1e-2);
-    let tiny_mass = solidcraft_kernel::measure_mass(&tiny).unwrap();
+    let tiny_mass = forma_kernel::measure_mass(&tiny).unwrap();
     assert!(tiny.material_points(super::WHOLE_BODY_PROBE_FACES).unwrap().is_empty());
 
     let unchecked_checked = super::impossible_overlap(&tiny_mass, &tiny, housing);
@@ -1406,7 +1406,7 @@ fn a_box_moved_into_another_is_hinted_named_and_told_unintended() {
 // exact box of a body placed with a turn is measured on its SMLib form, which the body kept until
 // the scene changed.
 //
-// Bench: `cargo test -p solidcraft-engine --lib cmd::interference::tests::turned_bodies_kernel_forms_bench -- --ignored --nocapture`.
+// Bench: `cargo test -p forma-engine --lib cmd::interference::tests::turned_bodies_kernel_forms_bench -- --ignored --nocapture`.
 
 /// A 20 x 20 x 6 mm plate with four holes as the part `Plate`, placed `cols` x `rows` times turned
 /// 30 degrees about Z: 21 mm apart along X, where neighbours overlap, and 24 mm apart along Y,
@@ -1430,7 +1430,7 @@ fn turned_plates(cols: usize, rows: usize) -> Session {
         let (x, y) = ((k % cols) as f64 * 21.0, (k / cols) as f64 * 24.0);
         o.transform = [[c, n, 0.0, 0.0], [-n, c, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [x, y, 0.0, 1.0]];
     }
-    Session::new(solidcraft_doc::format::read(&doc.to_json()).unwrap())
+    Session::new(forma_doc::format::read(&doc.to_json()).unwrap())
 }
 
 #[cfg(feature = "solidcore")]
@@ -1531,7 +1531,7 @@ fn turned_bodies_kernel_forms_bench() {
 // test or boolean. The handler as it was before the cache is kept here as the reference, and
 // every reply is compared with its reply, timings aside.
 //
-// Bench: `cargo test -p solidcraft-engine --lib cmd::interference::tests::pair_cache_bench -- --ignored --nocapture`.
+// Bench: `cargo test -p forma-engine --lib cmd::interference::tests::pair_cache_bench -- --ignored --nocapture`.
 
 /// `inspect.interference` as it was before [`super::PairCache`] (the reference): every pair's
 /// contact test and boolean on every call.
@@ -1578,16 +1578,16 @@ fn old_interference(s: &mut Session, p: &Value) -> Result<Value> {
         if want.is_empty() { envelopes.by_default(name, use_envelopes) && !in_against(name) } else { want.contains(name) }
     };
     let taken = |name: &String| is_subject(name) || in_against(name);
-    let (meshes_left, bodies): (Vec<&solidcraft_doc::ModelBody>, Vec<&solidcraft_doc::ModelBody>) =
+    let (meshes_left, bodies): (Vec<&forma_doc::ModelBody>, Vec<&forma_doc::ModelBody>) =
         st.bodies.iter().filter(|b| taken(&b.name)).partition(|b| b.body.is_mesh());
     // Each body's roles, for `against`.
     let roles: Vec<(bool, bool)> = bodies.iter().map(|b| (is_subject(&b.name), in_against(&b.name))).collect();
 
     // Prune by bounding boxes first (sort and sweep), so the cost follows the pairs that can
     // touch rather than the square of the body count.
-    let body_box = |b: &&solidcraft_doc::ModelBody| b.body.exact_bounds().map(|bb| bb.inflated(2.0 * b.body.tolerance())).unwrap_or(Aabb3::EMPTY);
+    let body_box = |b: &&forma_doc::ModelBody| b.body.exact_bounds().map(|bb| bb.inflated(2.0 * b.body.tolerance())).unwrap_or(Aabb3::EMPTY);
     let boxes: Vec<Aabb3> = if bodies.len() > 1 {
-        solidcraft_kernel::map_on_threads(&bodies, 16, body_box).into_iter().map(|r| r.unwrap_or(Aabb3::EMPTY)).collect()
+        forma_kernel::map_on_threads(&bodies, 16, body_box).into_iter().map(|r| r.unwrap_or(Aabb3::EMPTY)).collect()
     } else {
         bodies.iter().map(body_box).collect()
     };
@@ -1629,11 +1629,11 @@ fn old_interference(s: &mut Session, p: &Value) -> Result<Value> {
 
     // Then prune by contact: pairs whose boundaries stay apart and neither encloses the other
     // are clear without a boolean.
-    let need_exact = solidcraft_kernel::map_with_local_pools(&pairs, usize::MAX, |&(i, j)| {
+    let need_exact = forma_kernel::map_with_local_pools(&pairs, usize::MAX, |&(i, j)| {
         let (Some(a), Some(b)) = (bodies.get(i), bodies.get(j)) else {
             return Ok(true);
         };
-        if solidcraft_kernel::apart(&a.body, &b.body).unwrap_or(false) {
+        if forma_kernel::apart(&a.body, &b.body).unwrap_or(false) {
             return Ok(false);
         }
         a.body.meets(&b.body)
@@ -1728,7 +1728,7 @@ fn old_interference(s: &mut Session, p: &Value) -> Result<Value> {
     // already).
     if threads > 0 && boolean_ms + tessellate_ms > 0.0 {
         let share = (waited_ms / (boolean_ms + tessellate_ms)).min(1.0);
-        solidcraft_kernel::profile::credit(KernelTimes { boolean_ms: boolean_ms * share, tessellate_ms: tessellate_ms * share });
+        forma_kernel::profile::credit(KernelTimes { boolean_ms: boolean_ms * share, tessellate_ms: tessellate_ms * share });
     }
     timed.sort_by(|x, y| y.0.total_cmp(&x.0));
     let slowest: Vec<PairTime> = timed.into_iter().take(SLOWEST).map(|t| t.1).collect();
@@ -1976,7 +1976,7 @@ fn pairs_the_budget_left_are_checked_next_time() {
 #[test]
 fn a_cancelled_call_keeps_nothing() {
     struct Cancelled;
-    impl solidcraft_kernel::watch::Watch for Cancelled {
+    impl forma_kernel::watch::Watch for Cancelled {
         fn cancelled(&self) -> bool {
             true
         }
@@ -1985,11 +1985,11 @@ fn a_cancelled_call_keeps_nothing() {
     let mut s = three_cubes_and_two_cylinders();
     // The old handler first, so what the bodies keep of their own is worked out unstopped.
     old(&mut s, &json!({}));
-    let stop = solidcraft_kernel::Stop::new();
+    let stop = forma_kernel::Stop::new();
     stop.stop();
     let _ = stop.within(|| super::interference(&mut s, &json!({})));
     assert_eq!(kept(&s), 0);
-    let _ = solidcraft_kernel::watch::watching(Arc::new(Cancelled), || super::interference(&mut s, &json!({})));
+    let _ = forma_kernel::watch::watching(Arc::new(Cancelled), || super::interference(&mut s, &json!({})));
     assert_eq!(kept(&s), 0);
     let (cold, warm) = same_twice(&mut s, &json!({}));
     assert_eq!((cold, warm), ((3, 2), (0, 0)));
@@ -2172,8 +2172,8 @@ fn pins_through_plates_answer_as_the_old_handler_does() {
 fn contact_meshes_bench() {
     let mut s = pinned_plates(30);
     s.world_state().unwrap();
-    solidcraft_profile::set_enabled(true);
-    let mark = solidcraft_profile::mark();
+    forma_profile::set_enabled(true);
+    let mark = forma_profile::mark();
     let t = std::time::Instant::now();
     let (v, (contacts, checks)) = cost(&mut s, &json!({}));
     let ms = t.elapsed().as_secs_f64() * 1000.0;
@@ -2220,7 +2220,7 @@ fn a_saved_intended_contact_counts_in_every_session_and_in_clearance() {
     assert!(f(&c["intended"][0]["volume_mm3"]) > 0.0, "{c}");
 
     // Saved with the design: another session opening it reads the pair.
-    let dir = std::env::temp_dir().join(format!("solidcraft-intended-contacts-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-intended-contacts-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("board.sc");
     run(&mut s, "file.save", json!({"path": path}));
@@ -2332,7 +2332,7 @@ fn a_saved_side_whose_body_is_gone_is_not_taken_by_a_body_renamed_to_its_name() 
     run(&mut s, "assembly.intended_contact.add", json!({"a": "A", "b": "B", "reason": "joined"}));
     run(&mut s, "timeline.delete", json!({"feature": "BoxA"}));
     run(&mut s, "body.rename", json!({"body": "D", "name": "A"}));
-    assert_eq!(s.doc.assembly.intended_contacts[0].a, solidcraft_doc::motion::ContactSide::GoneBody("A".into()));
+    assert_eq!(s.doc.assembly.intended_contacts[0].a, forma_doc::motion::ContactSide::GoneBody("A".into()));
     let listed = run(&mut s, "assembly.intended_contact.list", json!({}));
     assert_eq!((&listed["contacts"][0]["a"]["body"], &listed["contacts"][0]["a"]["found"]), (&json!("A"), &json!(false)), "{listed}");
     let c = run(&mut s, "inspect.clearance", json!({}));

@@ -2,8 +2,8 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_engine::geom::prelude::*;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
 
 #[test]
 fn bridge_line_snaps_to_points_on_two_visible_sketch_planes() {
@@ -274,7 +274,7 @@ fn move_kind(h: &crate::scenario::Harness) -> (String, String, String) {
 }
 
 fn mm(h: &crate::scenario::Harness, v: &str) -> f64 {
-    h.app.session.doc.eval(v, solidcraft_engine::doc::expr::Kind::Length).unwrap()
+    h.app.session.doc.eval(v, forma_engine::doc::expr::Kind::Length).unwrap()
 }
 
 fn has(h: &mut crate::scenario::Harness, handle: &str) -> bool {
@@ -284,7 +284,7 @@ fn has(h: &mut crate::scenario::Harness, handle: &str) -> bool {
 /// The preference brings back the X Distance arrow alone, and a clicked point's own arrows.
 #[test]
 fn the_older_handles_preference_keeps_the_arrows_it_had() {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     let mut h = crate::scenario::Harness::new();
     let sketch = h.app.run("sketch.create", json!({"plane":"XY","name":"Top"})).unwrap()["sketch"].as_u64().unwrap();
     h.app.session.visibility.origin_hidden = Some(true);
@@ -370,7 +370,7 @@ fn a_selected_drawn_3d_point_wears_its_selection_ring() {
 /// Seen straight down the Z arrow is drawn up and to the left, and its drag lifts by the drag's length.
 #[test]
 fn move_copy_triad_in_a_3d_sketch_lifts_and_moves_drawn_points() {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     let mut h = crate::scenario::Harness::new();
     let sketch = h.app.run("sketch.create", json!({"plane":"XY","name":"Top"})).unwrap()["sketch"].as_u64().unwrap();
     h.app.session.visibility.origin_hidden = Some(true);
@@ -423,7 +423,7 @@ fn move_copy_triad_in_a_3d_sketch_lifts_and_moves_drawn_points() {
 /// the square sets X and Y Distance, and the triad's centre follows.
 #[test]
 fn move_copy_triad_in_a_flat_sketch_moves_in_the_plane_and_follows() {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     let mut h = crate::scenario::Harness::new();
     let sketch = h.app.run("sketch.create", json!({"plane":"XY","name":"Flat"})).unwrap()["sketch"].as_u64().unwrap();
     h.app.session.visibility.origin_hidden = Some(true);
@@ -460,7 +460,7 @@ fn move_copy_triad_in_a_flat_sketch_moves_in_the_plane_and_follows() {
 /// A picked 3D line has the triad too, at its middle, not only its end points (#26629).
 #[test]
 fn move_copy_shows_the_triad_for_a_picked_3d_line() {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     let mut h = crate::scenario::Harness::new();
     let sketch = h.app.run("sketch.create", json!({"plane":"XY","name":"Top"})).unwrap()["sketch"].as_u64().unwrap();
     h.app.session.visibility.origin_hidden = Some(true);
@@ -488,7 +488,7 @@ fn move_copy_shows_the_triad_for_a_picked_3d_line() {
 /// (#29821): clicked with no tool, and selected as a sketch point with Select 3D Curve Points.
 #[test]
 fn move_copy_takes_a_3d_point_selected_before_it_opens() {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     let mut h = crate::scenario::Harness::new();
     let sketch = h.app.run("sketch.create", json!({"plane":"XY","name":"Top"})).unwrap()["sketch"].as_u64().unwrap();
     h.app.session.visibility.origin_hidden = Some(true);
@@ -647,7 +647,7 @@ fn points_of_a_half_drawn_3d_spline_do_not_follow_a_switch_of_design() {
     h.frames(2);
     h.step(&json!({"click": {"world": OFF_PLANE[0]}})).unwrap();
     h.step(&json!({"click": {"world": OFF_PLANE[1]}})).unwrap();
-    crate::documents::open_tab(&mut h.app, solidcraft_engine::Session::default()).unwrap();
+    crate::documents::open_tab(&mut h.app, forma_engine::Session::default()).unwrap();
     crate::documents::switch(&mut h.app, 0);
     h.frames(2);
     h.app.start("sketch.spline3d");
@@ -844,7 +844,7 @@ fn a_drawn_point_click_while_ok_computes_changes_nothing() {
 }
 
 fn flat_move(units: &str) -> crate::scenario::Harness {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     let mut h = crate::scenario::Harness::new();
     h.app.run("document.units", json!({"units":units})).unwrap();
     let sketch = h.app.run("sketch.create", json!({"plane":"XY","name":"Flat"})).unwrap()["sketch"].as_u64().unwrap();
@@ -913,7 +913,7 @@ fn move_copy_triad_arrow_gives_the_box_the_keyboard_for_its_distance() {
         let Some(crate::dialogs::Kind::SketchModify(crate::sketch_modify_ui::Mod::Move { x, y, .. })) = h.app.dialog.as_ref().map(|d| &d.kind) else {
             panic!("the sketch move")
         };
-        let length = |text: &str| crate::length_input::eval(&h.app.session.doc, text, solidcraft_engine::doc::expr::Kind::Length).ok();
+        let length = |text: &str| crate::length_input::eval(&h.app.session.doc, text, forma_engine::doc::expr::Kind::Length).ok();
         assert_eq!(y, "15 mm", "typed after a {how} on the Y arrow");
         assert!(length(x).is_some_and(|v| v.abs() < 1e-9), "X stays 0 after a {how} on the Y arrow: {x}");
     }
@@ -987,7 +987,7 @@ fn control_point_spline_tool_leaves_the_plane_in_a_3d_sketch() {
     assert_eq!(h.app.tool.as_ref().map(|t| t.pts.len()), Some(3), "the planar tool took the clicks");
     h.step(&json!({"key": "Escape"})).unwrap();
     let planar_curves = {
-        use solidcraft_engine::sketch::CurveKind;
+        use forma_engine::sketch::CurveKind;
 
         let state = crate::open_meshing::session_world(&h.app.session);
         let sk = &state.sketch(sketch).unwrap().sketch;
@@ -1061,7 +1061,7 @@ fn a_3d_control_point_drags_in_the_view_plane_in_one_undo_step() {
     assert!(moved.fit[1].dist(Vec3::new(24.0, 10.0, 13.0)) < 1e-5, "{:?}", moved.fit);
     assert!(moved.fit[0].dist(Vec3::new(10.0, 0.0, 10.0)) < 1e-9 && moved.fit[3].dist(Vec3::new(10.0, 10.0, 20.0)) < 1e-9, "{:?}", moved.fit);
     assert_eq!(moved.control.map(|c| c.degree), Some(3));
-    assert_eq!(moved.pts, solidcraft_engine::sketch::control_polyline(&moved.fit, 3));
+    assert_eq!(moved.pts, forma_engine::sketch::control_polyline(&moved.fit, 3));
     assert_eq!(h.app.session.undo.len(), history + 1, "the drag is one undo step");
     h.app.run("edit.undo", json!({})).unwrap();
     assert!(wire(&h).fit[1].dist(Vec3::new(20.0, 10.0, 10.0)) < 1e-9);
@@ -1284,7 +1284,7 @@ fn beside_axis(h: &crate::scenario::Harness, from: Vec3, along: Vec3, px: f32) -
 }
 
 /// The axes the sketch's 3D constraints hold its drawn lines along, by line id.
-fn held_along(h: &crate::scenario::Harness, sketch: u64) -> Vec<(String, solidcraft_engine::sketch::Axis)> {
+fn held_along(h: &crate::scenario::Harness, sketch: u64) -> Vec<(String, forma_engine::sketch::Axis)> {
     let state = crate::open_meshing::session_world(&h.app.session);
     state
         .sketch(sketch)
@@ -1293,7 +1293,7 @@ fn held_along(h: &crate::scenario::Harness, sketch: u64) -> Vec<(String, solidcr
         .wire_constraints
         .iter()
         .filter_map(|c| match &c.kind {
-            solidcraft_engine::sketch::WireConstraintKind::AlongAxis { line, axis } => Some((line.clone(), *axis)),
+            forma_engine::sketch::WireConstraintKind::AlongAxis { line, axis } => Some((line.clone(), *axis)),
             _ => None,
         })
         .collect()
@@ -1304,7 +1304,7 @@ fn held_along(h: &crate::scenario::Harness, sketch: u64) -> Vec<(String, solidcr
 /// lands on the drawing plane instead. The line and its constraints are one undo step.
 #[test]
 fn the_3d_line_tool_snaps_to_an_axis_through_its_last_point_and_holds_the_segment_along_it() {
-    use solidcraft_engine::sketch::Axis;
+    use forma_engine::sketch::Axis;
     let (mut h, sketch) = line3d_in_an_empty_sketch(json!("XY"));
     let pos = off_centre(&h, -80.0, 40.0);
     let (view, _) = click_at(&mut h, pos);
@@ -1346,7 +1346,7 @@ fn the_3d_line_tool_snaps_to_an_axis_through_its_last_point_and_holds_the_segmen
 /// segments along one axis are held by the one constraint call.
 #[test]
 fn a_restarted_3d_line_tool_keeps_the_axis_snaps_of_its_chain() {
-    use solidcraft_engine::sketch::Axis;
+    use forma_engine::sketch::Axis;
     let (mut h, sketch) = line3d_in_an_empty_sketch(json!("XY"));
     let pos = off_centre(&h, -80.0, 40.0);
     let (view, _) = click_at(&mut h, pos);
@@ -1454,7 +1454,7 @@ fn wire_direction(h: &crate::scenario::Harness, sketch: u64, id: &str) -> Vec3 {
 fn preselected_3d_constraint(name: &str, cmd: &str) -> (crate::scenario::Harness, u64, [String; 2], usize) {
     let (mut h, sketch, ids) = two_skew_3d_lines(name);
     let planar_before = crate::open_meshing::session_world(&h.app.session).sketch(sketch).unwrap().sketch.constraints.len();
-    h.app.session.selection = ids.iter().map(|id| solidcraft_engine::Sel::SketchCurve { id: id.clone(), sketch: None }).collect();
+    h.app.session.selection = ids.iter().map(|id| forma_engine::Sel::SketchCurve { id: id.clone(), sketch: None }).collect();
     h.app.start(cmd);
     h.frames(2);
     (h, sketch, ids, planar_before)
@@ -1465,7 +1465,7 @@ fn parallel_takes_two_preselected_3d_lines() {
     let (h, sketch, ids, planar_before) = preselected_3d_constraint("Par3dPre", "sketch.constraint.parallel");
     let state = crate::open_meshing::session_world(&h.app.session);
     let sk = &state.sketch(sketch).unwrap().sketch;
-    let parallel = sk.wire_constraints.iter().filter(|c| matches!(c.kind, solidcraft_engine::sketch::WireConstraintKind::Parallel { .. })).count();
+    let parallel = sk.wire_constraints.iter().filter(|c| matches!(c.kind, forma_engine::sketch::WireConstraintKind::Parallel { .. })).count();
     assert_eq!(parallel, 1, "one wire Parallel constraint: {:?} / {:?}", sk.wire_constraints, h.app.status);
     assert_eq!(sk.constraints.len(), planar_before, "planar constraints unchanged");
     let (d1, d2) = (wire_direction(&h, sketch, &ids[0]), wire_direction(&h, sketch, &ids[1]));
@@ -1479,7 +1479,7 @@ fn perpendicular_takes_two_preselected_3d_lines() {
     let state = crate::open_meshing::session_world(&h.app.session);
     let sk = &state.sketch(sketch).unwrap().sketch;
     let perpendicular =
-        sk.wire_constraints.iter().filter(|c| matches!(c.kind, solidcraft_engine::sketch::WireConstraintKind::Perpendicular { .. })).count();
+        sk.wire_constraints.iter().filter(|c| matches!(c.kind, forma_engine::sketch::WireConstraintKind::Perpendicular { .. })).count();
     assert_eq!(perpendicular, 1, "one wire Perpendicular constraint: {:?} / {:?}", sk.wire_constraints, h.app.status);
     assert_eq!(sk.constraints.len(), planar_before, "planar constraints unchanged");
     let (d1, d2) = (wire_direction(&h, sketch, &ids[0]), wire_direction(&h, sketch, &ids[1]));
@@ -1499,7 +1499,7 @@ fn preselected_one_then_click(name: &str, cmd: &str, planar_second: bool) -> (cr
     }
     h.frames(2);
     let planar_before = crate::open_meshing::session_world(&h.app.session).sketch(sketch).unwrap().sketch.constraints.len();
-    h.app.session.selection = vec![solidcraft_engine::Sel::SketchCurve { id: ids[0].clone(), sketch: None }];
+    h.app.session.selection = vec![forma_engine::Sel::SketchCurve { id: ids[0].clone(), sketch: None }];
     h.app.start(cmd);
     h.frames(2);
     let seeded = h.app.tool.as_ref().map(|t| t.picks.clone());
@@ -1514,7 +1514,7 @@ fn parallel_takes_one_preselected_3d_line_then_a_click() {
     let (h, sketch, ids, planar_before) = preselected_one_then_click("Par3dOne", "sketch.constraint.parallel", false);
     let state = crate::open_meshing::session_world(&h.app.session);
     let sk = &state.sketch(sketch).unwrap().sketch;
-    let n = sk.wire_constraints.iter().filter(|c| matches!(c.kind, solidcraft_engine::sketch::WireConstraintKind::Parallel { .. })).count();
+    let n = sk.wire_constraints.iter().filter(|c| matches!(c.kind, forma_engine::sketch::WireConstraintKind::Parallel { .. })).count();
     assert_eq!(n, 1, "one wire Parallel: {:?} / {:?}", sk.wire_constraints, h.app.status);
     assert_eq!(sk.constraints.len(), planar_before, "planar constraints unchanged");
     let (d1, d2) = (wire_direction(&h, sketch, &ids[0]), wire_direction(&h, sketch, &ids[1]));
@@ -1527,7 +1527,7 @@ fn perpendicular_takes_one_preselected_3d_line_then_a_click() {
     let (h, sketch, ids, planar_before) = preselected_one_then_click("Perp3dOne", "sketch.constraint.perpendicular", false);
     let state = crate::open_meshing::session_world(&h.app.session);
     let sk = &state.sketch(sketch).unwrap().sketch;
-    let n = sk.wire_constraints.iter().filter(|c| matches!(c.kind, solidcraft_engine::sketch::WireConstraintKind::Perpendicular { .. })).count();
+    let n = sk.wire_constraints.iter().filter(|c| matches!(c.kind, forma_engine::sketch::WireConstraintKind::Perpendicular { .. })).count();
     assert_eq!(n, 1, "one wire Perpendicular: {:?} / {:?}", sk.wire_constraints, h.app.status);
     assert_eq!(sk.constraints.len(), planar_before, "planar constraints unchanged");
     let (d1, d2) = (wire_direction(&h, sketch, &ids[0]), wire_direction(&h, sketch, &ids[1]));
@@ -1539,7 +1539,7 @@ fn parallel_takes_one_preselected_3d_line_then_a_planar_line() {
     let (h, sketch, ids, planar_before) = preselected_one_then_click("Par3dMixed", "sketch.constraint.parallel", true);
     let state = crate::open_meshing::session_world(&h.app.session);
     let sk = &state.sketch(sketch).unwrap().sketch;
-    let n = sk.wire_constraints.iter().filter(|c| matches!(c.kind, solidcraft_engine::sketch::WireConstraintKind::Parallel { .. })).count();
+    let n = sk.wire_constraints.iter().filter(|c| matches!(c.kind, forma_engine::sketch::WireConstraintKind::Parallel { .. })).count();
     assert_eq!(n, 1, "one wire Parallel ({ids:?}): {:?} / {:?}", sk.wire_constraints, h.app.status);
     assert_eq!(sk.constraints.len(), planar_before, "planar constraints unchanged");
     // The planar line lies in the XY plane from (0,20) to (15,25): the 3D line turns to its direction.
@@ -1580,10 +1580,8 @@ fn a_tool_that_refuses_a_3d_line_does_not_keep_it_preselected() {
 #[test]
 fn a_3d_line_and_an_axis_selected_for_tangent_start_the_tool() {
     let (mut h, sketch, ids) = two_skew_3d_lines("Axis3d");
-    h.app.session.selection = vec![
-        solidcraft_engine::Sel::SketchCurve { id: ids[0].clone(), sketch: None },
-        solidcraft_engine::Sel::Axis { name: "X".into(), feature: None },
-    ];
+    h.app.session.selection =
+        vec![forma_engine::Sel::SketchCurve { id: ids[0].clone(), sketch: None }, forma_engine::Sel::Axis { name: "X".into(), feature: None }];
     h.app.start("sketch.constraint.tangent");
     h.frames(2);
     assert!(h.app.tool.as_ref().is_some_and(|t| t.cmd == "sketch.constraint.tangent"), "the Tangent tool runs: {:?}", h.app.status);
@@ -1603,7 +1601,7 @@ fn mixed_3d_constraint_glyph_is_pickable_and_deletable() {
         .sketch
         .wire_constraints
         .iter()
-        .find(|c| matches!(c.kind, solidcraft_engine::sketch::WireConstraintKind::Perpendicular { .. }))
+        .find(|c| matches!(c.kind, forma_engine::sketch::WireConstraintKind::Perpendicular { .. }))
         .unwrap()
         .id
         .clone();
@@ -1614,7 +1612,7 @@ fn mixed_3d_constraint_glyph_is_pickable_and_deletable() {
     h.step(&json!({"click": {"world": [at.x, at.y, at.z]}})).unwrap();
     assert!(
         h.app.session.selection.iter().any(|s| matches!(s,
-            solidcraft_engine::Sel::SketchPoint { id } if id == &format!("{sketch}:{}:{}", point.wire, point.index)
+            forma_engine::Sel::SketchPoint { id } if id == &format!("{sketch}:{}:{}", point.wire, point.index)
         )),
         "the endpoint click stores a scoped point selection: {:?}, point {}:{}:{}, tool {:?}",
         h.app.session.selection,
@@ -1654,7 +1652,7 @@ fn tangent_takes_a_3d_line_and_a_2d_circle() {
     assert!(
         sk.wire_constraints.iter().any(|c| matches!(
             &c.kind,
-            solidcraft_engine::sketch::WireConstraintKind::TangentCurve { curve, target, .. } if curve == &line && target == &circle
+            forma_engine::sketch::WireConstraintKind::TangentCurve { curve, target, .. } if curve == &line && target == &circle
         )),
         "expected TangentCurve({line}, {circle}): {:?}",
         sk.wire_constraints
@@ -1666,7 +1664,7 @@ fn perpendicular_takes_a_preselected_3d_line_and_a_planar_face() {
     let (mut h, sketch) = box_and_3d_sketch("Perp3dFace");
     let line = h.app.run("sketch.line3d", json!({"points":[[5, 5, 12], [12, 8, 20]]})).unwrap()["curves"][0].as_str().unwrap().to_string();
     h.frames(2);
-    h.app.session.selection = vec![solidcraft_engine::Sel::SketchCurve { id: line.clone(), sketch: None }];
+    h.app.session.selection = vec![forma_engine::Sel::SketchCurve { id: line.clone(), sketch: None }];
     h.app.start("sketch.constraint.perpendicular");
     h.frames(2);
     // Click on the top face of the box (corner [10,0,5], length 10, width 10, height 5).
@@ -1677,7 +1675,7 @@ fn perpendicular_takes_a_preselected_3d_line_and_a_planar_face() {
     assert!(
         sk.wire_constraints
             .iter()
-            .any(|c| matches!(&c.kind, solidcraft_engine::sketch::WireConstraintKind::PerpendicularToPlane { line: l, .. } if l == &line)),
+            .any(|c| matches!(&c.kind, forma_engine::sketch::WireConstraintKind::PerpendicularToPlane { line: l, .. } if l == &line)),
         "expected PerpendicularToPlane: {:?} / {:?}",
         sk.wire_constraints,
         h.app.status
@@ -1733,14 +1731,14 @@ fn included_3d_wire_from_another_sketch_works_in_constraint_tools() {
     assert_eq!(crate::tools::held_include(&h.app, s2, &ext_pt, "sketch.constraint.coincident"), None);
 
     // Preselection of an external sketch curve seeds the Parallel tool.
-    h.app.session.selection = vec![solidcraft_engine::Sel::ExternalSketchCurve { sketch: s1, id: l1.clone() }];
+    h.app.session.selection = vec![forma_engine::Sel::ExternalSketchCurve { sketch: s1, id: l1.clone() }];
     h.app.start("sketch.constraint.parallel");
     h.frames(2);
     assert_eq!(h.app.tool.as_ref().map(|t| t.picks.clone()), Some(vec![json!({"sketch": s1, "curve": l1}).to_string()]), "{:?}", h.app.status);
     h.step(&json!({"key":"Escape"})).unwrap();
 
     // Preselecting the included wire first and clicking the 3D line constrains them Perpendicular.
-    h.app.session.selection = vec![solidcraft_engine::Sel::SketchCurve { id: inc.clone(), sketch: None }];
+    h.app.session.selection = vec![forma_engine::Sel::SketchCurve { id: inc.clone(), sketch: None }];
     h.app.start("sketch.constraint.perpendicular");
     h.frames(2);
     assert_eq!(h.app.tool.as_ref().map(|t| t.picks.clone()), Some(vec![inc]), "{:?}", h.app.status);
@@ -1749,7 +1747,7 @@ fn included_3d_wire_from_another_sketch_works_in_constraint_tools() {
     let state = crate::open_meshing::session_world(&h.app.session);
     let sk = &state.sketch(s2).unwrap().sketch;
     assert!(
-        sk.wire_constraints.iter().any(|c| matches!(&c.kind, solidcraft_engine::sketch::WireConstraintKind::Perpendicular { .. })),
+        sk.wire_constraints.iter().any(|c| matches!(&c.kind, forma_engine::sketch::WireConstraintKind::Perpendicular { .. })),
         "expected WireConstraintKind::Perpendicular: {:?} / {:?}",
         sk.wire_constraints,
         h.app.status
@@ -1780,8 +1778,8 @@ fn true_3d_constraint_does_not_replace_a_foreign_curve_with_its_projection() {
     h.frames(2);
 
     let sk = h.app.session.doc.sketch(active).unwrap();
-    assert_eq!(sk.links.iter().filter(|link| link.kind == solidcraft_engine::sketch::LinkKind::Project).count(), 1);
-    assert_eq!(sk.links.iter().filter(|link| link.kind == solidcraft_engine::sketch::LinkKind::Include).count(), 1);
+    assert_eq!(sk.links.iter().filter(|link| link.kind == forma_engine::sketch::LinkKind::Project).count(), 1);
+    assert_eq!(sk.links.iter().filter(|link| link.kind == forma_engine::sketch::LinkKind::Include).count(), 1);
     let d = wire_direction(&h, active, &drawn);
     assert!((d.x - d.y).abs() < 1e-6 && d.z.abs() < 1e-6, "drawn line should follow the foreign direction, not its projection: {d:?}");
 }

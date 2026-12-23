@@ -23,12 +23,12 @@
 //! when the rebuilt side still runs through its ends, and refused otherwise.
 
 use cad_geom::det::DetMath;
+use forma_geom::prelude::*;
+use forma_smlib::sweeps::Curve;
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_ops::eval_surface::ExactSurface;
 use solidcore_record::Vec3;
 use solidcore_record::brep::{self as b};
-use solidcraft_geom::prelude::*;
-use solidcraft_smlib::sweeps::Curve;
 
 use crate::body::Body;
 use crate::bridge::{self, Continuity, Frame};
@@ -401,12 +401,12 @@ fn side_trims_run_into() -> KernelError {
 
 /// A refusal of the cut that carries the trims along the sides, in the match's words (as
 /// [`hole_refusal`] words the holes').
-fn side_trim_refusal(e: solidcraft_smlib::Error) -> KernelError {
+fn side_trim_refusal(e: forma_smlib::Error) -> KernelError {
     match e {
-        solidcraft_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut) => {
+        forma_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut) => {
             side_trim_does_not_fit("dropped onto it, it no longer runs from the surface's boundary back to it")
         }
-        solidcraft_smlib::Error::Refused(solidcore_ops::Error::Unsupported(why)) => side_trim_does_not_fit(why),
+        forma_smlib::Error::Refused(solidcore_ops::Error::Unsupported(why)) => side_trim_does_not_fit(why),
         e => crate::smlib_error("SMLib match: keeping the trims along the face's sides", e),
     }
 }
@@ -420,10 +420,10 @@ fn holes_do_not_fit() -> KernelError {
 /// A refusal of the cut that carries the holes, in the match's words: a hole that does not cut
 /// the rebuilt surface into a region of its own, and solidcore's own reason for one it cannot
 /// drop (a curve that lands on no face: a hole lying, in part or whole, beyond the rebuilt face).
-fn hole_refusal(e: solidcraft_smlib::Error) -> KernelError {
+fn hole_refusal(e: forma_smlib::Error) -> KernelError {
     match e {
-        solidcraft_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut) => holes_do_not_fit(),
-        solidcraft_smlib::Error::Refused(solidcore_ops::Error::Unsupported(why)) => hole_does_not_fit(why),
+        forma_smlib::Error::Refused(solidcore_ops::Error::CurveDoesNotCut) => holes_do_not_fit(),
+        forma_smlib::Error::Refused(solidcore_ops::Error::Unsupported(why)) => hole_does_not_fit(why),
         e => crate::smlib_error("SMLib match: keeping the face's holes", e),
     }
 }

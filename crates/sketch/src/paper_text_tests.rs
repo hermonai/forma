@@ -7,10 +7,10 @@ use cad_geom::det::DetMath;
 use std::path::PathBuf;
 
 use cad_values::Vec2;
+use forma_geom::paper::text::{Embed, Font, TextRun};
+use forma_geom::paper::{Group, Item, ObjectKind, Scene};
+use forma_geom::prelude::*;
 use sha2::{Digest, Sha256};
-use solidcraft_geom::paper::text::{Embed, Font, TextRun};
-use solidcraft_geom::paper::{Group, Item, ObjectKind, Scene};
-use solidcraft_geom::prelude::*;
 
 use crate::fonts::fallback::{Han, Query};
 use crate::fonts::font_data;
@@ -60,7 +60,7 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str, copies: &[&str]) -> Folder {
-        let folder = std::env::temp_dir().join(format!("solidcraft-fallback-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("forma-fallback-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         for copy in copies {
@@ -354,7 +354,7 @@ fn indic_and_lao_lists_precede_directory_scan_and_name_the_script() {
         .collect();
     let bytes = crate::font_tests::build_font("Test Indic", &glyphs);
     for (ch, file, name) in cases {
-        let folder = std::env::temp_dir().join(format!("solidcraft-fallback-indic-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("forma-fallback-indic-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("aaa.ttf"), &bytes).unwrap();
@@ -895,7 +895,7 @@ impl Patched {
     fn new(name: &str, patch: impl FnOnce(&mut Vec<u8>)) -> Patched {
         let mut bytes = std::fs::read(repo_font("ibm-plex-mono/IBMPlexMono-Regular.ttf")).unwrap();
         patch(&mut bytes);
-        let dir = std::env::temp_dir().join(format!("solidcraft-paper-fonts-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-paper-fonts-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("patched.ttf"), bytes).unwrap();
@@ -1428,7 +1428,7 @@ fn source_flow_bounds_text_runs_and_cumulative_fingerprint_work() {
     assert!(matches!(paper_text_with_flow(&"A".repeat(MAX_TEXT_CHARS + 1), None, "", AT, 5.0, 0.0, &plain), Err(SketchError::TooLarge)));
     let (mut runs, _) = set("A", &plain);
     let glyph = runs[0].glyphs[0];
-    runs[0].glyphs.resize(solidcraft_geom::paper::text::MAX_RUN_GLYPHS + 1, glyph);
+    runs[0].glyphs.resize(forma_geom::paper::text::MAX_RUN_GLYPHS + 1, glyph);
     assert!(super::PaperTextFlow::issue("A", &runs, std::iter::once(0..1).collect()).is_err());
     runs[0].glyphs.pop();
     let many = vec![runs[0].clone(); 26];

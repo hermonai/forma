@@ -3,13 +3,13 @@
 //! one file per sheet body.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::f64::consts::{PI, TAU};
 
 use cad_values::{Seg2, Vec2};
+use forma_derive::json;
+use forma_io::{DxfEntityWeight, DxfShape, DxfTextRecordKind};
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_io::{DxfEntityWeight, DxfShape, DxfTextRecordKind};
 
 use crate::Session;
 
@@ -85,7 +85,7 @@ struct TestTextSource {
 struct Entity(String, DxfShape, String, Option<DxfEntityWeight>, Option<TestTextSource>);
 
 fn entities(dxf: &str) -> Vec<Entity> {
-    let file = solidcraft_io::read_dxf_file(dxf).unwrap();
+    let file = forma_io::read_dxf_file(dxf).unwrap();
     file.entities()
         .iter()
         .map(|e| {
@@ -206,8 +206,8 @@ fn an_elliptic_cut_out_is_one_ellipse() {
     let DxfShape::Ellipse { ratio, t0, t1, .. } = &e.1 else { panic!("{e:?}") };
     assert!((*ratio - 8.0 / 15.0).abs() < 1e-9 && *t0 == 0.0 && (*t1 - TAU).abs() < 1e-9);
     // Our reader gets the same ellipse back, and the same plate: 6000 mm² less π·15·8.
-    let read = solidcraft_io::read_dxf(&dxf).unwrap();
-    assert!(read.iter().any(|g| matches!(g, solidcraft_io::Geom2::Ellipse { c, major, minor }
+    let read = forma_io::read_dxf(&dxf).unwrap();
+    assert!(read.iter().any(|g| matches!(g, forma_io::Geom2::Ellipse { c, major, minor }
         if c.dist(Vec2::new(40.0, 30.0)) < 1e-9 && (major.dist(*c) - 15.0).abs() < 1e-9 && (minor - 8.0).abs() < 1e-9)));
     let areas = reimported_areas(&dxf);
     assert!(areas.len() == 2 && (areas[0] - (6000.0 - PI * 120.0)).abs() < 1e-6 && (areas[1] - PI * 120.0).abs() < 1e-6, "{areas:?}");
@@ -241,7 +241,7 @@ fn a_spline_cut_out_is_the_splines_it_was() {
 #[test]
 fn a_g4_blend_cut_out_is_one_spline_of_degree_nine_and_closes() {
     // Three sides of a 20 × 20 square, closed on the right by a G4 blend from (40, 20) to (40, 40):
-    // one Bézier of degree 9 over ten control points (solidcraft#5269).
+    // one Bézier of degree 9 over ten control points (forma#5269).
     let mut s = plate_with(&[]);
     run(&mut s, "sketch.create", json!({"plane": "XY", "name": "Cut"}));
     let mut line =
@@ -377,14 +377,14 @@ fn on_layer(es: &[Entity], layer: &str) -> Vec<(DxfShape, Option<DxfEntityWeight
 
 /// The actual owned layer table: name → (colour, linetype).
 fn layer_table(dxf: &str) -> std::collections::BTreeMap<String, (i64, String)> {
-    let file = solidcraft_io::read_dxf_file(dxf).unwrap();
+    let file = forma_io::read_dxf_file(dxf).unwrap();
     file.layers()
         .iter()
         .map(|layer| {
             let line = match layer.linetype() {
-                solidcraft_io::DxfLinetype::Continuous => "Continuous",
-                solidcraft_io::DxfLinetype::Dashed => "DASHED",
-                solidcraft_io::DxfLinetype::Hidden => "HIDDEN",
+                forma_io::DxfLinetype::Continuous => "Continuous",
+                forma_io::DxfLinetype::Dashed => "DASHED",
+                forma_io::DxfLinetype::Hidden => "HIDDEN",
             };
             (layer.name().to_string(), (i64::from(layer.color()), line.to_string()))
         })
@@ -406,10 +406,7 @@ fn the_flat_pattern_is_on_layers_by_role_and_inner_contours_come_first() {
     let regions = s.model.state().surface_sheets[0].shown().regions;
     let plate =
         regions.iter().max_by(|a, b| a.area().total_cmp(&b.area())).map(|r| r.outer.clone()).unwrap_or(cad_values::Loop2 { segs: Vec::new() });
-    assert_eq!(
-        on("OUTLINE").len(),
-        solidcraft_io::path_shapes(solidcraft_io::DxfPath::Closed(&plate), solidcraft_io::DxfPathStyle::Exact).unwrap().len(),
-    );
+    assert_eq!(on("OUTLINE").len(), forma_io::path_shapes(forma_io::DxfPath::Closed(&plate), forma_io::DxfPathStyle::Exact).unwrap().len(),);
     assert!(on("OUTLINE").iter().all(|e| e.0 == "LINE" || e.0 == "ARC"), "{:?}", on("OUTLINE").iter().map(|e| &e.0).collect::<Vec<_>>());
     // CUT: what is cut out inside it that is no text: the Ø5 hole as one CIRCLE, the slot's four lines.
     let cut = on("CUT");
@@ -776,7 +773,7 @@ fn each_sheet_body_can_have_a_file_of_its_own() {
     let bend_lines = |f: &Value| entities(f["dxf"].as_str().unwrap_or_default()).iter().filter(|e| layer_of(e) == "BEND_UP").count();
     assert_eq!((bend_lines(&files[0]), bend_lines(&files[1])), (0, 1));
     // With a path, each body is written to a file named after it, beside the path, and no text comes back.
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-dxf-per-body-{}", std::process::id()));
+    let dir = forma_io::vfs::temp_dir().join(format!("forma-dxf-per-body-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_default();
     let path = dir.join("panel.dxf").to_string_lossy().to_string();
@@ -851,7 +848,7 @@ fn per_body_file_names_are_distinct_on_a_disk_that_folds_unicode_and_fit_a_file_
     };
     // `É` as one character, then as `E` with a combining accent: one file name on macOS.
     let files = names(&["\u{c9}tag\u{e8}re", "E\u{301}tage\u{300}re", "\u{e9}TAG\u{c8}RE"]);
-    let keys: std::collections::HashSet<String> = files.iter().map(|f| solidcraft_io::vfs::name_key(f)).collect();
+    let keys: std::collections::HashSet<String> = files.iter().map(|f| forma_io::vfs::name_key(f)).collect();
     assert_eq!(keys.len(), 3, "{files:?}");
     assert_eq!(files[0], "p-\u{c9}tag\u{e8}re.dxf", "the first keeps its name");
     // A 300-byte body name gives a file name a disk accepts, and two such names stay apart.
@@ -882,7 +879,7 @@ fn per_body_file_names_are_distinct_on_a_disk_that_folds_unicode_and_fit_a_file_
 #[test]
 fn a_path_too_long_for_the_bodies_names_writes_no_file() {
     let mut s = lid_and_wall();
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-dxf-long-{}", std::process::id()));
+    let dir = forma_io::vfs::temp_dir().join(format!("forma-dxf-long-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_default();
     // 250 bytes of stem and `-.dxf` leave no byte for a body's name.
@@ -903,7 +900,7 @@ fn a_path_too_long_for_the_bodies_names_writes_no_file() {
 #[test]
 fn a_per_body_export_that_fails_part_way_names_the_files_already_written() {
     let mut s = lid_and_wall();
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-dxf-partial-{}", std::process::id()));
+    let dir = forma_io::vfs::temp_dir().join(format!("forma-dxf-partial-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_default();
     // A folder where the second body's file goes: that write fails after the first has landed.
@@ -943,7 +940,7 @@ fn bend_lines_can_be_left_out_and_everything_put_on_layer_0() {
 /// out.
 fn shop_profile() -> Value {
     json!({
-        "format": "solidcraft-dxf-profile",
+        "format": "forma-dxf-profile",
         "version": 1,
         "name": "Example laser",
         "roles": {
@@ -983,9 +980,9 @@ fn a_dxf_profile_gives_each_role_its_layer_colour_and_linetype() {
             ("BEND_NOTES", 8, "Continuous"),
         ],
     );
-    let neutral = solidcraft_io::DxfExportProfile::neutral().to_json();
+    let neutral = forma_io::DxfExportProfile::neutral().to_json();
     assert_eq!(export(&mut s, json!({"bend_notes": true, "profile": neutral})), standard_dxf);
-    assert_eq!(export(&mut s, json!({"bend_notes": true, "profile": {"format": "solidcraft-dxf-profile"}})), standard_dxf);
+    assert_eq!(export(&mut s, json!({"bend_notes": true, "profile": {"format": "forma-dxf-profile"}})), standard_dxf);
     for options in [json!({}), json!({"curves": "arcs", "text": "etch", "bend_lines": false})] {
         let mut with = options.clone();
         with["profile"] = neutral.clone();
@@ -1019,7 +1016,7 @@ fn a_dxf_profile_gives_each_role_its_layer_colour_and_linetype() {
     assert_eq!(on_layer(&etched, "MARK"), on_layer(&standard, "TEXT"));
 
     // A profile file is the same profile. Every sheet body's file is written with it.
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-dxf-profile-{}", std::process::id()));
+    let dir = forma_io::vfs::temp_dir().join(format!("forma-dxf-profile-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_default();
     let file = dir.join("example-laser.json").to_string_lossy().to_string();
@@ -1060,33 +1057,33 @@ fn a_dxf_profile_keeps_a_pockets_depth_in_its_layer_name() {
 #[test]
 fn a_dxf_profile_that_cannot_be_used_is_refused_and_writes_nothing() {
     let mut s = tray_with(&[]);
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-dxf-profile-refused-{}", std::process::id()));
+    let dir = forma_io::vfs::temp_dir().join(format!("forma-dxf-profile-refused-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_default();
     let out = dir.join("flat.dxf").to_string_lossy().to_string();
     let missing = dir.join("no-such-profile.json").to_string_lossy().to_string();
     let not_a_profile = dir.join("rules.json").to_string_lossy().to_string();
-    std::fs::write(&not_a_profile, r#"{"format": "solidcraft-sheet-rules", "rules": []}"#).unwrap_or_default();
-    let profile = |roles: Value| json!({"format": "solidcraft-dxf-profile", "roles": roles});
+    std::fs::write(&not_a_profile, r#"{"format": "forma-sheet-rules", "rules": []}"#).unwrap_or_default();
+    let profile = |roles: Value| json!({"format": "forma-dxf-profile", "roles": roles});
     for (given, why) in [
         (profile(json!({"bend_sideways": {"layer": "FOLD"}})), "role `bend_sideways` is not known; the roles are outline, cut,"),
         (profile(json!({"cut": {"color": 300}})), "role `cut`: `color` must be an AutoCAD colour index, a whole number from 1 to 255, not 300"),
         (profile(json!({"cut": {"color": "red"}})), "role `cut`: `color` must be"),
         (profile(json!({"bend_up": {"linetype": "center"}})), "role `bend_up`: `linetype` must be continuous, dashed or hidden"),
         (profile(json!({"outline": {"layer": "CUT"}})), "roles `outline` and `cut` share layer \"CUT\" but give it different colours or linetypes"),
-        (json!({"format": "solidcraft-dxf-profile", "version": 2}), "the profile is version 2"),
+        (json!({"format": "forma-dxf-profile", "version": 2}), "the profile is version 2"),
         (json!({"roles": {}}), "format"),
         (json!(7), "`profile` must be a DXF profile file's path or a profile object"),
         (json!(""), "`profile` must be a DXF profile file's path or a profile object"),
         (json!(missing), "no-such-profile.json"),
-        (json!(not_a_profile), "`format` must be \"solidcraft-dxf-profile\""),
+        (json!(not_a_profile), "`format` must be \"forma-dxf-profile\""),
     ] {
         let error = s.execute("sheet.export_dxf", &json!({"profile": given, "path": out})).err().map(|e| e.to_string()).unwrap_or_default();
         assert!(error.contains(why), "{given}: {error}");
         assert!(!std::path::Path::new(&out).exists(), "{given}");
     }
     // Everything on layer 0 and a layer for each role are two answers to one question.
-    let neutral = solidcraft_io::DxfExportProfile::neutral().to_json();
+    let neutral = forma_io::DxfExportProfile::neutral().to_json();
     let error = s.execute("sheet.export_dxf", &json!({"layers": "single", "profile": neutral})).err().map(|e| e.to_string()).unwrap_or_default();
     assert!(error.contains("`layers: single`"), "{error}");
     assert!(s.execute("sheet.export_dxf", &json!({"layers": "roles", "profile": neutral})).is_ok());
@@ -1717,7 +1714,7 @@ mod byte_regressions {
                 let mut once = |on: bool| {
                     run(s, "document.certify_geometry", json!({"on": on}));
                     let t = std::time::Instant::now();
-                    solidcraft_kernel::rigor::following_designs(|| {
+                    forma_kernel::rigor::following_designs(|| {
                         if flat {
                             run(s, "sheet.flat_pattern", json!({"summary": true}));
                         } else {
@@ -1771,7 +1768,7 @@ mod byte_regressions {
         // As the application exports it with "Certify geometry" off (a new design): the sampled
         // fit, main's bytes. Certified (the test thread's rigor), the proved fit: the same pieces,
         // so the same bytes.
-        solidcraft_kernel::rigor::following_designs(|| modes(&mut capture, "cubic-spline", &mut spline));
+        forma_kernel::rigor::following_designs(|| modes(&mut capture, "cubic-spline", &mut spline));
         capture.dxf("cubic-spline-certified-arcs", &export(&mut spline, json!({"curves": "arcs"})));
         modes(&mut capture, "degree-nine", &mut g4_plate());
 
@@ -1859,8 +1856,8 @@ mod byte_regressions {
 
         // The writer is the reachable API for arbitrary TEXT. Sheet text is outlines and
         // bend notes are generated ASCII; no synthetic public command is added to inject text.
-        use solidcraft_io::test_support::{DxfEntity, DxfLayer, legacy_dxf_baseline};
-        use solidcraft_io::{DxfShape, IoError};
+        use forma_io::test_support::{DxfEntity, DxfLayer, legacy_dxf_baseline};
+        use forma_io::{DxfShape, IoError};
         let note = |text: String| DxfEntity {
             layer: "NOTES".into(),
             shape: DxfShape::Text { at: Vec2::new(30.0, 12.0), height: 3.0, angle_deg: 90.0, text },
@@ -1909,7 +1906,7 @@ mod byte_regressions {
 mod caller_circle_compatibility {
     use super::*;
     use cad_values::Loop2;
-    use solidcraft_io::{DxfPathStyle, DxfShape};
+    use forma_io::{DxfPathStyle, DxfShape};
 
     fn halves(center: Vec2, radius: f64, second_center: Vec2, second_radius: f64) -> Loop2 {
         Loop2 {
@@ -1935,7 +1932,7 @@ mod caller_circle_compatibility {
     }
     fn expect_arcs(lp: &Loop2) {
         assert!(super::super::loop_circle(lp).is_none());
-        assert!(solidcraft_kernel::affine::loop_circle(lp).is_none(), "generic recognition must remain strict");
+        assert!(forma_kernel::affine::loop_circle(lp).is_none(), "generic recognition must remain strict");
         let json = serde_json::to_value(super::super::loop_shape(lp)).unwrap();
         assert!(json.get("circle").is_none());
         let segments = json["segments"].as_array().unwrap();
@@ -1974,7 +1971,7 @@ mod caller_circle_compatibility {
         assert!(center.dist(second) > 0.0 && center.dist(second) < 1e-9);
         assert!(other_radius > radius && other_radius - radius < 1e-9);
         let lp = halves(center, radius, second, other_radius);
-        assert!(solidcraft_kernel::affine::loop_circle(&lp).is_none(), "unequal stored supports remain unequal in generic geom");
+        assert!(forma_kernel::affine::loop_circle(&lp).is_none(), "unequal stored supports remain unequal in generic geom");
         expect_circle(&lp, center, radius);
     }
     #[test]
@@ -2057,7 +2054,7 @@ mod caller_circle_compatibility {
 #[test]
 fn legacy_caller_circle_keeps_an_admitted_sub_writer_precision_arc() {
     use cad_values::Loop2;
-    use solidcraft_io::{DxfPath, DxfPathStyle, DxfShape, path_shapes};
+    use forma_io::{DxfPath, DxfPathStyle, DxfShape, path_shapes};
 
     let center = Vec2::ZERO;
     let lp = Loop2 {
@@ -2068,7 +2065,7 @@ fn legacy_caller_circle_keeps_an_admitted_sub_writer_precision_arc() {
         ],
     };
     assert_eq!(super::loop_circle(&lp), Some((center, 8.0)));
-    assert!(solidcraft_kernel::affine::loop_circle(&lp).is_none(), "the generic recognizer must retain exact centre identity");
+    assert!(forma_kernel::affine::loop_circle(&lp).is_none(), "the generic recognizer must retain exact centre identity");
     let error = path_shapes(DxfPath::Closed(&lp), DxfPathStyle::Exact).unwrap_err();
     assert!(error.to_string().contains("arc endpoints collapse"));
 
@@ -2163,7 +2160,7 @@ fn a_sheet_with_press_in_hardware_exports_only_the_sheet_and_its_holes() {
     // section (the header holds the time) is the same as the plain sheet's.
     let step = |s: &mut Session, name: &str| {
         // The same file name in a folder of its own: the STEP product is named after the file.
-        let dir = std::env::temp_dir().join(format!("solidcraft-pih-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-pih-{}-{name}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("sheet.step");
         run(s, "file.export_step", json!({"path": path.to_string_lossy()}));
@@ -2393,7 +2390,7 @@ fn a_segment_relief_survives_a_save_and_a_design_without_one_rebuilds_identical(
     );
     let plain = s.doc.to_json();
     assert!(!plain.contains("\"relief\""), "a design without a relief writes one: {plain}");
-    let reloaded = solidcraft_doc::Document::from_json(&plain).unwrap_or_else(|e| panic!("{e}"));
+    let reloaded = forma_doc::Document::from_json(&plain).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(reloaded.to_json(), plain, "a design without a relief does not round-trip byte for byte");
     let mut reopened = Session::new(reloaded);
     let loops_of = |s: &mut Session| -> Vec<Vec<(u64, u64)>> {
@@ -2422,7 +2419,7 @@ fn a_segment_relief_survives_a_save_and_a_design_without_one_rebuilds_identical(
     // 5700 + 50 (pi + 17) + 50 (pi + 12) - 3 (0.5 + pi + 12)
     let want = 5700.0 + 50.0 * (PI + 17.0) + 50.0 * (PI + 12.0) - 3.0 * (0.5 + PI + 12.0);
     assert!((built - want).abs() < 1e-6, "flat area {built}, closed form {want}");
-    let mut again = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap_or_else(|e| panic!("{e}")));
+    let mut again = Session::new(forma_doc::Document::from_json(&saved).unwrap_or_else(|e| panic!("{e}")));
     assert!((flat_area(&again) - built).abs() < 1e-9, "reopened {} vs {built}", flat_area(&again));
     assert_eq!(again.doc.to_json(), saved, "the saved relief reads back as it was");
     let _ = &mut again;

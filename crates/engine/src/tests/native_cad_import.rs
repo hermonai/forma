@@ -2,15 +2,15 @@
 //! component named after the file (#1426), with the `up` and `names` options (#1312). A FreeCAD
 //! file's feature history is rebuilt as features in that component unless `history: solids`.
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use super::run;
 use crate::*;
 
 const BLOCK_FCSTD: &[u8] = include_bytes!("../../../io/src/native_cad/fixtures/block.FCStd");
 const BLOCK_3DM: &[u8] = include_bytes!("../../../io/src/native_cad/fixtures/block.3dm");
-const BRACKET_FCSTD: &[u8] = solidcraft_io::BRACKET_FCSTD;
+const BRACKET_FCSTD: &[u8] = forma_io::BRACKET_FCSTD;
 const SHELLED_FCSTD: &[u8] = include_bytes!("../../../io/src/native_cad/fixtures/shelled.FCStd");
 const SKETCH_ONLY_FCSTD: &[u8] = include_bytes!("../../../io/src/native_cad/fixtures/sketch_only.FCStd");
 const EMPTY_BODY_FCSTD: &[u8] = include_bytes!("../../../io/src/native_cad/fixtures/empty_body.FCStd");
@@ -30,7 +30,7 @@ fn a_freecad_box_on_far_held_lines_survives_a_linked_design_round_trip() {
     assert!((volume(&mut part) - 6000.0).abs() < 1e-6);
     run(&mut part, "file.save_as", json!({"path": source, "cache": false}));
     drop(part);
-    solidcraft_kernel::forget_recent_step_imports();
+    forma_kernel::forget_recent_step_imports();
     let mut assembly = Session::default();
     run(&mut assembly, "component.insert_design", json!({"path": source, "structure": true}));
     let names = body_names(&assembly);
@@ -39,16 +39,17 @@ fn a_freecad_box_on_far_held_lines_survives_a_linked_design_round_trip() {
     // that Insert Design made from the placed body, rather than reuse its live geometry.
     run(&mut assembly, "file.save_as", json!({"path": host, "linked_bodies": true, "cache": false}));
     drop(assembly);
-    solidcraft_kernel::forget_recent_step_imports();
+    forma_kernel::forget_recent_step_imports();
     let mut reopened = Session::default();
     let reply = run(&mut reopened, "doc.open", json!({"path": host}));
     assert_eq!(body_names(&reopened), names, "the placed box must not disappear: {reply}");
     assert!((volume(&mut reopened) - 6000.0).abs() < 1e-6);
     assert!(
-        reopened.model.results.iter().all(|r| r
-            .import_report
-            .as_ref()
-            .is_none_or(|report| { report.issues.iter().all(|i| !solidcraft_doc::import_defects::lost_kind(i.kind)) })),
+        reopened
+            .model
+            .results
+            .iter()
+            .all(|r| r.import_report.as_ref().is_none_or(|report| { report.issues.iter().all(|i| !forma_doc::import_defects::lost_kind(i.kind)) })),
         "{reply}"
     );
     let _ = std::fs::remove_dir_all(dir);
@@ -56,7 +57,7 @@ fn a_freecad_box_on_far_held_lines_survives_a_linked_design_round_trip() {
 
 /// `bytes` saved as `name` in a fresh temp directory.
 fn file(tag: &str, name: &str, bytes: &[u8]) -> (std::path::PathBuf, String) {
-    let dir = std::env::temp_dir().join(format!("solidcraft-native-cad-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-native-cad-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
@@ -176,7 +177,7 @@ fn a_freecad_history_comes_in_as_editable_features() {
         .features
         .iter()
         .find_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Sketch { sketch, .. } if f.name == "Profile" => {
+            forma_doc::FeatureKind::Sketch { sketch, .. } if f.name == "Profile" => {
                 sketch.constraints.iter().find(|c| c.kind.value().is_some_and(|v| (v - 40.0).abs() < 1e-9)).and_then(|c| c.param.clone())
             }
             _ => None,
@@ -193,7 +194,7 @@ fn a_freecad_history_comes_in_as_editable_features() {
     assert_eq!(body_names(&d), ["Bracket", "Bracket (2)"]);
     // Both files have sketches called Profile and HoleSketch: the second file's are numbered, not refused.
     let sketches: Vec<&str> =
-        d.doc.features.iter().filter(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. })).map(|f| f.name.as_str()).collect();
+        d.doc.features.iter().filter(|f| matches!(f.kind, forma_doc::FeatureKind::Sketch { .. })).map(|f| f.name.as_str()).collect();
     assert_eq!(sketches, ["Profile", "HoleSketch", "Profile (2)", "HoleSketch (2)"]);
     assert!((volume(&mut d) - 2.0 * expected).abs() < 0.1, "each copy's pocket and fillet act on its own body");
 
@@ -213,7 +214,7 @@ fn a_freecad_history_comes_in_as_editable_features() {
 /// with its dimensions as parameters. `history: solids` still brings the solids alone.
 #[test]
 fn an_unrebuilt_freecad_history_brings_its_sketches_beside_the_solids() {
-    use solidcraft_geom::prelude::*;
+    use forma_geom::prelude::*;
     let (dir, path) = file("shelled", "shelled.FCStd", SHELLED_FCSTD);
     // The file's shelled body, as FreeCAD measures it.
     let expected = 2306.8722474294136;
@@ -231,13 +232,13 @@ fn an_unrebuilt_freecad_history_brings_its_sketches_beside_the_solids() {
     let mut d = Session::default();
     let inserted = run(&mut d, "file.insert_step", json!({"path": path}));
     assert_eq!((inserted["history"].as_str(), inserted["features_added"].as_array().map(Vec::len)), (Some("sketches"), Some(3)), "{inserted}");
-    let sketches: Vec<(&str, &solidcraft_doc::PlaneRef, &solidcraft_doc::sketch::Sketch)> = s
+    let sketches: Vec<(&str, &forma_doc::PlaneRef, &forma_doc::sketch::Sketch)> = s
         .doc
         .features
         .iter()
         .skip(1)
         .map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Sketch { plane, sketch } if f.component == component => (f.name.as_str(), plane, sketch),
+            forma_doc::FeatureKind::Sketch { plane, sketch } if f.component == component => (f.name.as_str(), plane, sketch),
             other => panic!("{} is a {} outside the import's component", f.name, other.type_name()),
         })
         .collect();
@@ -245,10 +246,10 @@ fn an_unrebuilt_freecad_history_brings_its_sketches_beside_the_solids() {
 
     // The hole's sketch sits on the datum plane, 10 mm up, its circle centred at (20, 10).
     let (_, plane, hole) = sketches[1];
-    let solidcraft_doc::PlaneRef::Custom { plane } = plane else { panic!("{plane:?}") };
+    let forma_doc::PlaneRef::Custom { plane } = plane else { panic!("{plane:?}") };
     assert!((plane.origin.z - 10.0).abs() < 1e-9 && plane.normal().z > 1.0 - 1e-9, "{plane:?}");
     let circle = hole.curves.iter().find_map(|c| match c.kind {
-        solidcraft_doc::sketch::CurveKind::Circle { c, .. } => Some(hole.points[c].pos),
+        forma_doc::sketch::CurveKind::Circle { c, .. } => Some(hole.points[c].pos),
         _ => None,
     });
     let centre = plane.to_world(circle.expect("a circle"));
@@ -285,9 +286,9 @@ fn a_freecad_file_with_only_a_sketch_brings_the_sketch_alone() {
             assert!(r["warnings"][0].as_str().is_some_and(|w| w.contains("no solids")), "{at}");
             let component = r["component"].as_u64().unwrap();
             let [f] = s.doc.features.as_slice() else { panic!("one feature, no Import feature: {at}") };
-            let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &f.kind else { panic!("{}: {at}", f.kind.type_name()) };
+            let forma_doc::FeatureKind::Sketch { sketch, .. } = &f.kind else { panic!("{}: {at}", f.kind.type_name()) };
             assert_eq!((f.name.as_str(), f.component), ("Outline", component), "{at}");
-            let circles = sketch.curves.iter().filter(|c| matches!(c.kind, solidcraft_doc::sketch::CurveKind::Circle { .. })).count();
+            let circles = sketch.curves.iter().filter(|c| matches!(c.kind, forma_doc::sketch::CurveKind::Circle { .. })).count();
             assert_eq!((sketch.curves.len(), circles), (5, 1), "{at}");
             assert!(sketch.constraints.iter().any(|c| c.kind.value().is_some_and(|v| (v - 30.0).abs() < 1e-9)), "{at}");
             assert!(s.model.state().bodies.is_empty(), "{at}");
@@ -317,7 +318,7 @@ fn a_freecad_file_with_only_a_sketch_brings_the_sketch_alone() {
 fn a_rebuilt_history_that_cannot_be_inserted_falls_back_to_solids() {
     let (dir, path) = file("fallback", "bracket.FCStd", BRACKET_FCSTD);
     let mut s = Session::default();
-    let dummy = |id: u64| solidcraft_doc::Feature {
+    let dummy = |id: u64| forma_doc::Feature {
         id,
         name: format!("Dummy{id}"),
         suppressed: true,
@@ -341,20 +342,17 @@ fn a_rebuilt_history_that_cannot_be_inserted_falls_back_to_solids() {
         made_component: None,
         link_faces: Vec::new(),
         link_threads: Vec::new(),
-        touching: solidcraft_doc::Touching::Separate,
+        touching: forma_doc::Touching::Separate,
         keep_removed: false,
         kept_names: Vec::new(),
         requested_kept_names: Vec::new(),
         split_names: Vec::new(),
         profile_frame: None,
-        kind: solidcraft_doc::FeatureKind::Sketch {
-            plane: solidcraft_doc::PlaneRef::Origin { name: "XY".into() },
-            sketch: solidcraft_doc::sketch::Sketch::new(),
-        },
+        kind: forma_doc::FeatureKind::Sketch { plane: forma_doc::PlaneRef::Origin { name: "XY".into() }, sketch: forma_doc::sketch::Sketch::new() },
     };
     // Room for the file's one Import feature, but not for the five features of its history, nor
     // for its two sketches, which come in beside the solids when there is room.
-    let made = solidcraft_doc::MAX_FEATURES - 1;
+    let made = forma_doc::MAX_FEATURES - 1;
     {
         let doc = s.doc_mut();
         doc.features.extend((1..=made).map(|i| dummy(i as u64)));
@@ -406,7 +404,7 @@ fn the_reader_option_chooses_the_step_route_or_the_records() {
 }
 
 /// Two separate 10 × 20 × 30 mm boxes, the second 100 mm along x, as manifold solid B-reps
-/// (186) in an IGES file, as SolidCraft's IGES export writes them: two solids, 12000 mm³
+/// (186) in an IGES file, as FORMA's IGES export writes them: two solids, 12000 mm³
 /// together, spanning 0..110 × 0..20 × 0..30.
 fn two_boxes_iges() -> Vec<u8> {
     use cad_values::Vec3;
@@ -420,7 +418,7 @@ fn two_boxes_iges() -> Vec<u8> {
 }
 
 /// `reader` chooses how an IGES file is read, as for a STEP file: by default (`solidcraft`)
-/// SolidCraft's IGES reader restates it as STEP and the Import feature keeps that STEP text;
+/// FORMA's IGES reader restates it as STEP and the Import feature keeps that STEP text;
 /// `cadmpeg` decodes it with cadmpeg's IGES decoder straight into records, with no STEP text.
 /// Both bring the two boxes, through `file.insert_step` and `doc.open`.
 #[test]
@@ -450,26 +448,26 @@ fn the_reader_option_chooses_the_iges_reader() {
 
 /// The program a STEP or IGES file names is read the same with either reader, so the window makes
 /// the same stand-up offer: the reply's `system`, and `exporter` and `exporter_up`, which say a
-/// SolidWorks file has Y up and SolidCraft's own Z up (another program says nothing). STEP: the
+/// SolidWorks file has Y up and FORMA's own Z up (another program says nothing). STEP: the
 /// FILE_NAME preprocessor version and originating system, or FILE_DESCRIPTION, written here; IGES:
-/// the global section's native system ID (field 5), written over SolidCraft's at the same width.
+/// the global section's native system ID (field 5), written over FORMA's at the same width.
 #[test]
 fn either_reader_names_the_program_and_its_up_axis() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-native-cad-producer-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-native-cad-producer-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let step = dir.join("box.step");
     let mut source = Session::default();
     run(&mut source, "solid.box", json!({"length": 10, "width": 40, "height": 5}));
     run(&mut source, "file.export", json!({"path": step.to_string_lossy()}));
     let text = std::fs::read_to_string(&step).unwrap();
-    let (named, described) = ("'SolidCraft','SolidCraft'", "FILE_DESCRIPTION((");
+    let (named, described) = ("'FORMA','FORMA'", "FILE_DESCRIPTION((");
     assert!(text.contains(named) && text.contains(described), "{text}");
     let iges = String::from_utf8(two_boxes_iges()).unwrap();
-    let native = "10HSolidCraft,19H";
+    let native = "10HFORMA,19H";
     assert!(iges.contains(native), "{iges}");
     let mut files = Vec::new();
     for (preprocessor, system, description, want) in [
-        ("SolidCraft", "SolidCraft", "", ("SolidCraft", Some(("z", "SolidCraft")))),
+        ("FORMA", "FORMA", "", ("FORMA", Some(("z", "FORMA")))),
         ("SwSTEP 2.0", "SolidWorks 2021", "", ("SolidWorks 2021", Some(("y", "SolidWorks")))),
         ("Example CAD", "Example CAD", "SolidWorks export", ("Example CAD", Some(("y", "SolidWorks")))),
         ("Example CAD", "Example CAD", "", ("Example CAD", None)),
@@ -478,11 +476,9 @@ fn either_reader_names_the_program_and_its_up_axis() {
         let header = if description.is_empty() { header } else { header.replacen(described, &format!("{described}'{description}',"), 1) };
         files.push(("step", header, want));
     }
-    for (system, want) in [
-        ("SolidCraft", ("SolidCraft", Some(("z", "SolidCraft")))),
-        ("SolidWorks", ("SolidWorks", Some(("y", "SolidWorks")))),
-        ("ExampleCAD", ("ExampleCAD", None)),
-    ] {
+    for (system, want) in
+        [("FORMA", ("FORMA", Some(("z", "FORMA")))), ("SolidWorks", ("SolidWorks", Some(("y", "SolidWorks")))), ("ExampleCAD", ("ExampleCAD", None))]
+    {
         files.push(("igs", iges.replacen(native, &format!("10H{system},19H"), 1), want));
     }
     for (k, (ext, contents, (system, up))) in files.into_iter().enumerate() {
@@ -510,7 +506,7 @@ fn shown_boxes(s: &Session) -> Vec<[i64; 6]> {
         .bodies
         .iter()
         .map(|b| {
-            let bb = solidcraft_kernel::measure(&b.body).unwrap().bbox;
+            let bb = forma_kernel::measure(&b.body).unwrap().bbox;
             [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z].map(|v| (v * 1e3).round() as i64)
         })
         .collect();
@@ -605,7 +601,7 @@ fn rhino_and_freecad_export_check_their_format() {
     let e = s.execute("file.export", &json!({"path": step, "format": "3dm"})).unwrap_err().to_string();
     assert!(e.contains("disagrees with the path's extension"), "{e}");
     assert!(!std::path::Path::new(&step).exists());
-    // The other way round, a format SolidCraft writes itself, named, is written whatever the
+    // The other way round, a format FORMA writes itself, named, is written whatever the
     // extension, as an explicit format always was: STEP under a Rhino name.
     let rhino = dir.join("part.3dm").to_string_lossy().to_string();
     assert_eq!(run(&mut s, "file.export", json!({"path": rhino, "format": "step"}))["format"], "Step");
@@ -622,7 +618,7 @@ fn rhino_and_freecad_export_check_their_format() {
 }
 
 /// A body's colour: its own, else the one colour every face of it has.
-fn colour_of(b: &solidcraft_kernel::Body) -> Option<[f32; 3]> {
+fn colour_of(b: &forma_kernel::Body) -> Option<[f32; 3]> {
     b.color().or_else(|| {
         let faces = &b.paint()?.faces;
         let first = faces.first()?.color;
@@ -638,8 +634,8 @@ fn all_boxes() -> Vec<[i64; 6]> {
     want
 }
 
-/// `file.export` writes STEP and IGES with SolidCraft's own writers unless `writer: cadmpeg`
-/// asks for cadmpeg's. Each file, by either writer, reads back through SolidCraft's reader (and a
+/// `file.export` writes STEP and IGES with FORMA's own writers unless `writer: cadmpeg`
+/// asks for cadmpeg's. Each file, by either writer, reads back through FORMA's reader (and a
 /// STEP file through cadmpeg's too) with every body where the design shows it, the volume the
 /// design's dimensions give and the cylinder in its colour. The default writes the same file as
 /// `writer: solidcraft`, which is not cadmpeg's.
@@ -660,7 +656,7 @@ fn file_export_writes_step_and_iges_with_either_writer() {
             let out = run(&mut s, "file.export", p);
             assert_eq!(out["format"], if ext == "step" { "Step" } else { "Iges" }, "{out}");
             let text = std::fs::read_to_string(&path).unwrap();
-            // cadmpeg's writers name themselves in the file's header; SolidCraft's do not.
+            // cadmpeg's writers name themselves in the file's header; FORMA's do not.
             assert_eq!(text.contains("cadmpeg"), writer.is_some_and(|w| w.trim().eq_ignore_ascii_case("cadmpeg")), "{ext} {writer:?}");
             texts.push(text);
             let readers: &[&str] = if ext == "step" { &["solidcraft", "cadmpeg"] } else { &["solidcraft"] };
@@ -675,7 +671,7 @@ fn file_export_writes_step_and_iges_with_either_writer() {
                     .bodies
                     .iter()
                     .find(|b| {
-                        let bb = solidcraft_kernel::measure(&b.body).unwrap().bbox;
+                        let bb = forma_kernel::measure(&b.body).unwrap().bbox;
                         [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z].map(|v| (v * 1e3).round() as i64)
                             == um([74.0, -6.0, 0.0, 86.0, 6.0, 15.0])
                     })

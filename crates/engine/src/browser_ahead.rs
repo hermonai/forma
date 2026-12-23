@@ -6,7 +6,7 @@
 //!
 //! What goes over is a design container: the request holds the document as it is before the
 //! commands, the reply the document they end with and its model cache (every feature's result in
-//! the native B-rep encoding, as a saved design keeps them, [`solidcraft_doc::Model::saved`]).
+//! the native B-rep encoding, as a saved design keeps them, [`forma_doc::Model::saved`]).
 //! Nothing here can change a result: priming only offers results, and a feature takes one only
 //! where its inputs on the page are the ones it was evaluated for. A worker that evaluated
 //! something else (a linked file it could not read, a design changed meanwhile) just leaves the
@@ -33,14 +33,13 @@ fn bad(message: impl Into<String>) -> EngineError {
 
 /// The request for evaluating `commands` ahead of `session`, starting from `start` (the
 /// session's document, or the one an undo or redo step goes back to, with no commands).
-pub fn request(start: &solidcraft_doc::Document, commands: &[(String, Value)]) -> Result<Vec<u8>> {
+pub fn request(start: &forma_doc::Document, commands: &[(String, Value)]) -> Result<Vec<u8>> {
     if commands.len() > MAX_COMMANDS {
         return Err(bad("too many commands"));
     }
     let listed: Vec<Value> = commands.iter().map(|(id, params)| serde_json::json!([id, params])).collect();
     let listed = serde_json::to_vec(&listed).map_err(|e| bad(e.to_string()))?;
-    let design =
-        solidcraft_io::write_design_container_with_compression(start, solidcraft_io::DesignCompression::Fast).map_err(|e| bad(e.to_string()))?;
+    let design = forma_io::write_design_container_with_compression(start, forma_io::DesignCompression::Fast).map_err(|e| bad(e.to_string()))?;
     let length = u32::try_from(listed.len()).map_err(|_| bad("commands too long"))?;
     let mut bytes = Vec::with_capacity(MAGIC.len() + 4 + listed.len() + design.len());
     bytes.extend(MAGIC);
@@ -53,7 +52,7 @@ pub fn request(start: &solidcraft_doc::Document, commands: &[(String, Value)]) -
     Ok(bytes)
 }
 
-fn read_request(bytes: &[u8]) -> Result<(Vec<(String, Value)>, solidcraft_doc::Document)> {
+fn read_request(bytes: &[u8]) -> Result<(Vec<(String, Value)>, forma_doc::Document)> {
     if bytes.len() > MAX_REQUEST {
         return Err(bad("request too large"));
     }
@@ -65,7 +64,7 @@ fn read_request(bytes: &[u8]) -> Result<(Vec<(String, Value)>, solidcraft_doc::D
     if listed.len() > MAX_COMMANDS {
         return Err(bad("too many commands"));
     }
-    let (doc, _) = solidcraft_io::read_design_with_model(design).map_err(|e| bad(e.to_string()))?;
+    let (doc, _) = forma_io::read_design_with_model(design).map_err(|e| bad(e.to_string()))?;
     Ok((listed, doc))
 }
 
@@ -93,9 +92,9 @@ impl Mirror {
         };
         let saved = saved.ok_or_else(|| bad("the evaluation has no model to keep"))?;
         // Written for the page next door, not for a disk: Deflate's fastest level.
-        let fastest = *solidcraft_io::SAVED_MODEL_LEVELS.start();
-        let reply = solidcraft_io::with_saved_model_level(Some(fastest), || {
-            solidcraft_io::write_design_container_with_cache(&doc, solidcraft_io::DesignCompression::Fast, None, Some(&saved))
+        let fastest = *forma_io::SAVED_MODEL_LEVELS.start();
+        let reply = forma_io::with_saved_model_level(Some(fastest), || {
+            forma_io::write_design_container_with_cache(&doc, forma_io::DesignCompression::Fast, None, Some(&saved))
         })
         .map_err(|e| bad(e.to_string()))?;
         if reply.len() > MAX_REPLY {
@@ -110,16 +109,16 @@ pub fn evaluated(reply: &[u8]) -> Result<Evaluated> {
     if reply.len() > MAX_REPLY {
         return Err(bad("reply too large"));
     }
-    let (doc, saved) = solidcraft_io::read_design_with_model(reply).map_err(|e| bad(e.to_string()))?;
+    let (doc, saved) = forma_io::read_design_with_model(reply).map_err(|e| bad(e.to_string()))?;
     let saved = saved.ok_or_else(|| bad("the reply holds no model"))?;
-    solidcraft_doc::Model::adopt_whole(&doc, &saved).map(Evaluated).map_err(|e| bad(e.to_string()))
+    forma_doc::Model::adopt_whole(&doc, &saved).map(Evaluated).map_err(|e| bad(e.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use forma_geom::MeshGeom;
     use serde_json::json;
-    use solidcraft_geom::MeshGeom;
 
     fn run(s: &mut Session, id: &str, params: Value) -> Value {
         s.execute(id, &params).unwrap_or_else(|e| panic!("{id}: {e}"))

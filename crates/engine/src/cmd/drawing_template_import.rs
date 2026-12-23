@@ -14,16 +14,16 @@ use std::path::Path;
 use std::sync::Arc;
 
 use cad_geom::det::DetMath;
+use forma_doc::drawing::note::{Anchor, CAP_MM, MAX_NOTES, Note};
+use forma_doc::drawing::{self, Owner, SheetSketch, template};
+use forma_doc::metadata;
+use forma_geom::cell::{Content, Format, HAlign, MAX_TEXT_BYTES, Part, Source};
+use forma_geom::drawing_sheet::{Orientation, PaperSize, Sheet, SheetSize};
+use forma_geom::title_block::{self, CellKind};
+use forma_io::Geom2;
+use forma_kernel::api::Vec2;
+use forma_sketch::Sketch;
 use serde_json::Value;
-use solidcraft_doc::drawing::note::{Anchor, CAP_MM, MAX_NOTES, Note};
-use solidcraft_doc::drawing::{self, Owner, SheetSketch, template};
-use solidcraft_doc::metadata;
-use solidcraft_geom::cell::{Content, Format, HAlign, MAX_TEXT_BYTES, Part, Source};
-use solidcraft_geom::drawing_sheet::{Orientation, PaperSize, Sheet, SheetSize};
-use solidcraft_geom::title_block::{self, CellKind};
-use solidcraft_io::Geom2;
-use solidcraft_kernel::api::Vec2;
-use solidcraft_sketch::Sketch;
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -50,7 +50,7 @@ pub static COMMANDS: &[CommandSpec] = &[CommandSpec::new(IMPORT, "Import Drawing
     .contract(&IMPORT_CONTRACT)
     .output(output_schema_for::<ImportResult>)
     .params(
-        "file: an .svg file, another program's sheet format; path?: the .scdwg template to write (needed unless dry_run; a .json name gets the .scdwg file beside it, with the same name); dry_run?: true to answer without writing → {path?, renamed_from?, sheet: {size_mm, standard?, orientation}, curves, texts, fields: [{name, text, cell? | property?}], skipped?: [{kind, count}], dry_run}. The file's page becomes the template's one sheet (a standard size when within 2 mm, else its own), with no SolidCraft border or title block: its line work is one sheet sketch with everything fixed, and each text a sheet note, both the sheet's format: read-only, and replaced by drawing.template.apply. A text marked as a field (data-field, or freecad:editable) fills in where it stands: named as a built-in title block cell (title, scale, drawing_number, …) it reads what the cell does, named project, description or license that drawing property (drawing.properties.set changes it), and any other keeps its text, listed with neither cell nor property. Turned text is skipped. drawing.create and drawing.template.apply take the file written. Changes nothing in the design.",
+        "file: an .svg file, another program's sheet format; path?: the .scdwg template to write (needed unless dry_run; a .json name gets the .scdwg file beside it, with the same name); dry_run?: true to answer without writing → {path?, renamed_from?, sheet: {size_mm, standard?, orientation}, curves, texts, fields: [{name, text, cell? | property?}], skipped?: [{kind, count}], dry_run}. The file's page becomes the template's one sheet (a standard size when within 2 mm, else its own), with no FORMA border or title block: its line work is one sheet sketch with everything fixed, and each text a sheet note, both the sheet's format: read-only, and replaced by drawing.template.apply. A text marked as a field (data-field, or freecad:editable) fills in where it stands: named as a built-in title block cell (title, scale, drawing_number, …) it reads what the cell does, named project, description or license that drawing property (drawing.properties.set changes it), and any other keeps its text, listed with neither cell nor property. Turned text is skipped. drawing.create and drawing.template.apply take the file written. Changes nothing in the design.",
     )];
 
 fn import(_s: &mut Session, p: &Value) -> Result<Value> {
@@ -60,7 +60,7 @@ fn import(_s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(IMPORT, "`file` is an .svg file: save the other program's sheet format as SVG (a DXF can be turned into one)"));
     }
     let json = |path: &str| Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("json"));
-    let template_path = |path: &str| path.len() <= MAX_PATH_BYTES && (json(path) || solidcraft_io::is_drawing_path(path));
+    let template_path = |path: &str| path.len() <= MAX_PATH_BYTES && (json(path) || forma_io::is_drawing_path(path));
     let asked = match (&request.path, request.dry_run) {
         (Some(path), _) if !template_path(path) => return Err(bad(IMPORT, "`path` must be a .scdwg file")),
         (None, false) => return Err(bad(IMPORT, "`path` names the .scdwg template to write (or give dry_run)")),
@@ -69,16 +69,15 @@ fn import(_s: &mut Session, p: &Value) -> Result<Value> {
     // A template is one container file (#19918): a .json name, as templates had, gets the container
     // beside it with the same stem, as drawing.template.save does; the reply names both.
     let path = asked.as_deref().map(|asked| {
-        if json(asked) { Path::new(asked).with_extension(solidcraft_io::DRAWING_EXT).to_string_lossy().into_owned() } else { asked.to_string() }
+        if json(asked) { Path::new(asked).with_extension(forma_io::DRAWING_EXT).to_string_lossy().into_owned() } else { asked.to_string() }
     });
-    let bytes =
-        solidcraft_io::vfs::read(&request.file, solidcraft_io::MAX_DRAWING_BYTES).map_err(|e| bad(IMPORT, format!("{}: {e}", request.file)))?;
-    let text = solidcraft_io::decode_svg(&bytes).map_err(|e| bad(IMPORT, format!("{}: {e}", request.file)))?;
-    let (low, high) = solidcraft_io::svg_sheet(&text).ok_or_else(|| {
+    let bytes = forma_io::vfs::read(&request.file, forma_io::MAX_DRAWING_BYTES).map_err(|e| bad(IMPORT, format!("{}: {e}", request.file)))?;
+    let text = forma_io::decode_svg(&bytes).map_err(|e| bad(IMPORT, format!("{}: {e}", request.file)))?;
+    let (low, high) = forma_io::svg_sheet(&text).ok_or_else(|| {
         bad(IMPORT, format!("{}: the SVG gives its page no width and height or viewBox, so there is no sheet size to take", request.file))
     })?;
     let page = high - low;
-    let (geometry, fields, unread) = solidcraft_io::read_svg_with_fields(&text).map_err(|e| bad(IMPORT, format!("{}: {e}", request.file)))?;
+    let (geometry, fields, unread) = forma_io::read_svg_with_fields(&text).map_err(|e| bad(IMPORT, format!("{}: {e}", request.file)))?;
     let mut imported = convert(&geometry, &fields, low)?;
     // The reader keeps a text's first run only: the characters after it are listed, not lost unsaid.
     imported.skipped.extend(std::iter::repeat_n("text after its first run", unread));
@@ -87,12 +86,12 @@ fn import(_s: &mut Session, p: &Value) -> Result<Value> {
     let (curves, texts) = (imported.sketch.curves.len(), imported.notes.len());
     let (made, fields) = made(&request.file, paper, imported.sketch, imported.notes)?;
     if let (Some(path), false) = (&path, request.dry_run) {
-        let written = solidcraft_io::write_drawing_container(&made).map_err(|e| bad(IMPORT, e.to_string()))?;
-        if written.len() > solidcraft_io::MAX_DESIGN_BYTES {
-            return Err(bad(IMPORT, format!("the template is over {} MiB, more than a template file may be", solidcraft_io::MAX_DESIGN_BYTES >> 20)));
+        let written = forma_io::write_drawing_container(&made).map_err(|e| bad(IMPORT, e.to_string()))?;
+        if written.len() > forma_io::MAX_DESIGN_BYTES {
+            return Err(bad(IMPORT, format!("the template is over {} MiB, more than a template file may be", forma_io::MAX_DESIGN_BYTES >> 20)));
         }
-        solidcraft_io::vfs::check(path).map_err(|e| EngineError::Other(e.to_string()))?;
-        solidcraft_io::write_atomic(Path::new(path), &written, false).map_err(|e| EngineError::Other(e.to_string()))?;
+        forma_io::vfs::check(path).map_err(|e| EngineError::Other(e.to_string()))?;
+        forma_io::write_atomic(Path::new(path), &written, false).map_err(|e| EngineError::Other(e.to_string()))?;
     }
     let reply = ImportResult {
         renamed_from: asked.filter(|asked| !request.dry_run && path.as_deref() != Some(asked.as_str())),
@@ -123,7 +122,7 @@ struct Words {
 /// The template: the built-in part template's settings, its one sheet `paper` with no border or
 /// title block of its own, `sketch` and `texts` its format, named after `file`; and its fields.
 fn made(file: &str, paper: Sheet, sketch: Sketch, texts: Vec<Words>) -> Result<(drawing::Drawing, Vec<ImportedField>)> {
-    let fail = |e: solidcraft_doc::DocError| bad(IMPORT, format!("{file}: {e}"));
+    let fail = |e: forma_doc::DocError| bad(IMPORT, format!("{file}: {e}"));
     let mut made = template::built_in("iso-a3-part")
         .ok_or_else(|| bad(IMPORT, "no built-in template to start from"))?
         .map_err(|e| bad(IMPORT, e.to_string()))?;
@@ -136,7 +135,7 @@ fn made(file: &str, paper: Sheet, sketch: Sketch, texts: Vec<Words>) -> Result<(
         first.id
     };
     // A template's ids are its own: every drawing made from it gets new ones.
-    let mut id_source = solidcraft_doc::ids::IdSource::seeded(TEMPLATE_SEED);
+    let mut id_source = forma_doc::ids::IdSource::seeded(TEMPLATE_SEED);
     let mut taken: BTreeSet<u64> = made.object_ids().collect();
     let mut fresh = || -> Result<u64> {
         let id = id_source.next(&taken).map_err(fail)?;

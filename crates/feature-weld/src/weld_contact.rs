@@ -19,10 +19,10 @@
 //! The older loft and boolean builders remain available to the local comparison probes.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::Vec3Geom;
-use solidcraft_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::bead::End;
-use solidcraft_kernel::{
+use forma_geom::Vec3Geom;
+use forma_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
+use forma_kernel::bead::End;
+use forma_kernel::{
     Body, BoolOp, ChamferSide, EdgeCurve, EdgeCurveKind, EdgeSpec, FaceSpec, LoftPoint, LoftShape, PointClass, SurfSpec, boolean, box_solid,
     chamfer_sides, check_kept, loft_regions, loft_regions_shaped, sew_touching_traced,
 };
@@ -1163,7 +1163,7 @@ fn stays(body: &Body, tris: &[Tri], reach: f64) -> bool {
 /// shift along it from one section to the next (a toe cut back) it pairs them across the corners
 /// and twists the bead. Sections that are not all polygons of one count (a convex or concave
 /// face) are lofted as they are.
-fn loft_pinned(sections: &[(Plane, Region2)]) -> solidcraft_kernel::Result<Body> {
+fn loft_pinned(sections: &[(Plane, Region2)]) -> forma_kernel::Result<Body> {
     let corners = sections.first().map_or(0, |(_, r)| r.outer.segs.len());
     let polygons = sections.iter().all(|(_, r)| r.outer.segs.len() == corners && r.outer.segs.iter().all(|s| matches!(s, Seg2::Line { .. })));
     if !polygons {
@@ -1403,15 +1403,14 @@ fn shape_supported_ends(s: &mut Stretch, end: End, reach: f64, put_in: &PutIn<'_
 fn upright(parts: &[&Body], run: &[Line]) -> Option<Vec3> {
     let first = run.first()?;
     let wall = *parts.get(first.rest)?;
-    let solidcraft_kernel::FaceSurface::Cylinder { origin, axis, radius } = solidcraft_kernel::face_surface(wall, first.wall)? else { return None };
+    let forma_kernel::FaceSurface::Cylinder { origin, axis, radius } = forma_kernel::face_surface(wall, first.wall)? else { return None };
     let axis = axis.vec();
     let mut up = None;
     for line in run {
         if line.rest != first.rest || line.at.iter().any(|&(p, _)| ((Vec3::from(p) - origin).cross(axis).len() - radius).abs() > ON_FACE) {
             return None;
         }
-        if let Some(solidcraft_kernel::FaceSurface::Plane { normal, .. }) = solidcraft_kernel::face_surface(parts.get(line.below)?, line.support_face)
-        {
+        if let Some(forma_kernel::FaceSurface::Plane { normal, .. }) = forma_kernel::face_surface(parts.get(line.below)?, line.support_face) {
             let d = normal.vec().dot(axis);
             if d.abs() < 0.999999 {
                 return None;
@@ -1616,7 +1615,7 @@ fn rail_transfers(parts: &[&Body], run: &[Line], closed: bool, up: Vec3, leg: f6
         }
         let Some(n) = normal(parts[line.rest], line.wall, end).map(Vec3::from) else { continue };
         let Some(x) = (n - up * n.dot(up)).normalized() else { continue };
-        let Some(solidcraft_kernel::FaceSurface::Cylinder { radius, .. }) = solidcraft_kernel::face_surface(parts[line.rest], line.wall) else {
+        let Some(forma_kernel::FaceSurface::Cylinder { radius, .. }) = forma_kernel::face_surface(parts[line.rest], line.wall) else {
             continue;
         };
         let centre = p - x * radius;
@@ -1814,7 +1813,7 @@ fn lay(
     // for the neighbour-dependent bend and end corrections below.
     let workers = contact_workers();
     let mut laid: Vec<_> = if wraps && m >= 16 && workers > 1 {
-        solidcraft_kernel::map_on_threads(&nodes, workers, |n| solve(n, z))
+        forma_kernel::map_on_threads(&nodes, workers, |n| solve(n, z))
             .into_iter()
             .zip(&nodes)
             .map(|(result, n)| result.unwrap_or_else(|| solve(n, z)))
@@ -2147,8 +2146,7 @@ fn lay(
             }
             let mut envelope = samples.clone();
             if let Some(first) = run.first()
-                && let Some(solidcraft_kernel::FaceSurface::Cylinder { origin, radius, .. }) =
-                    solidcraft_kernel::face_surface(parts[first.rest], first.wall)
+                && let Some(forma_kernel::FaceSurface::Cylinder { origin, radius, .. }) = forma_kernel::face_surface(parts[first.rest], first.wall)
             {
                 // Project to the cylinder's transverse plane. A change in
                 // root elevation must not change the outline's curvature.
@@ -2360,7 +2358,7 @@ pub fn contact_fillets(
     outside_only: bool,
     end: End,
 ) -> Result<ContactBeads, Why> {
-    let _span = solidcraft_profile::span("weld", "contact_fillets");
+    let _span = forma_profile::span("weld", "contact_fillets");
     let mut made = ContactBeads { share: 1.0, ..ContactBeads::default() };
     let (_, stretches, z) = planned(parts, edges, size, face, outside_only, end, &mut made);
     let reach = z[0].max(z[1]);
@@ -2387,7 +2385,7 @@ struct BraceWall {
 
 impl BraceWall {
     fn at_face(body: &Body, face: usize) -> Option<Self> {
-        let solidcraft_kernel::FaceSurface::Cylinder { origin, axis, radius } = solidcraft_kernel::face_surface(body, face)? else { return None };
+        let forma_kernel::FaceSurface::Cylinder { origin, axis, radius } = forma_kernel::face_surface(body, face)? else { return None };
         Some(Self { origin, axis: axis.vec(), radius })
     }
 
@@ -2524,7 +2522,7 @@ impl BoreClip {
         }
         let mut faces = Vec::new();
         for i in 0..body.face_count() {
-            let Some(solidcraft_kernel::FaceSurface::Plane { normal, .. }) = solidcraft_kernel::face_surface(body, i) else {
+            let Some(forma_kernel::FaceSurface::Plane { normal, .. }) = forma_kernel::face_surface(body, i) else {
                 return Err("bore clip requires planar faces".into());
             };
             let normal = normal.vec();
@@ -2657,7 +2655,7 @@ impl BoreClip {
     fn intersect(bead: &Body, prism: &Body) -> Result<Option<Body>, Why> {
         let mut clip = Self::read(bead)?;
         for i in 0..prism.face_count() {
-            let Some(solidcraft_kernel::FaceSurface::Plane { point, normal }) = solidcraft_kernel::face_surface(prism, i) else {
+            let Some(forma_kernel::FaceSurface::Plane { point, normal }) = forma_kernel::face_surface(prism, i) else {
                 return Err("expected planar bore tool".into());
             };
             clip.clip(point, normal.vec()).map_err(|why| format!("prism face {i} at {point:.5?}: {why}"))?;
@@ -2777,7 +2775,7 @@ impl CrossingTube {
             Some(_) => return Err("unsupported tube trim".into()),
             None => Region2 { outer: ring(outer, 1.0), holes: vec![ring(self.inner, -1.0)] },
         };
-        let mut bodies = solidcraft_kernel::extrude(&plane, &[region], -half, half).map_err(|e| e.to_string())?;
+        let mut bodies = forma_kernel::extrude(&plane, &[region], -half, half).map_err(|e| e.to_string())?;
         if bodies.len() != 1 {
             return Err("invalid prismatic tube tool".into());
         }
@@ -2828,7 +2826,7 @@ impl CrossingTube {
         }
         let kept = match (outside, inside) {
             (Some(a), Some(b)) => {
-                let joined = solidcraft_kernel::join_apart(&[a, b]).map_err(|e| e.to_string())?;
+                let joined = forma_kernel::join_apart(&[a, b]).map_err(|e| e.to_string())?;
                 Some(joined.ok_or("could not assemble separated tube regions")?)
             }
             (a, b) => a.or(b),
@@ -2861,7 +2859,7 @@ impl CrossingTube {
         // Both caps lie strictly beyond the bounding sphere. The bore
         // tool runs past both caps to avoid a second coincident cut.
         let half = (bounds.max - bounds.min).len() * 0.5 + wall.radius;
-        let cylinder = |r: f64, h: f64| solidcraft_kernel::cylinder(origin - wall.axis * h, wall.axis, r, 2.0 * h).map_err(|e| e.to_string());
+        let cylinder = |r: f64, h: f64| forma_kernel::cylinder(origin - wall.axis * h, wall.axis, r, 2.0 * h).map_err(|e| e.to_string());
         // Check the removal against the real cope before the Boolean.
         // A bead left inside a previous tube's bore is on the other
         // side of that cope. Only protect it for a proven seating tube.
@@ -2895,7 +2893,7 @@ impl CrossingTube {
                 // Clear the whole tool as well as the bead, even for
                 // nearly parallel axes with offset centres.
                 let span = half + (origin - seat_origin).len() + 2.0 * wall.radius;
-                let shield = solidcraft_kernel::cylinder(seat_origin - axis * span, axis, mid(seat), 2.0 * span).map_err(|e| e.to_string())?;
+                let shield = forma_kernel::cylinder(seat_origin - axis * span, axis, mid(seat), 2.0 * span).map_err(|e| e.to_string())?;
                 sleeve = boolean(&sleeve, &shield, BoolOp::Cut).map_err(|e| e.to_string())?.ok_or("cope consumes tube tool")?;
             }
             let body = boolean(bead, &sleeve, BoolOp::Cut).map_err(|e| e.to_string())?;
@@ -3140,7 +3138,7 @@ impl<'a> WrapStock<'a> {
             }));
         }
         let workers = if points.len() >= 128 { contact_workers() } else { 1 };
-        let projected = solidcraft_kernel::map_on_threads(&points, workers, |&p| self.outside(p));
+        let projected = forma_kernel::map_on_threads(&points, workers, |&p| self.outside(p));
         for (point, result) in points.iter_mut().zip(projected) {
             *point = result.ok_or("stock projection worker failed")??;
         }
@@ -3327,7 +3325,7 @@ fn fit_wrap_path(stretch: &mut Stretch, refit: &RefitEnd<'_>, made: &mut Contact
         let j = (i + 1) % n;
         if let Some(strip) = folded_strip(&options[i][0].row, &options[j][0].row) {
             if pending.is_empty() && std::env::var_os("PG_FRAME_TRACE").is_some() {
-                solidcraft_geom::note!("FRAME fold before guides strip {strip}, root {:.4?} to {:.4?}", options[i][0].tri.p, options[j][0].tri.p);
+                forma_geom::note!("FRAME fold before guides strip {strip}, root {:.4?} to {:.4?}", options[i][0].tri.p, options[j][0].tri.p);
             }
             pending.extend([i, j]);
         }
@@ -3781,7 +3779,7 @@ fn checked_deposit(faces: &[FaceSpec]) -> Result<Body, Why> {
 /// Keep open edges, toes and end boundaries. Neighbouring ruling strips
 /// on an approximated crown can differ by a few degrees even when the
 /// intended section is one arc. Leave their topology and picking intact.
-pub fn shaded_bead_edges(mesh: &solidcraft_geom::Mesh) -> Vec<bool> {
+pub fn shaded_bead_edges(mesh: &forma_geom::Mesh) -> Vec<bool> {
     let key = |p: Vec3| [p.x, p.y, p.z].map(|x| (x * 1e6).round() as i64);
     let mut normals = std::collections::HashMap::new();
     for (tri, &face) in mesh.triangles.iter().zip(&mesh.tri_face) {
@@ -3825,9 +3823,9 @@ pub fn shaded_bead_edges(mesh: &solidcraft_geom::Mesh) -> Vec<bool> {
 /// two faces meet at less than 20 degrees (the strips a proud or hollow face is built of, and the
 /// pieces along a root) their normals are made one, so the shading runs over the join. The lines
 /// along the bead between its strips go, and without `sections` those across it too. Display only: the solid keeps its faces and edges.
-pub fn bead_mesh(mesh: &solidcraft_geom::Mesh, sections: bool) -> solidcraft_geom::Mesh {
+pub fn bead_mesh(mesh: &forma_geom::Mesh, sections: bool) -> forma_geom::Mesh {
     use std::collections::HashMap;
-    let _span = solidcraft_profile::span("weld", "bead drawn as one skin");
+    let _span = forma_profile::span("weld", "bead drawn as one skin");
     let key = |p: Vec3| [p.x, p.y, p.z].map(|x| (x * 1e6).round() as i64);
     let mut face_of = vec![None; mesh.positions.len()];
     let mut normals: HashMap<(u32, [i64; 3]), Vec3> = HashMap::new();
@@ -3904,7 +3902,7 @@ pub fn bead_mesh(mesh: &solidcraft_geom::Mesh, sections: bool) -> solidcraft_geo
 /// four edges meet, and the one straight on shares no face with the one before it. A line across
 /// goes on over the toe, into the line between the legs' pieces; a line along the bead stops at
 /// its end, where three edges meet. From the toes inwards the lines across are followed straight on.
-fn lines_across(mesh: &solidcraft_geom::Mesh, smooth: &[bool]) -> Vec<bool> {
+fn lines_across(mesh: &forma_geom::Mesh, smooth: &[bool]) -> Vec<bool> {
     // (the sewing joins ends a micrometre apart)
     const SAME: f64 = 1e-4;
     let mut corners: Vec<(Vec3, Vec<usize>)> = Vec::new();
@@ -4058,7 +4056,7 @@ pub fn weld_solids(
     outside_only: bool,
     end: End,
 ) -> Result<ContactBeads, Why> {
-    let _span = solidcraft_profile::span("weld", "weld_solids");
+    let _span = forma_profile::span("weld", "weld_solids");
     if !matches!((face, end), (FilletFace::Flat, End::Square)) {
         return contact_fillets(parts, edges, size, face, outside_only, end);
     }
@@ -4858,7 +4856,7 @@ fn weld_tool(
 }
 
 fn weld_face_history(body: &Body, previous: &[Vec<WeldFace>], stock: &[Vec<WeldFace>]) -> Result<Vec<Vec<WeldFace>>, Why> {
-    use solidcraft_kernel::history::FaceOrigin;
+    use forma_kernel::history::FaceOrigin;
     let history = body.history().ok_or("the trimmed solid has no face history")?;
     Ok(history
         .faces
@@ -5107,7 +5105,7 @@ fn root_runs(parts: &[&Body], edges: &[ContactEdge], outside_only: bool) -> (Vec
     let mut lines = Vec::new();
     let mut left_out = Vec::new();
     // (each edge on a thread of its own: what is left to the kernel is asked of different parts)
-    let resolved = solidcraft_kernel::map_on_threads(edges, usize::MAX, |&e| resolve(parts, &touches, e, &rested_on));
+    let resolved = forma_kernel::map_on_threads(edges, usize::MAX, |&e| resolve(parts, &touches, e, &rested_on));
     for (found, &e) in resolved.into_iter().zip(edges) {
         match found.unwrap_or_else(|| resolve(parts, &touches, e, &rested_on)) {
             Ok(Some(line)) if !lines.iter().any(|other: &Line| (other.rest, other.edge) == (line.rest, line.edge)) => lines.push(line),
@@ -5297,8 +5295,8 @@ mod tests {
     #[test]
     fn contact_wrap_separates_a_bore_across_two_seats() {
         let axis = Vec3::new(0.0, 0.0, 1.0);
-        let outer = solidcraft_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
-        let hole = solidcraft_kernel::cylinder(axis * -1.0, axis, 15.8, 12.0).unwrap();
+        let outer = forma_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
+        let hole = forma_kernel::cylinder(axis * -1.0, axis, 15.8, 12.0).unwrap();
         let tube = boolean(&outer, &hole, BoolOp::Cut).unwrap().unwrap();
         // Each support sees only one short arc. Even when both
         // footprints are inconclusive the inside wall faces the axis.
@@ -5317,8 +5315,8 @@ mod tests {
     #[test]
     fn contact_wrap_crossing_wall_keeps_every_clear_piece() {
         let axis = Vec3::new(0.0, 0.0, 1.0);
-        let outside = solidcraft_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
-        let inside = solidcraft_kernel::cylinder(axis * -1.0, axis, 15.8, 12.0).unwrap();
+        let outside = forma_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
+        let inside = forma_kernel::cylinder(axis * -1.0, axis, 15.8, 12.0).unwrap();
         let tube = boolean(&outside, &inside, BoolOp::Cut).unwrap().unwrap();
         let plate = box_solid([-30.0, -30.0, -2.0].into(), [30.0, 30.0, 0.0].into()).unwrap();
         let contacts: Vec<_> = (0..tube.edge_count()).map(|edge| ContactEdge { part: 0, edge, on: 1 }).collect();
@@ -5345,18 +5343,18 @@ mod tests {
     fn crossing_tube_preserves_a_previous_bore_and_cuts_the_exposed_span() {
         let axis = Vec3::new(0.0, 0.0, 1.0);
         let wall = CrossingTube { outer: BraceWall { origin: Vec3::ZERO, axis, radius: 19.0 }, inner: 15.8 };
-        let outer = solidcraft_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
-        let inner = solidcraft_kernel::cylinder(-axis, axis, 15.8, 12.0).unwrap();
+        let outer = forma_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
+        let inner = forma_kernel::cylinder(-axis, axis, 15.8, 12.0).unwrap();
         let tube = boolean(&outer, &inner, BoolOp::Cut).unwrap().unwrap();
         let x = Vec3::new(1.0, 0.0, 0.0);
         let seat = CrossingTube { outer: BraceWall { origin: axis * 5.0, axis: x, radius: 3.0 }, inner: 2.0 };
-        let cope = solidcraft_kernel::cylinder(axis * 5.0, x, 3.0, 25.0).unwrap();
+        let cope = forma_kernel::cylinder(axis * 5.0, x, 3.0, 25.0).unwrap();
         let stock = boolean(&tube, &cope, BoolOp::Cut).unwrap().unwrap();
         // After the first wall cut one piece lives entirely inside its
         // bore. A second piece still crosses the actual upright tube.
         let protected = box_solid([16.5, 0.5, 4.5].into(), [17.5, 1.0, 5.5].into()).unwrap();
         let exposed = box_solid([14.0, 0.5, 9.0].into(), [21.0, 1.0, 9.5].into()).unwrap();
-        let bead = solidcraft_kernel::join_apart(&[protected, exposed]).unwrap().unwrap();
+        let bead = forma_kernel::join_apart(&[protected, exposed]).unwrap().unwrap();
         assert!(wall.cut(&bead, &stock, &[]).is_err());
         let trimmed = wall.cut(&bead, &stock, &[seat]).unwrap();
         check_kept(&trimmed).unwrap();
@@ -5406,7 +5404,7 @@ mod tests {
             [(-4.0, 0.0), (-2.0, 0.0), (-2.0, 18.0), (2.0, 18.0), (2.0, 0.0), (4.0, 0.0), (4.0, 20.0), (-4.0, 20.0)].map(|(x, y)| Vec2::new(x, y));
         let region = Region2 { outer: Loop2::polygon(&points), holes: vec![] };
         let plane = Plane { origin: Vec3::ZERO, x: Vec3::new(1.0, 0.0, 0.0), y: Vec3::new(0.0, 1.0, 0.0) };
-        let bead = solidcraft_kernel::extrude(&plane, &[region], 0.0, 1.0).unwrap().pop().unwrap();
+        let bead = forma_kernel::extrude(&plane, &[region], 0.0, 1.0).unwrap().pop().unwrap();
         let clipped = BoreClip::intersect(&bead, &prism).unwrap().unwrap();
         assert_eq!(clipped.lumps().unwrap().len(), 2);
         for x in [-3.0, 3.0] {
@@ -5423,11 +5421,11 @@ mod tests {
     fn crossing_tube_distinguishes_existing_bore_points_from_cut_edges() {
         let axis = Vec3::new(0.0, 0.0, 1.0);
         let wall = CrossingTube { outer: BraceWall { origin: Vec3::ZERO, axis, radius: 19.0 }, inner: 15.8 };
-        let outside = solidcraft_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
-        let hole = solidcraft_kernel::cylinder(-axis, axis, 15.8, 12.0).unwrap();
+        let outside = forma_kernel::cylinder(Vec3::ZERO, axis, 19.0, 10.0).unwrap();
+        let hole = forma_kernel::cylinder(-axis, axis, 15.8, 12.0).unwrap();
         let stock = boolean(&outside, &hole, BoolOp::Cut).unwrap().unwrap();
         let prism = wall.faceted_tool(Vec3::ZERO, 20.0, Some(BoolOp::Intersect)).unwrap();
-        let outer = solidcraft_kernel::cylinder(axis * -20.0, axis, 19.0, 40.0).unwrap();
+        let outer = forma_kernel::cylinder(axis * -20.0, axis, 19.0, 40.0).unwrap();
 
         // A midpoint of a bore facet differs from the ideal cylinder.
         // It must still be checked where the tool extends past the tube.
@@ -5452,7 +5450,7 @@ mod tests {
         let axis = Vec3::new(0.0, 0.0, 1.0);
         let wall = CrossingTube { outer: BraceWall { origin: Vec3::ZERO, axis, radius: 19.0 }, inner: 15.8 };
         let span = box_solid([-24.0, 2.0, 0.0].into(), [24.0, 3.0, 1.0].into()).unwrap();
-        let cylinder = |r| solidcraft_kernel::cylinder(axis * -10.0, axis, r, 20.0).unwrap();
+        let cylinder = |r| forma_kernel::cylinder(axis * -10.0, axis, r, 20.0).unwrap();
         for (outer, bore) in [
             (cylinder(19.0), cylinder(15.8)),
             (wall.faceted_tool(Vec3::ZERO, 10.0, Some(BoolOp::Cut)).unwrap(), wall.faceted_tool(Vec3::ZERO, 10.0, Some(BoolOp::Intersect)).unwrap()),
@@ -5489,7 +5487,7 @@ mod tests {
     fn contact_wrap_checks_the_roll_beyond_the_flat() {
         let carrier = BraceWall { origin: Vec3::new(0.0, -151.17568444635, 426.0), axis: Vec3::new(1.0, 0.0, 0.0), radius: 6.0 };
         let hit = Vec3::new(59.27921, -151.20436, 420.01017);
-        let body = solidcraft_kernel::cylinder(carrier.origin, carrier.axis, carrier.radius, 80.0).unwrap();
+        let body = forma_kernel::cylinder(carrier.origin, carrier.axis, carrier.radius, 80.0).unwrap();
         let foot = carrier.outside(hit).unwrap();
         let face = body.face_within(foot, ON_FACE).unwrap().unwrap();
         let brace = BraceWall {
@@ -5534,7 +5532,7 @@ mod tests {
             axis: Vec3::new(0.781245429600387, -0.351648355444813, 0.515750921319065),
             radius: 19.0,
         };
-        let body = solidcraft_kernel::cylinder(post.origin, axis, post.radius, 400.0).unwrap();
+        let body = forma_kernel::cylinder(post.origin, axis, post.radius, 400.0).unwrap();
         let hit = Vec3::new(-583.57115, 144.00775, 23.65123);
         let foot = post.outside(hit).unwrap();
         let face = body.face_within(foot, ON_FACE).unwrap().unwrap();
@@ -5800,7 +5798,7 @@ mod tests {
 
     #[test]
     fn a_trimmed_wall_scales_both_legs_of_the_solid_weld() {
-        use solidcraft_kernel::box_solid;
+        use forma_kernel::box_solid;
 
         let wall = box_solid([-5.0, -2.0, 0.0].into(), [5.0, 0.0, 2.0].into()).expect("wall");
         let plate = box_solid([-6.0, -5.0, -2.0].into(), [6.0, 10.0, 0.0].into()).expect("plate");

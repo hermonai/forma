@@ -1,9 +1,9 @@
 //! A library entry and its rules: what it holds, its identity and its revision. The single-file
 //! catalog and the library folder (`crate::library`) both read and write entries through these.
 use crate::{IoError, Result};
+use forma_doc::{UserMaterial, appearance::Look, valid_density};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use solidcraft_doc::{UserMaterial, appearance::Look, valid_density};
 
 pub(crate) fn invalid(message: impl Into<String>) -> IoError {
     IoError::Invalid(message.into())
@@ -13,7 +13,7 @@ pub(crate) fn text(value: &str, max: usize) -> bool {
 }
 /// A library's id or an entry's local id: the rule a design's library receipts keep too (doc's).
 pub(crate) fn identifier(value: &str) -> bool {
-    solidcraft_doc::library_origin::identifier(value)
+    forma_doc::library_origin::identifier(value)
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -50,7 +50,7 @@ pub struct LibraryLook {
     pub color: [u8; 3],
     pub opacity: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pbr: Option<solidcraft_doc::pbr_appearance::PbrParameters>,
+    pub pbr: Option<forma_doc::pbr_appearance::PbrParameters>,
 }
 impl LibraryLook {
     pub fn from_look(look: &Look) -> Result<Self> {
@@ -82,7 +82,7 @@ pub struct LibraryMaterial {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<LibraryLook>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub physical_card: Option<solidcraft_doc::physical_material::ValidatedCard>,
+    pub physical_card: Option<forma_doc::physical_material::ValidatedCard>,
 }
 impl LibraryMaterial {
     pub fn from_material(material: &UserMaterial) -> Result<Self> {

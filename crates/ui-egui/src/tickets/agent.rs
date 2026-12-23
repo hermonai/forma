@@ -1,4 +1,4 @@
-//! Reports an agent asks for (`diagnostics.report_issue`, `solidcraft_engine::report_issue`): the
+//! Reports an agent asks for (`diagnostics.report_issue`, `forma_engine::report_issue`): the
 //! app gathers what the report dialog would and sends it as a draft that opens in the person's
 //! browser. An agent cannot agree to send the person's design or crash dump. The design goes with
 //! an agent's report when the person left the report dialog's model box ticked on their last report
@@ -6,8 +6,8 @@
 //! the crash dump, opens the report dialog, filled in, for the person to tick them and send it
 //! themselves.
 
+use forma_engine::report_issue::{self as mailbox, Request};
 use serde_json::{Value, json};
-use solidcraft_engine::report_issue::{self as mailbox, Request};
 
 use super::{Outcome, api, payload};
 use crate::SolveApp;
@@ -106,7 +106,7 @@ fn start(app: &mut SolveApp, ctx: &egui::Context, r: &Request) {
         status(
             &ask.id,
             "awaiting_user",
-            "The report dialog is open in SolidCraft. Only the person can include their model or crash report: ask them to tick it there and press Send report.",
+            "The report dialog is open in FORMA. Only the person can include their model or crash report: ask them to tick it there and press Send report.",
             json!({}),
         );
         return;
@@ -129,7 +129,7 @@ fn start(app: &mut SolveApp, ctx: &egui::Context, r: &Request) {
         &ticket.form,
         ticks,
         &ticket.evidence,
-        &format!("solidcraft {}", crate::help::VERSION),
+        &format!("forma {}", crate::help::VERSION),
         &payload::Via::Agent { confirmed_by: design.then(|| "saved_choice".to_string()) },
     );
     app.tickets.agent = Some(ask.id.clone());
@@ -162,7 +162,7 @@ fn report_progress(app: &mut SolveApp) {
             status(
                 &id,
                 "queued",
-                &format!("Could not reach the ticket server ({why}); the report is kept in SolidCraft until the person sends it again."),
+                &format!("Could not reach the ticket server ({why}); the report is kept in FORMA until the person sends it again."),
                 json!({}),
             );
             app.tickets.agent = None;

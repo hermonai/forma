@@ -3,8 +3,8 @@
 //! refuses unless the caller says the user agreed (`consent`). The host does the HTTP and opens the
 //! answer; see [`crate::easyprint`].
 
+use forma_io::Format;
 use serde_json::{Value, json};
-use solidcraft_io::Format;
 
 use crate::easyprint::{self, MAX_BYTES};
 use crate::params::{bad, bool_, str_};
@@ -46,15 +46,15 @@ pub(super) fn export_bodies(s: &Session, cmd: &str, named: &[String], format: Fo
     // What meshing the bodies reported goes with the print-face warnings. Only a 3MF has parts.
     let write = |format| {
         let parts = if matches!(format, Format::ThreeMf | Format::ThreeMfTagged) { parts.as_slice() } else { &[] };
-        solidcraft_io::export_with_parts_as_noted(
+        forma_io::export_with_parts_as_noted(
             &doc,
             &bodies,
             parts,
-            solidcraft_io::PartsAs::OneMesh,
+            forma_io::PartsAs::OneMesh,
             format,
             &s.doc.name,
             &s.doc.metadata,
-            solidcraft_io::MeshQuality::Standard,
+            forma_io::MeshQuality::Standard,
             None,
         )
     };

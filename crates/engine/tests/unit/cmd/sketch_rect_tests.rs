@@ -2,9 +2,9 @@
 //! over-constrained (dragging, dimensioning, pinning the centre, making them square).
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
+use forma_geom::prelude::*;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
 
 use crate::Session;
 
@@ -64,7 +64,7 @@ fn equal_rectangles_start_square_and_keep_one_size() {
         assert!(
             sk.constraints
                 .iter()
-                .any(|c| matches!(c.kind, solidcraft_sketch::ConstraintKind::Equal { a: x, b: y } if (x == a && y == b) || (x == b && y == a)))
+                .any(|c| matches!(c.kind, forma_sketch::ConstraintKind::Equal { a: x, b: y } if (x == a && y == b) || (x == b && y == a)))
         );
         let (count, actual, ok) = profile(&s);
         assert!(ok && count == 1 && near(actual, area), "{command}: {actual}, expected {area}");
@@ -403,7 +403,7 @@ fn a_rotatable_rectangle_turns_once_its_one_horizontal_is_deleted() {
 
 // ---- Edge Center Rectangle -------------------------------------------------------------
 
-fn active(s: &Session) -> solidcraft_sketch::Sketch {
+fn active(s: &Session) -> forma_sketch::Sketch {
     s.model.state().sketch(s.active_sketch.unwrap()).unwrap().sketch.clone()
 }
 
@@ -515,7 +515,7 @@ fn edge_center_rectangle_snaps_to_a_line_midpoint() {
     assert!(near(c[1].0 - c[0].0, c[1].1 - c[0].1), "{c:?}");
     assert_eq!(profile(&s).0, 1, "the rectangle is one closed profile");
     let sk = active(&s);
-    assert_eq!(sk.curves.iter().filter(|c| matches!(c.kind, solidcraft_sketch::CurveKind::Line { .. })).count(), 5);
+    assert_eq!(sk.curves.iter().filter(|c| matches!(c.kind, forma_sketch::CurveKind::Line { .. })).count(), 5);
     assert_ne!(run(&mut s, "sketch.inspect", json!({}))["status"], "conflict");
 }
 

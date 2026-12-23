@@ -9,15 +9,15 @@
 //! them. Esc, like every tool's, puts the tool away; nothing is made until the last click.
 
 use egui::Stroke;
+use forma_engine::doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
+use forma_engine::doc::ids;
+use forma_engine::drawing_scene::SheetObject;
+use forma_engine::geom::cell::Projection;
+use forma_engine::geom::paper::ObjectKind;
+use forma_engine::geom::prelude::*;
+use forma_kernel::api::record::Vec2;
+use forma_theme::Tokens;
 use serde_json::json;
-use solidcraft_engine::doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
-use solidcraft_engine::doc::ids;
-use solidcraft_engine::drawing_scene::SheetObject;
-use solidcraft_engine::geom::cell::Projection;
-use solidcraft_engine::geom::paper::ObjectKind;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_kernel::api::record::Vec2;
-use solidcraft_theme::Tokens;
 
 use crate::SolveApp;
 use crate::drawing_sheet_page::OnScreen;
@@ -48,7 +48,7 @@ pub(crate) struct Draft {
 }
 
 fn tr(id: &'static str) -> &'static str {
-    solidcraft_ui_text::tr_by_id(id)
+    forma_ui_text::tr_by_id(id)
 }
 
 /// The view nearest `point`, within [`NEAR_MM`] of its boundary (inside counts as 0); the topmost
@@ -91,7 +91,7 @@ fn arrows_for(a: Vec2, b: Vec2, point: Vec2, projection: Projection) -> &'static
 /// That is a three-point rectangle's far corner from `b` (the sketch tool's rule); a pointer on the
 /// first part gives the turn itself, a last part of no length.
 fn square_end(a: Vec2, b: Vec2, point: Vec2) -> Vec2 {
-    solidcraft_engine::kernel::affine::rectangle_three_point([a.x, a.y], [b.x, b.y], [point.x, point.y], false)
+    forma_engine::kernel::affine::rectangle_three_point([a.x, a.y], [b.x, b.y], [point.x, point.y], false)
         .map_or(b, |corners| Vec2::new(corners[2][0], corners[2][1]))
 }
 
@@ -216,7 +216,7 @@ pub(super) fn panel(app: &mut SolveApp, ui: &mut egui::Ui) -> bool {
 mod tests {
     use super::*;
     use crate::scenario::Harness;
-    use solidcraft_engine::doc::drawing::view::ViewKind;
+    use forma_engine::doc::drawing::view::ViewKind;
 
     /// A drawing of a 100 x 50 x 20 box with its front view at 1:2 centred on (150, 150): the
     /// harness, the sheet, the view and its objects.
@@ -232,7 +232,7 @@ mod tests {
         h.frames(6);
         let d = h.app.session.drawing("drawing.inspect").unwrap().clone();
         let sheet = d.sheets[0].id;
-        let objects = solidcraft_engine::drawing_scene::build(&h.app.session, &d, sheet).unwrap().objects;
+        let objects = forma_engine::drawing_scene::build(&h.app.session, &d, sheet).unwrap().objects;
         (h, sheet, front, objects)
     }
 
@@ -248,7 +248,7 @@ mod tests {
         h.step(&json!({"click":{"handle":"button:drawing.view.section.planned"}})).unwrap();
         h.frames(2);
         assert_eq!(h.app.drawing_workspace.options, Some(super::super::Tool::Section));
-        let spec = solidcraft_engine::find_command("drawing.view.section.planned").unwrap();
+        let spec = forma_engine::find_command("drawing.view.section.planned").unwrap();
         assert!(!crate::toolbar::coming_soon(&h.app, spec), "drawn as a working tool, not faded");
         let painter = egui::Painter::new(egui::Context::default(), egui::LayerId::background(), egui::Rect::EVERYTHING);
         let at = OnScreen::for_test();

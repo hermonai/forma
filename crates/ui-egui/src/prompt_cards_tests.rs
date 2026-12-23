@@ -1,7 +1,7 @@
 //! The confirmation and notice prompts share the kit's card: header (icon, title, close), body
 //! and pinned footer. Each keeps its answers (buttons, close, Esc, Enter).
+use forma_engine::Sel;
 use serde_json::json;
-use solidcraft_engine::Sel;
 
 use crate::scenario::{self, Harness};
 
@@ -321,7 +321,7 @@ fn save_prompt_frames_dont_save_and_clicking_it_discards_for_close_and_quit() {
                 .any(|(_, node)| { node.label() == Some("Don't Save") && node.role() == egui::accesskit::Role::Button }),
             "discard remains an accessible button"
         );
-        let t = solidcraft_theme::Tokens::get();
+        let t = forma_theme::Tokens::get();
         let mut framed = false;
         for shape in &output.shapes {
             crate::test_support::each_shape(&shape.shape, &mut |s| {
@@ -330,7 +330,7 @@ fn save_prompt_frames_dont_save_and_clicking_it_discards_for_close_and_quit() {
             });
         }
         assert!(framed, "Don't Save needs a visible secondary button frame before hover or selection");
-        if let Ok(dir) = std::env::var("SOLIDCRAFT_SAVE_PROMPT_EVIDENCE") {
+        if let Ok(dir) = std::env::var("FORMA_SAVE_PROMPT_EVIDENCE").or_else(|_| std::env::var("SOLIDCRAFT_SAVE_PROMPT_EVIDENCE")) {
             let bounds = scenario::rect_of("dialog:header").unwrap().union(scenario::rect_of("dialog:footer").unwrap()).expand(t.space_24);
             let image = crate::ui_kit::test_raster(&h.ctx, output.shapes, output.pixels_per_point, bounds, &textures);
             std::fs::create_dir_all(&dir).unwrap();
@@ -615,7 +615,7 @@ fn joint_tools_start_without_the_capture_question_and_modelling_still_asks() {
         "render.start",
         "library.export",
     ] {
-        assert!(solidcraft_engine_app::find_command(id).is_some(), "{id} is a command");
+        assert!(forma_engine_app::find_command(id).is_some(), "{id} is a command");
         assert!(crate::browser::needs_capture(&h.app, id), "{id} asks");
     }
     h.app.start("inspect.measure");

@@ -1,5 +1,5 @@
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use super::{FileTransferParams, FileTransferResult, FileTrashParams, FileTrashResult};
 use crate::Session;
@@ -126,7 +126,7 @@ fn strict_keeps_todays_errors() {
 
 /// A fresh folder for one test's files.
 fn folder(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-library-schemas-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-library-schemas-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
     dir
@@ -135,7 +135,7 @@ fn folder(tag: &str) -> std::path::PathBuf {
 /// A saved design file in `dir`, as small as one can be, by its path.
 fn saved(dir: &std::path::Path, name: &str) -> String {
     let path = dir.join(name);
-    let bytes = solidcraft_io::write_design(&solidcraft_doc::Document::new(name)).unwrap_or_else(|e| panic!("{e}"));
+    let bytes = forma_io::write_design(&forma_doc::Document::new(name)).unwrap_or_else(|e| panic!("{e}"));
     std::fs::write(&path, bytes).unwrap_or_else(|e| panic!("{e}"));
     path.to_string_lossy().into_owned()
 }

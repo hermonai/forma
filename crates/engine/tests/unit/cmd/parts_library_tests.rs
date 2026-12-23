@@ -1,8 +1,8 @@
 //! The standard parts library's families: what `parts.library` lists of a family, and the part
 //! `parts.insert` and `parts.resize` build from its table.
 
+use forma_geom::MeshGeom;
 use serde_json::{Value, json};
-use solidcraft_geom::MeshGeom;
 
 use crate::Session;
 
@@ -31,7 +31,7 @@ fn bounds(s: &Session, name: &str) -> ([f64; 3], [f64; 3]) {
 /// The part number a standard part's component was given.
 fn part_number(s: &Session, component: &Value) -> Option<String> {
     let comp = component.as_u64()?;
-    s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER)).map(str::to_string)
+    s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(forma_doc::metadata::PART_NUMBER)).map(str::to_string)
 }
 
 /// ISO 4035 thin hex nuts (jam nuts) and ISO 2338 unhardened parallel pins are ISO families of

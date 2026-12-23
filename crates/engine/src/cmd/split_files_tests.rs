@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -12,7 +12,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-save-part-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-save-part-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     // macOS's temporary folder is under /var, a link to /private/var, and a design opened from
@@ -28,7 +28,7 @@ fn shapes(s: &Session) -> Vec<[i64; 4]> {
         .bodies
         .iter()
         .map(|b| {
-            let m = solidcraft_kernel::measure(&b.body).unwrap();
+            let m = forma_kernel::measure(&b.body).unwrap();
             let c = [m.centroid.x, m.centroid.y, m.centroid.z].map(|v| (v * 100.0).round() as i64);
             [m.volume.round() as i64, c[0], c[1], c[2]]
         })

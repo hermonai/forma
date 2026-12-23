@@ -1,10 +1,10 @@
 //! Optional CAD cells over the same filled surface; no second surface fit.
 use super::*;
-use solidcraft_geom::{
+use forma_geom::{
     bspline::{HPoint, NurbsSurface},
     tess::EvalSurface,
 };
-use solidcraft_kernel::api::Vec2;
+use forma_kernel::api::Vec2;
 
 pub(super) struct Partition {
     pub body: kernel::Body,
@@ -25,8 +25,8 @@ pub(super) fn display_mesh(
     cage: &Cage,
     placement: &Placement,
     tolerance: f64,
-    mesh: solidcraft_geom::Mesh,
-) -> Result<(solidcraft_geom::Mesh, Option<DisplayGuides>)> {
+    mesh: forma_geom::Mesh,
+) -> Result<(forma_geom::Mesh, Option<DisplayGuides>)> {
     let (mut mesh, roots, native) = if let Some(roots) = roots {
         (mesh, roots.to_vec(), patch.clone())
     } else {
@@ -63,7 +63,7 @@ pub(super) fn display_mesh(
     // Certify those fitted endpoints, rather than using the user's fit tolerance
     // as an identity radius (it may exceed a small cell's entire width).
     let support = kernel::face_geometry(patch, 0)?;
-    let domain = solidcraft_geom::tess::uv::domain(&support.surface);
+    let domain = forma_geom::tess::uv::domain(&support.surface);
     let endpoints = cage
         .points
         .iter()

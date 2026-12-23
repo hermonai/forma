@@ -12,7 +12,7 @@ use crate::ui_kit::nav_bar_layout::{BarLayout, measure};
 use crate::ui_kit::present::view_navigation as presenter;
 use crate::ui_kit::{self, NavigationEdge, NavigationKind};
 use egui::{Rect, vec2};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 pub(crate) fn measured(app: &SolveApp, ctx: &egui::Context, content: Rect) -> BarLayout {
     let t = Tokens::get();
@@ -44,8 +44,8 @@ pub(crate) fn measured(app: &SolveApp, ctx: &egui::Context, content: Rect) -> Ba
     let preferred = bar.rect.center();
     let place = |bar: &BarLayout| {
         region.place_footprint(
-            solidcraft_engine::panels::Size { width: bar.rect.width(), height: bar.rect.height() },
-            solidcraft_engine::panels::Point { x: preferred.x, y: preferred.y },
+            forma_engine::panels::Size { width: bar.rect.width(), height: bar.rect.height() },
+            forma_engine::panels::Point { x: preferred.x, y: preferred.y },
             t.space_4,
         )
     };
@@ -453,7 +453,7 @@ mod tests {
         app.run("sketch.create", json!({"plane":"XY"})).unwrap();
         let owner = app.session.sketching_view.unwrap();
         let sketch = app.session.active_sketch;
-        let other = app.docs.views.open(solidcraft_views::ViewKind::Model, None, false);
+        let other = app.docs.views.open(forma_views::ViewKind::Model, None, false);
         app.docs.views.activate(owner);
         assert!(projection_locked(&app));
         app.viewport.compass_view = Some(other);
@@ -474,7 +474,7 @@ mod tests {
         app.ui.show_grid = false;
         app.run("sketch.create", json!({"plane":"XY"})).unwrap();
         let owner = app.session.sketching_view.unwrap();
-        let other = app.docs.views.open(solidcraft_views::ViewKind::Model, None, false);
+        let other = app.docs.views.open(forma_views::ViewKind::Model, None, false);
         app.docs.views.activate(owner);
         let module = ViewNavigation::new().unwrap();
         let grid = |app: &SolveApp| {
@@ -532,8 +532,8 @@ mod tests {
             if let (egui::Shape::Rect(live), egui::Shape::Rect(preview)) = (&live.shape, &preview.shape)
                 && live.fill != preview.fill
             {
-                assert_eq!(live.fill, solidcraft_theme::Tokens::get().dialog_body.gamma_multiply(0.97));
-                assert_eq!(preview.fill, solidcraft_theme::Tokens::get().dialog_body);
+                assert_eq!(live.fill, forma_theme::Tokens::get().dialog_body.gamma_multiply(0.97));
+                assert_eq!(preview.fill, forma_theme::Tokens::get().dialog_body);
                 let mut opaque = live.clone();
                 opaque.fill = preview.fill;
                 assert_eq!(&opaque, preview, "only the board's opaque editing surface differs");
@@ -609,8 +609,8 @@ mod tests {
         h.app.ui.show_timeline = false;
         h.call("ui.prefs", json!({"navigation_bar":{"slots":["display","fit","home"]}}));
         h.settle();
-        let on_bar = solidcraft_ui_registry::handle_at("nav:slot:display").expect("the View slot is on the bar");
-        assert_eq!(solidcraft_ui_registry::handle_at("nav:view"), Some(on_bar));
+        let on_bar = forma_ui_registry::handle_at("nav:slot:display").expect("the View slot is on the bar");
+        assert_eq!(forma_ui_registry::handle_at("nav:view"), Some(on_bar));
         // Many slots before it in a narrow view fold the View slot into More.
         h.call(
             "ui.prefs",
@@ -618,10 +618,10 @@ mod tests {
         );
         h.call("ui.resize", json!({"width":300,"height":600}));
         h.settle();
-        assert!(solidcraft_ui_registry::handle_at("nav:slot:display").is_none() && solidcraft_ui_registry::handle_at("nav:view").is_none(), "folded");
+        assert!(forma_ui_registry::handle_at("nav:slot:display").is_none() && forma_ui_registry::handle_at("nav:view").is_none(), "folded");
         h.step(&json!({"click":{"handle":"nav:more"}})).unwrap();
-        let in_more = solidcraft_ui_registry::handle_at("nav:slot:display").expect("More lists the View slot");
-        assert_eq!(solidcraft_ui_registry::handle_at("nav:view"), Some(in_more));
+        let in_more = forma_ui_registry::handle_at("nav:slot:display").expect("More lists the View slot");
+        assert_eq!(forma_ui_registry::handle_at("nav:view"), Some(in_more));
     }
 
     /// #8120: Isolate is a slot the user adds, never on a new bar and never added by itself. On
@@ -637,7 +637,7 @@ mod tests {
         h.app.run("browser.visibility", json!({"items": [kept.clone()], "visible": true, "isolate": true})).unwrap();
         h.settle();
         assert!(!h.app.preferences.navigation_bar.slots.iter().any(|id| id == ISOLATE), "not on a new bar");
-        assert!(solidcraft_ui_registry::handle_at("nav:slot:isolate").is_none(), "never added by itself");
+        assert!(forma_ui_registry::handle_at("nav:slot:isolate").is_none(), "never added by itself");
         h.app.run("browser.unisolate", json!({})).unwrap();
         h.app.preferences.navigation_bar.slots.push(ISOLATE.into());
         h.app.run("select.set", json!({"items": []})).unwrap();
@@ -669,7 +669,7 @@ mod tests {
         assert_eq!(rows, [("hidden", true), ("transparent", false), ("wireframe", false)], "no click choice while hidden");
         let module = h.app.navigation_placement(&h.ctx).unwrap();
         dispatch(&mut h.app, &h.ctx, &module, NavAction::Item { menu: ISOLATE.into(), item: "wireframe".into() });
-        assert_eq!(h.app.preferences.isolate_others, solidcraft_engine::schema::view_navigation::IsolateShow::Wireframe);
+        assert_eq!(h.app.preferences.isolate_others, forma_engine::schema::view_navigation::IsolateShow::Wireframe);
         let rows: Vec<(String, bool)> =
             view(&h, &navigation.describe(&h.app)).context.into_iter().map(|item| (item.id, item.checked == Some(true))).collect();
         let rows: Vec<(&str, bool)> = rows.iter().map(|(id, selected)| (id.as_str(), *selected)).collect();
@@ -688,7 +688,7 @@ mod tests {
         crate::i18n::install();
         for slot in CATALOGUE {
             for language in ["en", "ja", "zh"] {
-                let description = solidcraft_ui_text::Locale::for_language(language).text(slot.description);
+                let description = forma_ui_text::Locale::for_language(language).text(slot.description);
                 assert!(!description.trim().is_empty() && description != slot.description, "{language}: {} needs a description", slot.id);
                 assert!(description.ends_with(['.', '。']), "{language}: {} must be a sentence", slot.id);
                 let lower = description.to_lowercase();
@@ -725,8 +725,8 @@ mod tests {
         h.frames(4);
         assert!(!crate::drawing_sheet_page::line_width_is_ideal(&h.app));
         assert!((crate::drawing_sheet_page::line_width_scale_now(&h.app) - 1.0).abs() < 1e-9);
-        let home = solidcraft_ui_registry::handle_at("nav:slot:home").expect("Home is on the bar");
-        let width = solidcraft_ui_registry::handle_at("nav:slot:line_width").expect("the line-width switch is on the bar");
+        let home = forma_ui_registry::handle_at("nav:slot:home").expect("Home is on the bar");
+        let width = forma_ui_registry::handle_at("nav:slot:line_width").expect("the line-width switch is on the bar");
         assert!(width.x > home.x, "the switch sits to the right of Home: {width:?} {home:?}");
         crate::test_support::click(&mut h, "nav:slot:line_width");
         h.frames(2);

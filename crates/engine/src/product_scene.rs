@@ -1,13 +1,13 @@
 //! Product extraction shares evaluated placement and appearance resolution, not viewport policy.
 
-use solidcraft_doc::ModelBody;
+use forma_doc::ModelBody;
 
 use crate::geom::Aabb3;
 use crate::render::{FaceAppearance, ProductMesh, ProductScene};
 use crate::{EngineError, Result, Session};
-use solidcraft_geom::MeshGeom;
+use forma_geom::MeshGeom;
 
-pub const MAX_PRODUCT_BODIES: usize = solidcraft_render::job::MAX_CPU_BODIES;
+pub const MAX_PRODUCT_BODIES: usize = forma_render::job::MAX_CPU_BODIES;
 
 /// Extract authoritative, visible geometry. Does not settle a live gesture implicitly.
 /// `render.scene` is the explicit model-reading command for that boundary.
@@ -92,10 +92,10 @@ mod tests {
     use super::*;
     use crate::Sel;
     use crate::render::*;
+    use forma_geom::Vec3Geom;
+    use forma_kernel::api::record::Vec3;
+    use forma_viewport::{Camera, UpAxis};
     use serde_json::json;
-    use solidcraft_geom::Vec3Geom;
-    use solidcraft_kernel::api::record::Vec3;
-    use solidcraft_viewport::{Camera, UpAxis};
     use std::sync::Arc;
 
     /// A part placed twice is two product meshes moved from one shared mesh; a body of the root

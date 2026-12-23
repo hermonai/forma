@@ -6,17 +6,17 @@
 //! allocates beyond that decode is the record's parse and the import's own parts, and no longer a
 //! second copy of the B-reps.
 
-extern crate solidcraft_kernel_solidcore as solidcraft_kernel;
+extern crate forma_kernel_solidcore as forma_kernel;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use solidcore_record::Vec3;
-use solidcraft_kernel::{
+use forma_kernel::{
     Body, BoolOp, ImportStore, boolean, box_solid, cylinder, decode_native_body, encode_native_body, step_export, step_import, wait_for_kept_imports,
     with_import_store,
 };
+use solidcore_record::Vec3;
 
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
@@ -188,7 +188,7 @@ fn a_kept_import_is_decoded_where_its_bytes_are() {
 }
 
 /// Manual measurement: what reading back a kept import of 48 blocks allocates.
-/// `cargo test -p solidcraft-kernel-solidcore --test kept_import_reads_in_place -- kept_import_read_memory --ignored --nocapture`
+/// `cargo test -p forma-kernel-solidcore --test kept_import_reads_in_place -- kept_import_read_memory --ignored --nocapture`
 #[test]
 #[ignore = "manual measurement"]
 fn kept_import_read_memory() {

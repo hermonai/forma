@@ -51,7 +51,7 @@ struct KeptInputMethod {
 
 impl egui::Plugin for KeptInputMethod {
     fn debug_name(&self) -> &'static str {
-        "solidcraft_kept_input_method"
+        "forma_kept_input_method"
     }
 
     fn on_begin_pass(&mut self, ui: &mut egui::Ui) {
@@ -199,7 +199,7 @@ struct TabSelects {
 
 impl egui::Plugin for TabSelects {
     fn debug_name(&self) -> &'static str {
-        "solidcraft_tab_selects"
+        "forma_tab_selects"
     }
 
     // Raw input, before any widget consumes the key.

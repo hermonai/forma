@@ -2,9 +2,9 @@
 //! analytic solutions.
 
 use cad_values::{Seg2, Vec2};
+use forma_geom::prelude::*;
+use forma_sketch::{ConstraintKind, CurveKind, Sketch};
 use serde_json::{Value, json};
-use solidcraft_geom::prelude::*;
-use solidcraft_sketch::{ConstraintKind, CurveKind, Sketch};
 
 use super::sketch::{CONNECT_TOL, add_c, curve_ref, edit, ids_of, line_or_axis_ref, line_pts, req_parg, result, untie_offset_corners};
 use super::{CommandSpec, in_sketch};
@@ -173,21 +173,21 @@ fn offset_side(signed: f64) -> f64 {
 /// What a typed length or offset comes to in millimetres, as the dimension that then holds it reads
 /// it: its parameter is in the design's unit, so in an inch design `2 * 3` is 6 in, as `6` is. Read
 /// as anything else, the line is drawn at one size and the solve moves it to the other.
-fn typed_length(doc: &solidcraft_doc::Document, e: &str, paper: bool) -> solidcraft_doc::Result<f64> {
-    use solidcraft_doc::expr;
+fn typed_length(doc: &forma_doc::Document, e: &str, paper: bool) -> forma_doc::Result<f64> {
+    use forma_doc::expr;
     if paper || !expr::references(e).is_empty() {
         return super::sketch::drawn_value(doc, e, expr::Kind::Length, paper);
     }
     let unit = expr::length_unit_or_mm(&doc.units);
     let scale = expr::unit_info(unit).map_or(1.0, |(_, scale)| scale);
     let defaults = expr::Defaults::for_unit(unit, scale);
-    let none = |name: &str| Err(solidcraft_doc::DocError::Expr(format!("unknown parameter `{name}`")));
+    let none = |name: &str| Err(forma_doc::DocError::Expr(format!("unknown parameter `{name}`")));
     expr::eval_with_defaults(e, &none, defaults)?.to_kind_in(expr::Kind::Length, defaults)
 }
 
 /// The typed offset as its driving parameter and the length in millimetres. `name = expression`
 /// defines the user parameter `name`, the same way a dimension does.
-fn typed_offset(doc: &mut solidcraft_doc::Document, p: &Value, mode: &str, paper: bool) -> Result<Option<(String, f64)>> {
+fn typed_offset(doc: &mut forma_doc::Document, p: &Value, mode: &str, paper: bool) -> Result<Option<(String, f64)>> {
     // `offset` is optional. A missing key and JSON null both mean "through `at`", as `length` does.
     if p.get("offset").is_none_or(Value::is_null) {
         return Ok(None);
@@ -196,17 +196,17 @@ fn typed_offset(doc: &mut solidcraft_doc::Document, p: &Value, mode: &str, paper
         return Err(bad(CMD, "`offset` applies to a parallel, horizontal or vertical construction line"));
     }
     let raw = expr(p, "offset").ok_or_else(|| bad(CMD, "`offset` must be a positive length or expression"))?;
-    let (defines, rhs) = match solidcraft_doc::expr::definition(raw.as_str()) {
+    let (defines, rhs) = match forma_doc::expr::definition(raw.as_str()) {
         Some((name, "")) => return Err(bad(CMD, format!("offset: `{name} =` needs a value after the `=`"))),
         Some((name, rhs)) => (Some(name), rhs),
         None => (None, raw.as_str()),
     };
-    let rhs = doc.with_design_unit(rhs, solidcraft_doc::expr::Kind::Length);
+    let rhs = doc.with_design_unit(rhs, forma_doc::expr::Kind::Length);
     let mm = typed_length(doc, &rhs, paper).map_err(|e| bad(CMD, format!("offset: {e}")))?;
     if !mm.is_finite() || mm <= 1e-9 || mm >= 1e9 {
         return Err(bad(CMD, "offset must be positive and within the model's size limits"));
     }
-    let unit = solidcraft_doc::expr::length_unit_or_mm(&doc.units).to_string();
+    let unit = forma_doc::expr::length_unit_or_mm(&doc.units).to_string();
     let stored = if let Some(name) = defines {
         if doc.param(name).is_some() {
             return Err(bad(CMD, format!("offset: there is already a parameter `{name}`: type `{name}` to use it, or change it in Parameters")));
@@ -383,8 +383,8 @@ fn run(s: &mut Session, p: &Value, default_mode: &str) -> Result<Value> {
         params["at"] = json!([at.pos().x, at.pos().y]);
         let angle_expression = if mode == "angle" {
             let e = expr(&p, "angle").ok_or_else(|| bad(CMD, "`angle` must be an angle or expression"))?;
-            let e = doc.with_design_unit(e.as_str(), solidcraft_doc::expr::Kind::Angle);
-            let radians = doc.eval(&e, solidcraft_doc::expr::Kind::Angle).map_err(|e| bad(CMD, format!("angle: {e}")))?;
+            let e = doc.with_design_unit(e.as_str(), forma_doc::expr::Kind::Angle);
+            let radians = doc.eval(&e, forma_doc::expr::Kind::Angle).map_err(|e| bad(CMD, format!("angle: {e}")))?;
             if !radians.is_finite() || radians.abs() > 1e9 {
                 return Err(bad(CMD, "angle is outside the supported range"));
             }
@@ -421,7 +421,7 @@ fn run(s: &mut Session, p: &Value, default_mode: &str) -> Result<Value> {
             }
             Some(_) => {
                 let e = expr(&p, "length").ok_or_else(|| bad(CMD, "`length` must be a length or expression"))?;
-                let e = doc.with_design_unit(e.as_str(), solidcraft_doc::expr::Kind::Length);
+                let e = doc.with_design_unit(e.as_str(), forma_doc::expr::Kind::Length);
                 let value = typed_length(doc, &e, paper).map_err(|e| bad(CMD, format!("length: {e}")))?;
                 if !(value > 1e-9 && value < 1e8) {
                     return Err(bad(CMD, "length must be positive"));
@@ -482,7 +482,7 @@ fn run(s: &mut Session, p: &Value, default_mode: &str) -> Result<Value> {
             cons.push(sk.add_constraint(k, parameter)?);
         }
         if let Some((e, value)) = &length {
-            let unit = solidcraft_doc::expr::length_unit_or_mm(&doc.units).to_string();
+            let unit = forma_doc::expr::length_unit_or_mm(&doc.units).to_string();
             let parameter = doc.new_model_param(e, &unit)?;
             cons.push(sk.add_constraint(ConstraintKind::Length { l, value: *value }, Some(parameter))?);
         }

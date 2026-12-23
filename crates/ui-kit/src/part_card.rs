@@ -3,7 +3,7 @@
 //! button that starts the library's breadcrumb. Tokens only; the host's accent marks a selection.
 use egui::{Response, Sense, Ui, vec2};
 
-use solidcraft_theme::{TabAccent, Tokens};
+use forma_theme::{TabAccent, Tokens};
 
 /// The library's card sizes. Each keeps its own width, so its picture never stretches: a wider
 /// list fits more columns, centred, and a list narrower than one card shrinks that card.
@@ -60,7 +60,7 @@ impl PartCardSize {
 #[derive(Clone, Copy)]
 pub enum PartFace<'a> {
     /// A part: its picture once drawn (`None` while it is drawn), its kind where it is not a
-    /// SolidCraft design (a STEP or mesh file), and the sizes it comes in, as the one card covers
+    /// FORMA design (a STEP or mesh file), and the sizes it comes in, as the one card covers
     /// a family of them (`M2 – M12`).
     Part { picture: Option<crate::PreviewArt>, badge: Option<&'a str>, sizes: Option<&'a str> },
     /// A folder, with "N parts".

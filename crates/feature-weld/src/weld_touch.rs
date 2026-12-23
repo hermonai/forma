@@ -11,9 +11,9 @@
 use cad_geom::det::DetMath;
 use std::sync::OnceLock;
 
-use solidcraft_geom::Vec3Geom as _;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::{Body, EdgeCurveKind, FaceSurface, face_surface};
+use forma_geom::Vec3Geom as _;
+use forma_kernel::api::Vec3;
+use forma_kernel::{Body, EdgeCurveKind, FaceSurface, face_surface};
 
 /// Steps a curved rim is read in, along its parameter.
 const STEPS: u32 = 256;

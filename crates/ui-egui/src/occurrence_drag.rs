@@ -13,13 +13,13 @@
 //! fixed go to `joint_drag`. Both drags grab the part [`grabbed_face`] finds: a selected part
 //! under the pointer comes first, even behind another part (#15648).
 
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 use std::sync::Arc;
 
 use cad_values::Vec3;
 use egui::Pos2;
+use forma_engine::doc::{Document, apply_point, mat_inverse};
 use serde_json::json;
-use solidcraft_engine::doc::{Document, apply_point, mat_inverse};
 
 use crate::SolveApp;
 use crate::viewport::{Hit, Proj};
@@ -90,7 +90,7 @@ pub(crate) fn assemble_placement_of(app: &SolveApp, body: &str) -> Result<(Vec<u
 /// held part's is.
 pub(crate) fn scoped_placement_of(app: &SolveApp, body: &str) -> Result<(Vec<u64>, Vec<Vec<u64>>), Stuck> {
     let found = assemble_placement_of(app, body)?;
-    if crate::drag_scope::reach_scope(app) == solidcraft_engine::doc::joints::ReachScope::Chain {
+    if crate::drag_scope::reach_scope(app) == forma_engine::doc::joints::ReachScope::Chain {
         return Ok(found);
     }
     let s = &app.session;

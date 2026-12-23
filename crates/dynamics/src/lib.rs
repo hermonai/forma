@@ -1,4 +1,4 @@
-//! Multibody dynamics for SolidCraft (RFC #9719): rigid bodies with masses and inertias, held
+//! Multibody dynamics for FORMA (RFC #9719): rigid bodies with masses and inertias, held
 //! together by joints, moved by gravity, springs, dampers and loads, integrated in time.
 //!
 //! The crate knows nothing of documents or occurrences: a [`Model`] lists bodies (mass,
@@ -34,9 +34,9 @@ pub mod math;
 mod model;
 mod system;
 
+use forma_geom::prelude::*;
+use forma_kernel_api::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::Vec3;
 
 pub use endstop::Bound;
 pub use endstop::DamperForce;

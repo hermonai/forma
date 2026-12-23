@@ -69,14 +69,14 @@ const METHODS: &[&str] = &[
 /// Commands the window answers itself, with no engine entry (`control.rs`, `execute`).
 const WINDOW_COMMANDS: &[&str] = &["view.pick"];
 
-/// The registered id `id` names, as the engine resolves it ([`solidcraft_engine::find_command`]:
+/// The registered id `id` names, as the engine resolves it ([`forma_engine::find_command`]:
 /// surrounding whitespace ignored, any case, ASCII only), or a command the window answers itself.
 /// The gate decides on this id and never on the id as sent, so a request cannot reach a command
 /// the gate took for another (`FILE.SAVE` is `file.save`); `None` names nothing that runs.
 pub fn resolve(id: &str) -> Option<&'static str> {
-    solidcraft_engine::find_command(id)
+    forma_engine::find_command(id)
         .map(|spec| spec.id)
-        .or_else(|| solidcraft_engine::normalize_command_id(id).and_then(|id| WINDOW_COMMANDS.iter().find(|w| **w == id).copied()))
+        .or_else(|| forma_engine::normalize_command_id(id).and_then(|id| WINDOW_COMMANDS.iter().find(|w| **w == id).copied()))
 }
 
 /// A request's command id, as the control channel reads it: `command`, else `id`.
@@ -123,7 +123,7 @@ pub fn runs_plugin(method: &str, params: &Value) -> bool {
 /// The error for an id that names no command, as the engine words it.
 fn unknown(id: &str) -> Verdict {
     let shown: String = id.chars().filter(|c| !c.is_control()).take(120).collect();
-    Verdict::Unknown(solidcraft_engine::EngineError::UnknownCommand(shown).to_string())
+    Verdict::Unknown(forma_engine::EngineError::UnknownCommand(shown).to_string())
 }
 
 /// Parameter names that hold a file or folder and nothing else.
@@ -168,44 +168,8 @@ const AMBIGUOUS_KEYS: &[&str] = &["path", "paths", "source", "root"];
 
 /// File extensions that make a bare word a file name.
 const FILE_EXTENSIONS: &[&str] = &[
-    "sc",
-    "scprt",
-    "scasm",
-    "solidcraft",
-    "json",
-    "csv",
-    "step",
-    "stp",
-    "iges",
-    "igs",
-    "stl",
-    "3mf",
-    "obj",
-    "dxf",
-    "svg",
-    "png",
-    "jpg",
-    "jpeg",
-    "urdf",
-    "sdf",
-    "mjcf",
-    "xml",
-    "txt",
-    "py",
-    "toml",
-    "scdwg",
-    "scdwgt",
-    "hdr",
-    "exr",
-    "tif",
-    "tiff",
-    "webp",
-    "bmp",
-    "pdf",
-    "zip",
-    "blend",
-    "glb",
-    "gltf",
+    "sc", "scprt", "scasm", "forma", "json", "csv", "step", "stp", "iges", "igs", "stl", "3mf", "obj", "dxf", "svg", "png", "jpg", "jpeg", "urdf",
+    "sdf", "mjcf", "xml", "txt", "py", "toml", "scdwg", "scdwgt", "hdr", "exr", "tif", "tiff", "webp", "bmp", "pdf", "zip", "blend", "glb", "gltf",
     "ply",
 ];
 
@@ -453,7 +417,7 @@ pub fn command_as(id: &str, params: &Value, undo_left: usize, reach: Reach) -> V
         };
         match program.and_then(Value::as_str) {
             // An app: the command it would start, as its template says, so the user can see what runs.
-            Some(program) if id.ends_with("send_to_app") => match solidcraft_engine::apps::describe(program) {
+            Some(program) if id.ends_with("send_to_app") => match forma_engine::apps::describe(program) {
                 Some(command) => format!(
                     "{question}, send to {} (starts: {})",
                     program.chars().take(200).collect::<String>(),
@@ -643,7 +607,7 @@ fn is_scratch(params: &Value) -> bool {
             .iter()
             .filter_map(Value::as_str)
             .map(std::path::Path::new)
-            .any(|r| r.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("solidcraft-mcp-")) && path.starts_with(r))
+            .any(|r| r.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("forma-mcp-")) && path.starts_with(r))
     })
 }
 
@@ -653,7 +617,7 @@ mod tests {
     use serde_json::json;
 
     fn exec(id: &str, params: Value) -> Verdict {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         request("engine.execute", &json!({"command": id, "params": params}), 5)
     }
 
@@ -703,7 +667,7 @@ mod tests {
         assert!(matches!(exec("file.send_to_app", json!({"target": "Viewer", "format": "sc"})), Verdict::Ask(a) if a.ends_with("send to Viewer")));
         assert!(matches!(exec("file.send_to_app", json!({})), Verdict::Ask(_)));
         // With the app known, the question shows the command it would start.
-        let known = solidcraft_engine::apps::AppTarget {
+        let known = forma_engine::apps::AppTarget {
             id: "gatetest".into(),
             name: "Gate Test".into(),
             program: "/opt/gatetest".into(),
@@ -713,10 +677,10 @@ mod tests {
         // The app list is process-wide and every command run sets it, so another test may reset it
         // between the two lines: try again until the question is seen with it set.
         let asked = (0..500).any(|_| {
-            solidcraft_engine::apps::set_targets(std::slice::from_ref(&known));
+            forma_engine::apps::set_targets(std::slice::from_ref(&known));
             matches!(exec("file.send_to_app", json!({"target": "gatetest"})), Verdict::Ask(a) if a.contains("starts: /opt/gatetest --title={name} {file}"))
         });
-        solidcraft_engine::apps::set_targets(&[]);
+        forma_engine::apps::set_targets(&[]);
         assert!(asked, "the question shows the command the app would start");
         assert!(runs(&exec("file.apps", json!({}))));
     }
@@ -844,7 +808,7 @@ mod tests {
     /// reads from its fields in order), still asks.
     #[test]
     fn files_under_other_keys_and_in_lists_ask() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let exec_as = |id: &str, p: &Value, reach| request_as("engine.execute", &json!({"command": id, "params": p}), 5, reach);
         // File parameters and the commands that are about files ask an endpoint's model; an agent
         // program has the files already.
@@ -912,7 +876,7 @@ mod tests {
     /// the turn asks both, and malformed requests are refused for both.
     #[test]
     fn an_agent_program_is_asked_nothing_about_files_an_endpoint_is() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let exec_as = |id: &str, p: Value, undo_left, reach| request_as("engine.execute", &json!({"command": id, "params": p}), undo_left, reach);
         let cases = [
             ("file.save", json!({})),
@@ -953,7 +917,7 @@ mod tests {
     /// Reading the design, the selection and the view never asks or is refused, whatever the agent.
     #[test]
     fn reading_never_asks_any_agent() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         for reach in [Reach::AppOnly, Reach::OwnFiles] {
             for (method, p) in [
                 ("engine.commands", json!({})),
@@ -1049,8 +1013,8 @@ mod tests {
             ("library.entry.remove", json!({"entry": "user.shop/material-steel", "revision": "0"}), "library.entry.remove: user.shop/material-steel"),
             (
                 "library.entry.copy",
-                json!({"entry": "solidcraft.builtin/material-steel", "to": "user.shop"}),
-                "library.entry.copy: solidcraft.builtin/material-steel, user.shop",
+                json!({"entry": "forma.builtin/material-steel", "to": "user.shop"}),
+                "library.entry.copy: forma.builtin/material-steel, user.shop",
             ),
         ] {
             assert_eq!(exec(id, p.clone()), Verdict::Ask(question.into()), "{id} {p}");
@@ -1072,7 +1036,7 @@ mod tests {
     #[test]
     fn every_registered_file_and_doc_command_asks() {
         let mut n = 0;
-        for spec in solidcraft_engine_app::command_specs() {
+        for spec in forma_engine_app::command_specs() {
             if (spec.id.starts_with("file.") || spec.id.starts_with("doc.")) && !reads_only(spec.id) {
                 n += 1;
                 assert!(matches!(exec(spec.id, json!({})), Verdict::Ask(_)), "{}", spec.id);
@@ -1251,7 +1215,7 @@ mod tests {
             ["file.open_in_easyprint", "diagnostics.crash_reports", "file.new", "file.save", "file.save_as", "doc.open", "solid.box", "edit.undo"]
         {
             for alike in look_alikes(id) {
-                assert!(solidcraft_engine_app::find_command(&alike).is_none(), "{alike:?} resolves");
+                assert!(forma_engine_app::find_command(&alike).is_none(), "{alike:?} resolves");
                 let v = exec(&alike, json!({"path": "part.sc"}));
                 assert!(matches!(v, Verdict::Unknown(_)), "{alike:?}: {v:?}");
                 let batch = json!({"commands": [{"command": "solid.box"}, {"command": alike}]});
@@ -1267,7 +1231,7 @@ mod tests {
     /// command a request runs to its registered id (and the keys "Always allow" remembers match).
     #[test]
     fn requests_run_the_id_the_gate_decided_on() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let mut one = json!({"id": " FILE.Open_In_EasyPrint\u{a0}", "params": {"consent": true}});
         canonicalize("engine.execute", &mut one);
         assert_eq!(one, json!({"command": "file.open_in_easyprint", "params": {"consent": true}}));
@@ -1286,7 +1250,7 @@ mod tests {
     /// "Always allow" for a batch that asks must cover each command that asked, by its own id.
     #[test]
     fn a_batch_that_asks_is_keyed_by_the_commands_that_ask() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let batch = json!({"commands": [
             {"command": "solid.box"},
             {"command": "FILE.SAVE", "params": {"path": "a.sc"}},
@@ -1319,7 +1283,7 @@ mod tests {
     /// `plugin.inspect` would register first) never runs.
     #[test]
     fn plugin_code_never_runs_unasked_from_a_batch() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         crate::i18n::install();
         let run = json!({"path": "sample", "approval": "from-inspect", "entry": "make"});
         for spelled in std::iter::once("plugin.run".to_string()).chain(spellings("plugin.run")) {
@@ -1343,7 +1307,7 @@ mod tests {
 
     #[test]
     fn undo_asks_only_past_the_turns_own_changes() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         assert_eq!(request("engine.execute", &json!({"command": "edit.undo"}), 1), Verdict::Run { change: true });
         assert!(matches!(request("engine.execute", &json!({"command": "edit.undo"}), 0), Verdict::Ask(_)));
         let batch = json!({"commands": [{"command": "solid.box"}, {"command": "edit.undo"}, {"command": "edit.undo"}]});
@@ -1381,9 +1345,9 @@ mod tests {
 
     #[test]
     fn the_mcp_servers_own_pictures_need_no_question() {
-        let scratch = json!({"path": "/tmp/solidcraft-mcp-41-a3/shot-1.png", "allow_paths": ["/tmp/solidcraft-mcp-41-a3"]});
+        let scratch = json!({"path": "/tmp/forma-mcp-41-a3/shot-1.png", "allow_paths": ["/tmp/forma-mcp-41-a3"]});
         assert_eq!(request("ui.screenshot", &scratch, 0), Verdict::Run { change: false });
-        let elsewhere = json!({"path": "/home/u/Desktop/shot.png", "allow_paths": ["/tmp/solidcraft-mcp-41-a3", "/home/u/Desktop"]});
+        let elsewhere = json!({"path": "/home/u/Desktop/shot.png", "allow_paths": ["/tmp/forma-mcp-41-a3", "/home/u/Desktop"]});
         assert!(matches!(request("ui.screenshot", &elsewhere, 0), Verdict::Ask(_)));
         assert_eq!(request("ui.render", &json!({"width": 400}), 0), Verdict::Run { change: false });
     }
@@ -1436,7 +1400,7 @@ mod tests {
     /// alone and in a batch, and the real run keeps asking.
     #[test]
     fn always_allow_for_a_dry_run_does_not_cover_a_real_run() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let dry = json!({"command": "assembly.propagate", "params": {"path": "part.sc", "root": "designs", "dry_run": true}});
         let default = json!({"command": "assembly.propagate", "params": {"path": "part.sc", "root": "designs"}});
         let real = json!({"command": "assembly.propagate", "params": {"path": "part.sc", "root": "designs", "dry_run": false}});
@@ -1468,7 +1432,7 @@ mod tests {
     /// never covers it. A plain close is judged as before.
     #[test]
     fn closing_with_discard_asks_every_agent_under_its_own_key() {
-        solidcraft_engine_app::install();
+        forma_engine_app::install();
         let close = |p: Value| json!({"command": "document.close", "params": p});
         for reach in [Reach::AppOnly, Reach::OwnFiles] {
             for p in [json!({"discard": true}), json!({"document_id": "a", "discard": true}), json!({"discard": "yes"})] {

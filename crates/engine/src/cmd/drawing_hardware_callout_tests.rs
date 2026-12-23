@@ -1,9 +1,9 @@
+use forma_doc::drawing::Drawing;
+use forma_doc::drawing::note::Note;
+use forma_doc::drawing::view::ViewKind;
+use forma_doc::ids;
+use forma_kernel::api::record::Vec2;
 use serde_json::json;
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_doc::drawing::note::Note;
-use solidcraft_doc::drawing::view::ViewKind;
-use solidcraft_doc::ids;
-use solidcraft_kernel::api::record::Vec2;
 
 use super::*;
 use crate::drawing_hardware_callout::{holes, style};
@@ -84,7 +84,7 @@ fn a_flat_view_callout_reads_the_record_and_ends_on_its_hole() {
     );
     let sheet = d.view(view).unwrap().sheet;
     let built = crate::drawing_scene::build(&s, &d, sheet).unwrap();
-    assert!(built.notes.iter().all(|n| n.drawn && n.status == solidcraft_doc::drawing::dimension::Status::Ok), "{:?}", built.notes);
+    assert!(built.notes.iter().all(|n| n.drawn && n.status == forma_doc::drawing::dimension::Status::Ok), "{:?}", built.notes);
     assert_eq!(built.notes.len(), 2);
 }
 
@@ -107,7 +107,7 @@ fn a_callout_follows_the_record_and_a_deleted_hardware_makes_it_lost() {
     assert_eq!(lost["text"], "2× FLUSH NUT M5", "it keeps the text it had: {lost}");
     let d = s.drawing("test").unwrap().clone();
     let built = crate::drawing_scene::build(&s, &d, d.view(view).unwrap().sheet).unwrap();
-    assert!(built.notes.iter().all(|n| matches!(n.status, solidcraft_doc::drawing::dimension::Status::Lost(..))), "{:?}", built.notes);
+    assert!(built.notes.iter().all(|n| matches!(n.status, forma_doc::drawing::dimension::Status::Lost(..))), "{:?}", built.notes);
     assert!(crate::drawing_hardware_callout::flat_tip(&s, &d, d.notes.by_id(note).unwrap(), "test").is_none(), "no hole, no leader");
 }
 
@@ -148,14 +148,14 @@ fn a_callout_on_a_view_of_the_model_reads_the_record() {
     let id = d.allocate_id(&mut s.ids).unwrap();
     let note = Note {
         id,
-        anchor: solidcraft_doc::drawing::note::Anchor::View(front),
+        anchor: forma_doc::drawing::note::Anchor::View(front),
         at: [10.0, 10.0],
-        content: solidcraft_geom::cell::Content(vec![solidcraft_geom::cell::Part::Text("old".into())]),
+        content: forma_geom::cell::Content(vec![forma_geom::cell::Part::Text("old".into())]),
         cap_mm: None,
         wrap_mm: None,
         align: None,
         branches: Vec::new(),
-        hardware: Some(solidcraft_doc::drawing::hardware_callout::HardwareRef { feature: first, copy: 0 }),
+        hardware: Some(forma_doc::drawing::hardware_callout::HardwareRef { feature: first, copy: 0 }),
         format: false,
     };
     d.notes.add([Arc::new(note)]);
@@ -427,7 +427,7 @@ fn listing_a_flat_views_holes_works_out_no_flat() {
 /// The panel open on a flat pattern view for two seconds at 60 frames a second, on a plate with seven
 /// hardware holes (four nuts and a pattern of three): how many flats are worked out, before and after.
 #[test]
-#[ignore = "bench: cargo test -p solidcraft-engine --lib cmd::drawing_hardware_callout::tests::bench -- --ignored --nocapture"]
+#[ignore = "bench: cargo test -p forma-engine --lib cmd::drawing_hardware_callout::tests::bench -- --ignored --nocapture"]
 fn bench_holes_per_frame() {
     let mut s = sheet_plate();
     for (thread, x, y) in [("M3", 15.0, 45.0), ("M4", 40.0, 45.0), ("M5", 65.0, 45.0), ("M4", 85.0, 45.0)] {
@@ -491,7 +491,7 @@ fn plates(count: u32, nuts: u32) -> (Session, u64) {
 /// view of 30 flanged plates, three with a flush nut: the first call, then the time per call over the next
 /// ones, and a digest of the list (the same before and after).
 #[test]
-#[ignore = "measure: cargo test -p solidcraft-engine --lib -- cmd::drawing_hardware_callout::tests::measure_drawunfold --ignored --nocapture"]
+#[ignore = "measure: cargo test -p forma-engine --lib -- cmd::drawing_hardware_callout::tests::measure_drawunfold --ignored --nocapture"]
 fn measure_drawunfold_holes_per_frame() {
     let (s, front) = plates(30, 3);
     assert_eq!(s.model.state().surface_sheets.len(), 30);

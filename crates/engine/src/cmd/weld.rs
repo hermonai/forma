@@ -12,10 +12,10 @@ use crate::schema::weld::{
 };
 use crate::schema::{TypedContract, output_schema_for};
 use crate::{Result, Session};
+use forma_doc::expr::Kind;
+use forma_doc::weld::{MAX_WELDS, WeldPick, WeldRecord, WeldSettings};
+use forma_doc::weld_symbol_place::Placement;
 use serde_json::Value;
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::weld::{MAX_WELDS, WeldPick, WeldRecord, WeldSettings};
-use solidcraft_doc::weld_symbol_place::Placement;
 const CREATE: TypedContract<WeldCreateParams> = TypedContract::new();
 const DELETE: TypedContract<WeldDeleteParams> = TypedContract::new();
 const EDIT: TypedContract<WeldEditParams> = TypedContract::new();
@@ -71,7 +71,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .params("ids: [weld graphic identity], 1..10000, each once; visible: bool → changed: [ids whose symbol changed], visible; each weld's symbol in the 3D view on its own, beside the Weld Symbols kind's eye that shows or hides them all; one undo step, none when nothing changes"),
 ];
 /// What a symbol drawing saves with a weld.
-type Symbol = solidcraft_feature_weld::symbol_drawing::Weld;
+type Symbol = forma_feature_weld::symbol_drawing::Weld;
 
 fn create(s: &mut Session, p: &Value) -> Result<Value> {
     let (mut settings, symbol, replace) = parse(s, p)?;
@@ -115,7 +115,7 @@ fn parse(s: &Session, p: &Value) -> Result<(WeldSettings, Option<Symbol>, Option
     if settings.picks.values().flatten().any(|p| p.body.is_some())
         && let Ok(state) = s.world_state()
     {
-        solidcraft_doc::weld_follow::snap_picks(&mut settings, &state);
+        forma_doc::weld_follow::snap_picks(&mut settings, &state);
     }
     Ok((settings, symbol, replace))
 }
@@ -139,7 +139,7 @@ pub(crate) fn not_built(settings: &WeldSettings) -> Option<String> {
             _ => format!("`{key}`: only fillet and edge welds have tapered or rounded ends"),
         });
     }
-    if solidcraft_doc::weld::BACKING_ROOTS.contains(&settings.root.as_str()) {
+    if forma_doc::weld::BACKING_ROOTS.contains(&settings.root.as_str()) {
         return Some(format!("`root` {}: backing strips are not modelled; the root is as welded, melt-through or a backing run", settings.root));
     }
     if settings.root != "as_welded" && kind != "butt" {
@@ -208,7 +208,7 @@ fn sized(s: &Session, cmd: &str, raw: &mut serde_json::Map<String, Value>, tack_
     }
     if let Some(size) = raw.get("size") {
         let values = size.as_object().ok_or_else(|| bad(cmd, "size must be an object"))?;
-        if values.len() > solidcraft_doc::weld::SIZE_KEYS.len() {
+        if values.len() > forma_doc::weld::SIZE_KEYS.len() {
             return Err(bad(cmd, "too many size fields"));
         }
         let mut evaluated = serde_json::Map::new();
@@ -252,7 +252,7 @@ fn create_parsed(s: &mut Session, mut settings: WeldSettings, symbol: Option<Sym
                     // checks it: one off it (a long list running past an edge's end, part 35) is
                     // refused here, never saved to go "lost" at once
                     let what = if pick.edge.is_some() { "edge" } else { "face" };
-                    if (pick.edge.is_some() || pick.face.is_some()) && !solidcraft_doc::weld_follow::saved_point_on(body, pick, index) {
+                    if (pick.edge.is_some() || pick.face.is_some()) && !forma_doc::weld_follow::saved_point_on(body, pick, index) {
                         return Err(bad(
                             CMD,
                             format!("pick {} in `{group}` is not on {what} {index} of part `{name}`: pick on the {what} itself", n + 1),
@@ -279,9 +279,9 @@ fn create_parsed(s: &mut Session, mut settings: WeldSettings, symbol: Option<Sym
     {
         let state = s.world_state().map_err(|e| bad(CMD, e.to_string()))?;
         // Tangent Chain on a pick by command, as the Weld panel's picks bring it (FO44)
-        solidcraft_doc::weld_path::chain_edge_picks(&mut settings, &state);
+        forma_doc::weld_path::chain_edge_picks(&mut settings, &state);
         // a seam clicked at the ends of a guide sketch's curves follows them (SE16)
-        solidcraft_doc::weld_path::seam_clicks_on_sketch(&mut settings, &state);
+        forma_doc::weld_path::seam_clicks_on_sketch(&mut settings, &state);
         // the bead the weld tool previewed for exactly this weld on this model is placed as it
         // is: building it again here would hold the window for as long as the preview took
         // (either way the weld keeps the start its From/To or intermittent lengths chose, T345)
@@ -303,8 +303,8 @@ fn create_parsed(s: &mut Session, mut settings: WeldSettings, symbol: Option<Sym
         }
         // saved with their names, so a later move or edit of the parts finds them (SY20: a moved
         // web left its unnamed edge pick "not where it was picked", lost)
-        let parts: Vec<&solidcraft_doc::ModelBody> = state.bodies.iter().collect();
-        solidcraft_doc::weld_follow::name_new_picks(&mut settings, &parts);
+        let parts: Vec<&forma_doc::ModelBody> = state.bodies.iter().collect();
+        forma_doc::weld_follow::name_new_picks(&mut settings, &parts);
     }
     if let Some(old) = replace {
         let at = s.doc.welds.iter().position(|w| w.id == old).ok_or_else(|| bad(CMD, "the weld to replace does not exist"))?;
@@ -323,15 +323,15 @@ fn create_parsed(s: &mut Session, mut settings: WeldSettings, symbol: Option<Sym
         return Err(bad(CMD, "too many weld graphics"));
     }
     // A source id names one spot in the design: existing welds stay as they are.
-    if let Some((weld, source)) = solidcraft_doc::weld::source_taken(&s.doc.welds, &settings) {
+    if let Some((weld, source)) = forma_doc::weld::source_taken(&s.doc.welds, &settings) {
         return Err(bad(CMD, format!("the source id {source} is already on a point of weld {}", weld.name())));
     }
     // two welds in exactly the same place (pg2-1 #4): the one there is edited instead
-    if let Some(weld) = solidcraft_doc::weld::place_taken(&s.doc.welds, &settings) {
+    if let Some(weld) = forma_doc::weld::place_taken(&s.doc.welds, &settings) {
         return Err(bad(CMD, format!("weld {} is already here, on the same side: edit it instead", weld.name())));
     }
-    let number = solidcraft_doc::weld::next_number(&s.doc.welds).ok_or_else(|| bad(CMD, "too many weld numbers"))?;
-    if s.doc.next_item_id()? > solidcraft_doc::MAX_FEATURE_ID {
+    let number = forma_doc::weld::next_number(&s.doc.welds).ok_or_else(|| bad(CMD, "too many weld numbers"))?;
+    if s.doc.next_item_id()? > forma_doc::MAX_FEATURE_ID {
         return Err(bad(CMD, "too many document identities"));
     }
     let id = s.doc_mut().allocate_id()?;
@@ -367,11 +367,11 @@ fn size_up_to(s: &mut Session, p: &Value) -> Result<Value> {
         let body = state.body(name).ok_or_else(|| bad(CMD, "picked body does not exist"))?;
         parts.push((name, &body.body));
     }
-    let value_mm = solidcraft_doc::weld_build::size_up_to(&settings, &parts, key, &target).map_err(|e| bad(CMD, e.to_string()))?;
+    let value_mm = forma_doc::weld_build::size_up_to(&settings, &parts, key, &target).map_err(|e| bad(CMD, e.to_string()))?;
     serde_json::to_value(WeldSizeMeasured { value_mm, param_warnings: Vec::new() }).map_err(|e| bad(CMD, e.to_string()))
 }
 /// Where the design's welds stand with their parts as they are now (T80): each found again by its
-/// picks' names on the final model and built there ([`solidcraft_doc::weld_follow::follow_document`]),
+/// picks' names on the final model and built there ([`forma_doc::weld_follow::follow_document`]),
 /// on a copy of the design: nothing is saved, the bodies built are dropped.
 fn status(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "weld.status";
@@ -388,8 +388,8 @@ fn status(s: &mut Session, p: &Value) -> Result<Value> {
 /// Where each weld of `doc` (the session's design, or a copy holding some of its welds) stands
 /// with its parts as they are now, in `doc`'s order: weld.status's entries, read by `weld.export`
 /// too. Built on `doc`, which is dropped.
-pub(crate) fn statuses_of(s: &Session, doc: solidcraft_doc::Document, cmd: &str) -> Result<Vec<WeldStatusEntry>> {
-    use solidcraft_doc::weld_follow::{WeldStatus, follow_document};
+pub(crate) fn statuses_of(s: &Session, doc: forma_doc::Document, cmd: &str) -> Result<Vec<WeldStatusEntry>> {
+    use forma_doc::weld_follow::{WeldStatus, follow_document};
     let state = s.world_state().map_err(|e| bad(cmd, e.to_string()))?;
     let numbers: Vec<(u32, bool)> = doc.welds.iter().map(|w| (w.number, w.suppressed)).collect();
     // the welds converted to bodies (weld.to_bodies): told as such, not built again over their
@@ -397,9 +397,8 @@ pub(crate) fn statuses_of(s: &Session, doc: solidcraft_doc::Document, cmd: &str)
     let converted = s.converted_welds();
     // a weld whose beads this session holds, built from its settings on this world, is read from
     // them; only the others are followed and built (item 20: 156 welds, 44 s every status)
-    let held: Vec<Option<std::sync::Arc<[solidcraft_doc::weld_build::WeldNotice]>>> =
-        doc.welds.iter().map(|w| s.weld_built_on(w.id, &state)).collect();
-    let saved: Vec<(u64, solidcraft_doc::weld::WeldSettings)> =
+    let held: Vec<Option<std::sync::Arc<[forma_doc::weld_build::WeldNotice]>>> = doc.welds.iter().map(|w| s.weld_built_on(w.id, &state)).collect();
+    let saved: Vec<(u64, forma_doc::weld::WeldSettings)> =
         doc.welds.iter().zip(&held).filter(|(_, h)| h.is_none()).map(|(w, _)| (w.id, w.settings.clone())).collect();
     let mut rest = doc.clone();
     rest.welds.retain(|w| saved.iter().any(|(id, _)| *id == w.id));
@@ -407,10 +406,10 @@ pub(crate) fn statuses_of(s: &Session, doc: solidcraft_doc::Document, cmd: &str)
     let mut all = Vec::with_capacity(doc.welds.len());
     for (w, held) in doc.welds.iter().zip(held) {
         all.push(match held {
-            Some(notices) => solidcraft_doc::weld_follow::DocumentWeld {
+            Some(notices) => forma_doc::weld_follow::DocumentWeld {
                 id: w.id,
                 status: WeldStatus::Built,
-                built: Some(solidcraft_doc::weld_build::BuiltWeld { bodies: Vec::new(), notices: notices.to_vec() }),
+                built: Some(forma_doc::weld_build::BuiltWeld { bodies: Vec::new(), notices: notices.to_vec() }),
                 saved: false,
             },
             None => followed.next().ok_or_else(|| bad(cmd, "a weld was not followed"))?,
@@ -451,13 +450,13 @@ pub(crate) fn statuses_of(s: &Session, doc: solidcraft_doc::Document, cmd: &str)
                     let notices = w.built.map(|b| b.notices).unwrap_or_default();
                     // a spot with no sheet under it is drawn as its mark and joins nothing: not
                     // built (WW3, 18 Dec)
-                    if let Some(alone) = notices.iter().find(|n| matches!(n, solidcraft_doc::weld_build::WeldNotice::SpotJoinsNothing { .. })) {
+                    if let Some(alone) = notices.iter().find(|n| matches!(n, forma_doc::weld_build::WeldNotice::SpotJoinsNothing { .. })) {
                         (entry.status, entry.why) = (WeldStatusKind::Failed, alone.text());
                     }
                     entry.notices = notices.iter().map(ToString::to_string).filter(|t| !t.is_empty()).collect();
                     entry.notes = notices
                         .iter()
-                        .filter_map(solidcraft_doc::weld_build::WeldNotice::told)
+                        .filter_map(forma_doc::weld_build::WeldNotice::told)
                         .map(|t| WeldStatusNote {
                             code: t.code.to_owned(),
                             values: t.values.into_iter().map(|(k, v)| (k.to_owned(), v)).collect(),
@@ -511,12 +510,12 @@ fn length(s: &Session, cmd: &str, expr: &str) -> Result<f64> {
     s.doc.eval(&s.doc.with_design_unit(expr, Kind::Length), Kind::Length).map_err(|e| bad(cmd, e.to_string()))
 }
 
-fn settings_from(s: &Session, cmd: &str, p: &Value) -> Result<(WeldSettings, Option<solidcraft_feature_weld::symbol_drawing::Weld>)> {
+fn settings_from(s: &Session, cmd: &str, p: &Value) -> Result<(WeldSettings, Option<forma_feature_weld::symbol_drawing::Weld>)> {
     let mut raw = p.as_object().cloned().ok_or_else(|| bad(cmd, "parameters must be an object"))?;
     let symbol = raw
         .remove("symbol")
         .filter(|v| !v.is_null())
-        .map(serde_json::from_value::<solidcraft_feature_weld::symbol_drawing::Weld>)
+        .map(serde_json::from_value::<forma_feature_weld::symbol_drawing::Weld>)
         .transpose()
         .map_err(|e| bad(cmd, e.to_string()))?;
     if let Some(symbol) = &symbol {
@@ -530,7 +529,7 @@ fn settings_from(s: &Session, cmd: &str, p: &Value) -> Result<(WeldSettings, Opt
         for group in groups.values_mut() {
             let items = group.as_array_mut().ok_or_else(|| bad(cmd, "a pick group must be a list"))?;
             total = total.saturating_add(items.len());
-            if total > solidcraft_doc::weld::MAX_PICKS {
+            if total > forma_doc::weld::MAX_PICKS {
                 return Err(bad(cmd, "too many weld picks"));
             }
             for item in items {
@@ -662,16 +661,16 @@ fn suppress(s: &mut Session, p: &Value) -> Result<Value> {
 }
 /// The base feature that holds bead `bead` as it is, in its colour: its native records, else (a
 /// body the native check does not pass) its STEP text.
-fn bead_base(bead: &solidcraft_doc::ModelBody) -> Result<solidcraft_doc::FeatureKind> {
+fn bead_base(bead: &forma_doc::ModelBody) -> Result<forma_doc::FeatureKind> {
     let (step, records): (std::sync::Arc<str>, _) = match try_freeze_native(bead) {
         Some(FrozenPayload::Records(records)) => ("".into(), Some(records)),
         _ => {
-            let list = [solidcraft_kernel::ExportBody { name: bead.name.clone(), body: &bead.body, color: bead.body.color() }];
-            let header = solidcraft_kernel::StepHeader { organization: "SolidCraft".into(), ..Default::default() };
-            (solidcraft_kernel::step_export_bodies(&list, &header)?.into(), None)
+            let list = [forma_kernel::ExportBody { name: bead.name.clone(), body: &bead.body, color: bead.body.color() }];
+            let header = forma_kernel::StepHeader { organization: "FORMA".into(), ..Default::default() };
+            (forma_kernel::step_export_bodies(&list, &header)?.into(), None)
         }
     };
-    Ok(solidcraft_doc::FeatureKind::Import { file: bead.name.clone(), step, components: Vec::new(), skip: Vec::new(), records, body_index: None })
+    Ok(forma_doc::FeatureKind::Import { file: bead.name.clone(), step, components: Vec::new(), skip: Vec::new(), records, body_index: None })
 }
 /// W78: the beads of welds as ordinary bodies, a base feature each holding a copy; one undo step.
 /// The welds stay, their own beads not drawn while the bodies are there
@@ -693,11 +692,11 @@ fn to_bodies(s: &mut Session, p: &Value) -> Result<Value> {
             Err("it is suppressed".to_string())
         } else if already.contains(&id) {
             Err("it is converted already".to_string())
-        } else if let Some(why) = solidcraft_doc::weld_follow::hidden_in_flat(&weld.settings, &s.doc.features, s.doc.marker) {
+        } else if let Some(why) = forma_doc::weld_follow::hidden_in_flat(&weld.settings, &s.doc.features, s.doc.marker) {
             Err(why)
         } else {
             s.built_weld_beads(id).and_then(|beads| {
-                let base = |b: &solidcraft_doc::ModelBody| bead_base(b).map(|kind| (b.name.clone(), kind)).map_err(|e| e.to_string());
+                let base = |b: &forma_doc::ModelBody| bead_base(b).map(|kind| (b.name.clone(), kind)).map_err(|e| e.to_string());
                 beads.iter().map(base).collect::<std::result::Result<Vec<_>, String>>()
             })
         };
@@ -712,12 +711,12 @@ fn to_bodies(s: &mut Session, p: &Value) -> Result<Value> {
         scratch.doc_mut().weld_bodies.retain(|b| b.weld != id);
         for (name, kind) in bases {
             let taken = |n: &str| world.body(n).is_some() || scratch.doc.features.iter().any(|f| f.name == n);
-            let name = if taken(&name) { solidcraft_doc::copy_name(&name, taken) } else { name };
+            let name = if taken(&name) { forma_doc::copy_name(&name, taken) } else { name };
             let feature = scratch.doc_mut().add_feature(kind, Some(&name))?;
             if let Some(f) = scratch.doc_mut().feature_mut(feature) {
                 f.body_names = vec![name.clone()];
             }
-            scratch.doc_mut().weld_bodies.push(solidcraft_doc::weld::WeldBody { weld: id, feature });
+            scratch.doc_mut().weld_bodies.push(forma_doc::weld::WeldBody { weld: id, feature });
             made.push(WeldBodyMade { weld: id, feature, body: name });
         }
     }
@@ -807,7 +806,7 @@ fn edit(s: &mut Session, p: &Value) -> Result<Value> {
     if set.is_empty() && params.clear.is_empty() {
         return Err(bad(CMD, "give set or clear"));
     }
-    let mut edited: Vec<(usize, WeldSettings, Option<solidcraft_feature_weld::symbol_drawing::Weld>)> = Vec::new();
+    let mut edited: Vec<(usize, WeldSettings, Option<forma_feature_weld::symbol_drawing::Weld>)> = Vec::new();
     for (n, id) in params.ids.iter().enumerate() {
         if params.ids[..n].contains(id) {
             return Err(bad(CMD, format!("weld {id} is given twice")));
@@ -846,7 +845,7 @@ fn edit(s: &mut Session, p: &Value) -> Result<Value> {
 /// The design's execution class to EN 1090-2 (#24180 W43): set, cleared or read. Setting the class
 /// it already has changes nothing (no undo step).
 fn execution_class(s: &mut Session, p: &Value) -> Result<Value> {
-    use solidcraft_doc::weld::ExecutionClass;
+    use forma_doc::weld::ExecutionClass;
     const CMD: &str = "weld.execution_class";
     let params: WeldExecutionClassParams = serde_json::from_value(p.clone()).map_err(|e| bad(CMD, e.to_string()))?;
     let class = match (params.class.as_deref(), params.clear.unwrap_or(false)) {

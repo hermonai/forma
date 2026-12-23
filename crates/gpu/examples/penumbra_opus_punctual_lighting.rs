@@ -1,11 +1,11 @@
 //! Native qualification of real point/spot intent, including the authored Opus rig.
-use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_render::{
+use forma_engine::{Session, product_scene};
+use forma_gpu::wavefront;
+use forma_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
+use serde_json::{Value, json};
 use std::{error::Error, fs, path::Path, time::Duration};
 type R<T> = Result<T, Box<dyn Error>>;
 fn render(host: &ImageHost, out: &Path, key: &str, i: u64, s: &ProductScene, v: &ImageRequest, l: Value, sp: u32) -> R<()> {
@@ -36,7 +36,7 @@ fn fixture(c: [f64; 3], len: f64) -> R<(ProductScene, ImageRequest)> {
 }
 fn full_preflight(input: &Path, shot: &str, out: &Path, tiled: bool) -> R<()> {
     let before = fs::read(input)?;
-    let mut session = Session::new(solidcraft_io::read_design(&before)?);
+    let mut session = Session::new(forma_io::read_design(&before)?);
     let doc = session.doc.clone();
     session.register_render_job_host(if tiled { wavefront::tiled_final_host()? } else { wavefront::host()? })?;
     let scene = session.execute("render.scene", &json!({}))?;
@@ -64,7 +64,7 @@ fn full_preflight(input: &Path, shot: &str, out: &Path, tiled: bool) -> R<()> {
     Ok(())
 }
 fn main() -> R<()> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let a = std::env::args_os().collect::<Vec<_>>();
     if a.len() == 5 && (a[1] == "--full-preflight" || a[1] == "--full-preflight-tiled") {
         return full_preflight(Path::new(&a[2]), a[3].to_str().ok_or("invalid shot name")?, Path::new(&a[4]), a[1] == "--full-preflight-tiled");

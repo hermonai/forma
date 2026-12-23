@@ -13,19 +13,19 @@ mod placement_reuse;
 #[path = "eval_plane_trim.rs"]
 mod plane_trim;
 
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::eval::{CurveEval as _, RecordEval as _};
+use forma_geom::prelude::*;
+use forma_kernel::api::eval::{CurveEval as _, RecordEval as _};
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, OnceLock};
 
 use cad_values::{Loop2, Plane, Region2, Vec2, Vec3};
+use forma_geom::{Mesh, UnitVec3, regions_apart};
+use forma_kernel::api::TessPlan;
+use forma_kernel::api::record::brep::part::Contact;
+use forma_kernel::{self as kernel, Body, BoolOp};
+use forma_sketch::{CurveKind, Profile, SolveReport, find_profiles};
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::{Mesh, UnitVec3, regions_apart};
-use solidcraft_kernel::api::TessPlan;
-use solidcraft_kernel::api::record::brep::part::Contact;
-use solidcraft_kernel::{self as kernel, Body, BoolOp};
-use solidcraft_sketch::{CurveKind, Profile, SolveReport, find_profiles};
 
 use crate::drawing::cutting_line::CuttingLine;
 use crate::expr::{self, Kind, Value};
@@ -128,7 +128,7 @@ pub struct ModelBody {
     /// The box of the body's display mesh ([`ModelBody::mesh_bounds`]), worked out once: framing
     /// the view goes over every body, and a placed copy's box moves every point of its part's
     /// mesh. Shared by the copies of this body that keep its placement.
-    bounds: Arc<OnceLock<solidcraft_geom::Aabb3>>,
+    bounds: Arc<OnceLock<forma_geom::Aabb3>>,
     mesh: Arc<OnceLock<Arc<Mesh>>>,
     /// Joint face measurements use their own tolerance, independent of display quality.
     /// Shared by snapshots of this geometry; the body identity guards direct replacement.
@@ -159,7 +159,7 @@ pub struct ModelBody {
     /// in this slot until the `ModelBody` is dropped (the box is then measured again beside it), so a
     /// replaced body's geometry lives as long as its `ModelBody`. Nothing outlives the model, and it does
     /// not grow with the number of threads or of edits.
-    exact: Arc<OnceLock<(Body, Option<solidcraft_geom::Aabb3>)>>,
+    exact: Arc<OnceLock<(Body, Option<forma_geom::Aabb3>)>>,
     /// For a mirrored copy: its faces as a world state shows them, a rigid move of the source's
     /// [`placed_mesh::OppositeHand`]. Display only: the model reads the copy's own triangles.
     mirrored_mesh: Option<Arc<placed_mesh::PlacedMesh>>,
@@ -172,9 +172,9 @@ pub struct ModelBody {
     /// GPU viewport draws, so a highlight over a face lies exactly on it.
     plan_mesh: Arc<[OnceLock<Option<Arc<Mesh>>>; 4]>,
     /// The display plan the kernel holding the body gives, when another kernel holds it and
-    /// gives one ([`solidcraft_kernel::Body::display_plan`]), asked once per level and shared
+    /// gives one ([`forma_kernel::Body::display_plan`]), asked once per level and shared
     /// like the mesh. `None` inside: it gives none, and the body is drawn from its mesh.
-    held_plan: Arc<[OnceLock<Option<Arc<dyn solidcraft_kernel::api::DisplayPlan>>>; 4]>,
+    held_plan: Arc<[OnceLock<Option<Arc<dyn forma_kernel::api::DisplayPlan>>>; 4]>,
     /// Identity of this body's content for the evaluation cache: the key of the evaluation
     /// that produced it (kept while later features pass it through unchanged).
     key: u64,
@@ -216,7 +216,7 @@ pub struct ModelBody {
     source_key: u64,
     /// [`Body::outline_bounds`] of `body` (with the body it was measured on), worked out once
     /// and shared by clones.
-    outline: Arc<OnceLock<(Body, solidcraft_geom::Aabb3)>>,
+    outline: Arc<OnceLock<(Body, forma_geom::Aabb3)>>,
     /// [`ModelBody::volume`] (with the body it was measured on), measured once and shared by clones.
     volume: Arc<OnceLock<(Body, Option<f64>)>>,
     /// [`kernel::measure`] of `body` (with the body it was measured on), worked out once and
@@ -428,12 +428,12 @@ impl ModelBody {
     pub fn section_note(&self, line: &CuttingLine) -> Result<Option<String>> {
         let tolerance = self.section_closing()?;
         let points: Vec<[f64; 2]> = line.points().iter().map(|p| [p.x, p.y]).collect();
-        Ok(solidcraft_feature_drawing::ops::section_reach::inner_segment_within(&points, tolerance).map(|step| {
+        Ok(forma_feature_drawing::ops::section_reach::inner_segment_within(&points, tolerance).map(|step| {
             let mut note = format!(
                 "the cutting line has a step of {step:.3e} mm, no longer than the body's tolerance ({tolerance:.3e} mm), so it was closed: the cut is made as if the step were not there"
             );
             // Closing is per step, so steps that are each within the tolerance can add up to a longer one.
-            if let Some(kept) = solidcraft_feature_drawing::ops::section_reach::accumulated_step(&points, tolerance) {
+            if let Some(kept) = forma_feature_drawing::ops::section_reach::accumulated_step(&points, tolerance) {
                 note.push_str(&format!(
                     "; the steps closed add up to a step of {kept:.3e} mm, longer than the tolerance, so that one is kept and cut"
                 ));
@@ -451,17 +451,17 @@ impl ModelBody {
             let line = self.section_line(line)?;
             let bounds = self.body.exact_bounds()?;
             let half = bounds.size() * 0.5;
-            let span = |axis: Vec3| solidcraft_feature_drawing::ops::section_reach::box_reach([half.x, half.y, half.z], [axis.x, axis.y, axis.z]);
+            let span = |axis: Vec3| forma_feature_drawing::ops::section_reach::box_reach([half.x, half.y, half.z], [axis.x, axis.y, axis.z]);
             let center = parent.to_local(bounds.center());
             let reach = Vec2::new(span(parent.x), span(parent.y));
-            let region = line.kept(solidcraft_geom::Aabb2 { min: center - reach, max: center + reach })?;
+            let region = line.kept(forma_geom::Aabb2 { min: center - reach, max: center + reach })?;
             let depth = parent.height(bounds.center());
             let half_depth = span(parent.normal()) + 1.0;
             kernel::intersect_prism(&self.body, parent, &region, depth - half_depth, depth + half_depth).map_err(|e| {
                 // The kernel cannot hold a step this short, next to a part this large, as two ends
                 // apart: say that, in words, never with its own message. A cancelled cut says so.
                 let points: Vec<[f64; 2]> = line.points().iter().map(|p| [p.x, p.y]).collect();
-                let shortest = solidcraft_feature_drawing::ops::section_reach::inner_segment_within(&points, f64::INFINITY);
+                let shortest = forma_feature_drawing::ops::section_reach::inner_segment_within(&points, f64::INFINITY);
                 match shortest {
                     Some(step) if !kernel::watch::cancelled() => DocError::Invalid(format!(
                         "the cutting line has a step of {step:.3e} mm, longer than the body's tolerance ({:.3e} mm) but too short, next to a part {:.3e} mm across, for the kernel to cut as two separate ends: lengthen the step or remove it",
@@ -735,7 +735,7 @@ impl ModelBody {
     }
 
     /// A box around the body without meshing it ([`Body::outline_bounds`]), worked out once.
-    pub fn outline_bounds(&self) -> solidcraft_geom::Aabb3 {
+    pub fn outline_bounds(&self) -> forma_geom::Aabb3 {
         match self.outline.get_or_init(|| (self.body.clone(), self.body.outline_bounds())) {
             (measured, b) if measured.same(&self.body) => *b,
             // The body was replaced in this cell's holder since: measure it again.
@@ -873,7 +873,7 @@ impl ModelBody {
     /// of this geometry. A modelled thread looks at the box of every body of the model, in every
     /// state it is looked up in, and a design with a thread for each screw asks for them all many
     /// times over; a body that replaced this one's is measured on its own.
-    pub(crate) fn exact_box(&self) -> Option<solidcraft_geom::Aabb3> {
+    pub(crate) fn exact_box(&self) -> Option<forma_geom::Aabb3> {
         let (body, measured) = self.exact.get_or_init(|| (self.body.clone(), more::exact_box(&self.body)));
         if body.same(&self.body) { *measured } else { more::exact_box(&self.body) }
     }
@@ -892,13 +892,13 @@ impl ModelBody {
 
     /// The display edges a path, rail or boundary pick of display edge `edge` stands for with
     /// its curve chain: `edge` first, then each other edge that continues it smoothly (within
-    /// [`solidcraft_geom::TANGENT_CHAIN`]) as curves alone, whatever faces they bound
+    /// [`forma_geom::TANGENT_CHAIN`]) as curves alone, whatever faces they bound
     /// ([`kernel::curve_chain_of_edges`], exact: it stops at a branch). The chain is walked from
     /// `edge` itself, not from a point that might lie nearer another edge at a shared vertex.
     /// Just `edge` when the kernel cannot walk the chain.
     pub fn curve_chain(&self, edge: usize) -> Vec<usize> {
         let mut out = vec![edge];
-        if let Ok(chain) = kernel::curve_chain_of_edges(&self.body, &[edge], solidcraft_geom::TANGENT_CHAIN) {
+        if let Ok(chain) = kernel::curve_chain_of_edges(&self.body, &[edge], forma_geom::TANGENT_CHAIN) {
             for i in chain {
                 if !out.contains(&i) {
                     out.push(i);
@@ -940,17 +940,17 @@ impl ModelBody {
     }
 
     /// The display plan at a given display quality as the GPU viewport evaluates it
-    /// ([`solidcraft_kernel::api::DisplayPlan`]): the cached [`ModelBody::display_plan_at`]
+    /// ([`forma_kernel::api::DisplayPlan`]): the cached [`ModelBody::display_plan_at`]
     /// allocation itself, not a copy in a second cache (#23914), or, for a body another kernel
     /// holds, the plan that kernel gives, asked once per level. `None`: the body is drawn from its
     /// mesh.
-    pub fn gpu_plan_at(&self, q: crate::display_quality::DisplayQuality) -> Option<Arc<dyn solidcraft_kernel::api::DisplayPlan>> {
+    pub fn gpu_plan_at(&self, q: crate::display_quality::DisplayQuality) -> Option<Arc<dyn forma_kernel::api::DisplayPlan>> {
         if self.body.held_body().is_none() || self.mesh_placement.is_some() {
-            return self.display_plan_at(q).map(|plan| plan as Arc<dyn solidcraft_kernel::api::DisplayPlan>);
+            return self.display_plan_at(q).map(|plan| plan as Arc<dyn forma_kernel::api::DisplayPlan>);
         }
         self.held_plan
             .get(q.index())?
-            .get_or_init(|| self.body.display_plan(&solidcraft_kernel::MeshTolerance { chord: q.chord(self.body.size()), angle: Some(q.angle()) }))
+            .get_or_init(|| self.body.display_plan(&forma_kernel::MeshTolerance { chord: q.chord(self.body.size()), angle: Some(q.angle()) }))
             .clone()
     }
 
@@ -985,8 +985,8 @@ impl ModelBody {
                     // meshes are the same function of the same inputs. An empty reference (the
                     // default a failed `Body::mesh` leaves) is not taken. The reference is only
                     // taken when made: making it here would plan the body a second time.
-                    let reference_tolerance = solidcraft_kernel::MeshTolerance { chord: self.display_tol(), angle: Some(kernel::DISPLAY_ANGLE) };
-                    let plan_tolerance = solidcraft_kernel::MeshTolerance { chord: q.chord(self.body.size()), angle: Some(q.angle()) };
+                    let reference_tolerance = forma_kernel::MeshTolerance { chord: self.display_tol(), angle: Some(kernel::DISPLAY_ANGLE) };
+                    let plan_tolerance = forma_kernel::MeshTolerance { chord: q.chord(self.body.size()), angle: Some(q.angle()) };
                     if let Some(reference) = self.mesh.get()
                         && reference.triangle_count() != 0
                         && !self.body.is_mesh()
@@ -1098,7 +1098,7 @@ impl ModelBody {
     /// The box of [`ModelBody::mesh`] without making a placement's moved copy: the shared mesh's
     /// points, moved. Worked out once (the background mesher works it out ahead, so framing a
     /// large design reads it).
-    pub fn mesh_bounds(&self) -> solidcraft_geom::Aabb3 {
+    pub fn mesh_bounds(&self) -> forma_geom::Aabb3 {
         *self.bounds.get_or_init(|| {
             if let Some(mesh) = self.cached_mesh() {
                 return mesh.bounds();
@@ -1107,7 +1107,7 @@ impl ModelBody {
             if crate::is_identity(&m) {
                 return mesh.bounds();
             }
-            mesh.positions.iter().fold(solidcraft_geom::Aabb3::EMPTY, |mut b, p| {
+            mesh.positions.iter().fold(forma_geom::Aabb3::EMPTY, |mut b, p| {
                 b.add(crate::apply_point(&m, *p));
                 b
             })
@@ -1122,7 +1122,7 @@ impl ModelBody {
     /// The box of [`ModelBody::mesh`] seen on a plane, in the plane's own coordinates
     /// ([`Plane::to_local`]): a drawing view's extents (W07), again without making a placement's
     /// moved copy.
-    pub fn mesh_bounds_in(&self, plane: &Plane) -> solidcraft_geom::Aabb2 {
+    pub fn mesh_bounds_in(&self, plane: &Plane) -> forma_geom::Aabb2 {
         let (mesh, m) = match self.cached_mesh() {
             Some(mesh) => (mesh, crate::IDENTITY),
             None => self.mesh_in_place(),
@@ -1216,7 +1216,7 @@ impl ModelBody {
     /// drawn from the one refinement ([`ModelBody::refined_in_place`]).
     pub fn refined_source(&self, q: crate::display_quality::DisplayQuality, k: u8) -> Option<(Arc<TessPlan>, Arc<Mesh>)> {
         let body = self.mesh_placement.as_deref().map_or(&self.body, placed_mesh::PlacedMesh::body);
-        match body.mesh_plan_and_mesh(&solidcraft_kernel::MeshTolerance { chord: q.refined_chord(body.size(), k), angle: Some(q.refined_angle(k)) }) {
+        match body.mesh_plan_and_mesh(&forma_kernel::MeshTolerance { chord: q.refined_chord(body.size(), k), angle: Some(q.refined_angle(k)) }) {
             Ok((plan, mesh)) => Some((plan, Arc::new(mesh))),
             Err(e) => {
                 log::debug!("{}: no display plan refined {k} steps ({e})", self.name);
@@ -1229,7 +1229,7 @@ impl ModelBody {
     /// placement, or the very same plan and mesh for a body that is its own definition.
     pub fn refined_in_place(&self, (plan, mesh): &(Arc<TessPlan>, Arc<Mesh>)) -> (Arc<TessPlan>, Arc<Mesh>) {
         match self.mesh_placement.as_deref() {
-            Some(placed) => (Arc::new(solidcraft_kernel::transformed_plan(plan, placed.transform())), Arc::new(placed.moved(mesh))),
+            Some(placed) => (Arc::new(forma_kernel::transformed_plan(plan, placed.transform())), Arc::new(placed.moved(mesh))),
             None => (plan.clone(), mesh.clone()),
         }
     }
@@ -1343,13 +1343,13 @@ pub struct SolvedSketch {
     pub feature: u64,
     pub name: String,
     pub plane: Plane,
-    pub sketch: solidcraft_sketch::Sketch,
+    pub sketch: forma_sketch::Sketch,
     pub report: SolveReport,
     pub profiles: Vec<Profile>,
     /// Planar closed loops the 3D sketch curves take part in, in planes of their own (#741).
-    pub profiles_3d: Vec<solidcraft_sketch::Profile3D>,
+    pub profiles_3d: Vec<forma_sketch::Profile3D>,
     /// Open and untied ends of its profile curves (where a profile can fail).
-    pub ends: solidcraft_sketch::EndReport,
+    pub ends: forma_sketch::EndReport,
 }
 
 /// One more placement of a component's sketch than the one it is drawn and edited at: where the
@@ -1683,7 +1683,7 @@ fn numbered_piece_in(body: &Body, n: u32) -> bool {
 
 /// The warning of a sketch whose profile search was cut short (#6896).
 fn profiles_cut_short_note() -> String {
-    format!("some profiles may be missing: a group of touching curves is cut into more than {} pieces", solidcraft_sketch::MAX_PROFILE_EDGES)
+    format!("some profiles may be missing: a group of touching curves is cut into more than {} pieces", forma_sketch::MAX_PROFILE_EDGES)
 }
 
 /// Add `note` to a feature's warning.
@@ -1779,7 +1779,7 @@ impl ModelState {
     /// name in `before` added none, and one a Join made from that body and its tools alone added
     /// material only inside the tools. Any other body (a new one, one changed another way) is
     /// not known.
-    pub(crate) fn added_since(&self, before: &ModelState) -> Option<Vec<solidcraft_geom::Aabb3>> {
+    pub(crate) fn added_since(&self, before: &ModelState) -> Option<Vec<forma_geom::Aabb3>> {
         let was: std::collections::HashMap<&str, &Body> = before.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
         let mut boxes = Vec::new();
         for b in &self.bodies {
@@ -2125,11 +2125,11 @@ struct Grown {
     tools: Arc<[Body]>,
     /// The tools' exact boxes, grown by their tolerance and `to`'s, measured on first use; `None`
     /// when one cannot be measured.
-    boxes: Arc<OnceLock<Option<Vec<solidcraft_geom::Aabb3>>>>,
+    boxes: Arc<OnceLock<Option<Vec<forma_geom::Aabb3>>>>,
 }
 
 impl Grown {
-    fn boxes(&self) -> Option<&[solidcraft_geom::Aabb3]> {
+    fn boxes(&self) -> Option<&[forma_geom::Aabb3]> {
         self.boxes
             .get_or_init(|| {
                 let pad = 2.0 * self.to.tolerance() + 1e-6;
@@ -2704,17 +2704,17 @@ fn sketch_splits_with_wires(st: &ModelState, id: u64) -> bool {
 /// its spans, a drawn line as itself, a linked curve held exactly (an included edge or sketch
 /// curve, an intersection curve) as its curves. `None` for a point, and for a curve known only as
 /// points (projected onto a face, an iso curve).
-pub(crate) fn wire_path(w: &solidcraft_sketch::Wire) -> Result<Option<Vec<kernel::PathSeg>>> {
+pub(crate) fn wire_path(w: &forma_sketch::Wire) -> Result<Option<Vec<kernel::PathSeg>>> {
     Ok(Some(match w {
-        solidcraft_sketch::Wire { arc: Some(arc), .. } => {
-            vec![kernel::PathSeg::Arc { a: arc.start, center: arc.center, axis: arc.normal, angle: solidcraft_sketch::arc_sweep(arc) }]
+        forma_sketch::Wire { arc: Some(arc), .. } => {
+            vec![kernel::PathSeg::Arc { a: arc.start, center: arc.center, axis: arc.normal, angle: forma_sketch::arc_sweep(arc) }]
         }
         w if w.control.is_some() => {
             let c = w.control_curve().ok_or_else(|| DocError::Invalid(format!("3D control point spline `{}` has no curve", w.id)))?;
             kernel::curve_path(&c.curve, c.interval)?
         }
         w if w.fit.len() >= 3 => kernel::piece_spans(&kernel::PointPiece::Spline { fit: w.fit.clone(), reversed: false })?.unwrap_or_default(),
-        solidcraft_sketch::Wire { fit, .. } if fit.len() == 2 => match fit.as_slice() {
+        forma_sketch::Wire { fit, .. } if fit.len() == 2 => match fit.as_slice() {
             [a, b] => vec![kernel::PathSeg::Line { a: *a, b: *b }],
             _ => Vec::new(),
         },
@@ -2733,7 +2733,7 @@ pub(crate) fn wire_path(w: &solidcraft_sketch::Wire) -> Result<Option<Vec<kernel
 /// Split Face ([`wire_path`]). A point, and a curve known only as points (projected onto a face,
 /// an iso curve), is refused: its sweep would not be the curve's.
 fn split_wires(ss: &SolvedSketch, ids: &[String]) -> Result<Vec<Vec<kernel::PathSeg>>> {
-    let picked: Vec<&solidcraft_sketch::Wire> = if ids.is_empty() {
+    let picked: Vec<&forma_sketch::Wire> = if ids.is_empty() {
         ss.sketch.wires.iter().collect()
     } else {
         ids.iter()
@@ -3144,7 +3144,7 @@ impl std::fmt::Debug for AttachedCaches {
 
 impl KeptResults {
     /// A store whose results, with those of every store rebuilt from it ([`KeptResults::rebuilt`]),
-    /// hold at most `bytes` (by default 2 GiB, or `SOLIDCRAFT_KEPT_RESULTS_MB`).
+    /// hold at most `bytes` (by default 2 GiB, or `FORMA_KEPT_RESULTS_MB`).
     pub fn with_budget(bytes: usize) -> Self {
         KeptResults(Default::default(), Default::default(), Arc::new(KeptBudget::new(bytes)))
     }
@@ -3567,22 +3567,23 @@ fn budget_from_env(var: &str, default: usize) -> usize {
     std::env::var(var).ok().and_then(|v| v.trim().parse::<usize>().ok()).filter(|mb| *mb > 0).map_or(default, |mb| mb.saturating_mul(1 << 20))
 }
 
-/// [`CHANGE_BYTES`], or `SOLIDCRAFT_CHANGE_CACHE_MB`.
+/// [`CHANGE_BYTES`], or `FORMA_CHANGE_CACHE_MB`.
 fn change_bytes() -> usize {
-    budget_from_env("SOLIDCRAFT_CHANGE_CACHE_MB", CHANGE_BYTES)
+    budget_from_env("FORMA_CHANGE_CACHE_MB", CHANGE_BYTES)
 }
 
-/// [`KEPT_BYTES`], or `SOLIDCRAFT_KEPT_RESULTS_MB`.
+/// [`KEPT_BYTES`], or `FORMA_KEPT_RESULTS_MB`.
 fn kept_bytes() -> usize {
     static BYTES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *BYTES.get_or_init(|| budget_from_env("SOLIDCRAFT_KEPT_RESULTS_MB", KEPT_BYTES))
+    *BYTES.get_or_init(|| budget_from_env("FORMA_KEPT_RESULTS_MB", KEPT_BYTES))
 }
 
-/// [`STEP_EVALUATION_BYTES`], or `SOLIDCRAFT_STEP_EVALUATIONS_MB` (whole MiB; `0` keeps none).
+/// [`STEP_EVALUATION_BYTES`], or `FORMA_STEP_EVALUATIONS_MB` (whole MiB; `0` keeps none).
 pub fn step_evaluation_bytes() -> usize {
     static BYTES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *BYTES.get_or_init(|| {
-        std::env::var("SOLIDCRAFT_STEP_EVALUATIONS_MB")
+        std::env::var("FORMA_STEP_EVALUATIONS_MB")
+            .or_else(|_| std::env::var("SOLIDCRAFT_STEP_EVALUATIONS_MB"))
             .ok()
             .and_then(|v| v.trim().parse::<usize>().ok())
             .map_or(STEP_EVALUATION_BYTES, |mb| mb.saturating_mul(1 << 20))
@@ -5204,7 +5205,7 @@ impl ImportLayout {
         {
             return false;
         }
-        let _span = solidcraft_profile::span("doc", "import.filter_slots");
+        let _span = forma_profile::span("doc", "import.filter_slots");
         st.threads.extend(old.state.threads.iter().filter(|t| t.feature == f.id && names.contains(t.body.as_str())).cloned());
         for source in kept {
             let mut body = ModelBody::new(source.name.clone(), source.body.clone(), f.id);
@@ -5475,7 +5476,7 @@ const QUANTUM: f64 = 1e-6;
 
 /// Put what a solve writes into a sketch on the [`QUANTUM`] grid: positions, radii and the
 /// measured values of driven dimensions.
-fn quantize(sk: &mut solidcraft_sketch::Sketch) {
+fn quantize(sk: &mut forma_sketch::Sketch) {
     let q = |v: f64| (v / QUANTUM).round() * QUANTUM;
     for p in &mut sk.points {
         p.pos = Vec2::new(q(p.pos.x), q(p.pos.y));
@@ -5493,10 +5494,10 @@ fn quantize(sk: &mut solidcraft_sketch::Sketch) {
 }
 
 /// The stored solve as a cache key: on the [`QUANTUM`] grid, without the editor state
-/// (see [`solidcraft_sketch::Sketch::clear_id_counters`]), and without the sketch's own colour
+/// (see [`forma_sketch::Sketch::clear_id_counters`]), and without the sketch's own colour
 /// (#18115), which only display reads, from the design (`Document::sketch_color`): a new colour
 /// rebuilds nothing.
-fn fingerprint_sketch(sk: &mut solidcraft_sketch::Sketch) {
+fn fingerprint_sketch(sk: &mut forma_sketch::Sketch) {
     quantize(sk);
     sk.clear_id_counters();
     sk.view.color = None;
@@ -5728,7 +5729,7 @@ fn feature_json(f: &Feature, steps: &ImportDigests) -> String {
 /// constraints' values. Nothing else: what evaluation derives for its own copy (an offset's
 /// upgraded topology, refreshed links) stays out of the stored sketch. A `solved` that does not
 /// match `stored` entity for entity is not adopted.
-fn adopt_solution(stored: &mut solidcraft_sketch::Sketch, solved: &solidcraft_sketch::Sketch) -> bool {
+fn adopt_solution(stored: &mut forma_sketch::Sketch, solved: &forma_sketch::Sketch) -> bool {
     adopt_wires(stored, solved);
     if stored.patterns != solved.patterns {
         // Rebuild authored copies without storing topology derived from links or offsets.
@@ -5775,7 +5776,7 @@ fn adopt_solution(stored: &mut solidcraft_sketch::Sketch, solved: &solidcraft_sk
         if let Some(v) = d.kind.value() {
             c.kind.set_value(v);
         }
-        solidcraft_sketch::keep_point_order(&mut c.kind, &d.kind);
+        forma_sketch::keep_point_order(&mut c.kind, &d.kind);
     }
     true
 }
@@ -5783,7 +5784,7 @@ fn adopt_solution(stored: &mut solidcraft_sketch::Sketch, solved: &solidcraft_sk
 /// [`adopt_solution`] for the drawn 3D curves, apart from the planar sketch (whose entities may
 /// not pair up): where their constraints solved them for the new values, and those constraints
 /// (their values, the places fixed points' expressions give) (#10608).
-fn adopt_wires(stored: &mut solidcraft_sketch::Sketch, solved: &solidcraft_sketch::Sketch) {
+fn adopt_wires(stored: &mut forma_sketch::Sketch, solved: &forma_sketch::Sketch) {
     for w in stored.wires.iter_mut().filter(|w| w.link.is_none()) {
         if let Some(s) = solved.wires.iter().find(|s| s.id == w.id && s.link.is_none()) {
             w.fit.clone_from(&s.fit);
@@ -6910,12 +6911,12 @@ impl PlacementReads {
     /// are read through the reader's whole placement).
     fn sketch(&mut self, doc: &Document, id: u64) {
         self.components.insert(doc.feature(id).map(|f| f.component).unwrap_or(0));
-        if doc.sketch(id).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == solidcraft_sketch::WireSpace::World)) {
+        if doc.sketch(id).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == forma_sketch::WireSpace::World)) {
             self.components.insert(0);
         }
     }
 
-    fn link(&mut self, doc: &Document, st: Option<&ModelState>, source: &solidcraft_sketch::LinkSource) {
+    fn link(&mut self, doc: &Document, st: Option<&ModelState>, source: &forma_sketch::LinkSource) {
         self.link_with_pins(doc, st, source, &std::collections::BTreeSet::new());
     }
 
@@ -6925,10 +6926,10 @@ impl PlacementReads {
         &mut self,
         doc: &Document,
         st: Option<&ModelState>,
-        source: &solidcraft_sketch::LinkSource,
+        source: &forma_sketch::LinkSource,
         pinned_sketches: &std::collections::BTreeSet<u64>,
     ) {
-        use solidcraft_sketch::LinkSource as L;
+        use forma_sketch::LinkSource as L;
         match source {
             L::Edge { body, .. }
             | L::Face { body, .. }
@@ -6939,7 +6940,7 @@ impl PlacementReads {
             | L::Spun { body, .. } => self.body(doc, st, body),
             L::SketchCurve { sketch, .. } | L::SketchPoint { sketch, .. } => {
                 if pinned_sketches.contains(sketch) {
-                    if doc.sketch(*sketch).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == solidcraft_sketch::WireSpace::World)) {
+                    if doc.sketch(*sketch).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == forma_sketch::WireSpace::World)) {
                         self.components.insert(0);
                     }
                 } else {
@@ -6948,7 +6949,7 @@ impl PlacementReads {
             }
             L::OnSurface { sketch, body, .. } => {
                 if pinned_sketches.contains(sketch) {
-                    if doc.sketch(*sketch).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == solidcraft_sketch::WireSpace::World)) {
+                    if doc.sketch(*sketch).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == forma_sketch::WireSpace::World)) {
                         self.components.insert(0);
                     }
                 } else {
@@ -7030,9 +7031,7 @@ impl PlacementReads {
             },
             G::SketchPoint { sketch, .. } | G::SketchCurve { sketch, .. } | G::SketchPlane { sketch } => match doc.feature(*sketch) {
                 Some(sk) => {
-                    if sk.component != comp
-                        || doc.sketch(*sketch).is_ok_and(|s| s.wires.iter().any(|w| w.space == solidcraft_sketch::WireSpace::World))
-                    {
+                    if sk.component != comp || doc.sketch(*sketch).is_ok_and(|s| s.wires.iter().any(|w| w.space == forma_sketch::WireSpace::World)) {
                         self.sketch(doc, *sketch);
                     }
                 }
@@ -7525,8 +7524,8 @@ fn numeric_tool(kind: &FeatureKind) -> bool {
 
 /// What a sketch's projection of `source` reads: the bodies and sketches it names. `None` when
 /// a body it names is not there (it then takes the body nearest its point, wherever that is).
-fn link_reads(st: &ModelState, source: &solidcraft_sketch::LinkSource, read: &mut Reads) -> Option<()> {
-    use solidcraft_sketch::LinkSource as L;
+fn link_reads(st: &ModelState, source: &forma_sketch::LinkSource, read: &mut Reads) -> Option<()> {
+    use forma_sketch::LinkSource as L;
     let body = |name: &str, read: &mut Reads| -> Option<()> {
         read.bodies.push(st.bodies.iter().position(|b| b.name == name)?);
         Some(())
@@ -7945,7 +7944,7 @@ impl Feature {
                 // A Pierce constraint reads the sketch whose curve it pierces (the point follows
                 // that curve).
                 for c in &sketch.constraints {
-                    if let solidcraft_sketch::ConstraintKind::Pierce { sketch: pierced, .. } = c.kind {
+                    if let forma_sketch::ConstraintKind::Pierce { sketch: pierced, .. } = c.kind {
                         read.sketches.push(pierced);
                     }
                 }
@@ -8119,7 +8118,7 @@ struct ModelChange {
     modelled_threads: Option<Vec<ThreadInfo>>,
     /// Inflated exact bounds of bodies this feature made or changed whose face names may fall
     /// back to geometry: replaying is sound only while no unread non-mesh body overlaps them.
-    clear_of: Arc<[solidcraft_geom::Aabb3]>,
+    clear_of: Arc<[forma_geom::Aabb3]>,
     /// Body indices read from `before` when `clear_of` is non-empty, for [`ModelState::with_change`].
     clear_read_indices: Arc<[usize]>,
     /// The same change whatever the bodies the feature did not read, when it can be told so.
@@ -8430,7 +8429,7 @@ fn local_geometric_naming(f: &Feature) -> bool {
 /// may build its shaft up to the thread's size (a bore set to its size stays inside the part's
 /// wall; one kept as drawn, `face_as_drawn`, cuts into its face as it is), without measuring tight
 /// NURBS bounds of every helical flank.
-fn naming_bounds(f: &Feature, before_body: Option<&ModelBody>, after: &ModelBody) -> Option<solidcraft_geom::Aabb3> {
+fn naming_bounds(f: &Feature, before_body: Option<&ModelBody>, after: &ModelBody) -> Option<forma_geom::Aabb3> {
     if matches!(f.kind, FeatureKind::Thread { .. })
         && let Some(prev) = before_body
         && let Some(bb) = thread_naming_box(f, prev)
@@ -8444,7 +8443,7 @@ fn naming_bounds(f: &Feature, before_body: Option<&ModelBody>, after: &ModelBody
 
 /// The box [`naming_bounds`] gives a Thread on the body `prev` (as it is before the thread): the
 /// body's exact box grown as far as the thread may build it up. `None` when the body has none.
-fn thread_naming_box(f: &Feature, prev: &ModelBody) -> Option<solidcraft_geom::Aabb3> {
+fn thread_naming_box(f: &Feature, prev: &ModelBody) -> Option<forma_geom::Aabb3> {
     let bb = prev.exact_box()?;
     // A shaft takes a thread whose span (its root to its major radius) it lies in, or the size of
     // the series whose major diameter is nearest it (the thread service's rule), so a modelled
@@ -8482,7 +8481,7 @@ fn thread_depth(designation: &str) -> f64 {
 fn with_overlapping_bodies(
     st: &ModelState,
     mut read: Vec<usize>,
-    naming_box: impl Fn(&ModelBody) -> Option<solidcraft_geom::Aabb3>,
+    naming_box: impl Fn(&ModelBody) -> Option<forma_geom::Aabb3>,
 ) -> Option<Vec<usize>> {
     let boxes = read.iter().map(|&i| st.bodies.get(i).and_then(&naming_box)).collect::<Option<Vec<_>>>()?;
     let target_count = read.len();
@@ -8505,7 +8504,7 @@ fn with_overlapping_bodies(
 }
 
 /// Whether every unread non-mesh body in `bodies` is strictly outside every box in `clear_of`.
-fn unread_bodies_clear<'a>(bodies: impl Iterator<Item = &'a ModelBody>, clear_of: &[solidcraft_geom::Aabb3]) -> bool {
+fn unread_bodies_clear<'a>(bodies: impl Iterator<Item = &'a ModelBody>, clear_of: &[forma_geom::Aabb3]) -> bool {
     if clear_of.is_empty() {
         return true;
     }
@@ -9305,7 +9304,7 @@ fn geo_construction_owners(doc: &Document, comp: u64, g: &crate::construct::GeoR
             {
                 out.insert(owner);
             }
-            if doc.sketch(*sketch).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == solidcraft_sketch::WireSpace::World)) {
+            if doc.sketch(*sketch).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == forma_sketch::WireSpace::World)) {
                 out.insert(0);
             }
         }
@@ -9648,7 +9647,7 @@ fn stored_placement_digest(doc: &Document, f: &Feature, st: Option<&ModelState>,
     // component holding a planar path or rail that moves recomputes the feature.
     let read_mapped_sketch = |reads: &mut PlacementReads, id: u64| {
         let owner = doc.feature(id).map(|s| s.component).unwrap_or(0);
-        let world = f.component != 0 && doc.sketch(id).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == solidcraft_sketch::WireSpace::World));
+        let world = f.component != 0 && doc.sketch(id).is_ok_and(|sk| sk.wires.iter().any(|w| w.space == forma_sketch::WireSpace::World));
         if owner != f.component || world {
             reads.sketch(doc, id);
         }
@@ -10356,7 +10355,7 @@ fn stored_placement_digest(doc: &Document, f: &Feature, st: Option<&ModelState>,
                     && link.sketch_placements.is_empty()
                     && captured_plane_anchor.is_some_and(|a| {
                         link.face_name.as_ref() == Some(&a.target.name)
-                            && matches!(&link.source, solidcraft_sketch::LinkSource::Face { body, .. } if *body == a.target.body)
+                            && matches!(&link.source, forma_sketch::LinkSource::Face { body, .. } if *body == a.target.body)
                     })
                 {
                     continue;
@@ -11355,7 +11354,7 @@ impl Model {
     /// recomputed; the next [`Model::evaluate`] recomputes from the sketch on. Returns `false`,
     /// changing nothing, when the sketch has no evaluated result or a feature before it is
     /// already stale (only a full evaluation brings that up to date).
-    pub fn show_live_sketch(&mut self, feature: u64, sketch: solidcraft_sketch::Sketch, report: SolveReport) -> bool {
+    pub fn show_live_sketch(&mut self, feature: u64, sketch: forma_sketch::Sketch, report: SolveReport) -> bool {
         let Some(i) = self.results.iter().position(|r| r.id == feature) else { return false };
         if self.results.iter().take(i).any(|r| r.stale) {
             return false;
@@ -11368,8 +11367,8 @@ impl Model {
             name: last.name.clone(),
             plane: last.plane,
             profiles: find_profiles(&sketch),
-            profiles_3d: solidcraft_sketch::find_planar_3d_profiles(&sketch, last.plane),
-            ends: solidcraft_sketch::loose_ends(&sketch),
+            profiles_3d: forma_sketch::find_planar_3d_profiles(&sketch, last.plane),
+            ends: forma_sketch::loose_ends(&sketch),
             sketch,
             report,
         });
@@ -11742,7 +11741,7 @@ impl Model {
         self.held = None;
         self.import_heals_owed = false;
         let reads = ImportReads::begin();
-        let _span = solidcraft_profile::span("doc", "evaluate");
+        let _span = forma_profile::span("doc", "evaluate");
         self.note_states();
         self.placement_inputs = None;
         self.fingerprinted = None;
@@ -12437,7 +12436,7 @@ impl Model {
                 }
                 // Each feature computed is a profiler span named after its kind, with its id and
                 // name: the spans it runs (a STEP import's) are inside it on this thread (#22473).
-                let _feature_span = solidcraft_profile::span("feature", f.kind.type_name()).arg("feature", f.id).arg("name", &f.name);
+                let _feature_span = forma_profile::span("feature", f.kind.type_name()).arg("feature", f.id).arg("name", &f.name);
                 let before = state.clone();
                 // A kernel call that failed before this feature is not its failure.
                 kernel::failure::clear();
@@ -14180,7 +14179,7 @@ fn refuse_loft_holes(r: &Region2) -> Result<()> {
 /// far each offset curve runs on (or is trimmed), whether the corner cuts in, or why the rule
 /// refuses it. A dialog offers the other rules where the chosen one is a poor fit.
 pub fn draft_corner_options(ss: &SolvedSketch, sel: &ProfileSel, distance: f64, taper: f64) -> Result<Vec<kernel::CornerReport>> {
-    let regions = solidcraft_sketch::merge_regions(&select_profiles(ss, sel)?);
+    let regions = forma_sketch::merge_regions(&select_profiles(ss, sel)?);
     let mut out = Vec::new();
     for r in &regions {
         out.extend(kernel::draft_corners(r, distance, taper)?);
@@ -14301,9 +14300,9 @@ pub fn emboss_placement(regions: Vec<Region2>, shift: Vec2, angle: f64) -> Resul
     let mut to = shift;
     if angle != 0.0 {
         let middle = emboss_middle(&regions);
-        to += middle - solidcraft_geom::Similarity2::new(1.0, angle, Vec2::ZERO).ok_or_else(out_of_range)?.apply(middle);
+        to += middle - forma_geom::Similarity2::new(1.0, angle, Vec2::ZERO).ok_or_else(out_of_range)?.apply(middle);
     }
-    let by = solidcraft_geom::Similarity2::new(1.0, angle, to).ok_or_else(out_of_range)?;
+    let by = forma_geom::Similarity2::new(1.0, angle, to).ok_or_else(out_of_range)?;
     let placed = |l: &Loop2| Loop2 { segs: l.segs.iter().map(|s| s.similar(&by)).collect() };
     Ok(regions.iter().map(|r| Region2 { outer: placed(&r.outer), holes: r.holes.iter().map(placed).collect() }).collect())
 }
@@ -14328,9 +14327,9 @@ pub fn select_profiles(ss: &SolvedSketch, sel: &ProfileSel) -> Result<Vec<Region
         // edges) only counts when the drawn curves alone make no profile. Text is drawn, and
         // its letters keep their counters as holes (the counters are not filled in).
         ProfileSel::All => {
-            let drawn = solidcraft_sketch::find_drawn_profiles(&ss.sketch);
+            let drawn = forma_sketch::find_drawn_profiles(&ss.sketch);
             let chosen = if drawn.is_empty() { ps.clone() } else { drawn };
-            solidcraft_sketch::without_text_counters(&ss.sketch, chosen).into_iter().map(|p| p.region).collect()
+            forma_sketch::without_text_counters(&ss.sketch, chosen).into_iter().map(|p| p.region).collect()
         }
         // What a feature left without `profiles` takes, worked out from the sketch as it is now,
         // so it follows an outline drawn again with new curves (#33362).
@@ -14369,7 +14368,7 @@ pub fn select_profiles(ss: &SolvedSketch, sel: &ProfileSel) -> Result<Vec<Region
             let mut taken = std::collections::BTreeSet::new();
             for p in points {
                 // Innermost profile containing the point.
-                let index = solidcraft_sketch::profile_at_point(ps, *p);
+                let index = forma_sketch::profile_at_point(ps, *p);
                 let found = index.and_then(|i| ps.get(i));
                 let found = found.ok_or_else(|| DocError::Unknown(format!("profile at {:?} in {}", [p.x, p.y], ss.name)))?;
                 // Points a change of the regions brought into one region (the halves of a lens a
@@ -14388,12 +14387,12 @@ pub fn select_profiles(ss: &SolvedSketch, sel: &ProfileSel) -> Result<Vec<Region
 }
 
 /// The error for a profile picked by curves that no longer names exactly one profile.
-pub fn curve_pick_error(e: solidcraft_sketch::CurvePick, ids: &[String], sketch: &str) -> DocError {
+pub fn curve_pick_error(e: forma_sketch::CurvePick, ids: &[String], sketch: &str) -> DocError {
     match e {
-        solidcraft_sketch::CurvePick::Missing => DocError::Invalid(format!(
+        forma_sketch::CurvePick::Missing => DocError::Invalid(format!(
             "no profile of {sketch} is bounded by exactly the curves {ids:?} (a curve was deleted, or another curve now cuts the region)"
         )),
-        solidcraft_sketch::CurvePick::Ambiguous(n) => DocError::Invalid(format!(
+        forma_sketch::CurvePick::Ambiguous(n) => DocError::Invalid(format!(
             "{n} profiles of {sketch} are bounded by exactly the curves {ids:?}; add a curve that tells them apart, or pick by index or point"
         )),
     }
@@ -15706,7 +15705,7 @@ fn empty_boolean_targets(doc: &Document, state: &ModelState, f: &Feature, tools:
         if bounds.is_empty() || !bounds.min.is_finite() || !bounds.max.is_finite() {
             continue;
         }
-        let mut placed = solidcraft_geom::Aabb3::EMPTY;
+        let mut placed = forma_geom::Aabb3::EMPTY;
         for x in [bounds.min.x, bounds.max.x] {
             for y in [bounds.min.y, bounds.max.y] {
                 for z in [bounds.min.z, bounds.max.z] {
@@ -16008,7 +16007,7 @@ fn apply_traced_with(
             // many faces costs the kernel minutes (#18821: 347 s for the cup of the report,
             // against 30 s for the cut the box was measured for). Nor is a tool that meets the
             // box of the body's vertices, which lies inside its exact box.
-            let reach: Option<Vec<Option<solidcraft_geom::Aabb3>>> =
+            let reach: Option<Vec<Option<forma_geom::Aabb3>>> =
                 (op == Operation::Cut && !tools.iter().any(|t| t.body.is_mesh())).then(|| tools.iter().map(|t| more::exact_box(&t.body)).collect());
             let mut jobs: Vec<(usize, Option<Mat>)> = Vec::new();
             for &ti in &target_idx {
@@ -16187,7 +16186,7 @@ struct Joined {
 }
 
 /// The exact box of a B-rep body, or `None` for a mesh or unmeasurable body.
-fn join_tool_bounds(body: &Body) -> Option<solidcraft_geom::Aabb3> {
+fn join_tool_bounds(body: &Body) -> Option<forma_geom::Aabb3> {
     if body.is_mesh() {
         return None;
     }
@@ -16240,7 +16239,7 @@ fn join_union_batch(base: &Traced, others: &[Traced], try_apart: bool) -> Result
 struct PendingJoin {
     keep: String,
     /// Queued tools in the feature's tool frame, each with its cached exact bounds (if computed).
-    tools: Vec<(Traced, Option<solidcraft_geom::Aabb3>)>,
+    tools: Vec<(Traced, Option<forma_geom::Aabb3>)>,
     /// True while every queued tool missed all live targets (so all operands may be apart).
     all_missed: bool,
 }
@@ -16256,7 +16255,7 @@ fn meets_for_modelling(target: &Body, tool: &Body) -> kernel::Result<bool> {
 
 /// Whether `tool` (in the feature's tool frame) meets any tool already queued in `batch`.
 /// Used after `tool` misses the target's base body so chains of touching tools are never missed.
-fn tool_meets_pending(target_size: f64, tool: &Traced, tool_box: &mut Option<Option<solidcraft_geom::Aabb3>>, batch: &PendingJoin) -> Result<bool> {
+fn tool_meets_pending(target_size: f64, tool: &Traced, tool_box: &mut Option<Option<forma_geom::Aabb3>>, batch: &PendingJoin) -> Result<bool> {
     let tb = *tool_box.get_or_insert_with(|| join_tool_bounds(&tool.body));
     let tool_size = tool.body.size();
     let tool_tol = tool.body.tolerance();
@@ -16330,7 +16329,7 @@ fn join(state: &mut ModelState, tools: Vec<Traced>, target_idx: &[usize]) -> Res
     kernel::result_versions::mark_family(kernel::result_versions::Family::Boolean);
     let mut joined = Vec::new();
     let mut pending: Vec<PendingJoin> = Vec::new();
-    let mut target_boxes: std::collections::HashMap<String, Option<solidcraft_geom::Aabb3>> = std::collections::HashMap::new();
+    let mut target_boxes: std::collections::HashMap<String, Option<forma_geom::Aabb3>> = std::collections::HashMap::new();
     let mut rest = tools.into_iter();
     while let Some(tool) = rest.next() {
         // Once bridging merges all remaining targets into one, the rest need no contact tests
@@ -16357,7 +16356,7 @@ fn join(state: &mut ModelState, tools: Vec<Traced>, target_idx: &[usize]) -> Res
             break;
         }
         let mut met: Vec<String> = Vec::new();
-        let mut tool_box: Option<Option<solidcraft_geom::Aabb3>> = None;
+        let mut tool_box: Option<Option<forma_geom::Aabb3>> = None;
         let by_name = state.bodies_by_name();
         let sheet_names: Option<std::collections::HashSet<&str>> =
             (!state.surface_sheets.is_empty()).then(|| state.surface_sheets.iter().map(|s| s.body.as_str()).collect());
@@ -16653,7 +16652,7 @@ fn groups_from_body(mb: &ModelBody, groups: &[Vec<usize>]) -> Option<Vec<bool>> 
     let holds = |k: usize| {
         let shells = regions.get(k).and_then(|&r| record.regions.get(r)).map(|r| r.shells.as_slice()).unwrap_or_default();
         shells.iter().any(|&s| match record.shells.get(s as usize) {
-            Some(solidcraft_kernel::api::record::brep::Shell::Faces { faces, .. }) => faces.iter().any(|f| from.get(f.face as usize) == Some(&true)),
+            Some(forma_kernel::api::record::brep::Shell::Faces { faces, .. }) => faces.iter().any(|f| from.get(f.face as usize) == Some(&true)),
             _ => false,
         })
     };
@@ -17034,7 +17033,7 @@ fn box_dist(b: &ModelBody, p: Vec3) -> f64 {
 
 /// Whether the whole line through `p` along `dir` (both ways) meets the box (slab test). A zero
 /// component of `dir` keeps the line in its slab only when `p` is already within it.
-fn line_meets_box(p: Vec3, dir: Vec3, b: &solidcraft_geom::Aabb3) -> bool {
+fn line_meets_box(p: Vec3, dir: Vec3, b: &forma_geom::Aabb3) -> bool {
     if b.is_empty() {
         return false;
     }
@@ -17064,7 +17063,7 @@ pub fn hole_on_surface(st: &ModelState, p: Vec3, dir: Vec3, scope: &[String]) ->
 /// [`hole_on_surface`]; with `from_inside` false a position inside a body stays where it is (a
 /// hole from a sketch on an explicit plane starts at that plane, #11538). Exact: the body says
 /// whether the position is in it or on it, and the ray along the axis meets its faces' own surfaces
-/// ([`solidcraft_kernel::Body::fire_ray`]). A display mesh's facets lie off a curved face by their
+/// ([`forma_kernel::Body::fire_ray`]). A display mesh's facets lie off a curved face by their
 /// chord: a spot moved onto the facets of a bore (a hole drilled out from a tube's axis) started in
 /// the air short of the bore, and the material between it and the bore was left (#20424).
 fn hole_on_surface_in(st: &ModelState, p: Vec3, dir: Vec3, scope: &[String], from_inside: bool) -> Vec3 {
@@ -17200,7 +17199,7 @@ fn snap_on_boundary(b: &ModelBody, p: Vec3, dir: Vec3) -> Vec3 {
     for (face, _) in faces {
         let Ok(Some(foot)) = b.body.point_lies_on_face(face, p, tol) else { continue };
         if let Ok(Some(q)) = b.body.face_line_hit(face, p, dir)
-            && solidcraft_kernel::Body::distance_across_surface(p, foot, q) <= tol
+            && forma_kernel::Body::distance_across_surface(p, foot, q) <= tol
             && best.is_none_or(|bq| q.dist(p) < bq.dist(p))
         {
             best = Some(q);
@@ -17421,7 +17420,7 @@ fn hole_faces_outward(st: &ModelState, p: Vec3, tol: f64, scope: &[String]) -> R
 /// shortcut, so the faces are still asked for; a refusal to name the faces, or the normal of
 /// one of them, is the error.
 fn hole_body_normals(
-    bounds: kernel::Result<solidcraft_geom::Aabb3>,
+    bounds: kernel::Result<forma_geom::Aabb3>,
     faces: impl FnOnce() -> kernel::Result<Vec<(usize, f64)>>,
     mut normal: impl FnMut(usize) -> kernel::Result<Option<Vec3>>,
     p: Vec3,
@@ -19346,7 +19345,7 @@ fn free_start_in(st: &ModelState, scope: &[String], p: Vec3, dir: Vec3) -> FreeS
             // holds the axis just past the meeting: solidcore classifies that point, a fixed
             // [`PAST_CONTACT`] on, not a length scaled by the body.
             let enters = match normal.filter(|_| !on_edge) {
-                Some(n) => solidcraft_kernel::affine::distance_along([0.0; 3], [n.x, n.y, n.z], [unit.x, unit.y, unit.z]) < -ENTRY_COS,
+                Some(n) => forma_kernel::affine::distance_along([0.0; 3], [n.x, n.y, n.z], [unit.x, unit.y, unit.z]) < -ENTRY_COS,
                 None => matches!(b.body.classify_point(further), Ok(kernel::PointClass::Inside)),
             };
             if enters {
@@ -19602,12 +19601,12 @@ fn hole_surface_start(st: &ModelState, f: &Feature, p: Vec3, dir: Vec3) -> (Vec3
 
 /// Whether `q` lies ahead of `p` along `dir` (solidcore measures it).
 fn ahead_of(p: Vec3, dir: Vec3, q: Vec3) -> bool {
-    solidcraft_kernel::affine::distance_along([p.x, p.y, p.z], [dir.x, dir.y, dir.z], [q.x, q.y, q.z]) > 0.0
+    forma_kernel::affine::distance_along([p.x, p.y, p.z], [dir.x, dir.y, dir.z], [q.x, q.y, q.z]) > 0.0
 }
 
 /// Whether `p` lies on a face of a B-rep body, within the body's chord tolerance
 /// ([`ModelBody::display_tol`], so the face's mesh is within reach): solidcore decides it on the
-/// face's surface and trim ([`solidcraft_kernel::Body::point_lies_on_face`]); the mesh only
+/// face's surface and trim ([`forma_kernel::Body::point_lies_on_face`]); the mesh only
 /// names the faces to ask.
 fn on_a_brep_face(st: &ModelState, p: Vec3, scope: &[String]) -> bool {
     let reach = st.bodies.iter().map(ModelBody::display_tol).fold(0.0, f64::max);
@@ -19620,9 +19619,9 @@ fn on_a_brep_face(st: &ModelState, p: Vec3, scope: &[String]) -> bool {
 /// body's chord tolerance ([`ModelBody::display_tol`], so the face's mesh is within reach, as a
 /// pick on the display mesh is), and never less than [`CURVED_FACE_BAND`] (so every start
 /// [`on_a_face_exactly`] counts as on a curved face is within reach), `None` when it lies on none. solidcore decides that on the face's
-/// surface and trim ([`solidcraft_kernel::Body::point_lies_on_face`]; the mesh only names the
+/// surface and trim ([`forma_kernel::Body::point_lies_on_face`]; the mesh only names the
 /// faces to ask), and the start is where the axis meets that face's exact surface within the same
-/// reach ([`solidcraft_kernel::Body::face_line_hit`]), never the facet under `p`, which lies up to
+/// reach ([`forma_kernel::Body::face_line_hit`]), never the facet under `p`, which lies up to
 /// the display sag inside a curved face (#20741). Of several such faces (near an edge) the meeting
 /// nearest `p` wins; an axis that meets none of them so near (one grazing the face) keeps `p`.
 /// Also returns whether the exact hit lies on a planar face.
@@ -19638,7 +19637,7 @@ fn brep_face_start(st: &ModelState, p: Vec3, dir: Vec3) -> Option<(Vec3, bool)> 
         // How far the meeting may lie from `p` is bounded across the surface (the same gap the
         // membership test allows), not along an oblique axis.
         if let Ok(Some(q)) = b.body.face_line_hit(face as usize, p, dir)
-            && solidcraft_kernel::Body::distance_across_surface(p, foot, q) <= tol
+            && forma_kernel::Body::distance_across_surface(p, foot, q) <= tol
             && best.is_none_or(|(bq, _)| q.dist(p) < bq.dist(p))
         {
             best = Some((q, b.body.planar_face(face as usize).is_some()));
@@ -19955,7 +19954,7 @@ fn hole_depth_ahead(d: f64) -> Result<Option<crate::Expr>> {
 /// entry face instead: the distance along the axis from `given` (where it was placed) to `at`
 /// (where it enters), positive for a position above the face, negative for one inside the body.
 pub(crate) fn hole_axis_shift(given: Vec3, at: Vec3, dir: Vec3) -> f64 {
-    let shift = solidcraft_kernel::affine::distance_along(given.into(), dir.into(), at.into());
+    let shift = forma_kernel::affine::distance_along(given.into(), dir.into(), at.into());
     if shift.abs() < 1e-6 { 0.0 } else { shift }
 }
 
@@ -20563,7 +20562,7 @@ fn hole_run_on_clearing(st: &ModelState, plane: &Plane, reach: f64, top: f64, ri
     let clearance = std::cell::OnceCell::new();
     let (o, n, x) = (plane.origin, plane.normal(), plane.x);
     // Into the hole's frame: x and y across the axis, z the height above the face.
-    let frame = solidcraft_feature_holes::entry_rise_body::hole_frame(o, n, x);
+    let frame = forma_feature_holes::entry_rise_body::hole_frame(o, n, x);
     let mut lowest = f64::INFINITY;
     let mut cap_top = f64::INFINITY;
     let mut near = Vec::new();
@@ -20573,7 +20572,7 @@ fn hole_run_on_clearing(st: &ModelState, plane: &Plane, reach: f64, top: f64, ri
         // column, or wholly at or below the face, it has nothing in the run-on's way.
         let bb = more::exact_box(&b.body);
         if let Some(bb) = bb
-            && solidcraft_feature_holes::entry_rise_body::box_all_corners_below(bb.min, bb.max, o, n, 2.0 * slack)
+            && forma_feature_holes::entry_rise_body::box_all_corners_below(bb.min, bb.max, o, n, 2.0 * slack)
         {
             continue;
         }
@@ -20635,7 +20634,7 @@ fn hole_run_on_clearing(st: &ModelState, plane: &Plane, reach: f64, top: f64, ri
             let mut pieces = Vec::new();
             let touches_entry = piece.classify_point(o)? != kernel::PointClass::Outside && {
                 let probe = (b.body.size() * 1e-5).max(10.0 * slack);
-                b.body.classify_point(solidcraft_feature_holes::entry_rise_body::offset_point(o, n, -probe))? == kernel::PointClass::Inside
+                b.body.classify_point(forma_feature_holes::entry_rise_body::offset_point(o, n, -probe))? == kernel::PointClass::Inside
             };
             if touches_entry {
                 let mut entry_lumps = Vec::new();
@@ -20653,7 +20652,7 @@ fn hole_run_on_clearing(st: &ModelState, plane: &Plane, reach: f64, top: f64, ri
                     entry_lumps.push(piece);
                 }
                 for lump in entry_lumps {
-                    let reentry = solidcraft_feature_holes::entry_rise_body::entry_lump_reentry(&lump, o, n, reach, top, slack);
+                    let reentry = forma_feature_holes::entry_rise_body::entry_lump_reentry(&lump, o, n, reach, top, slack);
                     if reentry.is_none() {
                         continue;
                     }
@@ -20934,7 +20933,7 @@ enum FarExit {
 /// empty) for the last time within `reach` (#17908): of the faces the axis meets there, the
 /// farthest with material of those bodies just before it and none just past it. A face the axis
 /// only touches (tangent) has material on neither side and is passed over. Exact: the ray meets the
-/// faces' own surfaces ([`solidcraft_kernel::Body::face_hits_by_ray`]) and the bodies classify the
+/// faces' own surfaces ([`forma_kernel::Body::face_hits_by_ray`]) and the bodies classify the
 /// points. A body the hole leaves alone, such as one of another component further along, is not
 /// where it comes out.
 fn hole_last_exit(st: &ModelState, position: &Vec3, dir: Vec3, reach: f64, cut: &[String]) -> FarExit {
@@ -21046,7 +21045,7 @@ fn entry_face_rise(st: &ModelState, position: &Vec3, plane: &Plane, reach: f64) 
     let n = plane.normal();
     let mut best = 0.0_f64;
     for b in st.bodies.iter().filter(|b| !b.body.is_mesh()) {
-        best = best.max(solidcraft_feature_holes::entry_rise_body::body_entry_rise(&b.body, *position, n, reach, b.display_tol()));
+        best = best.max(forma_feature_holes::entry_rise_body::body_entry_rise(&b.body, *position, n, reach, b.display_tol()));
     }
     best
 }
@@ -21210,7 +21209,7 @@ fn hole_tools_reaching(
             // The cone's seam is where its profile was revolved from (`rp`'s x axis). The bore's
             // circle starts there too, so where the cone meets the bore is one circle edge with
             // one vertex, not two at different angles (#14424). `disc` adds its step first.
-            let cone_seam = solidcraft_kernel::affine::signed_unit_angle(plane.normal().into(), plane.x.into(), rp.x.into())
+            let cone_seam = forma_kernel::affine::signed_unit_angle(plane.normal().into(), plane.x.into(), rp.x.into())
                 .map_err(|_| DocError::Invalid("hole axis".into()))?;
             seam.set(cone_seam - 0.613);
             tools.extend(bore(tip_angle.as_ref())?);
@@ -21297,7 +21296,7 @@ fn leave_out_above(
                 // The face lies `(position - base) · axis` along the cylinder from its base, and what
                 // was left out lies in the run-on's column, at or above it.
                 if let Some(more::PrimitivePrism::Cylinder { base, axis, height, .. }) = &mut prism {
-                    *height = solidcraft_feature_holes::entry_rise_body::prism_min_height(*height, position, *base, *axis, *low);
+                    *height = forma_feature_holes::entry_rise_body::prism_min_height(*height, position, *base, *axis, *low);
                 }
             } else if *low > rise {
                 // Masking failed on material strictly above `rise` (e.g. within `RUN_ON_CLEAR`):
@@ -21310,7 +21309,7 @@ fn leave_out_above(
                 {
                     tool = Traced::step(capped, &[&tool]);
                     if let Some(more::PrimitivePrism::Cylinder { base, axis, height, .. }) = &mut prism {
-                        *height = solidcraft_feature_holes::entry_rise_body::prism_min_height(*height, position, *base, *axis, cap);
+                        *height = forma_feature_holes::entry_rise_body::prism_min_height(*height, position, *base, *axis, cap);
                     }
                 }
             }
@@ -21579,7 +21578,7 @@ fn revolve_profile(
 ) -> Result<(SolvedSketch, Vec<Region2>, Vec2, Vec2)> {
     let mut ss = constructor_profile_in_frame(doc, require_sketch(doc, st, sketch.0, "sketch")?, f)?;
     revolve_axis_profiles(&mut ss, sketch, axis);
-    let regions = solidcraft_sketch::merge_regions(&select_profiles(&ss, profiles)?);
+    let regions = forma_sketch::merge_regions(&select_profiles(&ss, profiles)?);
     let (o, d) = revolve_axis(
         Some(doc),
         f.component,
@@ -21946,13 +21945,13 @@ pub fn thin_wall_paths(ss: &SolvedSketch, thin: &crate::ThinWall, profiles: &Pro
     if !thin.outline {
         return thin_curves(ss, thin);
     }
-    let regions = solidcraft_sketch::merge_regions(&select_profiles(ss, profiles)?);
+    let regions = forma_sketch::merge_regions(&select_profiles(ss, profiles)?);
     Ok(regions.iter().flat_map(|r| r.loops().map(|l| l.segs.clone())).collect())
 }
 
 /// The regions a thin extrude's wall covers in its sketch, each with whether it is the wall of
 /// one closed chain of curves that no other curve meets
-/// (`solidcraft_sketch::thin_wall_regions_closed`): its outline is the chain's outer side and its
+/// (`forma_sketch::thin_wall_regions_closed`): its outline is the chain's outer side and its
 /// one hole the chain's inner side.
 fn thin_regions_closed(
     vals: &BTreeMap<String, Value>,
@@ -21965,7 +21964,7 @@ fn thin_regions_closed(
     }
     let (inside, outside) = thin_distances(vals, thin)?;
     let curves = thin_wall_paths(ss, thin, profiles)?;
-    solidcraft_sketch::thin_wall_regions_closed(&curves, inside, outside).map_err(|e| DocError::Invalid(format!("thin wall: {e}")))
+    forma_sketch::thin_wall_regions_closed(&curves, inside, outside).map_err(|e| DocError::Invalid(format!("thin wall: {e}")))
 }
 
 /// The body one side of an extrude To Object from `sketch`, authored in `component`, runs to:
@@ -22108,7 +22107,7 @@ fn form_tool(doc: &Document, vals: &BTreeMap<String, Value>, f: &Feature, st: &M
 /// into one tool, failed with "shell count" (#20398). That cap now guards records that come from
 /// outside the kernel, not one the kernel builds (#23997); this limit stays, so one boolean never
 /// carries more than that many shells.
-const MAX_JOINED_SHELLS: usize = solidcraft_kernel::api::record::brep::MAX_SHELLS;
+const MAX_JOINED_SHELLS: usize = forma_kernel::api::record::brep::MAX_SHELLS;
 
 #[cfg(test)]
 thread_local! {
@@ -22174,7 +22173,7 @@ thread_local! {
 }
 
 /// An extrude that failed in the kernel, built again with the hairline slivers lying along its
-/// picked profiles taken along ([`solidcraft_sketch::with_slivers_between`], #11924). A circle and
+/// picked profiles taken along ([`forma_sketch::with_slivers_between`], #11924). A circle and
 /// an arc drawn almost on it split the regions beside them into halves with slivers a micron
 /// wide between; picked without them, the extrude would leave walls that thin, which the
 /// kernel refuses ("SMLib failed (status 1005)", "not a closed solid"). Only after a failure,
@@ -22289,15 +22288,15 @@ fn feature_tools_with_constructor(
                 None if SLIVERS.with(|s| s.wanted.get()) => {
                     let picked = select_profiles(&ss, profiles)?;
                     let all: Vec<Region2> = ss.profiles.iter().map(|p| p.region.clone()).collect();
-                    let with = solidcraft_sketch::with_slivers_between(&all, &picked);
+                    let with = forma_sketch::with_slivers_between(&all, &picked);
                     if with.len() == picked.len() {
                         // No sliver to take along: the first failure stands ([`with_slivers`]).
                         return Err(DocError::Invalid("no hairline sliver beside the profiles".into()));
                     }
                     SLIVERS.with(|s| s.taken.set(true));
-                    solidcraft_sketch::merge_regions(&with)
+                    forma_sketch::merge_regions(&with)
                 }
-                None => solidcraft_sketch::merge_regions(&select_profiles(&ss, profiles)?),
+                None => forma_sketch::merge_regions(&select_profiles(&ss, profiles)?),
             };
             // A thin wall's sides are named by the curves they run beside.
             let thin_roles = match thin {
@@ -22309,7 +22308,7 @@ fn feature_tools_with_constructor(
                         let curves = thin_curves(&ss, thin)?;
                         regions
                             .iter()
-                            .flat_map(|r| solidcraft_sketch::offset_owners(&curves, r, inside, outside))
+                            .flat_map(|r| forma_sketch::offset_owners(&curves, r, inside, outside))
                             .filter_map(|(seg, k)| k.map(|(k, left)| (seg, k, left)))
                             .collect()
                     } else {
@@ -22690,7 +22689,7 @@ fn feature_tools_with_constructor(
                     let lower = moved(low)?;
                     let upper = moved(high)?;
                     let bb = target.body.exact_bounds()?;
-                    let [bottom, top] = solidcraft_kernel::affine::span_along(bb.min.into(), bb.max.into(), ss.plane.origin.into(), n.into())
+                    let [bottom, top] = forma_kernel::affine::span_along(bb.min.into(), bb.max.into(), ss.plane.origin.into(), n.into())
                         .map_err(|e| refusal(&e.to_string()))?;
                     let margin = target.body.size() * 0.05 + 1.0;
                     let start = bottom + low - margin;
@@ -23222,7 +23221,7 @@ fn feature_tools_with_constructor(
                     let side = centered_extrude(&ss.plane, r, s_lo + off, s_hi + off, Some(&ss), thin_roles.as_ref(), CapRoles::TwoSided, None)
                         .map_err(|e| match e {
                             // An internal error keeps its class, so the evaluator retries it.
-                            e @ DocError::Kernel(solidcraft_kernel::KernelError::Internal(_)) => e,
+                            e @ DocError::Kernel(forma_kernel::KernelError::Internal(_)) => e,
                             e => DocError::Invalid(format!(
                                 "the second side of the extrude, {} mm thick, cannot be built (a distance this thin is too thin for the kernel): {e}",
                                 s_hi - s_lo
@@ -23567,7 +23566,7 @@ fn feature_tools_with_constructor(
             let ss = require_sketch(doc, st, prof.sketch.0, "sketch")?;
             let ss_framed = sketch_in_feature_frame(doc, ss, f.component)?;
             let ss = &ss_framed;
-            let regions = solidcraft_sketch::merge_regions(&select_profiles(ss, &prof.profiles)?);
+            let regions = forma_sketch::merge_regions(&select_profiles(ss, &prof.profiles)?);
             let [r] = &regions[..] else { return Err(DocError::Invalid("each loft section must be one profile".into())) };
             refuse_loft_holes(r)?;
             let ps = require_sketch(doc, st, pt.sketch.0, "sketch")?;
@@ -23617,9 +23616,8 @@ fn feature_tools_with_constructor(
             ..
         } => {
             let line_from_world = |origin: Vec3, direction: Vec3| {
-                let (origin, direction) =
-                    solidcraft_kernel::affine::line_in_frame(&doc.component_transform(f.component), origin.into(), direction.into())
-                        .map_err(|_| DocError::Invalid("the feature's component frame is invalid".into()))?;
+                let (origin, direction) = forma_kernel::affine::line_in_frame(&doc.component_transform(f.component), origin.into(), direction.into())
+                    .map_err(|_| DocError::Invalid("the feature's component frame is invalid".into()))?;
                 Ok::<_, DocError>((Vec3::from(origin), Vec3::from(direction)))
             };
             // A coil without a diameter of its own takes its picked edge's or face's (a circular
@@ -23638,9 +23636,9 @@ fn feature_tools_with_constructor(
                         let (origin, direction) = construction_axis_in(None, st, *feature, f.component)?;
                         // line_in_frame maps into its argument's local frame. Its argument must
                         // therefore be the inverse of the owner-to-feature transfer frame.
-                        let inverse = solidcraft_kernel::affine::inverse(&frame)
-                            .map_err(|_| DocError::Invalid("the recorded transfer frame is invalid".into()))?;
-                        let (origin, direction) = solidcraft_kernel::affine::line_in_frame(&inverse, origin.into(), direction.into())
+                        let inverse =
+                            forma_kernel::affine::inverse(&frame).map_err(|_| DocError::Invalid("the recorded transfer frame is invalid".into()))?;
+                        let (origin, direction) = forma_kernel::affine::line_in_frame(&inverse, origin.into(), direction.into())
                             .map_err(|_| DocError::Invalid("the recorded transfer axis is invalid".into()))?;
                         (origin.into(), direction.into())
                     } else {
@@ -23807,7 +23805,7 @@ fn feature_tools_with_constructor(
                 })
                 .collect::<Result<Vec<_>>>()?;
             for (sec, ss) in sections.iter().zip(&mapped) {
-                let regions = solidcraft_sketch::merge_regions(&select_profiles(ss, &sec.profiles)?);
+                let regions = forma_sketch::merge_regions(&select_profiles(ss, &sec.profiles)?);
                 let [r] = &regions[..] else { return Err(DocError::Invalid("each loft section must be one profile".into())) };
                 for lp in std::iter::once(&r.outer).chain(&r.holes) {
                     joins.extend(surface::section_joins(ss, &lp.segs));
@@ -23949,7 +23947,7 @@ fn feature_tools_with_constructor(
                 // `edge_path_segments` reads the path's body (#31386).
                 let profile = sketch_in_feature_frame(doc, ss, f.component)?;
                 let ss = &profile;
-                let regions = solidcraft_sketch::merge_regions(&select_profiles(ss, profiles)?);
+                let regions = forma_sketch::merge_regions(&select_profiles(ss, profiles)?);
                 let start = regions.first().map(|r| ss.plane.to_world(r.centroid())).unwrap_or_default();
                 let tool = |r: &Region2, body: Body| crate::lineage::ProfileRoles::swept(Some(ss), Some(r)).tool(body, None);
                 let segs = edge_path_segments(doc, st, f.component, body, path_edges, start, Some(&ss.plane))?;
@@ -23972,7 +23970,7 @@ fn feature_tools_with_constructor(
             let profile_owner = doc.feature(sketch.0).map(|g| g.component).unwrap_or(0);
             let profile = profile_with_transform(ss, &frames.relative(doc, profile_owner)?)?;
             let ss = &profile;
-            let regions = solidcraft_sketch::merge_regions(&select_profiles(ss, profiles)?);
+            let regions = forma_sketch::merge_regions(&select_profiles(ss, profiles)?);
             let start = regions.first().map(|r| ss.plane.to_world(r.centroid())).unwrap_or_default();
             let tool = |r: &Region2, body: Body| crate::lineage::ProfileRoles::swept(Some(ss), Some(r)).tool(body, None);
             let points = path_points(&curves, start)?;
@@ -24217,7 +24215,7 @@ fn pipe_region(vals: &BTreeMap<String, Value>, r: f64, wall: &Option<crate::Expr
     Ok(Region2 { outer: Loop2::circle(Vec2::ZERO, r), holes })
 }
 
-pub fn map_wire(wire: &mut solidcraft_sketch::Wire, matrix: &Mat) {
+pub fn map_wire(wire: &mut forma_sketch::Wire, matrix: &Mat) {
     wire.map(|p| crate::apply_point(matrix, p), |v| crate::apply_vector(matrix, v));
 }
 
@@ -24336,7 +24334,7 @@ fn path_with_frame<'a>(sketch: &'a SolvedSketch, relative: &Mat, inverse: &Mat) 
     )
     .ok_or_else(|| DocError::Invalid("path sketch frame is invalid".into()))?;
     for wire in &mut mapped.sketch.wires {
-        let matrix = if wire.space == solidcraft_sketch::WireSpace::Component { relative } else { inverse };
+        let matrix = if wire.space == forma_sketch::WireSpace::Component { relative } else { inverse };
         map_wire(wire, matrix);
     }
     Ok(Cow::Owned(mapped))
@@ -24403,17 +24401,17 @@ fn sweep_readers(doc: &Document, profile: u64, path: &[crate::PathEntry], path_s
 }
 
 /// One 3D sketch curve as a path's piece, as drawn (see [`path_points`]).
-pub(crate) fn wire_piece(wire: &solidcraft_sketch::Wire) -> Result<kernel::PointPiece> {
-    use solidcraft_kernel::api::record::brep::{Curve, Frame};
+pub(crate) fn wire_piece(wire: &forma_sketch::Wire) -> Result<kernel::PointPiece> {
+    use forma_kernel::api::record::brep::{Curve, Frame};
     Ok(match wire {
         // A drawn 3D arc is its circle, from its start counter-clockwise about its normal (its
         // three fit points define it; a spline through them is not the arc).
-        solidcraft_sketch::Wire { arc: Some(arc), .. } => {
+        forma_sketch::Wire { arc: Some(arc), .. } => {
             let x = (arc.start - arc.center).normalized().ok_or_else(|| DocError::Invalid("a 3D arc of no radius".into()))?;
             let y = arc.normal.cross(x);
             let frame = Frame { origin: arc.center.into(), x_axis: x.into(), y_axis: y.into() };
             let circle = Curve::Circle { frame, radius: arc.radius };
-            kernel::PointPiece::Spans(kernel::curve_path(&circle, [0.0, solidcraft_sketch::arc_sweep(arc)])?)
+            kernel::PointPiece::Spans(kernel::curve_path(&circle, [0.0, forma_sketch::arc_sweep(arc)])?)
         }
         // A drawn control point spline is its B-spline, as its Bézier spans (a spline through its
         // control points is another curve).
@@ -24437,7 +24435,7 @@ pub(crate) fn wire_piece(wire: &solidcraft_sketch::Wire) -> Result<kernel::Point
 /// nearest `start` (no start: the first curve runs toward the second): each drawn 3D spline as
 /// its fit points (the kernel has its exact curve), each curve held exactly (a planar sketch
 /// curve, a drawn 3D control point spline, a linked curve with
-/// [`solidcraft_sketch::Wire::exact`]) as its path segments, and a
+/// [`forma_sketch::Wire::exact`]) as its path segments, and a
 /// linked curve known only as points as those points ([`wire_piece`]). `None` when the path is all
 /// planar curves.
 fn path_points(curves: &[PathCurve], start: Vec3) -> Result<Option<kernel::PointPath>> {
@@ -24714,8 +24712,8 @@ fn rotate(groups: &[Vec<kernel::PathSeg>], k: usize) -> Vec<kernel::PathSeg> {
 
 /// The point of the record curve `c` on `[t0, t1]` nearest `p`, and the parameter there: the
 /// curve sampled and the nearest sample's piece narrowed.
-fn closest_on_curve(c: &solidcraft_kernel::api::record::brep::Curve, [t0, t1]: [f64; 2], p: Vec3) -> Option<(f64, Vec3)> {
-    let eval = solidcraft_kernel::record_eval().curve(c).ok()?;
+fn closest_on_curve(c: &forma_kernel::api::record::brep::Curve, [t0, t1]: [f64; 2], p: Vec3) -> Option<(f64, Vec3)> {
+    let eval = forma_kernel::record_eval().curve(c).ok()?;
     /// Samples along the curve to find the nearest piece.
     const SAMPLES: usize = 64;
     let step = (t1 - t0) / SAMPLES as f64;
@@ -25294,7 +25292,7 @@ fn stay_surfaces(st: &mut ModelState, src: &Feature, op: Operation, before: usiz
 /// returned as they are.
 fn copied_edge_missing(e: DocError, src: &Feature, f: &Feature) -> DocError {
     match e {
-        DocError::Kernel(solidcraft_kernel::KernelError::Invalid(m)) if m.starts_with("no edge near the pick") => {
+        DocError::Kernel(forma_kernel::KernelError::Invalid(m)) if m.starts_with("no edge near the pick") => {
             let (copy, verb) = match f.kind {
                 FeatureKind::Mirror { .. } => ("mirrored", "mirrored"),
                 _ => ("patterned", "patterned"),
@@ -25302,7 +25300,7 @@ fn copied_edge_missing(e: DocError, src: &Feature, f: &Feature) -> DocError {
             let point = m.strip_prefix("no edge near the pick").unwrap_or_default().trim();
             let blend = if matches!(src.kind, FeatureKind::Chamfer { .. }) { "chamfer" } else { "round" };
             // Still the kernel's refusal, with its retry and cache handling: only the words change.
-            DocError::Kernel(solidcraft_kernel::KernelError::Invalid(format!(
+            DocError::Kernel(forma_kernel::KernelError::Invalid(format!(
                 "{} has no edge {point} to {blend}, the {copy} position of its edge: select the feature that makes that edge with it, so it is {verb} too",
                 src.name
             )))
@@ -26335,7 +26333,7 @@ fn pattern_source_bounds(
     component: u64,
     bodies: &[crate::BodyName],
     placements: &[Vec<u64>],
-) -> Result<Vec<Option<solidcraft_geom::Aabb3>>> {
+) -> Result<Vec<Option<forma_geom::Aabb3>>> {
     let frame = state_in_frame(doc, st, component)?;
     Ok(bodies
         .iter()
@@ -26362,7 +26360,7 @@ fn pattern_seed_center(
     placements: &[Vec<u64>],
     copier: Option<usize>,
 ) -> Result<Vec3> {
-    let mut bounds = solidcraft_geom::Aabb3::EMPTY;
+    let mut bounds = forma_geom::Aabb3::EMPTY;
     if !bodies.is_empty() {
         for source in pattern_source_bounds(doc, st, component, bodies, placements)?.into_iter().flatten() {
             bounds = bounds.union(&source);
@@ -26376,7 +26374,7 @@ fn pattern_seed_center(
             // Where the Moves after it carried it, as its copies are (#32379 review): a seed
             // drawn at X = 20 and moved by -50 is measured from X = -30.
             let carry = carried_once(vals, st, src, moves_since(doc, st, src, component, copier));
-            let mut seed = solidcraft_geom::Aabb3::EMPTY;
+            let mut seed = forma_geom::Aabb3::EMPTY;
             if matches!(src.kind, FeatureKind::Hole { .. }) {
                 // each spot where the Moves took it: the image of their box under a rotation
                 // would take in corners no hole is at (#32379 review)
@@ -26426,7 +26424,7 @@ fn pattern_seed_center(
 
 fn pattern_reference_row(ctx: &crate::construct::Ctx, end: &crate::PatternEnd, seed: Vec3, dir: Vec3, count: usize) -> Result<PatternRow> {
     use crate::construct::GeoRef;
-    use solidcraft_kernel::affine::distance_along;
+    use forma_kernel::affine::distance_along;
     let offset = val(ctx.vals, &end.offset, Kind::Length)?;
     if !offset.is_finite() || offset < 0.0 {
         return Err(DocError::Invalid("the pattern reference offset must be nonnegative".into()));
@@ -26502,7 +26500,7 @@ impl PatternRow {
     /// by the alignment and Flip as the copies always were. With Copy at the end, the last slot
     /// moves to where the whole row spans exactly the extent; centred, the outermost slot on
     /// each side moves to half the extent that way.
-    pub fn offsets(&self, alignment: solidcraft_sketch::PatternAlignment, reversed: bool) -> Vec<f64> {
+    pub fn offsets(&self, alignment: forma_sketch::PatternAlignment, reversed: bool) -> Vec<f64> {
         if !self.gaps.is_empty() {
             // Out from the original on each side the copies go to, the list's gaps in turn.
             let mut reach = vec![0.0];
@@ -26519,7 +26517,7 @@ impl PatternRow {
         let mut out: Vec<f64> = (0..self.count).map(|i| self.step * alignment.multiplier(i, reversed)).collect();
         let last = self.count.saturating_sub(1);
         if let Some(end) = self.end
-            && alignment == solidcraft_sketch::PatternAlignment::Center
+            && alignment == forma_sketch::PatternAlignment::Center
         {
             let outer = (0..self.count).map(|i| alignment.multiplier(i, reversed).abs()).fold(0.0_f64, f64::max);
             for (i, slot) in out.iter_mut().enumerate() {
@@ -26547,11 +26545,7 @@ impl PatternRow {
 /// count, the spacing, the extent or the spacing list. A centred direction set by spacing and
 /// extent reaches half the extent each way from the original, with as many copies on each side;
 /// a centred spacing list runs out from the original the same way on both sides.
-pub fn pattern_row(
-    vals: &BTreeMap<String, Value>,
-    given: PatternRowValues<'_>,
-    alignment: solidcraft_sketch::PatternAlignment,
-) -> Result<PatternRow> {
+pub fn pattern_row(vals: &BTreeMap<String, Value>, given: PatternRowValues<'_>, alignment: forma_sketch::PatternAlignment) -> Result<PatternRow> {
     use crate::PatternDistance as D;
     let PatternRowValues { distance, count, spacing, extent, spacing_list, copy_at_end } = given;
     let missing = |what: &str| DocError::Invalid(format!("the pattern's {what} is missing"));
@@ -26578,7 +26572,7 @@ pub fn pattern_row(
         D::SpacingExtent => {
             let step = positive(spacing, "spacing")?;
             let extent = positive(extent, "extent")?;
-            let centred = alignment == solidcraft_sketch::PatternAlignment::Center;
+            let centred = alignment == forma_sketch::PatternAlignment::Center;
             // How far the copies reach on each side they go to.
             let reach = if centred { extent / 2.0 } else { extent };
             // Float noise such as 0.1 + 0.2 must not lose the copy at the extent's end.
@@ -26635,21 +26629,11 @@ pub fn pattern_row(
 /// in the design's unit, and the same pattern would come to different gaps by the caller.
 pub fn resolve_sketch_pattern_rows(
     vals: &BTreeMap<String, Value>,
-    kind: &mut solidcraft_sketch::SketchPatternKind,
+    kind: &mut forma_sketch::SketchPatternKind,
     expressions: &BTreeMap<String, String>,
 ) -> Result<()> {
-    let solidcraft_sketch::SketchPatternKind::Rectangular {
-        count,
-        count2,
-        spacing,
-        spacing2,
-        alignment,
-        alignment2,
-        reversed,
-        reversed2,
-        row,
-        row2,
-        ..
+    let forma_sketch::SketchPatternKind::Rectangular {
+        count, count2, spacing, spacing2, alignment, alignment2, reversed, reversed2, row, row2, ..
     } = kind
     else {
         return Ok(());
@@ -27123,7 +27107,7 @@ fn source_pattern_transforms(
                 return Err(DocError::Invalid("too many pattern instances".into()));
             }
             let offsets = |row: PatternRow, reference: bool, alignment, reversed| {
-                if reference { row.offsets(solidcraft_sketch::PatternAlignment::Right, false) } else { row.offsets(alignment, reversed) }
+                if reference { row.offsets(forma_sketch::PatternAlignment::Right, false) } else { row.offsets(alignment, reversed) }
             };
             let (along1, along2) =
                 (offsets(row1, reference1.is_some(), *alignment, *reversed), offsets(row2, reference2.is_some(), *alignment2, *reversed2));
@@ -27384,7 +27368,7 @@ fn path_station(segs: &[kernel::PathSeg], d: f64, normal: Vec3) -> (Vec3, crate:
     for (i, s) in segs.iter().enumerate() {
         let l = seg_len(s);
         let last = left <= l + 1e-9 || i + 1 == segs.len();
-        if l <= solidcraft_geom::EPS {
+        if l <= forma_geom::EPS {
             if last {
                 return (s.end(), r);
             }
@@ -27449,7 +27433,7 @@ fn wrap_along(d: f64, total: f64) -> f64 {
 /// straight line of length `step` from copy `i - 1`'s start meets the path, as a chain's links
 /// sit on their pins. With `orient` each copy lies along the line to the next copy's start, so
 /// every copy's far end is the next one's start; without it the copies are moved, not turned.
-/// The maths finds the copies ([`solidcraft_geom::chord_step::chord_copies`]); this turns them
+/// The maths finds the copies ([`forma_geom::chord_step::chord_copies`]); this turns them
 /// into placements. `point` and `tangent` give the path at a distance along it, `from` the
 /// original's start, and `end` the furthest a copy may start (an open path's end).
 #[allow(clippy::too_many_arguments)]
@@ -27463,7 +27447,7 @@ fn straight_spaced_copies(
     n: usize,
     end: Option<f64>,
 ) -> Result<Vec<Mat>> {
-    use solidcraft_geom::chord_step::{ChordStepError, chord_copies};
+    use forma_geom::chord_step::{ChordStepError, chord_copies};
     let copies = chord_copies(|d| Some(point(d)), |d| Some(tangent(d)), normal, orient, from, step, n, end).map_err(|e| {
         DocError::Invalid(match (e, end) {
             (ChordStepError::TooTight, _) => "straight spacing: the path turns too tightly for the spacing".into(),
@@ -27572,7 +27556,7 @@ fn is_hole_target(f: &Feature, b: &ModelBody) -> bool {
 /// the history does not trace, or a face it traces to anything else (a tool's face, edge,
 /// profile or cap), says nothing.
 fn no_face_from_tools(mb: &ModelBody) -> bool {
-    use solidcraft_kernel::history::FaceOrigin;
+    use forma_kernel::history::FaceOrigin;
     let crate::lineage::Made::Traced(lineage) = &mb.made else { return false };
     if lineage.history.faces.len() != mb.body.face_count() {
         return false;
@@ -27613,7 +27597,7 @@ fn a_plane_surely_new(old: &Body, new: &Body) -> bool {
     if old.is_mesh() || new.is_mesh() || old.held_body().is_some() || new.held_body().is_some() {
         return false;
     }
-    let mut corners = solidcraft_geom::Aabb3::EMPTY;
+    let mut corners = forma_geom::Aabb3::EMPTY;
     for b in [old, new] {
         for v in 0..b.vertex_count() {
             match b.vertex_point(v) {
@@ -27846,7 +27830,7 @@ fn copies_cut_by_history(
     copies: &[Traced],
     instances: &[std::ops::Range<usize>],
 ) -> Vec<CopyCut> {
-    use solidcraft_kernel::history::FaceOrigin;
+    use forma_kernel::history::FaceOrigin;
     let n = instances.len();
     let indexes: BTreeMap<_, _> = placements.iter().enumerate().map(|(k, p)| (p.instance, k)).collect();
     let mut took = vec![false; n];
@@ -27910,11 +27894,11 @@ fn copies_cut_by_history(
     // (the tools' own is in [`more::exact_box`]): two copies closer than that may have the sliver
     // between them taken by the kernel as one. None where a box can't be worked out.
     let grow = 2.0 * before.iter().map(|b| b.body.tolerance()).fold(0.0, f64::max);
-    let boxes: Vec<Option<solidcraft_geom::Aabb3>> = instances
+    let boxes: Vec<Option<forma_geom::Aabb3>> = instances
         .iter()
         .map(|range| {
             let tools = copies.get(range.clone())?;
-            let mut b = solidcraft_geom::Aabb3::EMPTY;
+            let mut b = forma_geom::Aabb3::EMPTY;
             for t in tools {
                 if t.body.is_mesh() {
                     return None;
@@ -27974,8 +27958,8 @@ fn count_copy_misses(
     instances: &[std::ops::Range<usize>],
     axes: &[Vec<(Vec3, Vec3)>],
 ) -> (usize, usize) {
-    let _span = solidcraft_profile::span("doc", "copy_misses");
-    let scope: Vec<(&ModelBody, Option<solidcraft_geom::Aabb3>)> =
+    let _span = forma_profile::span("doc", "copy_misses");
+    let scope: Vec<(&ModelBody, Option<forma_geom::Aabb3>)> =
         miss_scope(st, f, targets).map(|b| (b, (!b.body.is_mesh()).then(|| more::exact_box(&b.body)).flatten())).collect();
     let (mut missed, mut total) = (0, 0);
     // The copies the point test cannot place: they are asked about together.
@@ -28053,9 +28037,9 @@ fn count_copy_misses(
 /// search structures once for all the points of a call.
 fn shares_material(
     target: &Body,
-    target_box: Option<&solidcraft_geom::Aabb3>,
+    target_box: Option<&forma_geom::Aabb3>,
     tool: &Body,
-    tool_box: Option<&solidcraft_geom::Aabb3>,
+    tool_box: Option<&forma_geom::Aabb3>,
     lines: &[(Vec3, Vec3)],
 ) -> bool {
     if target.is_mesh() || tool.is_mesh() {
@@ -28128,7 +28112,7 @@ fn round_face_axes(body: &Body, max: usize) -> Vec<(Vec3, Vec3)> {
 }
 
 /// The stretch of the line `o + t d` inside `b`, as the range of `t`; `None` when it misses.
-fn line_in_box(b: &solidcraft_geom::Aabb3, o: Vec3, d: Vec3) -> Option<(f64, f64)> {
+fn line_in_box(b: &forma_geom::Aabb3, o: Vec3, d: Vec3) -> Option<(f64, f64)> {
     let (mut lo, mut hi) = (f64::NEG_INFINITY, f64::INFINITY);
     for (o, d, min, max) in [(o.x, d.x, b.min.x, b.max.x), (o.y, d.y, b.min.y, b.max.y), (o.z, d.z, b.min.z, b.max.z)] {
         if d.abs() < 1e-12 {
@@ -28823,11 +28807,11 @@ fn pattern_total_extent(
         let n = pattern_count(vals, count.ok_or_else(|| DocError::Invalid("pattern count is missing".into()))?)?;
         let total = val(vals, extent.as_deref().ok_or_else(|| DocError::Invalid("total length is missing".into()))?, Kind::Length)?;
         let invalid = |e: kernel::api::affine::AffineRefused| DocError::Invalid(e.to_string());
-        let [x, y] = solidcraft_kernel::affine::orthonormal_axes(dir.0.into(), [0.0, 1.0, 0.0]).map_err(invalid)?;
-        let [z, _] = solidcraft_kernel::affine::frame_axes(y, x).map_err(invalid)?;
+        let [x, y] = forma_kernel::affine::orthonormal_axes(dir.0.into(), [0.0, 1.0, 0.0]).map_err(invalid)?;
+        let [z, _] = forma_kernel::affine::frame_axes(y, x).map_err(invalid)?;
         // Columns are the query axes: this expresses a body in the direction's frame.
         let query = [[x[0], y[0], z[0], 0.0], [x[1], y[1], z[1], 0.0], [x[2], y[2], z[2], 0.0], [0.0, 0.0, 0.0, 1.0]];
-        let mut bounds: Option<solidcraft_geom::Aabb3> = None;
+        let mut bounds: Option<forma_geom::Aabb3> = None;
         for (body, frame) in &seeds {
             let moved = kernel::transform_matrix(body, crate::mat_mul(&query, frame))?;
             let bb = moved.exact_bounds()?;
@@ -28840,7 +28824,7 @@ fn pattern_total_extent(
             *distance = D::CountSpacing;
             continue;
         };
-        let width = solidcraft_kernel::affine::extent_along(bb.min.into(), bb.max.into(), &crate::IDENTITY, [1.0, 0.0, 0.0])
+        let width = forma_kernel::affine::extent_along(bb.min.into(), bb.max.into(), &crate::IDENTITY, [1.0, 0.0, 0.0])
             .map_err(|e| DocError::Invalid(format!("invalid seed bounds: {e:?}")))?;
         let travel = total - width;
         if !total.is_finite() || total <= 0.0 || total >= 1e9 || !travel.is_finite() || travel < 0.0 || (n == 1 && travel.abs() > 1e-9) {
@@ -29335,7 +29319,7 @@ fn pattern_tool_positions(
 ) -> Result<Vec<PatternToolAnchor>> {
     let single = Some(PatternMemberKey::Stable(PatternMemberIdentity::Single));
     let centre = |points: &[Vec3]| {
-        let bounds: solidcraft_geom::Aabb3 = points.iter().copied().collect();
+        let bounds: forma_geom::Aabb3 = points.iter().copied().collect();
         (!bounds.is_empty()).then(|| (single.clone(), [bounds.center(); 2])).into_iter().collect()
     };
     match &src.kind {
@@ -29512,7 +29496,7 @@ fn source_tools_apart(
 /// A copy that a join of a pattern or mirror has joined, with its box and the frame the join's
 /// tools are built in (`None`: not known).
 struct JoinedCopy {
-    bounds: Option<solidcraft_geom::Aabb3>,
+    bounds: Option<forma_geom::Aabb3>,
     frame: Option<crate::Mat>,
     copy: Traced,
 }
@@ -29590,7 +29574,7 @@ fn refilled_cut_tools(
 /// named as the tool's and the copy's: `None` where they are apart or only touch. An error where
 /// the part cannot be found: an unknown frame, a failed move into the tool's frame, a failed
 /// intersection or a volume that cannot be measured.
-fn refilled_part(tool: &Traced, bounds: Option<&solidcraft_geom::Aabb3>, frame: Option<&crate::Mat>, j: &JoinedCopy) -> Result<Option<Traced>> {
+fn refilled_part(tool: &Traced, bounds: Option<&forma_geom::Aabb3>, frame: Option<&crate::Mat>, j: &JoinedCopy) -> Result<Option<Traced>> {
     let unknown = || DocError::Invalid("the frame of a joined copy or of the cut is not known".into());
     let (Some(frame), Some(own)) = (frame, j.frame.as_ref()) else { return Err(unknown()) };
     // The copy moved into the frame the cut's tools are built in, as `ToolFrames` moves a tool
@@ -29703,7 +29687,7 @@ fn cut_refill(doc: &Document, st: &mut ModelState, scoped: &Feature, src: &Featu
 
 /// Exact box of a cut tool, grown by twice its tolerance plus `extra_tol`: tools whose boxes are
 /// apart cannot meet or affect each other's surface probes. `None` for meshes or unmeasurable tools.
-fn tool_cut_box(body: &Body, extra_tol: f64) -> Option<solidcraft_geom::Aabb3> {
+fn tool_cut_box(body: &Body, extra_tol: f64) -> Option<forma_geom::Aabb3> {
     if body.is_mesh() {
         return None;
     }
@@ -29712,7 +29696,7 @@ fn tool_cut_box(body: &Body, extra_tol: f64) -> Option<solidcraft_geom::Aabb3> {
 }
 
 /// Whether no two boxes in `boxes` meet, swept along x.
-fn boxes_self_apart(boxes: &[solidcraft_geom::Aabb3]) -> bool {
+fn boxes_self_apart(boxes: &[forma_geom::Aabb3]) -> bool {
     if boxes.len() < 2 {
         return true;
     }
@@ -29734,7 +29718,7 @@ fn boxes_self_apart(boxes: &[solidcraft_geom::Aabb3]) -> bool {
 }
 
 /// Whether no box in `a` meets any box in `b`.
-fn boxes_all_apart(a: &[solidcraft_geom::Aabb3], b: &[solidcraft_geom::Aabb3]) -> bool {
+fn boxes_all_apart(a: &[forma_geom::Aabb3], b: &[forma_geom::Aabb3]) -> bool {
     a.iter().all(|x| b.iter().all(|y| !x.meets(y)))
 }
 
@@ -29769,7 +29753,7 @@ struct ReplayBuilt {
     reaches: Vec<Vec<f64>>,
     /// Extra regions read while building this source's copies (source tools before moving, or
     /// segments from a sketch point onto its surface hit): must stay clear of earlier pending cuts.
-    probe_boxes: Vec<Option<solidcraft_geom::Aabb3>>,
+    probe_boxes: Vec<Option<forma_geom::Aabb3>>,
     /// Rays along a sketch normal used by [`sketch_hole_dir`]: must stay clear of pending cuts.
     probe_rays: Vec<(Vec3, Vec3)>,
 }
@@ -29954,7 +29938,7 @@ struct ReplayCutBatch<'a> {
     scoped: Feature,
     targets: Vec<String>,
     copies: Vec<Traced>,
-    tool_boxes: Vec<solidcraft_geom::Aabb3>,
+    tool_boxes: Vec<forma_geom::Aabb3>,
     entries: Vec<ReplayCutEntry<'a>>,
 }
 
@@ -30540,7 +30524,7 @@ fn replay_planned(
                     for (moved_spot, prefix) in moved.by_ref().take(count) {
                         let at = starts.next().unwrap_or_else(|| hole_on_surface_in(st, moved_spot, d, hole_scope(src), from_inside));
                         if record_probes && moved_spot != at {
-                            let mut seg = solidcraft_geom::Aabb3::EMPTY;
+                            let mut seg = forma_geom::Aabb3::EMPTY;
                             seg.add(moved_spot);
                             seg.add(at);
                             probe_boxes.push(Some(seg.inflated(extra_tol + 1e-6)));
@@ -31743,7 +31727,7 @@ fn replay_planned(
         }
         if can_batch && !built.copies.is_empty() {
             let fits_pending = pending.as_ref().is_some_and(|batch| batch.copies.len() + built.copies.len() <= batch_limit);
-            let mut new_boxes: Option<Vec<solidcraft_geom::Aabb3>> = if fits_pending || (pending.is_none() && built.copies.len() < batch_limit) {
+            let mut new_boxes: Option<Vec<forma_geom::Aabb3>> = if fits_pending || (pending.is_none() && built.copies.len() < batch_limit) {
                 built.copies.iter().map(|t| tool_cut_box(&t.body, extra_tol)).collect()
             } else {
                 None
@@ -32506,7 +32490,7 @@ fn level_along(plane: &Plane, q: Vec3) -> f64 {
 
 /// The level along `plane`'s normal of face `(body, face)` when it is a plane square to the
 /// normal, and the face's own tolerance, from solidcore ([`Body::face_square_level`]).
-fn square_face_level(st: &ModelState, (bi, fi): (usize, usize), plane: &Plane) -> Option<solidcraft_kernel::api::SquareFaceLevel> {
+fn square_face_level(st: &ModelState, (bi, fi): (usize, usize), plane: &Plane) -> Option<forma_kernel::api::SquareFaceLevel> {
     st.bodies.get(bi)?.body.face_square_level(fi, plane.normal(), plane.origin).ok()?
 }
 
@@ -32930,7 +32914,7 @@ fn trim_to_body(
         for (lump, lineage) in lumps.into_iter().zip(lineages) {
             let tol = (lump.size() * 1e-4).max(1e-6);
             let touches = lump
-                .mesh(&solidcraft_kernel::MeshTolerance::chord((lump.size() * 1e-2).max(1e-2)))
+                .mesh(&forma_kernel::MeshTolerance::chord((lump.size() * 1e-2).max(1e-2)))
                 .map(|m| m.positions.iter().any(|q| dist_to_start(*q) < tol))
                 .unwrap_or(false);
             if touches {
@@ -33198,7 +33182,7 @@ fn tapered_reach(
     // from the start, as the kernel measures it.
     let far_side = |body: &Body| -> Result<f64> {
         let bb = body.exact_bounds().map_err(|e| DocError::Invalid(e.to_string()))?;
-        let [_, far] = solidcraft_kernel::affine::span_along(bb.min.into(), bb.max.into(), start_plane.origin.into(), travel.into())
+        let [_, far] = forma_kernel::affine::span_along(bb.min.into(), bb.max.into(), start_plane.origin.into(), travel.into())
             .map_err(|e| DocError::Invalid(e.to_string()))?;
         Ok(far)
     };
@@ -33657,7 +33641,7 @@ pub fn tangent_face_chain(b: &ModelBody, picks: &[Vec3]) -> Vec<(usize, Vec3)> {
             }
             let Some(mid) = e.get(e.len() / 2).copied() else { continue };
             if let (Some(n1), Some(n2)) = (normal_near(f, mid), normal_near(other, mid))
-                && n1.dot(n2) > solidcraft_geom::TANGENT_CHAIN.det_cos()
+                && n1.dot(n2) > forma_geom::TANGENT_CHAIN.det_cos()
             {
                 chosen.push(other);
             }
@@ -33791,7 +33775,7 @@ fn face_plane(st: &ModelState, picked: &Plane, at: Vec3, name: Option<&str>) -> 
     let mut best: Option<(f64, f64, usize, usize)> = None;
     for (bi, b) in st.bodies.iter().enumerate() {
         let tol = (b.body.size() * 1e-3).max(1e-3);
-        let (Ok(faces), Ok(mesh)) = (b.body.faces(tol), b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(tol))) else { continue };
+        let (Ok(faces), Ok(mesh)) = (b.body.faces(tol), b.body.mesh(&forma_kernel::MeshTolerance::chord(tol))) else { continue };
         for f in faces {
             let Some(fnrm) = f.plane_normal else { continue };
             if fnrm.dot(n) < 1.0 - 1e-6 {
@@ -33947,18 +33931,18 @@ fn chamfer_with(
 }
 
 #[cfg(test)]
-type FingerJointInterval = solidcraft_feature_fabrication::ops::finger_joint::Interval;
+type FingerJointInterval = forma_feature_fabrication::ops::finger_joint::Interval;
 
 /// Generate logical intervals without constructing geometry or applying allowances.
 #[cfg(test)]
 fn finger_joint_pattern(span: (f64, f64), count: usize) -> Result<Vec<FingerJointInterval>> {
-    solidcraft_feature_fabrication::ops::finger_joint::pattern([span.0, span.1], count).map_err(|error| DocError::Invalid(error.to_string()))
+    forma_feature_fabrication::ops::finger_joint::pattern([span.0, span.1], count).map_err(|error| DocError::Invalid(error.to_string()))
 }
 
 /// Apply edge offsets and validate clearance without changing the interval sequence.
 #[cfg(test)]
 fn finger_joint_allowances(pattern: &mut [FingerJointInterval], span: (f64, f64), edge_offset: f64, clearance: f64) -> Result<()> {
-    solidcraft_feature_fabrication::ops::finger_joint::allowances(pattern, [span.0, span.1], edge_offset, clearance)
+    forma_feature_fabrication::ops::finger_joint::allowances(pattern, [span.0, span.1], edge_offset, clearance)
         .map_err(|error| DocError::Invalid(error.to_string()))
 }
 
@@ -34006,7 +33990,7 @@ fn eval_finger_joint_pair(
     if !clearance.is_finite() || clearance < 0.0 {
         return Err(DocError::Invalid("clearance must be a non-negative length".into()));
     }
-    let Some((first_tool, second_tool)) = solidcraft_feature_fabrication::finger_joint_body::pair_tools(
+    let Some((first_tool, second_tool)) = forma_feature_fabrication::finger_joint_body::pair_tools(
         &first.body,
         &second.body,
         first_world,
@@ -34030,7 +34014,7 @@ fn eval_finger_joint_pair(
     }
     let first_result = st.body(first_name).ok_or_else(|| DocError::Unknown(format!("body `{first_name}`")))?;
     let second_result = st.body(second_name).ok_or_else(|| DocError::Unknown(format!("body `{second_name}`")))?;
-    if solidcraft_feature_fabrication::finger_joint_body::pair_intersects(
+    if forma_feature_fabrication::finger_joint_body::pair_intersects(
         &first_result.body,
         &second_result.body,
         first_world,
@@ -34126,10 +34110,10 @@ fn eval_finger_joint(
 /// A mesh repaired for Convert Mesh's Repair option, refused with what is still wrong when the
 /// repair cannot close it.
 #[cfg(feature = "mesh-convert")]
-fn repair_mesh(positions: &[Vec3], triangles: &[[u32; 3]]) -> Result<solidcraft_feature_mesh_fit::ops::mesh::MeshRepair> {
+fn repair_mesh(positions: &[Vec3], triangles: &[[u32; 3]]) -> Result<forma_feature_mesh_fit::ops::mesh::MeshRepair> {
     // A cancelled repair stays a cancelled kernel step (the words of the kernel's own), not a
     // refusal of the mesh.
-    let repaired = solidcraft_feature_mesh_fit::ops::mesh::repair_mesh(positions, triangles).map_err(|error| {
+    let repaired = forma_feature_mesh_fit::ops::mesh::repair_mesh(positions, triangles).map_err(|error| {
         let stopped = kernel::stop_token().is_some_and(|token| token.is_cancelled());
         if stopped || kernel::watch::cancelled() || crate::progress::cancelled() {
             DocError::Kernel(kernel::KernelError::Failed("mesh repair cancelled".into()))
@@ -34198,7 +34182,7 @@ mod repair_mesh_tests {
     fn a_converted_body_past_the_file_item_budget_is_kept() {
         // A box whose first edge is a polyline of the file item budget's worth of points: more
         // items than a file may carry, as Convert Mesh makes of 200 000 triangles.
-        use solidcraft_kernel::api::record::brep::{Curve, MAX_ITEMS};
+        use forma_kernel::api::record::brep::{Curve, MAX_ITEMS};
         let mut record = kernel::box_solid(Vec3::ZERO, Vec3::new(10., 20., 30.)).unwrap().record().clone();
         record.edges[0].curve = Curve::Polyline { points: (0..MAX_ITEMS).map(|i| [i as f64 * 1e-6, 0., 0.]).collect() };
         assert!(record.validate().is_err());
@@ -34261,7 +34245,7 @@ mod repair_mesh_tests {
 /// The mesh Convert Mesh converts with the Repair option: the repaired one.
 #[cfg(feature = "mesh-convert")]
 fn repaired_mesh(positions: &[Vec3], triangles: &[[u32; 3]]) -> Result<(Vec<Vec3>, Vec<[u32; 3]>)> {
-    let solidcraft_feature_mesh_fit::ops::mesh::MeshRepair { positions, triangles, .. } = repair_mesh(positions, triangles)?;
+    let forma_feature_mesh_fit::ops::mesh::MeshRepair { positions, triangles, .. } = repair_mesh(positions, triangles)?;
     Ok((positions, triangles))
 }
 
@@ -34274,7 +34258,7 @@ fn repaired_mesh(_: &[Vec3], _: &[[u32; 3]]) -> Result<(Vec<Vec3>, Vec<[u32; 3]>
 /// A build without `mesh-convert` (the kernel stub build) has no Standard method; Reconstruct
 /// stays.
 #[cfg(not(feature = "mesh-convert"))]
-fn reconstruct_mesh(_: &[Vec3], _: &[[u32; 3]], _: f64) -> Result<(Body, solidcraft_feature_mesh_fit::ops::mesh::ReconstructionKind)> {
+fn reconstruct_mesh(_: &[Vec3], _: &[[u32; 3]], _: f64) -> Result<(Body, forma_feature_mesh_fit::ops::mesh::ReconstructionKind)> {
     Err(DocError::Invalid("Convert Mesh's Standard method is not available in this build; the Reconstruct method is".into()))
 }
 
@@ -34283,9 +34267,9 @@ fn reconstruct_mesh(
     positions: &[Vec3],
     triangles: &[[u32; 3]],
     tolerance: f64,
-) -> Result<(Body, solidcraft_feature_mesh_fit::ops::mesh::ReconstructionKind)> {
-    let result = solidcraft_feature_mesh_fit::ops::mesh::reconstruct_mesh(positions, triangles, tolerance)
-        .map_err(|error| DocError::Invalid(error.to_string()))?;
+) -> Result<(Body, forma_feature_mesh_fit::ops::mesh::ReconstructionKind)> {
+    let result =
+        forma_feature_mesh_fit::ops::mesh::reconstruct_mesh(positions, triangles, tolerance).map_err(|error| DocError::Invalid(error.to_string()))?;
     Ok((converted_body(result.body)?, result.kind))
 }
 
@@ -34293,7 +34277,7 @@ fn reconstruct_mesh(
 /// without the item cap of a record read from a file. A mesh of 200 000 triangles makes a record
 /// past that cap, and it was refused as "portable B-rep: item budget".
 #[cfg(feature = "mesh-convert")]
-fn converted_body(record: solidcraft_kernel::api::record::brep::Brep) -> Result<Body> {
+fn converted_body(record: forma_kernel::api::record::brep::Brep) -> Result<Body> {
     Ok(kernel::Body::from_record(record)?)
 }
 
@@ -34633,7 +34617,7 @@ pub(crate) fn with_retained_notes(doc: &Document, warning: Option<String>, f: &F
 /// `warning` with missing-glyph warnings for any active text links in a sketch feature `f`
 /// read from `st` when adopting a saved model cache without re-evaluation.
 pub(crate) fn with_missing_glyph_notes(doc: &Document, mut warning: Option<String>, f: &Feature, st: &ModelState) -> Option<String> {
-    use solidcraft_sketch::LinkSource;
+    use forma_sketch::LinkSource;
     let FeatureKind::Sketch { .. } = &f.kind else { return warning };
     let Some(ss) = st.sketch(f.id) else { return warning };
     if !ss.sketch.links.iter().any(|l| !l.lost && matches!(l.source, LinkSource::Text { .. })) {
@@ -34650,7 +34634,7 @@ pub(crate) fn with_missing_glyph_notes(doc: &Document, mut warning: Option<Strin
         }
         if !out.missing.is_empty() {
             let active_font = if out.used_builtin { None } else { font.as_deref() };
-            if let Some(w) = solidcraft_sketch::missing_glyph_warning(active_font, &out.missing) {
+            if let Some(w) = forma_sketch::missing_glyph_warning(active_font, &out.missing) {
                 let msg = format!("{}: {w}", l.source.describe_with(&|fid| doc.feature_label(fid)));
                 let already_present = warning.as_deref().is_some_and(|cur| {
                     cur.match_indices(&msg).any(|(start, _)| {
@@ -35270,7 +35254,7 @@ fn eval_feature_kind(
                 crate::DomeShape::Elliptical => kernel::DomeShape::Elliptical,
                 crate::DomeShape::Spherical => kernel::DomeShape::Spherical,
             };
-            let nb = Traced::step(solidcraft_kernel::dome(&mb.body, index, h, shape, *reverse)?, &[&mb.traced()]);
+            let nb = Traced::step(forma_kernel::dome(&mb.body, index, h, shape, *reverse)?, &[&mb.traced()]);
             if let Some(slot) = st.bodies.get_mut(i) {
                 *slot = mb.remade(nb);
             }
@@ -36862,7 +36846,7 @@ fn eval_feature_kind(
                 // the same box it always did.
                 let all = bodies.is_empty() && body_features.is_empty();
                 let resolved = if all { Vec::new() } else { resolve_body_inputs(doc, st, f, bodies, body_features, warning)? };
-                let mut bb = solidcraft_geom::Aabb3::EMPTY;
+                let mut bb = forma_geom::Aabb3::EMPTY;
                 for b in st.bodies.iter().filter(|b| all || resolved.iter().any(|t| *t == b.name)) {
                     bb = bb.union(&b.mesh().bounds());
                 }
@@ -37342,21 +37326,21 @@ fn eval_sketch(
     vals: &BTreeMap<String, Value>,
     f: &Feature,
     plane: &PlaneRef,
-    sketch: &solidcraft_sketch::Sketch,
+    sketch: &forma_sketch::Sketch,
     st: &mut ModelState,
     warning: &mut Option<String>,
     lost_names: crate::project::LostNames,
 ) -> Result<()> {
     let anchor = crate::face_anchor::plane_face_anchor(plane);
     let link_named: Vec<&str> = sketch.links.iter().filter(|l| !l.frozen).flat_map(|l| l.source.bodies()).collect();
-    let link_bodies_known = |l: &solidcraft_sketch::Link| {
+    let link_bodies_known = |l: &forma_sketch::Link| {
         link_reads_own_frames(l)
             || match &l.source {
-                solidcraft_sketch::LinkSource::Edge { body, .. }
-                | solidcraft_sketch::LinkSource::Face { body, .. }
-                | solidcraft_sketch::LinkSource::Body { body }
-                | solidcraft_sketch::LinkSource::Vertex { body, .. } => !body.is_empty(),
-                solidcraft_sketch::LinkSource::Origin => true,
+                forma_sketch::LinkSource::Edge { body, .. }
+                | forma_sketch::LinkSource::Face { body, .. }
+                | forma_sketch::LinkSource::Body { body }
+                | forma_sketch::LinkSource::Vertex { body, .. } => !body.is_empty(),
+                forma_sketch::LinkSource::Origin => true,
                 _ => false,
             }
     };
@@ -37397,7 +37381,7 @@ fn eval_sketch(
         }
     };
     let mut sk = {
-        let _sp = solidcraft_profile::span("sketch", "clone");
+        let _sp = forma_profile::span("sketch", "clone");
         sketch.clone()
     };
     // A text's outlines are rebuilt from its numbers when the links are refreshed: the
@@ -37411,7 +37395,7 @@ fn eval_sketch(
     };
     let placed = crate::project::Placed { raw: st, component: f.component };
     let mut warns = {
-        let _sp = solidcraft_profile::span("sketch", "links");
+        let _sp = forma_profile::span("sketch", "links");
         crate::project::refresh_sketch_links_with(
             doc,
             vals,
@@ -37427,7 +37411,7 @@ fn eval_sketch(
     };
     drop(fst);
     {
-        let _sp = solidcraft_profile::span("sketch", "offsets");
+        let _sp = forma_profile::span("sketch", "offsets");
         sk.refresh_offsets()?;
     }
     if let Some(w) = face_warning {
@@ -37437,7 +37421,7 @@ fn eval_sketch(
     // were stored: a link that moved must not change the side a dimension from it is on.
     let stored = sk.driving_values();
     let mut report = {
-        let _sp = solidcraft_profile::span("sketch", "solve");
+        let _sp = forma_profile::span("sketch", "solve");
         doc.solve_sketch(vals, &mut sk, &stored, Some(sketch))?
     };
     doc.discount_traces(f.id, &sk, &mut report);
@@ -37458,20 +37442,20 @@ fn eval_sketch(
     // A group of touching curves too large to search whole says so, rather than
     // leaving profiles out silently (#6896).
     let search = {
-        let _sp = solidcraft_profile::span("sketch", "profiles");
-        solidcraft_sketch::find_profiles_checked(&sk)
+        let _sp = forma_profile::span("sketch", "profiles");
+        forma_sketch::find_profiles_checked(&sk)
     };
     if search.incomplete {
         append_warning(warning, profiles_cut_short_note());
     }
     let profiles = search.profiles;
     let profiles_3d = {
-        let _sp = solidcraft_profile::span("sketch", "profiles3d");
-        solidcraft_sketch::find_planar_3d_profiles(&sk, plane)
+        let _sp = forma_profile::span("sketch", "profiles3d");
+        forma_sketch::find_planar_3d_profiles(&sk, plane)
     };
     let ends = {
-        let _sp = solidcraft_profile::span("sketch", "ends");
-        solidcraft_sketch::loose_ends(&sk)
+        let _sp = forma_profile::span("sketch", "ends");
+        forma_sketch::loose_ends(&sk)
     };
     st.sketches.retain(|s| s.feature != f.id);
     st.sketches.push(Arc::new(SolvedSketch { feature: f.id, name: f.name.clone(), plane, sketch: sk, report, profiles, profiles_3d, ends }));
@@ -37772,7 +37756,7 @@ fn move_turn_line(
         None => (o, d),
     });
     match found {
-        Ok((o, d)) => match solidcraft_kernel::affine::same_sense(d.into(), axis.into()).filter(|_| o.is_finite()) {
+        Ok((o, d)) => match forma_kernel::affine::same_sense(d.into(), axis.into()).filter(|_| o.is_finite()) {
             Some(d) => Ok((o, Vec3::from(d))),
             None => lost_turn_line(origin, axis, "it has no direction".into(), warning),
         },
@@ -37846,8 +37830,8 @@ fn move_constructions_with(doc: &Document, st: &mut ModelState, moved: &[crate::
 
 /// Whether a link needs nothing of other components moved into its sketch's frame: it reads an
 /// exact placement itself, is frozen, or reads nothing outside its sketch and the origin.
-fn link_reads_own_frames(link: &solidcraft_sketch::Link) -> bool {
-    use solidcraft_sketch::LinkSource;
+fn link_reads_own_frames(link: &forma_sketch::Link) -> bool {
+    use forma_sketch::LinkSource;
     link.frozen
         || (link.placement.is_some() && link.sketch_placements.is_empty())
         || matches!(
@@ -38350,7 +38334,7 @@ fn state_in_frame_pinned<'a>(
     let body_m: Vec<Mat> = st.bodies.iter().map(|b| body_frame_in(doc, comp, &frame, &inv, pins, b)).collect();
     let sketch_m: Vec<Mat> = st.sketches.iter().map(|s| rel(comp_of_feature(s.feature))).collect();
     let world_wires_need_mapping = !crate::is_identity(&inv)
-        && st.sketches.iter().any(|sketch| sketch.sketch.wires.iter().any(|wire| wire.space == solidcraft_sketch::WireSpace::World));
+        && st.sketches.iter().any(|sketch| sketch.sketch.wires.iter().any(|wire| wire.space == forma_sketch::WireSpace::World));
     if body_m.iter().chain(&sketch_m).all(crate::is_identity) && !world_wires_need_mapping {
         return Ok(Cow::Borrowed(st));
     }
@@ -38363,7 +38347,7 @@ fn state_in_frame_pinned<'a>(
     }
     for (s, m) in out.sketches.iter_mut().zip(&sketch_m) {
         // Only a sketch the frame moves is copied.
-        let maps_wire = |w: &solidcraft_sketch::Wire| !crate::is_identity(if w.space == solidcraft_sketch::WireSpace::Component { m } else { &inv });
+        let maps_wire = |w: &forma_sketch::Wire| !crate::is_identity(if w.space == forma_sketch::WireSpace::Component { m } else { &inv });
         if crate::is_identity(m) && !s.sketch.wires.iter().any(maps_wire) {
             continue;
         }
@@ -38372,7 +38356,7 @@ fn state_in_frame_pinned<'a>(
             s.plane = placed_plane(m, &s.plane)?;
         }
         for wire in &mut s.sketch.wires {
-            let matrix = if wire.space == solidcraft_sketch::WireSpace::Component { m } else { &inv };
+            let matrix = if wire.space == forma_sketch::WireSpace::Component { m } else { &inv };
             map_wire(wire, matrix);
         }
     }
@@ -38849,7 +38833,7 @@ fn world_state_placed(
                 let mut s2 = SolvedSketch::clone(s);
                 s2.plane = placed_plane(&m, &s.plane)?;
                 for wire in &mut s2.sketch.wires {
-                    if wire.space == solidcraft_sketch::WireSpace::Component {
+                    if wire.space == forma_sketch::WireSpace::Component {
                         map_wire(wire, &m);
                     }
                 }
@@ -39188,22 +39172,22 @@ mod display_preparation_tests {
     }
 
     /// The time [`ModelState::warm_display`] takes on a scene as a design opens:
-    /// `SOLIDCRAFT_SCALE_PARTS` plates with `SOLIDCRAFT_SCALE_HOLES` holes (default 10 plates, 20 holes), each placed
-    /// `SOLIDCRAFT_SCALE_COPIES` times side by side (default 30), and `SOLIDCRAFT_SCALE_SIMPLE`
+    /// `FORMA_SCALE_PARTS` plates with `FORMA_SCALE_HOLES` holes (default 10 plates, 20 holes), each placed
+    /// `FORMA_SCALE_COPIES` times side by side (default 30), and `FORMA_SCALE_SIMPLE`
     /// simple parts (default 150). Before: the cold bodies in body order; after: one copy of each
-    /// part first. `SOLIDCRAFT_WARM_ORDER=old` or `new` times one side only, else both, alternated,
-    /// `SOLIDCRAFT_SCALE_PASSES` times each (default 5). Every pass warms a scene of its own,
+    /// part first. `FORMA_WARM_ORDER=old` or `new` times one side only, else both, alternated,
+    /// `FORMA_SCALE_PASSES` times each (default 5). Every pass warms a scene of its own,
     /// built before the clock starts.
-    /// `cargo test --release -p solidcraft-doc --lib eval::display_preparation_tests::bench_warm_display_with_copies -- --ignored --nocapture`
+    /// `cargo test --release -p forma-doc --lib eval::display_preparation_tests::bench_warm_display_with_copies -- --ignored --nocapture`
     #[test]
     #[ignore = "bench: prints the time warm_display takes, before and after one copy of each part goes first"]
     fn bench_warm_display_with_copies() {
         let var = |name: &str, default: usize| std::env::var(name).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(default);
-        let (parts, copies, simple) = (var("SOLIDCRAFT_SCALE_PARTS", 10), var("SOLIDCRAFT_SCALE_COPIES", 30), var("SOLIDCRAFT_SCALE_SIMPLE", 150));
-        let holes = var("SOLIDCRAFT_SCALE_HOLES", 20);
-        let passes = var("SOLIDCRAFT_SCALE_PASSES", 5).max(1);
+        let (parts, copies, simple) = (var("FORMA_SCALE_PARTS", 10), var("FORMA_SCALE_COPIES", 30), var("FORMA_SCALE_SIMPLE", 150));
+        let holes = var("FORMA_SCALE_HOLES", 20);
+        let passes = var("FORMA_SCALE_PASSES", 5).max(1);
         let (old, new): (fn(&ModelState), fn(&ModelState)) = (warm_display_in_body_order, warm_display_now);
-        let sides = match std::env::var("SOLIDCRAFT_WARM_ORDER").unwrap_or_default().trim() {
+        let sides = match std::env::var("FORMA_WARM_ORDER").or_else(|_| std::env::var("SOLIDCRAFT_WARM_ORDER")).unwrap_or_default().trim() {
             "old" => vec![("before", old)],
             "new" => vec![("after", new)],
             _ => vec![("before", old), ("after", new)],
@@ -39687,7 +39671,7 @@ mod chain_tests {
         let boss = picked(Vec3::new(20.0, 0.0, 30.0));
         let step = picked(Vec3::new(20.0, 0.0, 10.0));
         assert_ne!(boss, step);
-        assert!(b.mesh().tangent_chain(boss, solidcraft_geom::TANGENT_CHAIN).contains(&step), "the mesh walk took the step");
+        assert!(b.mesh().tangent_chain(boss, forma_geom::TANGENT_CHAIN).contains(&step), "the mesh walk took the step");
         assert_eq!(b.blend_chain(boss, Vec3::new(20.0, 0.0, 30.0)), vec![boss]);
     }
 
@@ -40352,7 +40336,7 @@ fn half_traced(input: &Traced, plane: &Plane, positive: bool) -> Result<Option<T
 /// and leaves a slab a few µm thick under the face (#6762). A plane with nothing to drop stays
 /// as it is.
 pub(crate) fn square_to_axes(plane: &Plane) -> Plane {
-    match solidcraft_kernel::affine::axis_squared_axes(plane.x.into(), plane.y.into(), 1e-12) {
+    match forma_kernel::affine::axis_squared_axes(plane.x.into(), plane.y.into(), 1e-12) {
         Some([x, y]) => Plane { origin: plane.origin, x: Vec3::new(x[0], x[1], x[2]), y: Vec3::new(y[0], y[1], y[2]) },
         None => *plane,
     }
@@ -40501,7 +40485,7 @@ fn sketch_curve_sheet(ss: &SolvedSketch, ids: &[String], body: &Body, extend: bo
         let (end, on) = (last.end(), last.end_tangent());
         let (head, tail) = (start - back * reach(start), end + on * reach(end));
         let (head_line, tail_line) = (cad_values::Seg2::Line { a: head, b: start }, cad_values::Seg2::Line { a: end, b: tail });
-        if !solidcraft_feature_sheet_metal::crossings(std::slice::from_ref(&head_line), std::slice::from_ref(&tail_line)).is_empty() {
+        if !forma_feature_sheet_metal::crossings(std::slice::from_ref(&head_line), std::slice::from_ref(&tail_line)).is_empty() {
             return Err(DocError::Invalid(
                 "the sketch curves' ends, continued past the body, cross each other: draw the curves past the body, or split with extend false"
                     .into(),
@@ -40722,7 +40706,7 @@ mod named_face_lookup_tests {
 
     #[test]
     fn planar_normal_at_evaluates_exact_brep_plane() {
-        let b = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 10.0)).unwrap();
+        let b = forma_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 10.0)).unwrap();
         let n = more::planar_normal_at(&b, Vec3::new(5.0, 5.0, 10.0));
         assert_eq!(n, Some(Vec3::Z));
     }
@@ -40806,7 +40790,7 @@ mod kept_refused_tests {
     /// changed beside it.
     #[test]
     fn a_refusal_names_only_the_results_own_inputs_that_failed_the_check() {
-        let text = std::fs::read_to_string(solidcraft_kernel::STEP_BLOCK_EDGE_OFF_ITS_FACE_PATH).unwrap();
+        let text = std::fs::read_to_string(forma_kernel::STEP_BLOCK_EDGE_OFF_ITS_FACE_PATH).unwrap();
         let bad = kernel::step_import(&text).unwrap().bodies.remove(0).body;
         assert!(kernel::failing_check(&bad).unwrap().failure().is_some(), "the block fails the check");
         let good = kernel::box_solid(Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
@@ -41599,7 +41583,7 @@ mod blend_failing_edge_diagnostic_tests {
 
     #[test]
     fn loft_continuity_explains_missing_host_face_and_suggests_g0() {
-        use solidcraft_sketch::Sketch;
+        use forma_sketch::Sketch;
 
         let rect_sketch = |half: f64| {
             let mut sk = Sketch::new();

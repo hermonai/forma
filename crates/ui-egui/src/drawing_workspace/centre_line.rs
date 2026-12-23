@@ -10,12 +10,12 @@
 //! the holes were picked. Esc drops the set being made and takes it off the sheet; with none, it
 //! puts the tool away. One hole is the Center Mark tool's (#25430). A hole is a circle or an arc in
 //! the model seen face on, picked and shaded with the drawing tools' shared pick ([`edge_pick`]).
+use forma_engine::doc::drawing::centre_circle::HoleFit;
+use forma_engine::doc::{Document, expr::Kind, ids};
+use forma_engine::drawing_scene::SheetObject;
+use forma_kernel::api::record::Vec2;
+use forma_ui_text::tr;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::doc::drawing::centre_circle::HoleFit;
-use solidcraft_engine::doc::{Document, expr::Kind, ids};
-use solidcraft_engine::drawing_scene::SheetObject;
-use solidcraft_kernel::api::record::Vec2;
-use solidcraft_ui_text::tr;
 
 use super::close_panel;
 use super::edge_pick::{self, Picked, Shape};
@@ -329,7 +329,7 @@ fn result_line(draft: &Draft) -> String {
         (false, 2) => "ui.drawing_centre_line_tool.line",
         (false, _) => "ui.drawing_centre_line_tool.long_line",
     };
-    solidcraft_ui_text::format(key, &[("count", &picks.holes.len().to_string())])
+    forma_ui_text::format(key, &[("count", &picks.holes.len().to_string())])
 }
 
 /// The tool's card, drawn every frame while the tool is in hand ([`crate::drawing_center_line_tool_panel`]

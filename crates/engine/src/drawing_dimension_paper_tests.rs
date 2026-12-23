@@ -1,13 +1,13 @@
 use cad_geom::det::DetMath;
 use cad_values::{Plane, Vec3};
-use solidcraft_doc::drawing::dimension::{AngleArm, Member, ModelEdge, ModelFace, ModelPoint, Silhouette, Status};
-use solidcraft_doc::drawing::flat_ref::FlatRef;
-use solidcraft_doc::drawing::measure::{Measured, Reading, SilhouetteSide};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::drawing_view::{NamedView, Scale};
-use solidcraft_geom::paper::Scene;
-use solidcraft_geom::paper::line::LineGroup;
-use solidcraft_sketch::{TextMetrics, font_data};
+use forma_doc::drawing::dimension::{AngleArm, Member, ModelEdge, ModelFace, ModelPoint, Silhouette, Status};
+use forma_doc::drawing::flat_ref::FlatRef;
+use forma_doc::drawing::measure::{Measured, Reading, SilhouetteSide};
+use forma_geom::Aabb2;
+use forma_geom::drawing_view::{NamedView, Scale};
+use forma_geom::paper::Scene;
+use forma_geom::paper::line::LineGroup;
+use forma_sketch::{TextMetrics, font_data};
 
 use super::*;
 
@@ -49,7 +49,7 @@ fn arm() -> AngleArm {
 }
 
 fn corner() -> ModelPoint {
-    ModelPoint::Body(solidcraft_doc::drawing::dimension::BodyPoint {
+    ModelPoint::Body(forma_doc::drawing::dimension::BodyPoint {
         body: "B".into(),
         origin_feature: 1,
         edges: vec!["e".into(), "f".into()],
@@ -203,7 +203,7 @@ fn ended(kind: DimensionKind, points: &[[f64; 2]], rotation: f64, members: &[f64
     resolved.members = members.iter().map(|value| Member { measured: measured(*value), text: "1".into() }).collect();
     let dimension = dimension(kind, 10.0, TextPlace::Centred);
     // A turned view's frame already puts its points where they are on paper.
-    let (sin, cos) = solidcraft_doc::drawing::view::turn_sin_cos(rotation);
+    let (sin, cos) = forma_doc::drawing::view::turn_sin_cos(rotation);
     let Plane { origin, x, y } = NamedView::Front.basis();
     let basis = Plane { origin, x: x * cos - y * sin, y: x * sin + y * cos };
     let frame = ViewFrame::new(basis, "1:1".parse().unwrap(), Vec2::ZERO, Vec2::ZERO).unwrap();
@@ -726,7 +726,7 @@ fn shoulder_at(r: f64, at: Vec2, height: f64, group: LineGroup) -> OnPaper {
     let caps = [path[0].start(), arms[0].start(), arms[1].end()];
     let text = runs(&open.group);
     let [run] = text.as_slice() else { panic!() };
-    let font = solidcraft_geom::paper::text::font_in(&open.fonts, &run.font).unwrap();
+    let font = forma_geom::paper::text::font_in(&open.fonts, &run.font).unwrap();
     for outline in run.outlines(font) {
         for cap in caps {
             assert!(outline.segs.iter().all(|s| s.distance_to(cap) > width_mm * 0.5), "{at:?}, {cap:?}");
@@ -1404,7 +1404,7 @@ fn an_ordinate_leader_on_a_turned_view_starts_past_its_outline() {
     let corners = [[0.0, 0.0], [60.0, 0.0], [60.0, 20.0], [0.0, 20.0]].map(turned);
     let side = |i: usize| Seg2::Line { a: corners[i], b: corners[(i + 1) % 4] };
     let stroke = |path: Vec<Seg2>, pattern| Item::Stroke { path, closed: false, width_mm: 0.5, pattern };
-    let hidden = Some(solidcraft_geom::paper::Dashes { lengths_mm: vec![3.0, 1.5], phase_mm: 0.0 });
+    let hidden = Some(forma_geom::paper::Dashes { lengths_mm: vec![3.0, 1.5], phase_mm: 0.0 });
     let outline = Group {
         object: 8,
         kind: ObjectKind::View,
@@ -2237,7 +2237,7 @@ fn rotated_unidirectional_dimension_breaks_the_line_around_stacked_deviations() 
 /// nominal or indicator prefix, and keep the overall box centred above the dimension line.
 #[test]
 fn iso_129_1_stacked_deviations_and_limits_lay_out_in_smaller_stacked_runs() {
-    use solidcraft_doc::drawing::dimension::ResolvedTolerance;
+    use forma_doc::drawing::dimension::ResolvedTolerance;
 
     let d = dimension(length(LinearDirection::Horizontal), 10.0, TextPlace::Centred);
     let points = [[0.0, 0.0], [40.0, 0.0]];
@@ -2351,8 +2351,8 @@ fn a_sets_line_is_dragged_past_its_outermost_point() {
 /// The effective text height: the dimension's own when it sets one, the drawing's otherwise.
 #[test]
 fn the_text_height_is_the_dimensions_own_or_the_drawings() {
-    use solidcraft_doc::ids::IdSource;
-    use solidcraft_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
+    use forma_doc::ids::IdSource;
+    use forma_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
     let mut ids = IdSource::seeded(3890);
     let a4 = Sheet::standard(PaperSize::A4, Orientation::Landscape);
     let mut drawing = Drawing::new("Bare", "en", "Sheet 1", a4, None, &Default::default(), &mut ids).unwrap();
@@ -2434,7 +2434,7 @@ fn an_exact_dimension_draws_its_number_in_a_box() {
 #[test]
 fn linear_extension_lines_clear_edge_on_rim_reach_with_gap() {
     let linear_kind = DimensionKind::Linear {
-        a: solidcraft_doc::drawing::dimension::ModelPoint::Body(solidcraft_doc::drawing::dimension::BodyPoint {
+        a: forma_doc::drawing::dimension::ModelPoint::Body(forma_doc::drawing::dimension::BodyPoint {
             body: "Shaft".into(),
             origin_feature: 1,
             edges: vec!["F1:rim_a".into()],
@@ -2443,7 +2443,7 @@ fn linear_extension_lines_clear_edge_on_rim_reach_with_gap() {
             extreme: None,
             path: Vec::new(),
         }),
-        b: solidcraft_doc::drawing::dimension::ModelPoint::Body(solidcraft_doc::drawing::dimension::BodyPoint {
+        b: forma_doc::drawing::dimension::ModelPoint::Body(forma_doc::drawing::dimension::BodyPoint {
             body: "Shaft".into(),
             origin_feature: 1,
             edges: vec!["F1:rim_b".into()],
@@ -2525,7 +2525,7 @@ fn linear_extension_lines_clear_edge_on_rim_reach_with_gap() {
 }
 
 /// The view's lines as one stroke of `seg`, `width_mm` wide, dashed by `pattern` when it has one.
-fn one_stroke(seg: Seg2, width_mm: f64, pattern: Option<solidcraft_geom::paper::Dashes>) -> Group {
+fn one_stroke(seg: Seg2, width_mm: f64, pattern: Option<forma_geom::paper::Dashes>) -> Group {
     Group { object: 8, kind: ObjectKind::View, items: vec![Item::Stroke { path: vec![seg], closed: false, width_mm, pattern }] }
 }
 
@@ -2575,7 +2575,7 @@ fn an_extension_line_starts_past_a_visible_edge_in_line_and_not_a_hidden_or_thin
     let older = Dimension { extension_from_point: true, ..d.clone() };
     let kept = starts_of(&older, Some(one_stroke(base(0.0), wide, None)));
     assert!(same_points(&kept, &from(1.0)), "an older drawing's dimension: {kept:?}");
-    let hidden = Some(solidcraft_geom::paper::Dashes { lengths_mm: vec![3.0, 1.5], phase_mm: 0.0 });
+    let hidden = Some(forma_geom::paper::Dashes { lengths_mm: vec![3.0, 1.5], phase_mm: 0.0 });
     let not_in_line = [
         ("no lines", None),
         ("dashed", Some(one_stroke(base(0.0), wide, hidden))),
@@ -2593,7 +2593,7 @@ fn an_extension_line_starts_past_a_visible_edge_in_line_and_not_a_hidden_or_thin
 /// view's own axes, turned onto paper with it, and the upper one at (1, 30) turned.
 #[test]
 fn an_in_line_edge_on_a_view_turned_30_degrees_is_found() {
-    let (sin, cos) = solidcraft_doc::drawing::view::turn_sin_cos(30.0);
+    let (sin, cos) = forma_doc::drawing::view::turn_sin_cos(30.0);
     let turned = |x: f64, y: f64| Vec2::new(cos * x - sin * y, sin * x + cos * y);
     let at = |x: f64, y: f64| {
         let p = turned(x, y);
@@ -2630,7 +2630,7 @@ fn an_in_line_edge_on_a_view_turned_30_degrees_is_found() {
 #[test]
 fn linear_extension_lines_start_past_hole_centre_mark_ends() {
     let pt = |edge: &str, centre: bool| {
-        solidcraft_doc::drawing::dimension::ModelPoint::Body(solidcraft_doc::drawing::dimension::BodyPoint {
+        forma_doc::drawing::dimension::ModelPoint::Body(forma_doc::drawing::dimension::BodyPoint {
             body: "Plate".into(),
             origin_feature: 1,
             edges: vec![edge.into()],

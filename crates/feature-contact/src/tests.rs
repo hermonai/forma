@@ -3,7 +3,7 @@ use cad_geom::det::DetMath;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use cad_values::{Loop2, Vec2};
-use solidcraft_kernel::{BoolOp, boolean, extrude_planar_regions, measure_mass, transform_matrix};
+use forma_kernel::{BoolOp, boolean, extrude_planar_regions, measure_mass, transform_matrix};
 
 use super::*;
 use crate::segments::{area, box_gap, distance, inside};
@@ -157,7 +157,7 @@ fn both_say(a: &Body, b: &Body, at: &Mat) -> bool {
 fn crossing_outlines_share_area_and_touching_ones_do_not() {
     let v = Vec2::new;
     let layer = |outer: Loop2, holes: Vec<Loop2>, by: Vec2| {
-        let moved = |l: &Loop2| Loop2 { segs: l.segs.iter().map(|s| s.mapped(|p| p + by, solidcraft_math::ArcMap::turn(0.0, false))).collect() };
+        let moved = |l: &Loop2| Loop2 { segs: l.segs.iter().map(|s| s.mapped(|p| p + by, forma_math::ArcMap::turn(0.0, false))).collect() };
         Layer::new(0.0, 1.0, vec![Region2 { outer: moved(&outer), holes: holes.iter().map(moved).collect() }])
     };
     let bar = |by: Vec2| layer(rect(0.0, 0.0, 10.0, 4.0), Vec::new(), by);
@@ -297,7 +297,7 @@ fn a_cap_split_into_two_faces_is_read_whole() {
         .find(|f| matches!(face_surface(&whole, *f), Some(FaceSurface::Plane { normal, .. }) if normal.vec().z > 0.5))
         .unwrap();
     let cut = Plane { origin: Vec3::new(25.0, 0.0, 0.0), x: Vec3::Y, y: Vec3::Z };
-    let split = solidcraft_kernel::split_faces(&whole, &[cap], &solidcraft_kernel::SplitTool::Plane(cut)).unwrap();
+    let split = forma_kernel::split_faces(&whole, &[cap], &forma_kernel::SplitTool::Plane(cut)).unwrap();
     assert_eq!(split.face_count(), whole.face_count() + 1);
     let read = outlines(&split);
     let along_z = |o: &&Outline| parallel(o.plane.normal(), Vec3::Z);
@@ -369,7 +369,7 @@ fn assert_least(b: &Body, want: &[Option<f64>]) {
 /// A rod of radius `r` along y, from y = -40 to 40, its axis at `x` and `z`: a hole across a part when
 /// cut from it.
 fn across_y(x: f64, z: f64, r: f64) -> Body {
-    solidcraft_kernel::cylinder(Vec3::new(x, -40.0, z), Vec3::Y, r, 80.0).unwrap()
+    forma_kernel::cylinder(Vec3::new(x, -40.0, z), Vec3::Y, r, 80.0).unwrap()
 }
 
 fn assert_layers(b: &Body, want: &[(f64, f64, f64)]) {
@@ -414,7 +414,7 @@ fn a_stepped_part_is_read_as_layers() {
     let plane = Plane { origin: Vec3::new(15.0, 10.0, 0.0), x: Vec3::X, y: Vec3::Z };
     let v = Vec2::new;
     let cone = Region2 { outer: Loop2::polygon(&[v(0.0, 7.0), v(5.0, 12.0), v(0.0, 12.0)]), holes: Vec::new() };
-    let cone = solidcraft_kernel::revolve(&plane, &[cone], v(0.0, 0.0), v(0.0, 1.0), TAU).unwrap();
+    let cone = forma_kernel::revolve(&plane, &[cone], v(0.0, 0.0), v(0.0, 1.0), TAU).unwrap();
     assert!(outlines(&less(&block(), &cone[0])).is_empty());
 }
 
@@ -425,7 +425,7 @@ fn a_stepped_part_is_read_as_layers() {
 /// walls and the bottom, for a move that keeps its levels.
 #[test]
 fn a_pin_goes_into_a_hole_across_an_edge_as_far_as_the_hole_is_wide_at_its_caps() {
-    let drill = |x: f64, r: f64| solidcraft_kernel::cylinder(Vec3::new(x, 64.0, 8.0), Vec3::Y, r, 11.0).unwrap();
+    let drill = |x: f64, r: f64| forma_kernel::cylinder(Vec3::new(x, 64.0, 8.0), Vec3::Y, r, 11.0).unwrap();
     let block = less(&less(&plate(rect(0.0, 65.0, 80.0, 20.0), Vec::new(), 0.0, 16.0), &drill(25.0, 2.0)), &drill(55.0, 7.0));
     let pin = round(0.0, 0.0, 5.0, 5.5, 10.5);
     let rim = 55.0 - 42.75_f64.sqrt();
@@ -590,9 +590,9 @@ fn what_is_not_rigid_or_not_solid_is_refused() {
     // An open box: its sections close, but it holds no material.
     let top =
         (0..part.face_count()).find(|f| matches!(face_surface(&part, *f), Some(FaceSurface::Plane { normal, .. }) if normal.vec().z > 0.5)).unwrap();
-    assert!(outlines(&solidcraft_kernel::remove_faces(&part, &[top]).unwrap()).is_empty());
+    assert!(outlines(&forma_kernel::remove_faces(&part, &[top]).unwrap()).is_empty());
     // One rounded edge leaves a prism along that edge; two that are square to each other leave none.
-    let rounded = |edges: &[Vec3]| outlines(&solidcraft_kernel::fillet(&part, edges, 1.0).unwrap()).len();
+    let rounded = |edges: &[Vec3]| outlines(&forma_kernel::fillet(&part, edges, 1.0).unwrap()).len();
     assert_eq!(rounded(&[Vec3::new(5.0, 0.0, 5.0)]), 1);
     assert_eq!(rounded(&[Vec3::new(5.0, 0.0, 5.0), Vec3::new(0.0, 5.0, 5.0)]), 0);
 }
@@ -629,7 +629,7 @@ fn walls_split_where_the_section_is_taken_are_read_whole() {
     let is_wall = |f: &usize| !matches!(face_surface(&whole, *f), Some(FaceSurface::Plane { normal, .. }) if normal.vec().z.abs() > 0.5);
     let walls: Vec<usize> = (0..whole.face_count()).filter(is_wall).collect();
     let half = Plane { origin: Vec3::new(0.0, 0.0, 2.5), x: Vec3::X, y: Vec3::Y };
-    let split = solidcraft_kernel::split_faces(&whole, &walls, &solidcraft_kernel::SplitTool::Plane(half)).unwrap();
+    let split = forma_kernel::split_faces(&whole, &walls, &forma_kernel::SplitTool::Plane(half)).unwrap();
     assert_eq!(split.face_count(), whole.face_count() + walls.len());
     assert_layers(&split, &[(0.0, 5.0, 800.0 - 16.0 * PI)]);
     let pin = round(10.0, 10.0, 3.0, 0.0, 5.0);
@@ -776,7 +776,7 @@ fn countersunk() -> Body {
     let v = Vec2::new;
     let plane = Plane { origin: Vec3::new(20.0, 0.0, 5.0), x: Vec3::X, y: Vec3::Y };
     let cone = Region2 { outer: Loop2::polygon(&[v(0.0, -1.0), v(5.0, -1.0), v(0.0, 4.0)]), holes: Vec::new() };
-    let cone = solidcraft_kernel::revolve(&plane, &[cone], v(0.0, 0.0), v(0.0, 1.0), TAU).unwrap();
+    let cone = forma_kernel::revolve(&plane, &[cone], v(0.0, 0.0), v(0.0, 1.0), TAU).unwrap();
     less(&cross_drilled(), &cone[0])
 }
 
@@ -904,9 +904,9 @@ fn what_is_not_the_whole_wall_of_a_hole_across_is_not_read() {
     let slotted = less(&cross_drilled(), &plate(rect(19.0, -1.0, 2.0, 32.0), Vec::new(), 5.0, 11.0));
     let half = less(&base(), &across_y(40.0, 5.0, 2.0));
     let pierced = less(&half, &round(38.8, 15.0, 0.5, 5.0, 11.0));
-    let rounded = solidcraft_kernel::fillet(&base(), &[Vec3::new(40.0, 15.0, 10.0)], 1.0).unwrap();
-    let boss = joined(&base(), &solidcraft_kernel::cylinder(Vec3::new(20.0, -5.0, 5.0), Vec3::Y, 3.0, 5.0).unwrap());
-    let piped = joined(&base(), &solidcraft_kernel::cylinder(Vec3::new(20.0, -5.0, 5.0), Vec3::Y, 3.0, 40.0).unwrap());
+    let rounded = forma_kernel::fillet(&base(), &[Vec3::new(40.0, 15.0, 10.0)], 1.0).unwrap();
+    let boss = joined(&base(), &forma_kernel::cylinder(Vec3::new(20.0, -5.0, 5.0), Vec3::Y, 3.0, 5.0).unwrap());
+    let piped = joined(&base(), &forma_kernel::cylinder(Vec3::new(20.0, -5.0, 5.0), Vec3::Y, 3.0, 40.0).unwrap());
     let pipe = less(&piped, &across_y(20.0, 5.0, 2.0));
     for (name, part) in [("slotted", slotted), ("half", half), ("pierced", pierced), ("rounded", rounded), ("boss", boss), ("pipe", pipe)] {
         assert!(!flat_along_z(&part), "{name}");

@@ -7,11 +7,11 @@ use super::{Cage, Result};
 use cad_values::Vec3;
 use std::collections::BTreeMap;
 
-pub use solidcraft_kernel::form_services::form_cage::pull::{
+pub use forma_kernel::form_services::form_cage::pull::{
     Aim, Landing, MAX_OFFSET, Probe, Side, Start, crosses_target, first_guess, land, largest_move, lever, line_probes, line_start, point_normals,
     raise_ways, raised, sheet_line_start, side_probe, signed_distance, way_between,
 };
-pub use solidcraft_kernel::form_services::form_clearance::{Answer, Clearance, FormCage, MAX_LOOKS, Raises, Want, Why};
+pub use forma_kernel::form_services::form_clearance::{Answer, Clearance, FormCage, MAX_LOOKS, Raises, Want, Why};
 
 /// Where an edit that sends `vertex` to `to` (in the Form's frame) puts it and the points that
 /// follow it: its symmetry partners, as [`Symmetry::constrain`] places them, so whatever symmetry

@@ -4,7 +4,7 @@
 use std::cell::Cell;
 
 use cad_values::Vec2;
-use solidcraft_sketch::{ConstraintKind, Sketch};
+use forma_sketch::{ConstraintKind, Sketch};
 
 use crate::expr::{self, Kind};
 use crate::{DocError, Document, FeatureKind, Param, PlaneRef};
@@ -221,7 +221,7 @@ fn field_values_match_the_evaluation_of_every_parameter_to_the_bit() {
 }
 
 /// The time of a field naming a parameter of a large design, evaluated as on every frame.
-/// `cargo test -p solidcraft-doc --lib -- param_lookup_tests::time_a_field_naming_a_parameter --ignored --nocapture`
+/// `cargo test -p forma-doc --lib -- param_lookup_tests::time_a_field_naming_a_parameter --ignored --nocapture`
 #[test]
 #[ignore = "timing, run by hand"]
 fn time_a_field_naming_a_parameter() {

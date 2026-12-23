@@ -1,16 +1,16 @@
-//! Layout checks over every toolbar command, headless (see `solidcraft_ui_egui::scenario`):
+//! Layout checks over every toolbar command, headless (see `forma_ui_egui::scenario`):
 //! each command's dialog opens at the right edge within its width limits, and every window fits on screen.
 
+use forma_ui_egui::scenario::{Harness, check, rect_of};
 use serde_json::{Value, json};
-use solidcraft_ui_egui::scenario::{Harness, check, rect_of};
 
 /// Read the caption the start screen actually paints, then create the layout and compare its
 /// saved settings. A custom file's contents are unknown until it is opened.
 #[test]
 fn first_sheet_caption_matches_the_preferred_template_and_projection() {
-    use solidcraft_engine::doc::drawing::Units;
-    use solidcraft_engine::geom::cell::Projection;
-    use solidcraft_engine::geom::drawing_sheet::{Orientation, PaperSize, SheetSize};
+    use forma_engine::doc::drawing::Units;
+    use forma_engine::geom::cell::Projection;
+    use forma_engine::geom::drawing_sheet::{Orientation, PaperSize, SheetSize};
 
     let mut source = Harness::new();
     source.app.run("solid.box", json!({"length":40,"width":20,"height":10})).unwrap();
@@ -47,10 +47,10 @@ fn first_sheet_caption_matches_the_preferred_template_and_projection() {
         );
         assert_eq!(prefs["ok"], true, "{prefs}");
         h.call("ui.resize", json!({"width":width,"height":height}));
-        solidcraft_ui_egui::workspace::enter(&mut h.app, "drawing").unwrap();
+        forma_ui_egui::workspace::enter(&mut h.app, "drawing").unwrap();
         // Collect the first font atlas as well, so an optional screenshot has all its textures.
         h.ctx = egui::Context::default();
-        solidcraft_ui_egui::fonts::setup_bundled_fonts(&h.ctx);
+        forma_ui_egui::fonts::setup_bundled_fonts(&h.ctx);
         let mut textures = std::collections::HashMap::new();
         let size = egui::vec2(width as f32, height as f32);
         for _ in 0..4 {
@@ -58,7 +58,7 @@ fn first_sheet_caption_matches_the_preferred_template_and_projection() {
         }
         let out = crate::raster::paint_at(&mut h, &mut textures, Vec::new(), size);
         let found = out.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(t) if t.galley.text() == expected));
-        if let Some(dir) = std::env::var_os("SOLIDCRAFT_DRAWING_CAPTION_CAPTURE") {
+        if let Some(dir) = std::env::var_os("FORMA_DRAWING_CAPTION_CAPTURE").or_else(|| std::env::var_os("SOLIDCRAFT_DRAWING_CAPTION_CAPTURE")) {
             let dir = std::path::PathBuf::from(dir);
             std::fs::create_dir_all(&dir).unwrap();
             crate::raster::raster(&mut h, &textures, out).save(dir.join(format!("drawing-start-{width}x{height}.png"))).unwrap();
@@ -99,15 +99,15 @@ fn harness() -> Harness {
 #[test]
 fn the_harness_takes_english_as_the_system_language() {
     let h = Harness::new();
-    assert_eq!(h.app.preferences.language, solidcraft_ui_text::SYSTEM);
-    assert_eq!(solidcraft_ui_text::effective_language(&h.app.preferences.language), "en");
+    assert_eq!(h.app.preferences.language, forma_ui_text::SYSTEM);
+    assert_eq!(forma_ui_text::effective_language(&h.app.preferences.language), "en");
 }
 
 #[test]
 fn every_dialog_opens_at_the_right_within_its_width_limits() {
     let mut bad = Vec::new();
     let mut seen = 0;
-    for spec in solidcraft_engine_app::command_specs() {
+    for spec in forma_engine_app::command_specs() {
         if spec.tab.is_empty() || spec.tab == "SKETCH" {
             continue;
         }
@@ -120,7 +120,7 @@ fn every_dialog_opens_at_the_right_within_its_width_limits() {
             // yet has no table and is a card wide (#31525).
             let w = rect_of("dialog:outer").map_or(0.0, |r| r.width());
             let limits = if matches!(spec.id, "config.table" | "config.configure") {
-                let width = solidcraft_theme::Tokens::get().form_card_width * 3.0;
+                let width = forma_theme::Tokens::get().form_card_width * 3.0;
                 json!({"min":width - 4.0,"max":width + 2.0})
             } else if w > 400.0 {
                 json!({"min":480,"max":562})
@@ -141,8 +141,8 @@ fn every_dialog_opens_at_the_right_within_its_width_limits() {
 
 #[test]
 fn sheet_border_margins_apply_in_sheet_settings_at_both_window_sizes() {
-    use solidcraft_engine::geom::drawing_sheet::{DrawingBorderProfile, FILING_MARGIN_MM, Margins};
-    use solidcraft_ui_egui::{fonts, workspace};
+    use forma_engine::geom::drawing_sheet::{DrawingBorderProfile, FILING_MARGIN_MM, Margins};
+    use forma_ui_egui::{fonts, workspace};
 
     fn click(h: &mut Harness, name: &str) {
         h.step(&json!({"click": {"handle": name}})).unwrap();
@@ -185,7 +185,7 @@ fn sheet_border_margins_apply_in_sheet_settings_at_both_window_sizes() {
         // The rasteriser receives the font atlas along with the first frame's textures.
         h.ctx = egui::Context::default();
         fonts::setup_fonts(&h.ctx);
-        solidcraft_theme::apply(&h.ctx);
+        forma_theme::apply(&h.ctx);
         let mut textures = std::collections::HashMap::new();
         for _ in 0..6 {
             crate::raster::paint_at(h, &mut textures, vec![], size);
@@ -195,7 +195,7 @@ fn sheet_border_margins_apply_in_sheet_settings_at_both_window_sizes() {
         h.ctx = egui::Context::default();
         fonts::setup_fonts(&h.ctx);
         h.ctx.enable_accesskit();
-        solidcraft_theme::apply(&h.ctx);
+        forma_theme::apply(&h.ctx);
         h.frames(4);
         capture
     }
@@ -218,7 +218,9 @@ fn sheet_border_margins_apply_in_sheet_settings_at_both_window_sizes() {
         for name in ["left", "right", "top", "bottom", "filing", "apply", "ok", "cancel"] {
             assert!(screen.contains_rect(rect_of(&format!("drawing:margins:{name}")).unwrap()), "{name} must fit at {size:?}");
         }
-        let capture_dir = std::env::var_os("SOLIDCRAFT_SHEET_MARGIN_CAPTURE").map(std::path::PathBuf::from);
+        let capture_dir = std::env::var_os("FORMA_SHEET_MARGIN_CAPTURE")
+            .or_else(|| std::env::var_os("SOLIDCRAFT_SHEET_MARGIN_CAPTURE"))
+            .map(std::path::PathBuf::from);
         let before = capture_dir.as_ref().map(|_| screenshot(&mut h, size));
         let initial = border(&h);
         fill(&mut h, "drawing:margins:left", "36.75");
@@ -328,7 +330,7 @@ fn other_windows_fit_on_screen() {
 /// existing panel menus and S box remain usable through the new painted hit targets.
 #[test]
 fn docked_ribbon_geometry_and_search() {
-    use solidcraft_ui_egui::{scenario::handle_at, toolbar};
+    use forma_ui_egui::{scenario::handle_at, toolbar};
     for theme in ["light", "dark"] {
         let mut h = harness();
         h.call("ui.set", json!({"layout":"docked"}));
@@ -350,15 +352,11 @@ fn docked_ribbon_geometry_and_search() {
             assert_eq!(search.top(), ribbon.top() + 4.0);
             assert_eq!(search.right(), ribbon.right() - 4.0);
             assert_eq!(search.center().y, ribbon.top() + 15.0);
-            let t = solidcraft_theme::Tokens::get();
+            let t = forma_theme::Tokens::get();
             let (hint_width, key_width) = h.ctx.fonts_mut(|fonts| {
                 (
                     fonts
-                        .layout_no_wrap(
-                            solidcraft_ui_text::tr_label("Search commands").to_owned(),
-                            egui::FontId::proportional(t.font_button),
-                            t.form_dim,
-                        )
+                        .layout_no_wrap(forma_ui_text::tr_label("Search commands").to_owned(), egui::FontId::proportional(t.font_button), t.form_dim)
                         .size()
                         .x,
                     fonts.layout_no_wrap("S".to_owned(), egui::FontId::monospace(t.font_small), t.form_dim).size().x,
@@ -369,7 +367,7 @@ fn docked_ribbon_geometry_and_search() {
             // In a window smaller than the full layout (960) the tabs need the field's room, and it
             // folds to its magnifier.
             let whole = (hint_width + key_width + t.space_16 + t.space_4 * 4.0 + t.space_10 + t.space_2).ceil();
-            let folded = solidcraft_ui_kit::CommandSearch::compact_width(search.height());
+            let folded = forma_ui_kit::CommandSearch::compact_width(search.height());
             assert_eq!(search.width(), if width < 960.0 { folded } else { whole }, "{width}");
             assert!(ribbon.contains_rect(search));
             assert!(search.left() > workspace.right());
@@ -384,7 +382,7 @@ fn docked_ribbon_geometry_and_search() {
             assert_eq!(Some(field), rect_of("shortcut:search"));
             assert_eq!(Some(field), rect_of("palette:search"));
             let popup = rect_of("ribbon:search_popup").unwrap();
-            assert_eq!(popup.top(), field.bottom() + solidcraft_theme::Tokens::get().space_6);
+            assert_eq!(popup.top(), field.bottom() + forma_theme::Tokens::get().space_6);
             assert_eq!(popup.x_range(), field.x_range());
             assert!(popup.top() >= search.bottom());
             assert!(popup.left() <= search.left());
@@ -419,7 +417,7 @@ fn docked_ribbon_geometry_and_search() {
 
 #[test]
 fn finish_sketch_stays_at_the_right_when_groups_collapse() {
-    use solidcraft_ui_egui::scenario::{count_of, handle_at};
+    use forma_ui_egui::scenario::{count_of, handle_at};
     for layout in ["docked", "floating"] {
         let mut h = Harness::new();
         h.call("ui.set", json!({"layout":layout}));
@@ -458,8 +456,8 @@ fn a_placed_sheet_image_can_be_picked_dragged_deleted_and_restored() {
 }
 
 fn placed_sheet_image_interactions(width: u32, height: u32) {
-    use solidcraft_engine::{Sel, doc::ids};
-    use solidcraft_ui_egui::{drawing_sheet_page, fonts, workspace};
+    use forma_engine::{Sel, doc::ids};
+    use forma_ui_egui::{drawing_sheet_page, fonts, workspace};
 
     let mut h = Harness::new();
     h.app.home.open = false;
@@ -478,7 +476,7 @@ fn placed_sheet_image_interactions(width: u32, height: u32) {
     // Keep every texture update from the real sheet for the optional review pictures.
     h.ctx = egui::Context::default();
     fonts::setup_fonts(&h.ctx);
-    solidcraft_theme::apply(&h.ctx);
+    forma_theme::apply(&h.ctx);
     h.ctx.enable_accesskit();
     let size = egui::vec2(width as f32, height as f32);
     let image_ready = |page: &Value| {
@@ -508,7 +506,9 @@ fn placed_sheet_image_interactions(width: u32, height: u32) {
                 out = crate::raster::paint_at(h, &mut textures, vec![], size);
             }
         }
-        if let (Some(name), Some(dir)) = (picture, std::env::var_os("SOLIDCRAFT_SHEET_IMAGE_CAPTURE")) {
+        if let (Some(name), Some(dir)) =
+            (picture, std::env::var_os("FORMA_SHEET_IMAGE_CAPTURE").or_else(|| std::env::var_os("SOLIDCRAFT_SHEET_IMAGE_CAPTURE")))
+        {
             let dir = std::path::PathBuf::from(dir);
             std::fs::create_dir_all(&dir).unwrap();
             crate::raster::raster(h, &textures, out).save(dir.join(format!("{name}-{width}x{height}.png"))).unwrap();

@@ -3,11 +3,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use cad_values::Region2;
+use forma_doc::drawing::hatch::Pattern;
+use forma_doc::drawing::{Drawing, FillPaint, FillRegionStatus, PatternSnapshot, ResolvedSketchFill, SketchFill};
+use forma_doc::ids;
 use serde::Serialize;
 use serde_json::Value;
-use solidcraft_doc::drawing::hatch::Pattern;
-use solidcraft_doc::drawing::{Drawing, FillPaint, FillRegionStatus, PatternSnapshot, ResolvedSketchFill, SketchFill};
-use solidcraft_doc::ids;
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -235,12 +235,12 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "drawing.pattern.import";
     let p: contract::PatternImport = crate::schema::read(cmd, p)?;
     let patterns = match p {
-        contract::PatternImport::Pat { source, units, scale } => solidcraft_io::read_pat(
+        contract::PatternImport::Pat { source, units, scale } => forma_io::read_pat(
             source.as_bytes(),
-            solidcraft_io::PatImportOptions {
+            forma_io::PatImportOptions {
                 units: match units {
-                    contract::Units::Mm => solidcraft_io::PatUnits::Millimetres,
-                    contract::Units::Inches => solidcraft_io::PatUnits::Inches,
+                    contract::Units::Mm => forma_io::PatUnits::Millimetres,
+                    contract::Units::Inches => forma_io::PatUnits::Inches,
                 },
                 scale,
             },

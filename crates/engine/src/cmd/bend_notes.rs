@@ -4,10 +4,10 @@
 //! placement and nothing else.
 
 use cad_values::Vec3;
+use forma_doc::bend_notes::{BendNote, MAX_BEND_NOTES, offset_is_valid};
+use forma_doc::ids::ObjectId;
+use forma_doc::model_ref::Status;
 use serde_json::Value;
-use solidcraft_doc::bend_notes::{BendNote, MAX_BEND_NOTES, offset_is_valid};
-use solidcraft_doc::ids::ObjectId;
-use solidcraft_doc::model_ref::Status;
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -58,7 +58,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
             .iter()
             .find(|x| x.body == b)
             .map(|x| x.body.clone())
-            .ok_or_else(|| bad(CMD, solidcraft_doc::sheet::not_sheet_metal(&b)))?,
+            .ok_or_else(|| bad(CMD, forma_doc::sheet::not_sheet_metal(&b)))?,
         None => state.surface_sheets.last().map(|x| x.body.clone()).ok_or_else(|| bad(CMD, "the design has no sheet metal body"))?,
     };
     let faces = s.doc.bend_faces(&s.model, &body).map_err(|e| bad(CMD, e.to_string()))?;

@@ -4,7 +4,7 @@
 //! reads and the functions it calls can't drift apart.
 //!
 //! The binding is a [`craft_script::ts::TsProfile`]: the runtime (QuickJS-NG with oxc's type
-//! stripping, in `craft-script`) knows nothing of SolidCraft. What a call does is the host's
+//! stripping, in `craft-script`) knows nothing of FORMA. What a call does is the host's
 //! ([`ScriptHost`]): the MCP server's `run_script` runs each command as a `batch` step runs, with
 //! its parameter check, a delta and the step's expectations.
 //!
@@ -43,7 +43,7 @@ pub const PRELUDE: &str = r#"function check(ok: unknown, what: string): void {
 "#;
 
 /// The file name the prelude's frames carry.
-pub const PRELUDE_FILE: &str = "solidcraft.ts";
+pub const PRELUDE_FILE: &str = "forma.ts";
 
 /// The id parts a script can write after a dot: an identifier (`solid.box`, not `view.3d`).
 fn bindable(id: &str) -> bool {
@@ -264,10 +264,8 @@ struct Node {
 /// one of `only` (all of them when `only` is empty), with its input schema as the parameter type
 /// and its output schema as the result type. The text depends only on the build.
 pub fn declarations(only: &[&str]) -> String {
-    let mut out = format!(
-        "// SolidCraft {} code mode: the globals of a run_script script. Generated from the command registry.\n\n",
-        env!("CARGO_PKG_VERSION")
-    );
+    let mut out =
+        format!("// FORMA {} code mode: the globals of a run_script script. Generated from the command registry.\n\n", env!("CARGO_PKG_VERSION"));
     for (_, alias, ty) in ALIASES {
         let _ = writeln!(out, "type {alias} = {ty};");
     }

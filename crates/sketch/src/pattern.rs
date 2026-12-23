@@ -2,8 +2,8 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
+use forma_geom::prelude::*;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
 
 use crate::{ConstraintKind, Curve, CurveKind, Sketch, SketchError};
 

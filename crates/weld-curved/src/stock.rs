@@ -5,9 +5,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::{Body, EdgeCurve, FaceSurface};
+use forma_geom::prelude::*;
+use forma_kernel::api::Vec3;
+use forma_kernel::{Body, EdgeCurve, FaceSurface};
 
 use crate::surf::Surf;
 
@@ -167,7 +167,7 @@ impl<'a> Part<'a> {
 
 /// Face `f`'s surface when it is a plane or a cylinder.
 pub(crate) fn surface(body: &Body, f: usize) -> Option<Surf> {
-    match solidcraft_kernel::face_surface(body, f)? {
+    match forma_kernel::face_surface(body, f)? {
         FaceSurface::Plane { normal, point } => Some(Surf::Plane { point, normal: normal.vec() }),
         FaceSurface::Cylinder { origin, axis, radius } => {
             let axis = axis.vec();

@@ -1,14 +1,14 @@
 //! Sketch drawing exchange: Insert DXF, Insert SVG, Insert Airfoil and sketch DXF export.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::{Aabb2, Seg2Geom};
+use forma_geom::prelude::*;
+use forma_geom::{Aabb2, Seg2Geom};
 use std::collections::{HashMap, HashSet};
 
 use cad_values::{Seg2, Vec2};
+use forma_io::{AirfoilFormat, DxfEntity, DxfLayer, Geom2, MAX_AIRFOIL_BYTES, MAX_DRAWING_BYTES, SvgShape};
+use forma_sketch::{Analysis, ConstraintKind, CurveKind, GroupScale, LinkKind, LinkSource, Profile, Sketch};
 use serde_json::{Value, json};
-use solidcraft_io::{AirfoilFormat, DxfEntity, DxfLayer, Geom2, MAX_AIRFOIL_BYTES, MAX_DRAWING_BYTES, SvgShape};
-use solidcraft_sketch::{Analysis, ConstraintKind, CurveKind, GroupScale, LinkKind, LinkSource, Profile, Sketch};
 
 use super::CommandSpec;
 use super::sketch::{Left, edit_solved, ids_of};
@@ -94,11 +94,11 @@ fn source_text(p: &Value, cmd: &str, svg: bool) -> Result<String> {
     }
     let path = str_(p, "path").filter(|x| !x.trim().is_empty() && x.len() < 4096).ok_or_else(|| bad(cmd, "give `path` or `text`"))?;
     // A file over the limit is refused with its size and the limit (#26631).
-    let bytes = solidcraft_io::limits::read_drawing(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes = forma_io::limits::read_drawing(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     if svg {
-        return solidcraft_io::decode_svg(&bytes).map_err(|e| drawing_error(p, svg, e.to_string()));
+        return forma_io::decode_svg(&bytes).map_err(|e| drawing_error(p, svg, e.to_string()));
     }
-    solidcraft_io::dxf_text_from_bytes(&bytes).map_err(|e| drawing_error(p, svg, e.to_string()))
+    forma_io::dxf_text_from_bytes(&bytes).map_err(|e| drawing_error(p, svg, e.to_string()))
 }
 
 /// A problem with the drawing file's contents (not with the command's parameters), named after
@@ -119,7 +119,7 @@ pub(super) fn add_geometry(sk: &mut Sketch, geom: &[Geom2], f: &dyn Fn(Vec2) -> 
     // without searching the whole sketch, so the insert takes time in proportion to its size.
     let sk = &mut sk.batch();
     let mut map: HashMap<(i64, i64), Vec<(Vec2, usize)>> = HashMap::new();
-    let mut pt = |sk: &mut solidcraft_sketch::SketchBatch, p: Vec2| -> Result<usize> {
+    let mut pt = |sk: &mut forma_sketch::SketchBatch, p: Vec2| -> Result<usize> {
         let p = f(p);
         let key = ((p.x / q).floor() as i64, (p.y / q).floor() as i64);
         for dx in -1..=1 {
@@ -160,7 +160,7 @@ pub(super) fn add_geometry(sk: &mut Sketch, geom: &[Geom2], f: &dyn Fn(Vec2) -> 
                     && let (Some(pa), Some(pb)) = (sk.sketch().point(a_i), sk.sketch().point(b_i))
                 {
                     let c_pos = if fc.x.is_finite() && fc.y.is_finite() {
-                        solidcraft_kernel::planar::bisector_centre([pa.x, pa.y], [pb.x, pb.y], [fc.x, fc.y])
+                        forma_kernel::planar::bisector_centre([pa.x, pa.y], [pb.x, pb.y], [fc.x, fc.y])
                             .map(|[x, y]| Vec2::new(x, y))
                             .filter(|q| q.x.is_finite() && q.y.is_finite())
                             .unwrap_or(fc)
@@ -189,7 +189,7 @@ pub(super) fn add_geometry(sk: &mut Sketch, geom: &[Geom2], f: &dyn Fn(Vec2) -> 
                 let mut idx = Vec::new();
                 // A spline past the cap keeps every n-th point and always its last, so a loop stays
                 // closed (taking the first ones only cut its tail off, #11119).
-                let cap = solidcraft_sketch::MAX_SPLINE_POINTS;
+                let cap = forma_sketch::MAX_SPLINE_POINTS;
                 let keep: Vec<&Vec2> = if pts.len() > cap {
                     (0..cap).map(|k| &pts[(k * (pts.len() - 1) + (cap - 1) / 2) / (cap - 1)]).collect()
                 } else {
@@ -215,7 +215,7 @@ pub(super) fn add_geometry(sk: &mut Sketch, geom: &[Geom2], f: &dyn Fn(Vec2) -> 
             // even where two of them coincide. One that is no valid sketch spline (too many
             // points for one) is drawn as before, evenly spaced over a share of its points.
             Geom2::Nurbs { pts, degree, knots, weights } => {
-                let nurbs = solidcraft_sketch::Nurbs { knots: knots.clone(), weights: weights.clone() };
+                let nurbs = forma_sketch::Nurbs { knots: knots.clone(), weights: weights.clone() };
                 match (pts.first(), pts.last()) {
                     (Some(first), Some(last)) if nurbs.check(pts.len(), *degree).is_ok() => {
                         let mut idx = Vec::with_capacity(pts.len());
@@ -227,7 +227,7 @@ pub(super) fn add_geometry(sk: &mut Sketch, geom: &[Geom2], f: &dyn Fn(Vec2) -> 
                         Some(CurveKind::Spline { pts: idx, control: true, degree: *degree, periodic: false, nurbs: Some(nurbs), handles: Vec::new() })
                     }
                     _ => {
-                        let cap = solidcraft_sketch::MAX_SPLINE_POINTS;
+                        let cap = forma_sketch::MAX_SPLINE_POINTS;
                         let keep: Vec<&Vec2> = if pts.len() > cap {
                             (0..cap).map(|k| &pts[(k * (pts.len() - 1) + (cap - 1) / 2) / (cap - 1)]).collect()
                         } else {
@@ -343,7 +343,7 @@ type Drawing = (Vec<Geom2>, (Vec2, Vec2), String, Vec<String>);
 /// (#9641).
 /// The dots per inch an SVG's pixels are read at: `dpi`, else CSS's 96 (#20240).
 fn dpi_of(p: &Value, cmd: &str, svg: bool) -> Result<f64> {
-    let Some(v) = p.get("dpi").filter(|v| !v.is_null()) else { return Ok(solidcraft_io::SVG_DEFAULT_DPI) };
+    let Some(v) = p.get("dpi").filter(|v| !v.is_null()) else { return Ok(forma_io::SVG_DEFAULT_DPI) };
     if !svg {
         return Err(bad(cmd, "`dpi` is for SVG drawings; a DXF has no pixels"));
     }
@@ -354,14 +354,14 @@ fn read_drawing(p: &Value, cmd: &str, svg: bool) -> Result<Drawing> {
     let text = source_text(p, cmd, svg)?;
     let dpi = dpi_of(p, cmd, svg)?;
     let (geom, warnings) = if svg {
-        solidcraft_io::read_svg_drawing_at(&text, dpi)
+        forma_io::read_svg_drawing_at(&text, dpi)
             .map(|d| (d.geometry, d.warnings.iter().map(ToString::to_string).chain(d.left_out.warnings()).collect()))
     } else {
-        solidcraft_io::read_dxf(&text).map(|g| (g, Vec::new()))
+        forma_io::read_dxf(&text).map(|g| (g, Vec::new()))
     }
     .map_err(|e| drawing_error(p, svg, e.to_string()))?;
     let Some(bounds) = bounds_of(&geom) else {
-        let why = if svg { solidcraft_io::svg_nothing_to_import(&text) } else { "the DXF has no entities SolidCraft reads".to_string() };
+        let why = if svg { forma_io::svg_nothing_to_import(&text) } else { "the DXF has no entities FORMA reads".to_string() };
         return Err(drawing_error(p, svg, why));
     };
     Ok((geom, bounds, text, warnings))
@@ -383,7 +383,7 @@ fn drawing_bounds(_s: &mut Session, p: &Value) -> Result<Value> {
     let (geom, bounds, text, _) = read_drawing(p, cmd, svg)?;
     // Only an SVG names a sheet, and only when it says how big its sheet is.
     let dpi = dpi_of(p, cmd, svg)?;
-    let sheet = svg.then(|| solidcraft_io::svg_sheet_at(&text, dpi)).flatten().map(drawing_box);
+    let sheet = svg.then(|| forma_io::svg_sheet_at(&text, dpi)).flatten().map(drawing_box);
     // The window's Auto figure: what it takes to fit a sketch, worked out here on the same read.
     let auto_simplify = if bool_(p, "fit").unwrap_or(false) {
         let span = (bounds.1.x - bounds.0.x).max(bounds.1.y - bounds.0.y);
@@ -416,7 +416,7 @@ fn fit_simplify(geom: &[Geom2], span: f64) -> Option<f64> {
         // copied, which is the common case for a window that asks.
         let cut: std::borrow::Cow<[Geom2]> =
             if d > 0.0 { std::borrow::Cow::Owned(simplify_lines(geom, d, DEFAULT_TOLERANCE_MM).0) } else { std::borrow::Cow::Borrowed(geom) };
-        if cut.len() > solidcraft_sketch::limits::max_points() {
+        if cut.len() > forma_sketch::limits::max_points() {
             return false;
         }
         let mut sk = Sketch::new();
@@ -568,9 +568,9 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
             return Err(bad(cmd, "`simplify` does not apply with `three_d`: every segment comes in as drawn"));
         }
         let text = source_text(p, cmd, false)?;
-        let (mut geom3, skipped) = solidcraft_io::read_dxf_3d_counting(&text).map_err(|e| drawing_error(p, false, e.to_string()))?;
+        let (mut geom3, skipped) = forma_io::read_dxf_3d_counting(&text).map_err(|e| drawing_error(p, false, e.to_string()))?;
         if let Some(names) = layer_names(p, cmd)? {
-            let have = solidcraft_io::layers_3d(&geom3);
+            let have = forma_io::layers_3d(&geom3);
             let mut keep = Vec::new();
             for n in &names {
                 match have.iter().find(|h| h.eq_ignore_ascii_case(n)) {
@@ -580,7 +580,7 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
             }
             geom3.retain(|g| keep.contains(&g.layer));
         }
-        let Some((lo, hi)) = solidcraft_io::xy_bounds_3d(&geom3) else {
+        let Some((lo, hi)) = forma_io::xy_bounds_3d(&geom3) else {
             return Err(drawing_error(p, false, "the DXF has no lines, polylines or points to read in 3D".into()));
         };
         // A size in millimetres wins over a factor, as in 2D; the aspect ratio is kept.
@@ -603,9 +603,9 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
             Some(_) => return Err(bad(cmd, "`align` must be \"origin\" or \"center\"")),
         };
         // Placed in millimetres first, so `flatten` is the distance in the sketch, not in the file.
-        solidcraft_io::place_entities(&mut geom3, pivot, k, angle, [off.x, off.y]);
+        forma_io::place_entities(&mut geom3, pivot, k, angle, [off.x, off.y]);
         let flatten = num_any(p, "flatten").filter(|t| t.is_finite() && *t > 0.0).unwrap_or(0.0);
-        let (flattened, left) = solidcraft_io::flatten_closed_loops(&mut geom3, flatten);
+        let (flattened, left) = forma_io::flatten_closed_loops(&mut geom3, flatten);
         let by_layer = bool_(p, "by_layer").unwrap_or(true);
         let mut reply = super::sketch_3d::insert_drawing_3d(s, p, cmd, &geom3, by_layer)?;
         let mut notes: Vec<String> = Vec::new();
@@ -637,7 +637,7 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
         return Err(bad(cmd, format!("`{key}` needs `three_d: true`: a flat import reads every layer as one drawing")));
     }
     let (geom, (lo, hi), text, mut warnings) = read_drawing(p, cmd, svg)?;
-    if !svg && solidcraft_io::read_dxf_3d(&text).is_ok_and(|g| solidcraft_io::spans_z(&g, 1e-6)) {
+    if !svg && forma_io::read_dxf_3d(&text).is_ok_and(|g| forma_io::spans_z(&g, 1e-6)) {
         warnings
             .push("the drawing leaves one plane; it was flattened onto the sketch plane. Pass `three_d: true` to keep its Z in a 3D sketch".into());
     }
@@ -648,8 +648,9 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
     let (lo, hi) = match str_(p, "size_from") {
         None | Some("geometry") => (lo, hi),
         Some("viewbox") if !svg => return Err(bad(cmd, "`size_from: viewbox` is for SVG drawings; a DXF has no sheet")),
-        Some("viewbox") => solidcraft_io::svg_sheet_at(&text, dpi_of(p, cmd, svg)?)
-            .ok_or_else(|| bad(cmd, "the SVG has no viewBox or width and height to size by"))?,
+        Some("viewbox") => {
+            forma_io::svg_sheet_at(&text, dpi_of(p, cmd, svg)?).ok_or_else(|| bad(cmd, "the SVG has no viewBox or width and height to size by"))?
+        }
         Some(_) => return Err(bad(cmd, "`size_from` must be \"geometry\" or \"viewbox\"")),
     };
     // A size in millimetres wins over a factor; the aspect ratio is always kept.
@@ -704,7 +705,7 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
     // A dense SVG/DXF (a floorplan) can yield far more entities than a sketch takes; refuse
     // before adding so the message names the cap and what reduces it (#10874). Scale alone does
     // not shrink the count; `simplify` does.
-    let limit = solidcraft_sketch::limits::max_points();
+    let limit = forma_sketch::limits::max_points();
     // A group adds its axis: one line and its two points.
     let axis = if group { 2 } else { 0 };
     if geom.len() + axis > limit {
@@ -714,7 +715,7 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
             "the drawing has {} curves{}, and a sketch takes at most {limit} points or curves: insert it with `simplify` (mm, the Simplify field) so the drawing is followed with fewer edges, split it across sketches or raise Preferences > Sketch > Largest sketch (up to {}); changing scale does not reduce how many curves it has",
             geom.len(),
             if group { " and a group's axis" } else { "" },
-            solidcraft_sketch::limits::CEILING_POINTS
+            forma_sketch::limits::CEILING_POINTS
         )));
     }
     let fixed = bool_(p, "fixed").unwrap_or(false);
@@ -728,7 +729,7 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
         // As a group: the curves keep their shape about an origin where the placement puts the
         // file's origin (or the drawing's middle), its axis along the insert angle.
         if group && !ids.is_empty() {
-            let (points, curves) = (solidcraft_sketch::limits::max_points(), solidcraft_sketch::limits::max_curves());
+            let (points, curves) = (forma_sketch::limits::max_points(), forma_sketch::limits::max_curves());
             if sk.points.len() + 2 > points || sk.curves.len() + 1 > curves {
                 return Err(EngineError::Other(format!(
                     "the drawing fills the sketch ({points} points, {curves} curves at most), which leaves no room for a group's axis line: insert it without Insert as group (`group`), with Simplify, or raise Preferences > Sketch > Largest sketch"
@@ -756,7 +757,7 @@ fn insert(s: &mut Session, p: &Value, cmd: &str, svg: bool) -> Result<Value> {
                 [*a, *b].into_iter().chain(loose).collect()
             }
         };
-        let limit = solidcraft_sketch::limits::max_constraints();
+        let limit = forma_sketch::limits::max_constraints();
         if !to_fix.is_empty() && sk.constraints.len() + to_fix.len() > limit {
             return Err(bad(cmd, format!("fixing the drawing's points needs more than the sketch's {limit} constraints")));
         }
@@ -871,7 +872,7 @@ fn airfoil_text(p: &Value, cmd: &str) -> Result<String> {
         return Ok(t.to_string());
     }
     let path = str_(p, "path").filter(|x| !x.trim().is_empty() && x.len() < 4096).ok_or_else(|| bad(cmd, "give `path` or `text`"))?;
-    let bytes = solidcraft_io::vfs::read(path, MAX_AIRFOIL_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes = forma_io::vfs::read(path, MAX_AIRFOIL_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     Ok(String::from_utf8_lossy(&bytes).to_string())
 }
 
@@ -924,9 +925,9 @@ fn insert_airfoil(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let tol = num_any(p, "tolerance").filter(|t| t.is_finite() && *t > 0.0).unwrap_or(1e-4).clamp(1e-9, 10.0);
     let off = opt_vec2(cmd, p, "at")?.unwrap_or(Vec2::ZERO);
-    let airfoil = solidcraft_io::read_airfoil(&text, format).map_err(|e| airfoil_error(p, e.to_string()))?;
-    if airfoil.points.len() > solidcraft_sketch::MAX_SPLINE_POINTS {
-        return Err(airfoil_error(p, format!("{} points; a spline takes at most {}", airfoil.points.len(), solidcraft_sketch::MAX_SPLINE_POINTS)));
+    let airfoil = forma_io::read_airfoil(&text, format).map_err(|e| airfoil_error(p, e.to_string()))?;
+    if airfoil.points.len() > forma_sketch::MAX_SPLINE_POINTS {
+        return Err(airfoil_error(p, format!("{} points; a spline takes at most {}", airfoil.points.len(), forma_sketch::MAX_SPLINE_POINTS)));
     }
     // Chord units to the sketch: scaled to the chord, mirrored when asked, turned about the pivot
     // and placed.
@@ -967,8 +968,8 @@ fn insert_airfoil(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // The merged points against the spline points that stand for them, and the spline against
     // the straight lines between its points: the kernel bounds both.
-    let pieces: Vec<[[f64; 3]; 4]> = solidcraft_sketch::fit_beziers(&spline).iter().map(|piece| piece.map(|c| [c.x, c.y, 0.0])).collect();
-    let fit = solidcraft_kernel::curves::fit_spline_bounds(&pieces, &near).map_err(|e| airfoil_error(p, e.to_string()))?;
+    let pieces: Vec<[[f64; 3]; 4]> = forma_sketch::fit_beziers(&spline).iter().map(|piece| piece.map(|c| [c.x, c.y, 0.0])).collect();
+    let fit = forma_kernel::curves::fit_spline_bounds(&pieces, &near).map_err(|e| airfoil_error(p, e.to_string()))?;
 
     let mut created = None;
     if s.active_sketch.is_none() {
@@ -1101,7 +1102,7 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
     let (insunits, scale) = match units_param.as_deref() {
         None => (4, 1.0),
         Some("design") => {
-            let doc_units = solidcraft_doc::expr::length_unit_or_mm(&s.doc.units);
+            let doc_units = forma_doc::expr::length_unit_or_mm(&s.doc.units);
             match doc_units.to_ascii_lowercase().as_str() {
                 "in" | "inch" => (1, 1.0 / 25.4),
                 "ft" => (2, 1.0 / 304.8),
@@ -1128,7 +1129,7 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let custom_layer = str_(p, "layer").map(str::trim).filter(|s| !s.is_empty());
     if let Some(name) = custom_layer
-        && let Some(c) = solidcraft_io::DxfLayer::name_refusal(name)
+        && let Some(c) = forma_io::DxfLayer::name_refusal(name)
     {
         return Err(bad(
             cmd,
@@ -1168,8 +1169,8 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
         Some(v) => Some(v.as_str().and_then(super::dxf_curves).ok_or_else(|| bad(cmd, "`curves` must be exact or arcs"))?),
     };
     let style = curves.map(|c| match c {
-        super::DxfCurves::Exact => solidcraft_io::DxfPathStyle::Exact,
-        super::DxfCurves::Arcs => solidcraft_io::DxfPathStyle::Arcs { tolerance_mm: solidcraft_kernel::PLANAR_FIT_TOL },
+        super::DxfCurves::Exact => forma_io::DxfPathStyle::Exact,
+        super::DxfCurves::Arcs => forma_io::DxfPathStyle::Arcs { tolerance_mm: forma_kernel::PLANAR_FIT_TOL },
     });
 
     let is_default = units_val.is_none() && layer_val.is_none() && layers_val.is_none() && !join && curves.is_none();
@@ -1192,7 +1193,7 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
         let count = geom.len();
-        (solidcraft_io::write_dxf(&geom), count)
+        (forma_io::write_dxf(&geom), count)
     } else if !join {
         let hole_keys: std::collections::HashSet<Vec<&str>> =
             ss.profiles.iter().flat_map(|p| p.hole_curves.iter().map(|h| sorted_curve_ids(h))).collect();
@@ -1259,10 +1260,10 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
             names.extend(shaped.iter().map(|e| e.layer.as_str()));
             let layers: Vec<DxfLayer> = names.iter().map(|name| DxfLayer::new(*name, if *name == "CUT" { 4 } else { 7 })).collect();
             let count = shaped.len();
-            (solidcraft_io::write_dxf_drawing_units(&layers, &shaped, insunits)?, count)
+            (forma_io::write_dxf_drawing_units(&layers, &shaped, insunits)?, count)
         } else {
             let count = entities.len();
-            (solidcraft_io::write_dxf_entities(&entities, insunits), count)
+            (forma_io::write_dxf_entities(&entities, insunits), count)
         }
     } else {
         // join: true -> emit closed loops as LWPOLYLINE with bulges for arcs
@@ -1292,8 +1293,8 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
             for (lp, layer) in std::iter::once((&prof.region.outer, outer_layer)).chain(prof.region.holes.iter().map(|h| (h, hole_layer))) {
                 match style {
                     // Lines and arcs run on as one polyline; other curves break it, written exactly.
-                    Some(solidcraft_io::DxfPathStyle::Exact) => {
-                        for shape in solidcraft_io::path_shapes(solidcraft_io::DxfPath::Closed(lp), solidcraft_io::DxfPathStyle::Polyline)
+                    Some(forma_io::DxfPathStyle::Exact) => {
+                        for shape in forma_io::path_shapes(forma_io::DxfPath::Closed(lp), forma_io::DxfPathStyle::Polyline)
                             .map_err(|e| EngineError::Other(format!("{cmd}: {e}")))?
                         {
                             entities.push(DxfEntity { layer: layer.into(), shape: shape.scaled(scale) });
@@ -1301,19 +1302,19 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
                     }
                     // Tangent arcs and lines, each its own entity.
                     Some(style) => {
-                        for shape in solidcraft_io::path_shapes(solidcraft_io::DxfPath::Closed(lp), style)
-                            .map_err(|e| EngineError::Other(format!("{cmd}: {e}")))?
+                        for shape in
+                            forma_io::path_shapes(forma_io::DxfPath::Closed(lp), style).map_err(|e| EngineError::Other(format!("{cmd}: {e}")))?
                         {
                             entities.push(DxfEntity { layer: layer.into(), shape: shape.scaled(scale) });
                         }
                     }
-                    None => entities.push(DxfEntity { layer: layer.into(), shape: solidcraft_io::loop_lwpolyline_scaled(lp, scale) }),
+                    None => entities.push(DxfEntity { layer: layer.into(), shape: forma_io::loop_lwpolyline_scaled(lp, scale) }),
                 }
             }
         }
         let in_profile = outline_ids.union(&cut_ids).copied().collect();
         for seg in past_outlines(sk, &drawn, &in_profile) {
-            let shapes = solidcraft_io::path_shapes(solidcraft_io::DxfPath::Open(&[seg]), style.unwrap_or(solidcraft_io::DxfPathStyle::Exact))
+            let shapes = forma_io::path_shapes(forma_io::DxfPath::Open(&[seg]), style.unwrap_or(forma_io::DxfPathStyle::Exact))
                 .map_err(|e| EngineError::Other(format!("{cmd}: {e}")))?;
             entities.extend(shapes.into_iter().map(|shape| DxfEntity { layer: base_layer.into(), shape: shape.scaled(scale) }));
         }
@@ -1330,11 +1331,9 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
             }
             let pt = |k: usize| sk.point(k).unwrap_or_default() * scale;
             match &c.kind {
-                CurveKind::Line { a, b } => {
-                    entities.push(DxfEntity { layer: base_layer.into(), shape: solidcraft_io::DxfShape::Line(pt(*a), pt(*b)) })
-                }
+                CurveKind::Line { a, b } => entities.push(DxfEntity { layer: base_layer.into(), shape: forma_io::DxfShape::Line(pt(*a), pt(*b)) }),
                 CurveKind::Circle { c, r } => {
-                    entities.push(DxfEntity { layer: base_layer.into(), shape: solidcraft_io::DxfShape::Circle { c: pt(*c), r: *r * scale } })
+                    entities.push(DxfEntity { layer: base_layer.into(), shape: forma_io::DxfShape::Circle { c: pt(*c), r: *r * scale } })
                 }
                 CurveKind::Arc { c, a, b } => {
                     let center = pt(*c);
@@ -1343,12 +1342,12 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
                     let r = center.dist(pa);
                     let a0 = (pa - center).angle().to_degrees().rem_euclid(360.0);
                     let a1 = (pb - center).angle().to_degrees().rem_euclid(360.0);
-                    entities.push(DxfEntity { layer: base_layer.into(), shape: solidcraft_io::DxfShape::Arc { c: center, r, a0, a1 } });
+                    entities.push(DxfEntity { layer: base_layer.into(), shape: forma_io::DxfShape::Arc { c: center, r, a0, a1 } });
                 }
                 _ => {
                     let poly = sk.polyline(i);
                     let points: Vec<Vec2> = poly.into_iter().map(|p| p * scale).collect();
-                    entities.push(DxfEntity { layer: base_layer.into(), shape: solidcraft_io::DxfShape::Polyline { points } });
+                    entities.push(DxfEntity { layer: base_layer.into(), shape: forma_io::DxfShape::Polyline { points } });
                 }
             }
         }
@@ -1369,7 +1368,7 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
             })
             .collect();
         let count = entities.len();
-        (solidcraft_io::write_dxf_drawing_units(&layers, &entities, insunits)?, count)
+        (forma_io::write_dxf_drawing_units(&layers, &entities, insunits)?, count)
     };
 
     let left_out = curves_3d(sk);
@@ -1384,7 +1383,7 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
         if entity_count == 0 {
             return Err(bad(cmd, "the sketch has no curves to export (construction curves are left out), so no file was written"));
         }
-        solidcraft_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        forma_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
         let exported = DxfExported::Written { path: path.to_string(), entities: entity_count };
         return reply(cmd, ExportDxfResult { exported, warnings, param_warnings: Vec::new() });
     }
@@ -1395,25 +1394,19 @@ fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
 /// One sketch curve's exact pieces as DXF shapes in `style` (the flat pattern's conversion),
 /// scaled to the file's unit. A curve that ends where it starts goes as a closed path, so a whole
 /// ellipse can be one ELLIPSE.
-pub(super) fn curve_dxf_shapes(
-    cmd: &str,
-    sk: &Sketch,
-    i: usize,
-    style: solidcraft_io::DxfPathStyle,
-    scale: f64,
-) -> Result<Vec<solidcraft_io::DxfShape>> {
+pub(super) fn curve_dxf_shapes(cmd: &str, sk: &Sketch, i: usize, style: forma_io::DxfPathStyle, scale: f64) -> Result<Vec<forma_io::DxfShape>> {
     let pt = |k: usize| sk.point(k).unwrap_or_default() * scale;
     match sk.curves.get(i).map(|c| &c.kind) {
-        Some(CurveKind::Line { a, b }) => return Ok(vec![solidcraft_io::DxfShape::Line(pt(*a), pt(*b))]),
-        Some(CurveKind::Circle { c, r }) => return Ok(vec![solidcraft_io::DxfShape::Circle { c: pt(*c), r: *r * scale }]),
+        Some(CurveKind::Line { a, b }) => return Ok(vec![forma_io::DxfShape::Line(pt(*a), pt(*b))]),
+        Some(CurveKind::Circle { c, r }) => return Ok(vec![forma_io::DxfShape::Circle { c: pt(*c), r: *r * scale }]),
         _ => {}
     }
     let segs = sk.exact_pieces(i);
     let closed = segs.first().zip(segs.last()).is_some_and(|(first, last)| first.start() == last.end());
     let shapes = if closed {
-        solidcraft_io::path_shapes(solidcraft_io::DxfPath::Closed(&cad_values::Loop2 { segs }), style)
+        forma_io::path_shapes(forma_io::DxfPath::Closed(&cad_values::Loop2 { segs }), style)
     } else {
-        solidcraft_io::path_shapes(solidcraft_io::DxfPath::Open(&segs), style)
+        forma_io::path_shapes(forma_io::DxfPath::Open(&segs), style)
     };
     let id = sk.curves.get(i).map_or("?", |c| c.id.as_str());
     Ok(shapes.map_err(|e| EngineError::Other(format!("{cmd}: curve {id}: {e}")))?.into_iter().map(|s| s.scaled(scale)).collect())
@@ -1433,7 +1426,7 @@ fn export_svg(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let (unit, per_mm) = match str_(p, "units") {
         None => ("mm", 1.0),
-        Some(name) => solidcraft_io::svg_unit(name).ok_or_else(|| bad(cmd, format!("unsupported unit `{name}` (use \"mm\", \"cm\" or \"in\")")))?,
+        Some(name) => forma_io::svg_unit(name).ok_or_else(|| bad(cmd, format!("unsupported unit `{name}` (use \"mm\", \"cm\" or \"in\")")))?,
     };
     if let Some(v) = p.get("path").filter(|v| !v.is_null())
         && !v.is_string()
@@ -1472,10 +1465,10 @@ fn export_svg(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let warnings: Vec<String> = (left_out > 0).then(|| flat_leaves_3d(left_out)).into_iter().collect();
     let elements = shapes.len();
-    let text = solidcraft_io::write_svg(&shapes, unit, per_mm).map_err(|e| bad(cmd, e.to_string()))?;
+    let text = forma_io::write_svg(&shapes, unit, per_mm).map_err(|e| bad(cmd, e.to_string()))?;
 
     if let Some(path) = str_(p, "path").filter(|x| !x.trim().is_empty()) {
-        solidcraft_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        forma_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
         let exported = SvgExported::Written { path: path.to_string(), elements };
         return reply(cmd, ExportSvgResult { exported, warnings, param_warnings: Vec::new() });
     }
@@ -1487,9 +1480,9 @@ fn export_svg(s: &mut Session, p: &Value) -> Result<Value> {
 mod tests {
     use cad_geom::det::DetMath;
     use cad_values::Vec2;
+    use forma_geom::prelude::*;
+    use forma_io::Geom2;
     use serde_json::json;
-    use solidcraft_geom::prelude::*;
-    use solidcraft_io::Geom2;
 
     use crate::Session;
 
@@ -1699,7 +1692,7 @@ mod tests {
         assert!((volume - area * 2.0).abs() < 1e-6, "volume {volume}");
     }
 
-    /// A degree-9 SPLINE (solidcraft#5269) with fewer control points than its degree needs still
+    /// A degree-9 SPLINE (forma#5269) with fewer control points than its degree needs still
     /// comes in as one spline over all its points, which the sketch draws at the degree they allow.
     #[test]
     fn a_degree_nine_spline_with_few_control_points_comes_in_whole() {
@@ -1718,7 +1711,7 @@ mod tests {
     /// left an outline of open splines that cannot be extruded.
     #[test]
     fn a_closed_spline_with_too_many_control_points_still_closes() {
-        let n = solidcraft_sketch::MAX_SPLINE_POINTS * 3;
+        let n = forma_sketch::MAX_SPLINE_POINTS * 3;
         let mut points = String::new();
         for i in 0..=n {
             let a = std::f64::consts::TAU * (i % n) as f64 / n as f64;
@@ -1773,7 +1766,7 @@ EOF
     }
 
     /// The splines `sketch.insert_dxf` makes of `entities`: points, degree and knots and weights.
-    fn imported_splines(entities: &str) -> Vec<(Vec<Vec2>, u8, Option<solidcraft_sketch::Nurbs>)> {
+    fn imported_splines(entities: &str) -> Vec<(Vec<Vec2>, u8, Option<forma_sketch::Nurbs>)> {
         let mut s = Session::default();
         let dxf = format!("0\nSECTION\n2\nENTITIES\n{entities}0\nENDSEC\n0\nEOF\n");
         let r = s.execute("sketch.insert_dxf", &json!({"text": dxf})).unwrap();
@@ -1782,7 +1775,7 @@ EOF
             .curves
             .iter()
             .filter_map(|c| match &c.kind {
-                solidcraft_sketch::CurveKind::Spline { pts, control: true, degree, nurbs, .. } => {
+                forma_sketch::CurveKind::Spline { pts, control: true, degree, nurbs, .. } => {
                     Some((pts.iter().map(|i| sk.sketch.point(*i).unwrap()).collect(), *degree, nurbs.clone()))
                 }
                 _ => None,
@@ -1791,8 +1784,8 @@ EOF
     }
 
     /// The point at `t` in [0, 1] of an imported spline, as the sketch draws it.
-    fn at(spline: &(Vec<Vec2>, u8, Option<solidcraft_sketch::Nurbs>), t: f64) -> Vec2 {
-        solidcraft_sketch::spline_point_mode(&spline.0, true, spline.1, false, spline.2.as_ref(), t)
+    fn at(spline: &(Vec<Vec2>, u8, Option<forma_sketch::Nurbs>), t: f64) -> Vec2 {
+        forma_sketch::spline_point_mode(&spline.0, true, spline.1, false, spline.2.as_ref(), t)
     }
 
     /// #9355: a SPLINE keeps its own knots and weights, so it comes in as the file's curve, not
@@ -1874,7 +1867,7 @@ EOF
     #[test]
     fn a_drawing_with_too_many_entities_names_the_sketch_cap() {
         let _turn = SKETCH_LIMIT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let n = solidcraft_sketch::MAX_POINTS + 1;
+        let n = forma_sketch::MAX_POINTS + 1;
         let mut dxf = String::from("0\nSECTION\n2\nENTITIES\n");
         for i in 0..n {
             dxf.push_str(&format!("0\nLINE\n10\n{i}\n20\n0\n11\n{}\n21\n1\n", i + 1));
@@ -1890,7 +1883,7 @@ EOF
     /// limit goes into one sketch; back at the default it is refused again.
     #[test]
     fn a_raised_sketch_limit_takes_a_denser_drawing() {
-        use solidcraft_sketch::limits;
+        use forma_sketch::limits;
         let _turn = SKETCH_LIMIT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let n = limits::DEFAULT_POINTS + 1;
         let mut dxf = String::from("0\nSECTION\n2\nENTITIES\n");
@@ -1914,7 +1907,7 @@ EOF
     mod texts_on_one_copy {
         use super::*;
         use crate::cmd::{sketch::design_copies, sketch_project, sketch_store};
-        use solidcraft_sketch::{CurveKind, LinkKind, LinkSource};
+        use forma_sketch::{CurveKind, LinkKind, LinkSource};
 
         /// The text loop before #28869: each text linked on its own copy of the design and the
         /// sketch, kept before the next.
@@ -1947,7 +1940,7 @@ EOF
                 let sk = s.doc_mut().sketch_mut(id).unwrap();
                 let c = sk.add_point(Vec2::new(-50.0, -50.0), None).unwrap();
                 let mut batch = sk.batch();
-                while batch.sketch().curves.len() + room < solidcraft_sketch::limits::max_curves() {
+                while batch.sketch().curves.len() + room < forma_sketch::limits::max_curves() {
                     batch.add_curve(CurveKind::Circle { c, r: 1.0 }, None).unwrap();
                 }
             }
@@ -2005,7 +1998,7 @@ EOF
         let sk = super::sketch_store::read(&s.doc, id).unwrap();
         let lines: Vec<(Vec2, Vec2)> = (0..sk.curves.len())
             .filter_map(|i| match sk.shape(i)? {
-                solidcraft_sketch::Shape::Line { a, b } => Some((a, b)),
+                forma_sketch::Shape::Line { a, b } => Some((a, b)),
                 _ => None,
             })
             .collect();
@@ -2102,7 +2095,7 @@ EOF
             let sk = super::sketch_store::read(&s.doc, id).unwrap();
             let (mut lo, mut hi, mut first) = (Vec2::new(f64::MAX, f64::MAX), Vec2::new(f64::MIN, f64::MIN), None);
             for i in 0..sk.curves.len() {
-                if let Some(solidcraft_sketch::Shape::Line { a, b }) = sk.shape(i) {
+                if let Some(forma_sketch::Shape::Line { a, b }) = sk.shape(i) {
                     for q in [a, b] {
                         lo = Vec2::new(lo.x.min(q.x), lo.y.min(q.y));
                         hi = Vec2::new(hi.x.max(q.x), hi.y.max(q.y));
@@ -2196,12 +2189,12 @@ EOF
         assert_eq!(kept, &points[..2], "a two-point run keeps both ends");
     }
 
-    /// #9641: an SVG with nothing SolidCraft can draw (here only an embedded picture) is refused
+    /// #9641: an SVG with nothing FORMA can draw (here only an embedded picture) is refused
     /// with a message naming the file and saying why, not "invalid parameters … no geometry"; a
     /// UTF-16 SVG file inserts.
     #[test]
     fn an_svg_with_nothing_to_import_says_why() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-9641-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-9641-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let picture = dir.join("logo.svg");
         std::fs::write(
@@ -2246,7 +2239,7 @@ EOF
         for (code, v) in [(0, "ENDSEC"), (0, "EOF")] {
             text(&mut bytes, code, v);
         }
-        let file = std::env::temp_dir().join(format!("solidcraft-binary-dxf-{}.dxf", std::process::id()));
+        let file = std::env::temp_dir().join(format!("forma-binary-dxf-{}.dxf", std::process::id()));
         std::fs::write(&file, &bytes).unwrap();
         let mut s = Session::default();
         let r = s.execute("sketch.insert_dxf", &json!({"path": file.to_string_lossy()}));
@@ -2274,7 +2267,7 @@ EOF
         assert_eq!(r["curves"], 1, "{r}");
         let st = s.model.state();
         let sk = &st.sketch(r["sketch"].as_u64().unwrap()).unwrap().sketch;
-        assert!(matches!(sk.curves[0].kind, solidcraft_sketch::CurveKind::Conic { .. }), "{:?}", sk.curves[0].kind);
+        assert!(matches!(sk.curves[0].kind, forma_sketch::CurveKind::Conic { .. }), "{:?}", sk.curves[0].kind);
         // Every point the sketch draws it with lies on the ellipse.
         let worst = sk.polyline(0).iter().map(|p| ((p.x / 10.0).det_powi(2) + (p.y / 5.0).det_powi(2) - 1.0).abs()).fold(0.0, f64::max);
         assert!(worst < 1e-9, "{worst}");
@@ -2346,8 +2339,8 @@ EOF
         assert_eq!(inserted["texts"], 1);
         let state = s.model.state();
         let sk = &state.sketch(inserted["sketch"].as_u64().unwrap()).unwrap().sketch;
-        assert!(sk.curves.iter().any(|c| matches!(c.kind, solidcraft_sketch::CurveKind::Conic { .. })));
-        assert!(sk.curves.iter().any(|c| matches!(c.kind, solidcraft_sketch::CurveKind::Ellipse { .. })));
+        assert!(sk.curves.iter().any(|c| matches!(c.kind, forma_sketch::CurveKind::Conic { .. })));
+        assert!(sk.curves.iter().any(|c| matches!(c.kind, forma_sketch::CurveKind::Ellipse { .. })));
     }
 
     const PLATE: &str =
@@ -2504,21 +2497,21 @@ EOF
     }
 
     /// The active sketch as the model solved it.
-    fn solved_sketch(s: &Session) -> solidcraft_sketch::Sketch {
+    fn solved_sketch(s: &Session) -> forma_sketch::Sketch {
         s.model.state().sketch(s.active_sketch.unwrap()).unwrap().sketch.clone()
     }
 
-    fn at_point(sk: &solidcraft_sketch::Sketch, id: &str) -> Vec2 {
+    fn at_point(sk: &forma_sketch::Sketch, id: &str) -> Vec2 {
         sk.point(sk.resolve_point(id).unwrap_or_else(|| panic!("no point {id}"))).unwrap()
     }
 
     /// The group's member curves' starts, by "<curve>.start".
-    fn member_starts(sk: &solidcraft_sketch::Sketch) -> Vec<String> {
+    fn member_starts(sk: &forma_sketch::Sketch) -> Vec<String> {
         sk.groups[0].curves.iter().map(|c| format!("{c}.start")).collect()
     }
 
     /// Every distance between the points `ids`.
-    fn spans_between(sk: &solidcraft_sketch::Sketch, ids: &[String]) -> Vec<f64> {
+    fn spans_between(sk: &forma_sketch::Sketch, ids: &[String]) -> Vec<f64> {
         ids.iter().flat_map(|a| ids.iter().map(move |b| at_point(sk, a).dist(at_point(sk, b)))).collect()
     }
 
@@ -2537,7 +2530,7 @@ EOF
         assert_eq!(sk.groups.len(), 1);
         let b = &sk.groups[0];
         assert_eq!((r["group"]["id"].as_str(), r["group"]["axis"].as_str()), (Some(b.id.as_str()), Some(b.axis.as_str())), "{r}");
-        assert_eq!(b.scale, solidcraft_sketch::GroupScale::Fixed);
+        assert_eq!(b.scale, forma_sketch::GroupScale::Fixed);
         // Its members are the four lines the drawing added; its axis is a construction line.
         let mut lines: Vec<&str> = sk.curves.iter().filter(|c| c.id != b.axis).map(|c| c.id.as_str()).collect();
         let mut members: Vec<&str> = b.curves.iter().map(String::as_str).collect();
@@ -2617,14 +2610,14 @@ EOF
         assert!(solved.report.ok() && solved.report.redundant.is_empty(), "{:?}", solved.report);
         let sk = &solved.sketch;
         let (o, x) = match sk.curves[sk.curve_index(&sk.groups[0].axis).unwrap()].kind {
-            solidcraft_sketch::CurveKind::Line { a, b } => (a, b),
+            forma_sketch::CurveKind::Line { a, b } => (a, b),
             ref other => panic!("{other:?}"),
         };
         let mut fixed: Vec<usize> = sk
             .constraints
             .iter()
             .map(|c| match c.kind {
-                solidcraft_sketch::ConstraintKind::Fix { p } => p,
+                forma_sketch::ConstraintKind::Fix { p } => p,
                 ref other => panic!("only Fix constraints: {other:?}"),
             })
             .collect();
@@ -2791,7 +2784,7 @@ EOF
     #[test]
     fn a_large_drawing_comes_in_as_an_unfixed_group() {
         // n lines, n + 1 points, and the axis's two: 2 (n + 3) unknowns, five times the most.
-        let n = 5 * solidcraft_sketch::MAX_COMPONENT_VARS / 2;
+        let n = 5 * forma_sketch::MAX_COMPONENT_VARS / 2;
         let mut s = Session::default();
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         let r = s.execute("sketch.insert_dxf", &json!({"text": zigzag_dxf(n), "group": true})).unwrap();
@@ -2863,7 +2856,7 @@ EOF
         let mut s = Session::default();
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         // Separate lines, two points each, and a lone point when the room left is odd.
-        let room = solidcraft_sketch::limits::max_points() - solved_sketch(&s).points.len();
+        let room = forma_sketch::limits::max_points() - solved_sketch(&s).points.len();
         let mut dxf = String::from("0\nSECTION\n2\nENTITIES\n");
         for i in 0..room / 2 {
             dxf.push_str(&format!("0\nLINE\n10\n{i}\n20\n0\n11\n{i}\n21\n1\n"));
@@ -2873,7 +2866,7 @@ EOF
         }
         dxf.push_str("0\nENDSEC\n0\nEOF\n");
         s.execute("sketch.insert_dxf", &json!({"text": dxf})).unwrap();
-        assert_eq!(solved_sketch(&s).points.len(), solidcraft_sketch::limits::max_points(), "as drawn, it fills the sketch");
+        assert_eq!(solved_sketch(&s).points.len(), forma_sketch::limits::max_points(), "as drawn, it fills the sketch");
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         let e = s.execute("sketch.insert_dxf", &json!({"text": dxf, "group": true, "fixed": true})).unwrap_err();
         assert!(matches!(e, crate::EngineError::Other(_)), "{e:?}");
@@ -2885,7 +2878,7 @@ EOF
     #[test]
     fn a_plain_insert_ignores_the_constraint_limit() {
         let _turn = SKETCH_LIMIT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use solidcraft_sketch::limits;
+        use forma_sketch::limits;
         let mut s = Session::default();
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         let id = s.active_sketch.unwrap();
@@ -2893,9 +2886,9 @@ EOF
         let sk = doc.sketch_mut(id).unwrap();
         let p = sk.add_point(Vec2::new(-50.0, -50.0), None).unwrap();
         for i in 0..=limits::max_constraints() {
-            sk.constraints.push(solidcraft_sketch::Constraint {
+            sk.constraints.push(forma_sketch::Constraint {
                 id: format!("kx{i}"),
-                kind: solidcraft_sketch::ConstraintKind::Fix { p },
+                kind: forma_sketch::ConstraintKind::Fix { p },
                 param: None,
                 driven: false,
                 driven_param: None,
@@ -2936,7 +2929,7 @@ EOF
     }
 
     fn total_volume(s: &Session) -> f64 {
-        s.model.state().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum()
+        s.model.state().bodies.iter().map(|b| forma_kernel::measure(&b.body).unwrap().volume).sum()
     }
 
     fn profile_areas(s: &Session, id: u64) -> Vec<f64> {
@@ -3047,7 +3040,7 @@ EOF
     /// than a spline takes is said with both numbers, and a refused insert leaves no sketch.
     #[test]
     fn airfoil_errors_name_the_file_and_the_line() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-14202-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-14202-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let junk = dir.join("junk.dat");
         std::fs::write(&junk, "NACA 23015\n  ......\n0.5 0.1\n").unwrap();
@@ -3136,7 +3129,7 @@ EOF
         let mut s = Session::default();
         s.execute("sketch.create3d", &json!({})).unwrap();
         s.execute("sketch.line3d", &json!({"points": [[0, 0, 0], [10, 0, 5]]})).unwrap();
-        let path = std::env::temp_dir().join(format!("solidcraft-3d-only-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-3d-only-{}", std::process::id()));
         for cmd in ["sketch.export_dxf", "sketch.export_svg"] {
             for params in [json!({}), json!({"path": path})] {
                 let err = s.execute(cmd, &params).unwrap_err().to_string();
@@ -3157,7 +3150,7 @@ EOF
         let mut s = Session::default();
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         s.execute("sketch.line", &json!({"points": [[0, 0], [40, 0]], "construction": true})).unwrap();
-        let path = std::env::temp_dir().join(format!("solidcraft-empty-{}.dxf", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-empty-{}.dxf", std::process::id()));
         for params in [json!({"path": path}), json!({"path": path, "layers": "roles"})] {
             let err = s.execute("sketch.export_dxf", &params).unwrap_err().to_string();
             assert!(err.contains("no curves to export"), "{err}");
@@ -3179,7 +3172,7 @@ EOF
             assert_eq!(names.iter().filter(|n| *n == "ELLIPSE").count(), 1, "{params}: {names:?}");
             assert!(names.iter().any(|n| n == "SPLINE"), "{params}: {names:?}");
             assert_eq!(names.iter().filter(|n| *n == "LINE").count(), 1, "{params}: {names:?}");
-            let read = solidcraft_io::read_dxf(text).unwrap();
+            let read = forma_io::read_dxf(text).unwrap();
             let ellipse = read.iter().find_map(|g| match g {
                 Geom2::Ellipse { c, major, minor } => Some((*c, *major, *minor)),
                 _ => None,
@@ -3211,7 +3204,7 @@ EOF
         };
         // Every arc of the ellipse (the spline is over 25 mm from its centre) ends on it, within
         // the fit's 0.001 mm and the file's digits.
-        for g in solidcraft_io::read_dxf(out["dxf"].as_str().unwrap()).unwrap() {
+        for g in forma_io::read_dxf(out["dxf"].as_str().unwrap()).unwrap() {
             if let Geom2::Arc { a, b, .. } = g
                 && a.dist(c) < 21.0
             {
@@ -3243,16 +3236,16 @@ EOF
             }
             let pt = |k: usize| sk.point(k).unwrap_or_default();
             match &c.kind {
-                solidcraft_sketch::CurveKind::Line { a, b } => geom.push(Geom2::Line(pt(*a), pt(*b))),
-                solidcraft_sketch::CurveKind::Circle { c, r } => geom.push(Geom2::Circle(pt(*c), *r)),
-                solidcraft_sketch::CurveKind::Arc { c, a, b } => geom.push(Geom2::Arc { c: pt(*c), a: pt(*a), b: pt(*b) }),
+                forma_sketch::CurveKind::Line { a, b } => geom.push(Geom2::Line(pt(*a), pt(*b))),
+                forma_sketch::CurveKind::Circle { c, r } => geom.push(Geom2::Circle(pt(*c), *r)),
+                forma_sketch::CurveKind::Arc { c, a, b } => geom.push(Geom2::Arc { c: pt(*c), a: pt(*a), b: pt(*b) }),
                 _ => {
                     let poly = sk.polyline(i);
                     geom.extend(poly.windows(2).map(|w| Geom2::Line(w[0], w[1])));
                 }
             }
         }
-        let expected = solidcraft_io::write_dxf(&geom);
+        let expected = forma_io::write_dxf(&geom);
         assert_eq!(text, expected, "default output must be byte-identical to previous write_dxf output");
 
         // Null options must be treated as omitted (default behavior)
@@ -3385,7 +3378,7 @@ EOF
         assert!(dxf.contains("3.000000000"));
 
         // Round-trip through read_dxf: reads $INSUNITS=1, scales by 25.4 to mm
-        let geom = solidcraft_io::read_dxf(dxf).unwrap();
+        let geom = forma_io::read_dxf(dxf).unwrap();
         let mut widths = Vec::new();
         let mut heights = Vec::new();
         for g in &geom {
@@ -3413,7 +3406,7 @@ EOF
         assert!(dxf_join.contains("LWPOLYLINE"));
         assert!(dxf_join.contains("\n$INSUNITS\n 70\n1\n") || dxf_join.contains("\n$INSUNITS\n70\n1\n"));
 
-        let geom_join = solidcraft_io::read_dxf(dxf_join).unwrap();
+        let geom_join = forma_io::read_dxf(dxf_join).unwrap();
         assert_eq!(geom_join.len(), 4);
         for g in &geom_join {
             if let Geom2::Line(a, b) = g {
@@ -3618,7 +3611,7 @@ EOF
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         assert!(s.execute("sketch.export_svg", &json!({})).is_err());
         s.execute("sketch.rectangle.two_point", &json!({"p0": [0, 0], "p1": [12, 8]})).unwrap();
-        let file = std::env::temp_dir().join(format!("solidcraft-export-svg-{}.svg", std::process::id()));
+        let file = std::env::temp_dir().join(format!("forma-export-svg-{}.svg", std::process::id()));
         let out = s.execute("sketch.export_svg", &json!({"path": file.to_str().unwrap()})).unwrap();
         assert_eq!(out["elements"], 1, "{out}");
         let written = std::fs::read_to_string(&file).unwrap();
@@ -3661,7 +3654,7 @@ EOF
             let sk = solved_sketch(&s);
             let mut arc_centres = Vec::new();
             for curve in &sk.curves {
-                if let solidcraft_sketch::CurveKind::Arc { c, a, b } = curve.kind {
+                if let forma_sketch::CurveKind::Arc { c, a, b } = curve.kind {
                     arc_centres.push(c);
                     let (cp, ap, bp) = (sk.point(c).unwrap(), sk.point(a).unwrap(), sk.point(b).unwrap());
                     assert!((cp.dist(ap) - cp.dist(bp)).abs() < 1e-12, "arc {} radii mismatch", curve.id);
@@ -3676,7 +3669,7 @@ EOF
                 .map(|profile| {
                     s.execute("solid.extrude", &json!({"sketch": 1, "profiles": [profile], "distance": 10.0, "operation": "new"})).unwrap();
                     let body = &s.model.state().bodies[profile];
-                    let m = solidcraft_kernel::measure(&body.body).unwrap();
+                    let m = forma_kernel::measure(&body.body).unwrap();
                     assert!(m.shells >= 1 && m.volume > 0.0, "fixed={fixed} profile={profile}: {m:?}");
                     m.volume
                 })
@@ -3706,7 +3699,7 @@ EOF
         assert_eq!(ins["info"]["dof"], json!(0), "{ins}");
         s.execute("sketch.finish", &json!({})).unwrap();
         s.execute("solid.extrude", &json!({"sketch": 1, "profiles": [0], "distance": 5.0})).unwrap();
-        let m = solidcraft_kernel::measure(&s.model.state().bodies[0].body).unwrap();
+        let m = forma_kernel::measure(&s.model.state().bodies[0].body).unwrap();
         let expected_vol = std::f64::consts::FRAC_PI_4 * 100.0 * 5.0;
         assert!(m.shells >= 1 && (m.volume - expected_vol).abs() < 0.05, "got {m:?} vs expected {expected_vol}");
     }

@@ -1,8 +1,8 @@
 //! Welds following their parts by the names of their picks (T80): separate parts made by features,
 //! changed, and evaluated again; the weld saved and read back between.
 
+use forma_geom::Vec3Geom;
 use serde_json::{Value, json};
-use solidcraft_geom::Vec3Geom;
 
 use super::{WeldStatus, follow_document, follow_picks, follow_weld, size_that_fits};
 use crate::weld::{WeldPick, WeldRecord, WeldSettings};
@@ -16,7 +16,7 @@ use crate::{Model, ModelBody, ModelState};
 const UP: [f64; 3] = [0.0, 0.0, 1.0];
 
 /// The record face of `b` that is a plane square to `n` through `p`.
-fn face_at(b: &solidcraft_kernel::Body, n: [f64; 3], p: [f64; 3]) -> usize {
+fn face_at(b: &forma_kernel::Body, n: [f64; 3], p: [f64; 3]) -> usize {
     (0..b.face_count())
         .find(|&f| b.face_square_level(f, n.into(), p.into()).unwrap().is_some_and(|l| l.level.abs() < 1e-9))
         .unwrap_or_else(|| panic!("no face square to {n:?} through {p:?}"))
@@ -81,7 +81,7 @@ fn fillet(st: &ModelState, web: f64) -> WeldSettings {
 }
 
 /// The weld followed onto `st`, built: its settings and bodies.
-fn built(s: &WeldSettings, st: &ModelState) -> (WeldSettings, Vec<solidcraft_kernel::Body>) {
+fn built(s: &WeldSettings, st: &ModelState) -> (WeldSettings, Vec<forma_kernel::Body>) {
     let f = follow_weld(s, &parts(st));
     assert_eq!(f.status, WeldStatus::Built);
     (f.settings, f.built.map(|b| b.bodies).unwrap_or_default())
@@ -457,7 +457,7 @@ fn a_face_or_layer_refused_names_the_height_or_thickness_that_fits() {
     use crate::weld_groove_bent::BentRefusal;
     use crate::weld_groove_revolved::RevolvedRefusal;
     use crate::weld_surfacing::SurfacingRefusal;
-    use solidcraft_kernel::{FillFailure, FillSide};
+    use forma_kernel::{FillFailure, FillSide};
 
     // a groove's or a fillet's convex face too high to build: the height that builds is `h`'s
     let high = FillFailure::ConvexFaceTooHigh { side: FillSide::Face, height: 9.0 };

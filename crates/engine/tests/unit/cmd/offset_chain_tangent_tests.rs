@@ -2,8 +2,8 @@
 //! #11597: offsetting a chain of an arc, a line and a spline.
 use cad_geom::det::DetMath;
 use cad_geom::prelude::*;
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -61,9 +61,9 @@ fn the_chain_offset_ends_lie_one_millimetre_from_the_source_ends() {
     let kinds: Vec<&str> = curves
         .iter()
         .map(|c| match sk.curves[sk.curve_index(c.as_str().unwrap()).unwrap()].kind {
-            solidcraft_sketch::CurveKind::Arc { .. } => "arc",
-            solidcraft_sketch::CurveKind::Line { .. } => "line",
-            solidcraft_sketch::CurveKind::Spline { .. } => "spline",
+            forma_sketch::CurveKind::Arc { .. } => "arc",
+            forma_sketch::CurveKind::Line { .. } => "line",
+            forma_sketch::CurveKind::Spline { .. } => "spline",
             _ => "other",
         })
         .collect();
@@ -85,7 +85,7 @@ fn curve_id(reply: Value) -> String {
     reply["curves"][0].as_str().unwrap().to_string()
 }
 
-fn sketch_of(s: &Session) -> solidcraft_sketch::Sketch {
+fn sketch_of(s: &Session) -> forma_sketch::Sketch {
     s.model.state().sketch(s.active_sketch.unwrap()).unwrap().sketch.clone()
 }
 
@@ -122,7 +122,7 @@ fn separate_tiny_offsets_of_a_tangent_arc_and_line_keep_their_own_places() {
         if curve.id == line {
             continue;
         }
-        let solidcraft_sketch::CurveKind::Line { a, b } = curve.kind else { continue };
+        let forma_sketch::CurveKind::Line { a, b } = curve.kind else { continue };
         let (a, b) = (sk.points[a].pos, sk.points[b].pos);
         if (a.y + 40.0).abs() > 1e-4 && (b.y + 40.0).abs() > 1e-4 {
             continue;
@@ -143,12 +143,12 @@ fn an_offset_line_saved_short_of_its_arc_meets_the_arc_on_open() {
     let mut doc = (*s.doc).clone();
     let mut shortened = false;
     for feature in &mut doc.features {
-        let solidcraft_doc::FeatureKind::Sketch { sketch: held, .. } = &mut feature.kind else { continue };
+        let forma_doc::FeatureKind::Sketch { sketch: held, .. } = &mut feature.kind else { continue };
         if feature.id != sketch {
             continue;
         }
         for curve in &held.curves {
-            let solidcraft_sketch::CurveKind::Line { a, b } = curve.kind else { continue };
+            let forma_sketch::CurveKind::Line { a, b } = curve.kind else { continue };
             let (pa, pb) = (held.points[a].pos, held.points[b].pos);
             if (pa.x - 5.0).abs() > 1e-3 || (pb.x - 5.0).abs() > 1e-3 {
                 continue;
@@ -165,7 +165,7 @@ fn an_offset_line_saved_short_of_its_arc_meets_the_arc_on_open() {
     let sk = &state.sketch(sketch).unwrap().sketch;
     let mut saw = false;
     for curve in &sk.curves {
-        let solidcraft_sketch::CurveKind::Line { a, b } = curve.kind else { continue };
+        let forma_sketch::CurveKind::Line { a, b } = curve.kind else { continue };
         let (pa, pb) = (sk.points[a].pos, sk.points[b].pos);
         if (pa.x - 5.0).abs() > 1e-3 || (pb.x - 5.0).abs() > 1e-3 {
             continue;
@@ -196,14 +196,14 @@ fn a_tangent_line_ending_on_an_arc_offsets_to_the_arcs_side() {
             for id in made["curves"].as_array().unwrap() {
                 let id = id.as_str().unwrap();
                 match sk.curves[sk.curve_index(id).unwrap()].kind {
-                    solidcraft_sketch::CurveKind::Arc { c, a, .. } => {
+                    forma_sketch::CurveKind::Arc { c, a, .. } => {
                         let centre = sk.points[c].pos;
                         let start = sk.points[a].pos;
                         assert!(centre.x.abs() < 1e-6 && centre.y.abs() < 1e-6, "flip {flip}: {centre:?}");
                         assert!((start.dist(centre) - radius).abs() < 1e-6, "flip {flip}: radius {}", start.dist(centre));
                         saw_arc = true;
                     }
-                    solidcraft_sketch::CurveKind::Line { a, b } => {
+                    forma_sketch::CurveKind::Line { a, b } => {
                         let (a, b) = (sk.points[a].pos, sk.points[b].pos);
                         assert!((a.x - radius).abs() < 1e-6 && (b.x - radius).abs() < 1e-6, "flip {flip} line first {line_first}: {a:?} {b:?}");
                         let contact = if a.y.abs() <= b.y.abs() { a } else { b };
@@ -249,7 +249,7 @@ fn a_tangent_line_ending_on_a_conic_meets_the_offset() {
                 let id = id.as_str().unwrap();
                 let curve = &sk.curves[sk.curve_index(id).unwrap()];
                 match curve.kind {
-                    solidcraft_sketch::CurveKind::Line { a, b } => line_ends = Some((sk.points[a].pos, sk.points[b].pos)),
+                    forma_sketch::CurveKind::Line { a, b } => line_ends = Some((sk.points[a].pos, sk.points[b].pos)),
                     _ => hosts.push(sk.curve_index(id).unwrap()),
                 }
             }
@@ -307,7 +307,7 @@ fn a_tangent_line_on_a_rational_ellipse_arc_offsets_to_the_arcs_side() {
                 let id = id.as_str().unwrap();
                 let curve = &sk.curves[sk.curve_index(id).unwrap()];
                 match curve.kind {
-                    solidcraft_sketch::CurveKind::Line { a, b } => line_ends = Some((sk.points[a].pos, sk.points[b].pos)),
+                    forma_sketch::CurveKind::Line { a, b } => line_ends = Some((sk.points[a].pos, sk.points[b].pos)),
                     _ => hosts.push(sk.curve_index(id).unwrap()),
                 }
             }

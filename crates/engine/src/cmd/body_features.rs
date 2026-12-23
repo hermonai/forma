@@ -25,8 +25,8 @@ impl Session {
         // Kept from one feature to the next and changed only where a body changed: most features
         // change one body, and copying every body's entry at every feature cost features × bodies
         // (a quarter of a second at 1,500 features and 743 bodies, #33250).
-        let mut before: HashMap<String, (solidcraft_doc::kernel::Body, u64, Vec<u64>)> = HashMap::new();
-        let mut changed: Vec<(String, (solidcraft_doc::kernel::Body, u64, Vec<u64>))> = Vec::new();
+        let mut before: HashMap<String, (forma_doc::kernel::Body, u64, Vec<u64>)> = HashMap::new();
+        let mut changed: Vec<(String, (forma_doc::kernel::Body, u64, Vec<u64>))> = Vec::new();
         for r in &self.model.results {
             let id = r.id;
             let after = &r.state.bodies;

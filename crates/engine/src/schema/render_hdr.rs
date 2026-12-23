@@ -6,10 +6,10 @@
 //! `expected_sha256` is the doc crate's `HdrId`, which has no `JsonSchema` (the doc crate
 //! doesn't depend on schemars), so its schema is written here by hand.
 
+use forma_doc::render_resources::HdrId;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use solidcraft_doc::render_resources::HdrId;
 
 use super::render_settings::{SETUP_FIELDS, setup_patch_schema};
 

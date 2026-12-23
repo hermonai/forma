@@ -1,5 +1,5 @@
 //! "Certify geometry" as the kernel layer carries it ([`Rigor`], [`Certainty`] in
-//! `solidcraft-kernel-api`): whether the work a design runs proves the bounds of the
+//! `forma-kernel-api`): whether the work a design runs proves the bounds of the
 //! approximations it builds (a blend's net, a corner patch, an offset sheet) or decides them by
 //! sampling the exact definition, the design's choice (`Document::certify_geometry`). With
 //! [`Rigor::Fast`] the blends are built several times faster, and the faces so built come back
@@ -12,7 +12,7 @@
 //! The evaluation installs the rigor around a design's work with [`with_rigor`], as it installs
 //! its validation mode ([`crate::validating`]); the worker threads the kernel starts run under the
 //! same rigor ([`crate::par`]), and each kernel the router reaches is told it
-//! ([`solidcraft_kernel_api::runtime::Runtime::set_thread_rigor`]). Outside [`with_rigor`] every
+//! ([`forma_kernel_api::runtime::Runtime::set_thread_rigor`]). Outside [`with_rigor`] every
 //! call is [`Rigor::Certified`].
 //!
 //! Which rigor a design's work runs with is the application's policy ([`follow_designs`]): until
@@ -20,16 +20,16 @@
 //! kernel rig and any other caller that never asked keep the proofs, whatever the designs they
 //! open say.
 
-pub use solidcraft_kernel_api::rigor::{
+pub use forma_kernel_api::rigor::{
     CertifiedRetry, certified_retry_follows, follow_designs, following_designs, for_design, retry_follows, rigor, within_retry, worded_by_rigor,
 };
-use solidcraft_kernel_api::runtime::Runtime;
-pub use solidcraft_kernel_api::{Certainty, Rigor};
+use forma_kernel_api::runtime::Runtime;
+pub use forma_kernel_api::{Certainty, Rigor};
 
 /// Runs `f` with this thread's kernel work at `rigor`, restoring the thread's own afterwards, also
 /// when `f` panics; solidcore is told each ([`Runtime::set_thread_rigor`]).
 pub fn with_rigor<R>(rigor: Rigor, f: impl FnOnce() -> R) -> R {
-    solidcraft_kernel_api::rigor::with_rigor_told(
+    forma_kernel_api::rigor::with_rigor_told(
         rigor,
         |r| {
             crate::backend::Solidcore.set_thread_rigor(r);
@@ -40,7 +40,7 @@ pub fn with_rigor<R>(rigor: Rigor, f: impl FnOnce() -> R) -> R {
 
 /// What proving a body's unchecked faces gave ([`crate::Body::prove`]): kernel-api's value, so a
 /// build with no kernel names it too.
-pub use solidcraft_kernel_api::rigor::Proved;
+pub use forma_kernel_api::rigor::Proved;
 
 thread_local! {
     /// This thread gave the kernel a body with unchecked faces ([`crate::Body::smlib`]): the
@@ -104,19 +104,19 @@ impl crate::Body {
     }
 
     /// The body's SMLib form made from its record, its unchecked faces taken as built.
-    pub(crate) fn smlib_import(&self) -> solidcraft_smlib::Result<solidcraft_smlib::Brep> {
+    pub(crate) fn smlib_import(&self) -> forma_smlib::Result<forma_smlib::Brep> {
         let fast = self.unchecked_faces();
         if !fast.is_empty() {
             CARRIED.with(|c| c.set(true));
         }
-        solidcraft_smlib::Brep::from_record_unchecked(self.record(), true, &fast)
+        forma_smlib::Brep::from_record_unchecked(self.record(), true, &fast)
     }
 
     /// Disposable SMLib round shaft stock, preserving its certified cylinders.
-    pub(crate) fn smlib_import_round_shaft(&self) -> solidcraft_smlib::Result<Option<solidcraft_smlib::Brep>> {
+    pub(crate) fn smlib_import_round_shaft(&self) -> forma_smlib::Result<Option<forma_smlib::Brep>> {
         let own = self.own().unwrap_or(self);
         let fast = own.unchecked_faces();
-        let shaft = solidcraft_smlib::Brep::from_round_shaft_record(own.record(), true, &fast)?;
+        let shaft = forma_smlib::Brep::from_round_shaft_record(own.record(), true, &fast)?;
         if shaft.is_some() && !fast.is_empty() {
             CARRIED.with(|c| c.set(true));
         }
@@ -126,7 +126,7 @@ impl crate::Body {
     /// Proves the body's unchecked faces, `faces` of them (record face indices) or every one,
     /// certified whatever this thread's rigor: what an export, a check on request and a feature
     /// run again certified ask before they read the body as proved. The kernel holding the body
-    /// answers ([`solidcraft_kernel_api::HeldBody::check`]); for solidcore's own, its proof. Each
+    /// answers ([`forma_kernel_api::HeldBody::check`]); for solidcore's own, its proof. Each
     /// face looked at comes back [`Certainty::Proved`] (within its stated bound),
     /// [`Certainty::Checked`] (within a looser bound) or [`Certainty::Unchecked`] (not proved).
     /// Nothing about the body changes and nothing is refused. A body with no unchecked face
@@ -155,7 +155,7 @@ impl crate::Body {
             }
         }
         crate::guard("prove unchecked faces", || {
-            let fresh = solidcraft_smlib::Brep::from_record_unchecked(self.record(), true, &fast).map_err(|e| crate::smlib_error("SMLib", e))?;
+            let fresh = forma_smlib::Brep::from_record_unchecked(self.record(), true, &fast).map_err(|e| crate::smlib_error("SMLib", e))?;
             let proofs = fresh.prove_unchecked(Some(&asked)).map_err(|e| crate::smlib_error("SMLib", e))?;
             Ok(Proved { faces: proofs.into_iter().map(|(f, p)| (f, certainty(p))).collect() })
         })
@@ -227,7 +227,7 @@ mod tests {
         let proof = fast.prove(None).unwrap();
         assert_eq!(proof.faces.iter().map(|(f, _)| *f).collect::<Vec<_>>(), unchecked, "each unchecked face is looked at");
         assert_eq!(fast.unchecked_faces(), unchecked, "proving changes nothing about the body");
-        use solidcraft_geom::MeshGeom as _;
+        use forma_geom::MeshGeom as _;
         let volume = |b: &crate::Body| b.mesh(&crate::MeshTolerance::chord(1e-3)).unwrap().measure().volume;
         let (a, b) = (volume(&proved), volume(&fast));
         assert!((a - b).abs() < 1e-6 * a, "the same round: {a} vs {b}");
@@ -296,8 +296,8 @@ mod tests {
     /// same shell, to the sheets' tolerance.
     #[test]
     fn a_shell_built_fast_has_its_walls_unchecked_taken_and_proved_on_request() {
+        use forma_geom::PlaneGeom as _;
         use solidcore_record::{Loop2, Plane, Vec2, Vec3};
-        use solidcraft_geom::PlaneGeom as _;
         let sq = Loop2::polygon(&[Vec2::new(-20.0, -20.0), Vec2::new(20.0, -20.0), Vec2::new(20.0, 20.0), Vec2::new(-20.0, 20.0)]);
         let loft = crate::loft(&[(Plane::XY, sq), (Plane::XY.offset(40.0), Loop2::circle(Vec2::ZERO, 10.0))]).unwrap();
         let top = Vec3::new(0.0, 0.0, 40.0);
@@ -310,7 +310,7 @@ mod tests {
         let proof = fast.prove(None).unwrap();
         assert_eq!(proof.faces.iter().map(|(f, _)| *f).collect::<Vec<_>>(), unchecked, "each unchecked face is looked at");
         assert!(proof.count(Certainty::Unchecked) == 0, "every sampled wall proves: {proof:?}");
-        use solidcraft_geom::MeshGeom as _;
+        use forma_geom::MeshGeom as _;
         let volume = |b: &crate::Body| b.mesh(&crate::MeshTolerance::chord(1e-3)).unwrap().measure().volume;
         let (a, b) = (volume(&proved), volume(&fast));
         assert!((a - b).abs() < 1e-6 * a, "the same shell: {a} vs {b}");

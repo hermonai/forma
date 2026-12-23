@@ -11,14 +11,14 @@
 //! The two-curve bridge with G0–G3 against a sketch's plane is [`crate::boundary`]; this is the
 //! general case: three or four sides, interior curves, 3D curves and edges.
 
+use forma_geom::bspline::NurbsSurface;
+use forma_geom::prelude::*;
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_ops::network::{
     self as ops_net, Beside, BoundaryCurve as OpsCurve, CurveId, EdgePiece, Family, Fitted, NetworkSurfaceRefusal, SourceRefusal,
 };
 use solidcore_record::brep::Brep;
 use solidcore_record::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_geom::bspline::NurbsSurface;
-use solidcraft_geom::prelude::*;
 
 use crate::body::Body;
 use crate::continuity_order::{Construction, Continuity};
@@ -31,15 +31,15 @@ pub const CROSS_TOLERANCE: f64 = 0.01;
 /// How far the surface may stray from its curves (mm).
 pub const FIT_TOLERANCE: f64 = 1e-4;
 /// Most curves in one direction of a network: kernel-api's, so every build names it.
-pub use solidcraft_kernel_api::op_values::MAX_NETWORK_CURVES;
+pub use forma_kernel_api::op_values::MAX_NETWORK_CURVES;
 /// Most points picking the edges of one curve, and most sketch curves one curve of a boundary
 /// surface chains: kernel-api's, so every build names them.
-pub use solidcraft_kernel_api::op_values::{MAX_CHAIN_CURVES, MAX_EDGE_PICKS};
+pub use forma_kernel_api::op_values::{MAX_CHAIN_CURVES, MAX_EDGE_PICKS};
 // kernel-api repeats solidcore's number; the two must agree.
 const _: () = assert!(MAX_NETWORK_CURVES == ops_net::MAX_BOUNDARY_CURVES);
 /// The smallest and largest tangent strength of a G1 or G2 curve: kernel-api's, so every build
 /// names them (the kernel's, `solidcore::nurbs::network::{MIN_STRENGTH, MAX_STRENGTH}`).
-pub use solidcraft_kernel_api::op_values::{MAX_TANGENT_STRENGTH, MIN_TANGENT_STRENGTH};
+pub use forma_kernel_api::op_values::{MAX_TANGENT_STRENGTH, MIN_TANGENT_STRENGTH};
 // kernel-api repeats solidcore's numbers; they must agree.
 const _: () = assert!(MIN_TANGENT_STRENGTH.to_bits() == ops_net::MIN_STRENGTH.to_bits());
 const _: () = assert!(MAX_TANGENT_STRENGTH.to_bits() == ops_net::MAX_STRENGTH.to_bits());
@@ -60,10 +60,10 @@ fn net_order(c: &BoundaryCurve) -> Result<ops_net::Continuity> {
 }
 
 /// Where a curve of a boundary surface comes from: kernel-api's, over this crate's body.
-pub type CurveSource<'a> = solidcraft_kernel_api::op_values::CurveSource<'a, Body>;
+pub type CurveSource<'a> = forma_kernel_api::op_values::CurveSource<'a, Body>;
 
 /// A curve of a boundary surface: kernel-api's, over this crate's body.
-pub type BoundaryCurve<'a> = solidcraft_kernel_api::op_values::BoundaryCurve<'a, Body>;
+pub type BoundaryCurve<'a> = forma_kernel_api::op_values::BoundaryCurve<'a, Body>;
 
 /// The face beside edge `e` of `r`, walked the way `forward` says: its surface and domain, and
 /// whether its loop runs the edge the way the chain does. Refused for an edge that is not an
@@ -423,7 +423,7 @@ fn sketch_pieces(label: &str, plane: &Plane, segs: &[Seg2]) -> Result<Vec<solidc
 /// The curves the 3D sketch path `path` is made of, each on its interval, in the path's order: a
 /// drawn spline's spans (cubics), an arc as its circle, any other exact curve as itself, and a
 /// polyline's lines. A span is one curve however many points [`crate::point_path_points`] gives it
-/// ([`solidcraft_geom::catmull_rom::SPAN_SAMPLES`] for a drawn spline's): the proof of a side
+/// ([`forma_geom::catmull_rom::SPAN_SAMPLES`] for a drawn spline's): the proof of a side
 /// runs once a curve ([`input_gap`]), and a proof costs the same for a short line as for a whole
 /// span (#26358). A curve of no length is left out: it bounds nothing, as a line between two
 /// equal points bounds nothing.
@@ -565,7 +565,7 @@ fn free_ends(label: &str, curves: &[(solidcore_record::brep::Curve, [f64; 2])]) 
 /// (`SmSurface::Test #1 Bad Surf FlatCorner`), and Stitch runs that check: the surface is refused
 /// here, naming the two `boundary` curves that meet there, rather than left for the next
 /// operation to fail on. Whether a corner is flat is the kernel's own test of the built face
-/// ([`solidcraft_smlib::Brep::face_flat_corners`]); the curves named are the sides with an end
+/// ([`forma_smlib::Brep::face_flat_corners`]); the curves named are the sides with an end
 /// at the corner, within [`CROSS_TOLERANCE`] ([`meet`]).
 fn flat_corner_refusal(corner: Vec3, boundary: &[&BoundaryCurve]) -> Result<KernelError> {
     // the sides with an end at the corner
@@ -961,7 +961,7 @@ mod tests {
     /// lines. Each arc meets its lines at 180°, so the patch is singular at its corners, and a
     /// boundary walk can run from such a corner onto the surface's extrapolation past its domain
     /// (a planar spline passes through every point of its plane there): the face measured
-    /// 289 mm² for its 158.5. The mesher is SolidCraft's own (`crate::tess::plan`), which keeps
+    /// 289 mm² for its 158.5. The mesher is FORMA's own (`crate::tess::plan`), which keeps
     /// the walk on the domain. Its area is the stadium's, 80 + 25π, by the faces, the measuring
     /// mesh and the display mesh.
     #[test]
@@ -1002,7 +1002,7 @@ mod tests {
     fn flat(u: &[BoundaryCurve], v: &[BoundaryCurve]) -> (Body, f64) {
         let body = boundary_surface(u, v).unwrap();
         assert!(body.is_surface() && body.face_count() == 1);
-        let check = body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+        let check = body.smlib().unwrap().check(forma_smlib::CheckLevel::All).unwrap();
         assert!(check.is_valid(), "{check}");
         let area = body.faces(0.01).unwrap().iter().map(|f| f.area).sum();
         (body, area)
@@ -1719,7 +1719,7 @@ mod tests {
         let (near, far) = (arch(0.0), arch(40.0));
         let pieces = |c: &BoundaryCurve| input_curves(c).unwrap().unwrap().len();
         assert_eq!(pieces(&on_path("U1", &near)), 4, "one curve a span");
-        assert_eq!(pieces(&on_points("U1", &near)), 4 * solidcraft_geom::catmull_rom::SPAN_SAMPLES, "points alone: a line between each two");
+        assert_eq!(pieces(&on_points("U1", &near)), 4 * forma_geom::catmull_rom::SPAN_SAMPLES, "points alone: a line between each two");
 
         let by_path = boundary_surface(&[on_path("U1", &near), on_path("U2", &far)], &[]).unwrap();
         let by_points = boundary_surface(&[on_points("U1", &near), on_points("U2", &far)], &[]).unwrap();
@@ -1819,7 +1819,7 @@ mod tests {
     /// `NETWORK_BENCH` lists the networks as `NUxNV` (default `5x4,13x7`): NU splines across and NV
     /// along a canopy 1.1 m by 1.78 m, every fit point a crossing. Run by hand, without other
     /// builds running:
-    /// `cargo test -p solidcraft-kernel --profile profiling --lib benchmark_network_of_drawn_splines -- --ignored --nocapture`.
+    /// `cargo test -p forma-kernel --profile profiling --lib benchmark_network_of_drawn_splines -- --ignored --nocapture`.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore = "benchmark: run by hand"]
@@ -1843,14 +1843,14 @@ mod tests {
                 let order: [bool; 2] = if run % 2 == 0 { [true, false] } else { [false, true] };
                 for spans in order {
                     let (u, v) = (curves(&across, "U", spans), curves(&along, "V", spans));
-                    solidcraft_profile::reset();
-                    solidcraft_profile::set_enabled(true);
+                    forma_profile::reset();
+                    forma_profile::set_enabled(true);
                     let t = std::time::Instant::now();
                     let body = boundary_surface(&u, &v).unwrap();
                     let ms = t.elapsed().as_secs_f64() * 1e3;
-                    solidcraft_profile::set_enabled(false);
+                    forma_profile::set_enabled(false);
                     // the span is entered twice a proof (the curve's form, then the proof)
-                    let proofs = solidcraft_profile::report().rows.iter().find(|r| r.name == "curve_face_gap_bound").map_or(0, |r| r.count / 2);
+                    let proofs = forma_profile::report().rows.iter().find(|r| r.name == "curve_face_gap_bound").map_or(0, |r| r.count / 2);
                     println!(
                         "NETWORK_BENCH {nu}x{nv} run={run} sides_proved_on={} ms={ms:.0} proofs={proofs} faces={} widest_tolerance={:.2e}",
                         if spans { "spans" } else { "lines" },

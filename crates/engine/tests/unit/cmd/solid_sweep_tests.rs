@@ -1,5 +1,5 @@
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -11,7 +11,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 fn volume_of(s: &Session, name: &str) -> f64 {
     let st = s.model.state();
     let b = st.bodies.iter().find(|b| b.name == name).unwrap_or_else(|| panic!("no body {name}"));
-    solidcraft_kernel::measure(&b.body).unwrap().volume
+    forma_kernel::measure(&b.body).unwrap().volume
 }
 
 /// A 60 x 40 x 10 plate, `Plate`, its top face at z = 10.
@@ -118,7 +118,7 @@ struct Measured {
 fn measured(s: &Session, name: &str) -> Measured {
     let st = s.model.state();
     let b = st.bodies.iter().find(|b| b.name == name).unwrap_or_else(|| panic!("no body {name}"));
-    let m = solidcraft_kernel::measure(&b.body).unwrap();
+    let m = forma_kernel::measure(&b.body).unwrap();
     Measured { volume: m.volume, centroid: [m.centroid.x, m.centroid.y, m.centroid.z] }
 }
 

@@ -5,8 +5,8 @@ use crate::schema::features::FeatureResult;
 use crate::schema::gusset::{GussetParams, Placement};
 use crate::schema::{Contract, TypedContract, output_schema_for};
 use crate::{Result, Session};
+use forma_doc::{FeatureKind, gusset};
 use serde_json::{Value, json};
-use solidcraft_doc::{FeatureKind, gusset};
 const CONTRACT: TypedContract<GussetParams> = TypedContract::new();
 pub static COMMANDS:&[CommandSpec]=&[
     CommandSpec::new("frame.gusset","Gusset",crate::checked!("frame.gusset",gusset))

@@ -19,23 +19,23 @@
 //! Create Hole › Group holes made together (`hole_group`): the holes one Hole dialog makes, two or
 //! more, go into a feature folder in History, closed at first.
 
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 use std::cell::RefCell;
 use std::sync::{Arc, Weak};
 
 use cad_values::Vec3;
 use egui::Pos2;
-use solidcraft_engine::Sel;
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-use solidcraft_engine::geom::{Aabb3, Mesh};
+use forma_engine::Sel;
+use forma_engine::Session;
+use forma_engine::doc::expr::Kind as ValueKind;
+use forma_engine::geom::{Aabb3, Mesh};
 
 use crate::SolveApp;
 use crate::dialogs::{Dialog, Kind};
 use crate::dialogs_assembly::SnapKind;
 use crate::selection::same_item;
 use crate::viewport::{Hit, Proj};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 /// How near (screen points) a pick must come to a snap point to take it.
 pub(crate) const POINT_REACH: f32 = 10.0;
@@ -402,7 +402,7 @@ pub(crate) fn group_made(app: &mut SolveApp, d: &Dialog, made: Vec<u64>) {
     let made_count = made.len();
     match app.run("timeline.group", serde_json::json!({"name": "Holes", "features": made, "parent": parent})) {
         Ok(reply) => {
-            if let Some(id) = reply.get("group").and_then(solidcraft_engine::doc::ids::ObjectId::from_json) {
+            if let Some(id) = reply.get("group").and_then(forma_engine::doc::ids::ObjectId::from_json) {
                 crate::timeline_folders::set_open(app, id, false);
             }
             // Keep one Undo step for all holes from this dialog, with folder creation after it.
@@ -444,7 +444,7 @@ pub(crate) fn marks(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
     for s in snaps.iter() {
         let Some(c) = proj.to_screen(s.at) else { continue };
         if on.as_ref().is_some_and(|o| o.at == s.at) {
-            let name = solidcraft_ui_text::tr_label(crate::dialogs_assembly::snap_name(s.kind));
+            let name = forma_ui_text::tr_label(crate::dialogs_assembly::snap_name(s.kind));
             crate::icons::markers::snap(painter, c, None, s.kind, t.hover_profile_edge, Some(name));
         } else {
             crate::icons::markers::snap_hint(painter, c, s.kind, t.manipulator);

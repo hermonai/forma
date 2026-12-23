@@ -1,4 +1,4 @@
-use solidcraft_derive::json;
+use forma_derive::json;
 
 use super::*;
 use crate::schema::tests::conforms;

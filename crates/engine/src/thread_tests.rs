@@ -2,14 +2,14 @@
 //! including fine pitches on large shafts and the sample flange.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::f64::consts::PI;
 
 use cad_values::Vec3;
-use serde_json::Value;
-use solidcraft_derive::json;
+use forma_derive::json;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel::api::record::brep::Surface;
+use forma_kernel::api::record::brep::Surface;
+use serde_json::Value;
 
 use crate::Session;
 
@@ -24,7 +24,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 /// measurement of its thousands of faces.
 fn volume(s: &mut Session, b: &str) -> f64 {
     let st = s.model.state();
-    st.body(b).map(|mb| mb.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap().measure().volume).unwrap_or(0.0)
+    st.body(b).map(|mb| mb.body.mesh(&forma_kernel::MeshTolerance::chord(1e-3)).unwrap().measure().volume).unwrap_or(0.0)
 }
 
 /// Inch fastener threads use the same command path as scripts/MCP, retain their callout and
@@ -32,7 +32,7 @@ fn volume(s: &mut Session, b: &str) -> f64 {
 /// synthetic cylindrical stock.
 #[test]
 fn unified_shaft_threads_keep_their_series_size_and_class_after_reopen() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     for check in [crate::schema::ParamCheck::Off, crate::schema::ParamCheck::Strict] {
         // The series of each size, by its key: the decimal 0.25 with 32 threads per inch is the
         // UNEF size 1/4-32, 3/8-20 a size of the 20-thread UN constant-pitch series. ASME B1.1
@@ -67,7 +67,7 @@ fn unified_shaft_threads_keep_their_series_size_and_class_after_reopen() {
             let feature = value["features"].as_array().unwrap().last().unwrap().clone();
             assert_eq!((&feature["series"], &feature["designation"]), (&json!(key), &json!(text)), "{text}");
             assert!(feature.get("form").is_none(), "{text}: one model, no form beside the series");
-            assert_size(&Session::new(solidcraft_doc::Document::from_json(&saved).unwrap()));
+            assert_size(&Session::new(forma_doc::Document::from_json(&saved).unwrap()));
         }
     }
 }
@@ -89,7 +89,7 @@ fn a_modelled_thread_is_listed_by_model_threads_and_in_its_reply() {
     );
     // The model cache keeps the record, so opening the design again still lists it.
     let saved = s.model.saved(&s.doc).expect("a checked model keeps its cache");
-    s.model = solidcraft_doc::Model::adopt(&s.doc, &saved).expect("the saved model cache is adopted");
+    s.model = forma_doc::Model::adopt(&s.doc, &saved).expect("the saved model cache is adopted");
     let reopened = run(&mut s, "model.threads", json!({}));
     assert!(
         reopened["threads"].as_array().into_iter().flatten().any(|t| t["designation"] == "M10"),
@@ -115,12 +115,12 @@ fn a_modelled_tapped_hole_is_listed_by_model_threads() {
     };
     check(&mut s, "built");
     let saved = s.model.saved(&s.doc).expect("a checked model keeps its cache");
-    s.model = solidcraft_doc::Model::adopt(&s.doc, &saved).expect("the saved model cache is adopted");
+    s.model = forma_doc::Model::adopt(&s.doc, &saved).expect("the saved model cache is adopted");
     check(&mut s, "reopened");
     // A model cache saved before the record was kept lists none, so it is evaluated again.
     let mut old_cache = s.model.saved(&s.doc).unwrap();
     old_cache.records.as_object_mut().unwrap().remove("tapped_thread_records");
-    assert!(solidcraft_doc::Model::adopt(&s.doc, &old_cache).is_err());
+    assert!(forma_doc::Model::adopt(&s.doc, &old_cache).is_err());
 }
 
 /// A Mirror or Pattern of a body copies the grooves of its modelled threads, so `model.threads`
@@ -153,7 +153,7 @@ fn a_modelled_thread_is_listed_on_each_copy_of_its_body() {
         };
         check(&mut s, "built");
         let saved = s.model.saved(&s.doc).expect("a checked model keeps its cache");
-        s.model = solidcraft_doc::Model::adopt(&s.doc, &saved).expect("the saved model cache is adopted");
+        s.model = forma_doc::Model::adopt(&s.doc, &saved).expect("the saved model cache is adopted");
         check(&mut s, "reopened");
     }
 }
@@ -176,8 +176,8 @@ fn a_grouped_modelled_thread_is_listed_by_model_threads() {
 }
 
 /// What a rename may change in a state: each body's name and face names, and the threads.
-fn named(st: &solidcraft_doc::ModelState) -> Value {
-    let bodies: Vec<Value> = st.bodies.iter().map(|b| json!([b.name, *solidcraft_doc::naming::face_names(b)])).collect();
+fn named(st: &forma_doc::ModelState) -> Value {
+    let bodies: Vec<Value> = st.bodies.iter().map(|b| json!([b.name, *forma_doc::naming::face_names(b)])).collect();
     json!({"bodies": bodies, "cosmetic": st.threads, "modelled": st.modelled_threads})
 }
 
@@ -296,7 +296,7 @@ fn a_placed_component_lists_its_modelled_thread_in_model_threads() {
 /// which takes the place of the form.
 #[test]
 fn unified_threads_require_a_saved_form_but_new_and_edited_threads_record_it() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius":3.175,"height":10}));
     let params = json!({"face":[3.175,0,5],"designation":"1/4-20 UNC"});
@@ -312,7 +312,7 @@ fn unified_threads_require_a_saved_form_but_new_and_edited_threads_record_it() {
         assert_eq!(state.threads[0].designation, "1/4-20 UNC");
         assert_eq!((state.threads[0].major_diameter, state.threads[0].pitch), (6.35, 1.27));
     };
-    assert_unified(&Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap()));
+    assert_unified(&Session::new(forma_doc::Document::from_json(&saved.to_string()).unwrap()));
 
     // Match the file before this change: no Thread series and no thread-series pending-format
     // marker, so the Thread is read as a design saved before it (with no form: before Unified
@@ -320,7 +320,7 @@ fn unified_threads_require_a_saved_form_but_new_and_edited_threads_record_it() {
     let mut legacy = saved;
     legacy["features"].as_array_mut().unwrap().last_mut().unwrap().as_object_mut().unwrap().remove("series");
     crate::format_test_util::saved_without(&mut legacy, "thread-series");
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&legacy.to_string()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&legacy.to_string()).unwrap());
     let error = reopened.model.results.last().unwrap().error.as_deref().unwrap();
     assert!(error.contains("`1/4-20 UNC` is a unified designation, not metric"), "{error}");
     assert!(reopened.model.state().threads.is_empty());
@@ -329,7 +329,7 @@ fn unified_threads_require_a_saved_form_but_new_and_edited_threads_record_it() {
     // lists no 1 mm trapezoidal pitch (its finest is 1.5 mm), so the 6.35 mm shaft takes Tr6.35x1.5.
     let mut trapezoidal = legacy;
     trapezoidal["features"].as_array_mut().unwrap().last_mut().unwrap()["designation"] = json!("Tr6.35x1.5");
-    let trapezoidal = Session::new(solidcraft_doc::Document::from_json(&trapezoidal.to_string()).unwrap());
+    let trapezoidal = Session::new(forma_doc::Document::from_json(&trapezoidal.to_string()).unwrap());
     assert!(trapezoidal.model.results.last().unwrap().error.is_none());
     assert_eq!(trapezoidal.model.state().threads[0].series, ThreadItem::Trapezoidal);
 
@@ -338,7 +338,7 @@ fn unified_threads_require_a_saved_form_but_new_and_edited_threads_record_it() {
     let saved = reopened.doc.to_json();
     let value: Value = serde_json::from_str(&saved).unwrap();
     assert_eq!(value["features"].as_array().unwrap().last().unwrap()["series"], "unc");
-    assert_unified(&Session::new(solidcraft_doc::Document::from_json(&saved).unwrap()));
+    assert_unified(&Session::new(forma_doc::Document::from_json(&saved).unwrap()));
 }
 
 #[test]
@@ -356,7 +356,7 @@ fn unified_thread_takes_a_drilled_hole_and_refuses_the_wrong_side_class() {
     }
     for designation in ["1/4-20 UNC", "1/4-20 UNC-2B"] {
         for modeled in [false, true] {
-            let mut trial = Session::new(solidcraft_doc::Document::from_json(&before).unwrap());
+            let mut trial = Session::new(forma_doc::Document::from_json(&before).unwrap());
             run(&mut trial, "solid.thread", json!({"face":[12.5527,10,5],"designation":designation,"modeled":modeled}));
             let state = trial.model.state();
             if modeled {
@@ -455,7 +455,7 @@ fn metric_shaft_and_hole_threads_keep_their_class_after_reopen() {
             if let Some(pending) = value.get("format_pending").and_then(Value::as_array) {
                 assert!(!pending.iter().any(|c| c == "metric-thread-class"), "{pending:?}");
             }
-            assert_thread(&Session::new(solidcraft_doc::Document::from_json(&saved).unwrap()));
+            assert_thread(&Session::new(forma_doc::Document::from_json(&saved).unwrap()));
         }
     }
 }
@@ -495,7 +495,7 @@ fn a_metric_class_changes_only_a_modelled_threads_geometry() {
         let (face, _) = metric_class_stock(&mut s, hole);
         run(&mut s, "solid.thread", json!({"face":face,"designation":designation,"modeled":modeled}));
         let state = s.model.state();
-        let body = solidcraft_kernel::encode_native_body(&state.bodies[0].body).unwrap();
+        let body = forma_kernel::encode_native_body(&state.bodies[0].body).unwrap();
         // A modelled thread is the groove itself and leaves no cosmetic marking.
         assert_eq!(state.threads.len(), usize::from(!modeled));
         let marking = state.threads.first().map(|t| {
@@ -570,7 +570,7 @@ fn a_thread_call_that_gives_form_is_refused_naming_series() {
 /// would lie past.
 #[test]
 fn a_unified_thread_with_its_class_is_cut_at_the_middle_of_the_class() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let (d, p, len) = (6.35, 1.27, 12.7);
     for modeled in [false, true] {
         let mut s = Session::default();
@@ -584,9 +584,9 @@ fn a_unified_thread_with_its_class_is_cut_at_the_middle_of_the_class() {
             // The middle of 2A's major diameter limits, 0.2408 and 0.2489 in; the thread service
             // writes them in mm times 25.4, rounded to four places.
             let crest = (0.2408 + 0.2489) * 25.4 / 4.0;
-            let limits = solidcraft_doc::thread_forms::class_limits_mm("1/4-20 UNC", "2A", false).unwrap();
+            let limits = forma_doc::thread_forms::class_limits_mm("1/4-20 UNC", "2A", false).unwrap();
             assert!(((limits.major_min.unwrap() + limits.major_max.unwrap()) / 4.0 - crest).abs() < 1e-4, "{limits:?}");
-            let g = solidcraft_doc::read_thread("1/4-20 UNC").unwrap().modelled_groove(false, Some("2A")).unwrap();
+            let g = forma_doc::read_thread("1/4-20 UNC").unwrap().modelled_groove(false, Some("2A")).unwrap();
             assert!((g.crest_r - crest).abs() < 1e-9, "{g:?}");
             let pitch_diameter = (0.2127 + 0.2164) * 25.4 / 2.0;
             let flat = p / 2.0 - (crest - pitch_diameter / 2.0) * 2.0 * 30f64.to_radians().det_tan();
@@ -618,7 +618,7 @@ fn a_modelled_thread_turns_its_shaft_to_the_threads_size() {
         run(&mut s, "solid.cylinder", json!({"radius": 3.1, "height": 12, "body_name": "Shaft"}));
         s
     };
-    let limits = solidcraft_doc::thread_forms::class_limits_mm("M6", "6g", false).unwrap();
+    let limits = forma_doc::thread_forms::class_limits_mm("M6", "6g", false).unwrap();
     let (least, most) = (limits.major_min.unwrap(), limits.major_max.unwrap());
     assert!((least - 5.794).abs() < 1e-9 && (most - 5.974).abs() < 1e-9, "{limits:?}");
     let middle = (least + most) / 2.0;
@@ -659,7 +659,7 @@ fn a_modelled_thread_turns_its_shaft_to_the_threads_size() {
 fn a_modelled_tapped_hole_sets_its_wall_to_the_threads_minor_diameter() {
     // ISO 965-1, M6 6H: the minor diameter from D1, 4.917 mm, to D1 + TD1, 5.153 mm.
     let middle = (4.917 + 5.153) / 2.0;
-    let limits = solidcraft_doc::thread_forms::class_limits_mm("M6", "6H", true).unwrap();
+    let limits = forma_doc::thread_forms::class_limits_mm("M6", "6H", true).unwrap();
     assert!((limits.minor_min.unwrap() - 4.917).abs() < 1e-9 && (limits.minor_max.unwrap() - 5.153).abs() < 1e-9, "{limits:?}");
     for (class, crest) in [(Some("6H"), middle), (None, 6.0 - 1.082532)] {
         let mut s = Session::default();
@@ -774,8 +774,8 @@ fn a_tapped_hole_of_an_older_design_is_drilled_as_it_was_made_through_an_edit() 
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     assert!(saved["features"].as_array().unwrap().iter().all(|f| f.get("drilled_then_sized").is_none()), "a hole made now has no mark");
     crate::format_test_util::saved_without(&mut saved, "hole-tapped-drilled-at-size");
-    let mut old = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
-    let marked = |s: &Session| matches!(s.doc.feature(hole).unwrap().kind, solidcraft_doc::FeatureKind::Hole { drilled_then_sized: true, .. });
+    let mut old = Session::new(forma_doc::Document::from_json(&saved.to_string()).unwrap());
+    let marked = |s: &Session| matches!(s.doc.feature(hole).unwrap().kind, forma_doc::FeatureKind::Hole { drilled_then_sized: true, .. });
     assert!(marked(&old));
     let older = exact_volume(&old, "Block");
     assert!(older > new && older - new < 0.5, "{older} mm3 as it was made, {new} mm3 made now");
@@ -858,7 +858,7 @@ fn a_tapped_hole_saved_with_half_turn_flanks_keeps_them_through_an_edit() {
             f["half_turn_flanks"] = json!(true);
         }
     }
-    let mut old = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+    let mut old = Session::new(forma_doc::Document::from_json(&saved.to_string()).unwrap());
     let half_turn = faces(&old);
     assert!(half_turn > 2 * continuous, "{half_turn} faces with half-turn flanks, {continuous} with continuous ones");
     assert!((exact_volume(&old, "Plate") - volume).abs() < 1e-3 * volume);
@@ -870,7 +870,7 @@ fn a_tapped_hole_saved_with_half_turn_flanks_keeps_them_through_an_edit() {
     run(&mut new, "solid.hole", edited);
     assert!(faces(&old) > 2 * faces(&new), "the edited hole keeps its half-turn faces: {} against {}", faces(&old), faces(&new));
     run(&mut old, "timeline.edit", json!({"feature": hole, "set": {"thread_depth": "10"}}));
-    let solidcraft_doc::FeatureKind::Hole { half_turn_flanks, .. } = &old.doc.feature(hole).unwrap().kind else { panic!("a hole") };
+    let forma_doc::FeatureKind::Hole { half_turn_flanks, .. } = &old.doc.feature(hole).unwrap().kind else { panic!("a hole") };
     assert!(*half_turn_flanks, "timeline.edit keeps the flag");
 }
 
@@ -899,7 +899,7 @@ fn flat_flank_threads_on_holes_beside_each_other_all_build() {
 
 const SIZES: [(f64, f64); 9] = [(3.0, 0.5), (4.0, 0.7), (5.0, 0.8), (6.0, 1.0), (8.0, 1.25), (10.0, 1.5), (12.0, 1.75), (16.0, 2.0), (20.0, 2.5)];
 
-fn assert_tapped_depth(state: &solidcraft_doc::ModelState, entry: Vec3, inward: Vec3, offset: f64, depth: f64) {
+fn assert_tapped_depth(state: &forma_doc::ModelState, entry: Vec3, inward: Vec3, offset: f64, depth: f64) {
     assert_eq!(state.threads.len(), 1);
     let thread = &state.threads[0];
     assert!(thread.internal);
@@ -922,14 +922,14 @@ fn tapped_thread_depth_keeps_reference_edge_placement_after_reopen() {
     let inward = Vec3::new(0.0, 0.0, -1.0);
     let entry = Vec3::new(10.0, 12.0, 12.0);
     assert_tapped_depth(&s.model.state(), entry, inward, 0.0, 3.0);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_tapped_depth(&reopened.model.state(), entry, inward, 0.0, 3.0);
-    let solidcraft_doc::FeatureKind::Hole { references, thread_depth, .. } = &reopened.doc.features.last().unwrap().kind else {
+    let forma_doc::FeatureKind::Hole { references, thread_depth, .. } = &reopened.doc.features.last().unwrap().kind else {
         panic!("expected a referenced tapped hole");
     };
     assert_eq!(references.len(), 2);
     assert_eq!(thread_depth.as_ref().unwrap().to_string(), "3");
-    assert_eq!(reopened.model.state().bodies[0].body.classify_point(Vec3::new(10.0, 12.0, 10.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
+    assert_eq!(reopened.model.state().bodies[0].body.classify_point(Vec3::new(10.0, 12.0, 10.0)).unwrap(), forma_kernel::PointClass::Outside);
 }
 
 #[test]
@@ -952,7 +952,7 @@ fn tapped_thread_depth_is_independent_through_preview_redefine_undo_and_reload()
         // Version 29 never saved this field: its default remains the full wall.
         let mut legacy: Value = serde_json::from_str(&before).unwrap();
         legacy["format"] = json!("solidcraft/29");
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&legacy.to_string()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&legacy.to_string()).unwrap());
         assert_tapped_depth(&reopened.model.state(), entry, inward, 0.0, full);
 
         params["thread_depth"] = json!(4);
@@ -964,7 +964,7 @@ fn tapped_thread_depth_is_independent_through_preview_redefine_undo_and_reload()
         assert_tapped_depth(&s.model.state(), entry, inward, 0.0, 4.0);
         assert!((volume(&mut s, "Plate") - physical_volume).abs() < 1e-6, "thread depth must not change the drill geometry");
         let saved = s.doc.to_json();
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
         assert_tapped_depth(&reopened.model.state(), entry, inward, 0.0, 4.0);
         run(&mut s, "edit.undo", json!({}));
         assert_eq!(s.doc.to_json(), before);
@@ -1104,8 +1104,8 @@ fn faceted_flange_thread_preserves_thin_crest_boundaries() {
     let groove = kernel::sweep_helix_mesh(&plane, &section, base, *cylinder.axis, pitch, (end - start) / pitch, 48).unwrap();
     let cut = kernel::faceted_boolean(body, &groove, kernel::BoolOp::Cut, pitch * 0.005).unwrap().unwrap();
     assert!(cut.validity().is_empty(), "{:?}", cut.validity());
-    let before = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.001)).unwrap().measure().volume;
-    let after = cut.mesh(&solidcraft_kernel::MeshTolerance::chord(0.001)).unwrap().measure().volume;
+    let before = body.mesh(&forma_kernel::MeshTolerance::chord(0.001)).unwrap().measure().volume;
+    let after = cut.mesh(&forma_kernel::MeshTolerance::chord(0.001)).unwrap().measure().volume;
     assert!(before - after > 700.0 && before - after < 1800.0, "removed {}", before - after);
 }
 
@@ -1253,7 +1253,7 @@ fn qualified_automatic_sizing_past_the_coarse_range_sizes_each_body_by_its_own_d
         (json!([{"body":"Large","point":[50,0,5]}]), vec![("Large", "M100x6")]),
         (json!([{"body":"Small","point":[50,0,5]},{"body":"Large","point":[50,0,5]}]), vec![("Small", "M8"), ("Large", "M100x6")]),
     ] {
-        let mut s = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+        let mut s = Session::new(forma_doc::Document::from_json(&saved).unwrap());
         run(&mut s, "solid.thread", json!({"faces":faces}));
         let state = s.model.state();
         assert_eq!(state.threads.iter().map(|t| (t.body.as_str(), t.designation.as_str())).collect::<Vec<_>>(), want, "{faces}");
@@ -1547,12 +1547,12 @@ fn chamfer_refused(s: &mut Session, rim: [f64; 3], d: f64, what: &str) -> String
 /// `chamfered` and `oracle` have the same faces: as many of each kind but the cones, and as much
 /// area. The oracle's cone (solid.cone's, turned from its seam) can be cut in two where the
 /// groove crosses that seam, the chamfer's not: as many cone faces at most, and the same area.
-fn same_faces(chamfered: &solidcraft_kernel::Body, oracle: &solidcraft_kernel::Body, what: &str) {
-    let kinds = |b: &solidcraft_kernel::Body| {
+fn same_faces(chamfered: &forma_kernel::Body, oracle: &forma_kernel::Body, what: &str) {
+    let kinds = |b: &forma_kernel::Body| {
         let (mut cones, mut others) = (0, 0);
         for f in 0..b.face_count() {
-            match solidcraft_kernel::face_surface(b, f) {
-                Some(solidcraft_kernel::FaceSurface::Cone { .. }) => cones += 1,
+            match forma_kernel::face_surface(b, f) {
+                Some(forma_kernel::FaceSurface::Cone { .. }) => cones += 1,
                 _ => others += 1,
             }
         }
@@ -1560,7 +1560,7 @@ fn same_faces(chamfered: &solidcraft_kernel::Body, oracle: &solidcraft_kernel::B
     };
     let ((c, o), (oc, oo)) = (kinds(chamfered), kinds(oracle));
     assert!(o == oo && c >= 1 && c <= oc, "{what}: {c} cones and {o} other faces, the oracle {oc} and {oo}");
-    let (a, oa) = (solidcraft_kernel::measure(chamfered).unwrap().area, solidcraft_kernel::measure(oracle).unwrap().area);
+    let (a, oa) = (forma_kernel::measure(chamfered).unwrap().area, forma_kernel::measure(oracle).unwrap().area);
     assert!((a - oa).abs() < 1e-6 * oa, "{what}: area {a}, the oracle's {oa}");
 }
 
@@ -1569,7 +1569,7 @@ fn same_faces(chamfered: &solidcraft_kernel::Body, oracle: &solidcraft_kernel::B
 /// left standing in its own hollow.
 fn faces_inside_the_countersink(s: &Session, b: &str, foot: f64, gap: f64) -> Vec<u32> {
     let st = s.model.state();
-    let mesh = st.body(b).unwrap().body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap();
+    let mesh = st.body(b).unwrap().body.mesh(&forma_kernel::MeshTolerance::chord(1e-3)).unwrap();
     let above = |p: &Vec3| p.z - (30.0 - foot + p.x.det_hypot(p.y));
     let mut faces: std::collections::BTreeMap<u32, bool> = std::collections::BTreeMap::new();
     for (t, &f) in mesh.triangles.iter().zip(&mesh.tri_face) {
@@ -1613,7 +1613,7 @@ fn a_chamfer_on_a_threaded_holes_rim_is_the_countersink_of_the_bore_before_the_t
         let (st, ost) = (s.model.state(), oracle.model.state());
         let (body, cut) = (&st.body("Block").unwrap().body, &ost.body("Block").unwrap().body);
         same_faces(body, cut, &format!("d {d}"));
-        assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "d {d}: the chamfered block fails the check");
+        assert!(forma_kernel::failing_check(body).unwrap().passed(), "d {d}: the chamfered block fails the check");
         assert_eq!(faces_inside_the_countersink(&s, "Block", r + d, 1e-3), Vec::<u32>::new(), "d {d}");
     }
 }
@@ -1648,7 +1648,7 @@ fn a_chamfer_on_a_threaded_bosss_rim_is_the_shafts_chamfer_before_the_thread() {
         let (st, ost) = (s.model.state(), oracle.model.state());
         let (body, cut) = (&st.body("Boss").unwrap().body, &ost.body("Boss").unwrap().body);
         same_faces(body, cut, &format!("boss d {d}"));
-        assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "d {d}: the chamfered boss fails the check");
+        assert!(forma_kernel::failing_check(body).unwrap().passed(), "d {d}: the chamfered boss fails the check");
     }
 }
 
@@ -1692,7 +1692,7 @@ fn a_chamfer_on_a_threaded_holes_rim_off_the_origin_is_its_own_countersink() {
     let (st, ost) = (s.model.state(), oracle.model.state());
     let (body, cut) = (&st.body("Block").unwrap().body, &ost.body("Block").unwrap().body);
     same_faces(body, cut, "rim off the origin");
-    assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "the chamfered block fails the check");
+    assert!(forma_kernel::failing_check(body).unwrap().passed(), "the chamfered block fails the check");
 }
 
 /// An M10 bolt 30 long threaded over its whole length, `extra` its Thread's own options: the
@@ -1747,7 +1747,7 @@ fn an_m10_bolts_end_chamfer_trims_its_thread_by_one_construction() {
         let (st, ost) = (s.model.state(), oracle.model.state());
         let (body, cut) = (&st.body("Bolt").unwrap().body, &ost.body("Bolt").unwrap().body);
         same_faces(body, cut, what);
-        assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "{what}: the bolt fails the check");
+        assert!(forma_kernel::failing_check(body).unwrap().passed(), "{what}: the bolt fails the check");
     }
 }
 
@@ -1777,7 +1777,7 @@ fn an_m10_tapped_holes_entry_chamfer_trims_its_thread_by_one_construction() {
         let (st, ost) = (s.model.state(), oracle.model.state());
         let (body, cut) = (&st.body("Block").unwrap().body, &ost.body("Block").unwrap().body);
         same_faces(body, cut, what);
-        assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "{what}: the block fails the check");
+        assert!(forma_kernel::failing_check(body).unwrap().passed(), "{what}: the block fails the check");
         assert_eq!(faces_inside_the_countersink(s, "Block", r + d, 1e-3), Vec::<u32>::new(), "{what}");
     }
 }
@@ -1818,7 +1818,7 @@ fn a_chamfer_after_a_thread_past_its_grooves_square_end_is_the_countersink() {
     assert!(((plain - got) - (plain - want)).abs() < 1e-5 * (plain - want), "the chamfer leaves {got}, the countersink {want}");
     let ring = PI * d * d * (r + d / 3.0);
     assert!(plain - got > 0.0 && plain - got <= ring * (1.0 + 1e-6), "took off {}, the ring {ring}", plain - got);
-    assert!(solidcraft_kernel::failing_check(&s.model.state().body("Lid").unwrap().body).unwrap().passed());
+    assert!(forma_kernel::failing_check(&s.model.state().body("Lid").unwrap().body).unwrap().passed());
 }
 
 /// A chamfer on #12993's tapped hole too large for the top face, 10 mm (its foot r + 10 = 15.05
@@ -1857,7 +1857,7 @@ fn a_threaded_rims_chamfer_below_a_counterbore_does_not_notch_its_wall() {
     let oracle = countersunk_at(block(), [0.0, 0.0, 25.0], 1.0, r + d, 0.1);
     let (got, want) = (exact_volume(&s, "Block"), exact_volume(&oracle, "Block"));
     assert!(((plain - got) - (plain - want)).abs() < 1e-5 * (plain - want), "the chamfer leaves {got}, the countersink {want}");
-    assert!(solidcraft_kernel::failing_check(&s.model.state().body("Block").unwrap().body).unwrap().passed());
+    assert!(forma_kernel::failing_check(&s.model.state().body("Block").unwrap().body).unwrap().passed());
     // the largest that fits is where the margin's reach r + 1.125 d meets the wall at 6.2:
     // (6.2 - 5.0528) / 1.125 = 1.0197
     let e = chamfer_refused(&mut block(), [0.0, 5.1, 25.0], 1.1, "d 1.1 below the counterbore");
@@ -1891,7 +1891,7 @@ fn a_chamfer_before_the_thread_trims_the_thread_as_the_countersink_of_the_thread
     let (st, ost) = (s.model.state(), oracle.model.state());
     let (body, cut) = (&st.body("Block").unwrap().body, &ost.body("Block").unwrap().body);
     same_faces(body, cut, "chamfer before the thread");
-    assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "the chamfered, threaded block fails the check");
+    assert!(forma_kernel::failing_check(body).unwrap().passed(), "the chamfered, threaded block fails the check");
     assert_eq!(faces_inside_the_countersink(&s, "Block", r + d, 1e-3), Vec::<u32>::new(), "no closed loop of thread in the chamfer");
 }
 
@@ -1924,7 +1924,7 @@ fn a_chamfer_before_the_thread_on_a_boss_trims_the_thread_as_the_shafts_chamfer(
     let (st, ost) = (s.model.state(), oracle.model.state());
     let (body, cut) = (&st.body("Boss").unwrap().body, &ost.body("Boss").unwrap().body);
     same_faces(body, cut, "boss chamfer before the thread");
-    assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "the chamfered, threaded boss fails the check");
+    assert!(forma_kernel::failing_check(body).unwrap().passed(), "the chamfered, threaded boss fails the check");
 }
 
 /// #12993's block as its report built it: a 30 mm square sketched about the origin with a
@@ -1974,7 +1974,7 @@ fn a_chamfer_moved_after_the_thread_of_its_hole_builds_the_countersink() {
         let (st, ost) = (s.model.state(), oracle.model.state());
         let (body, cut) = (&st.body("Block").unwrap().body, &ost.body("Block").unwrap().body);
         same_faces(body, cut, &format!("moving {moved}"));
-        assert!(solidcraft_kernel::failing_check(body).unwrap().passed(), "moving {moved}: the block fails the check");
+        assert!(forma_kernel::failing_check(body).unwrap().passed(), "moving {moved}: the block fails the check");
         assert_eq!(faces_inside_the_countersink(&s, "Block", r + d, 1e-3), Vec::<u32>::new(), "moving {moved}");
     }
 }
@@ -2009,7 +2009,7 @@ fn an_older_designs_custom_threads_open_and_build_as_they_did() {
     }
     let size = old["text_params"].as_array_mut().unwrap().iter_mut().find(|p| p["name"] == "Size").unwrap();
     size["text"] = json!("C12x1.75x60");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     let errors: Vec<&String> = reopened.model.results.iter().filter_map(|r| r.error.as_ref()).collect();
     assert!(errors.is_empty(), "{errors:?}");
     for (body, r, len, d, p, angle) in [("A", 5.0, 15.0, 10.0, 1.5, 90.0), ("B", 6.0, 14.0, 12.0, 1.75, 60.0)] {
@@ -2045,7 +2045,7 @@ fn ext_turn_at(d: f64, p: f64, rs: f64, angle: f64) -> f64 {
 /// The SMLib volume of a body (exact surfaces), for closed-form checks.
 fn exact_volume(s: &Session, b: &str) -> f64 {
     let st = s.model.state();
-    st.body(b).map(|mb| solidcraft_kernel::measure(&mb.body).unwrap().volume).unwrap_or(0.0)
+    st.body(b).map(|mb| forma_kernel::measure(&mb.body).unwrap().volume).unwrap_or(0.0)
 }
 
 /// The radii of a body's cylindrical faces about the z axis, from their exact surfaces: after a
@@ -2054,8 +2054,8 @@ fn cylinder_radii(s: &Session, b: &str) -> Vec<f64> {
     let st = s.model.state();
     let body = &st.body(b).unwrap().body;
     (0..body.face_count())
-        .filter_map(|f| match solidcraft_kernel::face_surface(body, f) {
-            Some(solidcraft_kernel::FaceSurface::Cylinder { axis, radius, .. }) if axis.z.abs() > 1.0 - 1e-9 => Some(radius),
+        .filter_map(|f| match forma_kernel::face_surface(body, f) {
+            Some(forma_kernel::FaceSurface::Cylinder { axis, radius, .. }) if axis.z.abs() > 1.0 - 1e-9 => Some(radius),
             _ => None,
         })
         .collect()
@@ -2121,9 +2121,9 @@ fn volume_between(s: &Session, b: &str, (z0, z1): (f64, f64), quadrant: Option<(
         cuts.push((on(Vec3::ZERO, Vec3::new(0.0, 1.0, 0.0)), y));
     }
     for (plane, positive) in cuts {
-        part = solidcraft_kernel::half_space(&part, &plane, positive).unwrap().0.unwrap();
+        part = forma_kernel::half_space(&part, &plane, positive).unwrap().0.unwrap();
     }
-    solidcraft_kernel::measure(&part).unwrap().volume
+    forma_kernel::measure(&part).unwrap().volume
 }
 
 /// #11610: a boss standing on a flat plate. The groove reaches the plate at every angle of the
@@ -2363,7 +2363,7 @@ fn a_pick_on_a_rim_of_a_boss_threads_the_boss_at_every_size() {
         // The face at the pick is the boss's cylinder, over its whole extent z0..z0 + top.
         let found = {
             let st = s.model.state();
-            solidcraft_kernel::cylinder_face_at(&st.body("Part").unwrap().body, pick)
+            forma_kernel::cylinder_face_at(&st.body("Part").unwrap().body, pick)
         };
         let Some(c) = found else {
             refused.push(format!("{row}: no cylindrical face at {pick:?}"));
@@ -2458,9 +2458,9 @@ fn a_mid_face_pick_between_two_free_ends_needs_from() {
     let body = &st.body("Part").unwrap().body;
     let ring = |z: f64| (0..36).map(|i| (i as f64 * 10.0).to_radians()).map(move |a| Vec3::new(4.9 * a.det_cos(), 4.9 * a.det_sin(), z));
     let rings = |z0: f64, z1: f64| (0..=40).map(move |i| z0 + (z1 - z0) * i as f64 / 40.0).flat_map(ring);
-    assert!(rings(0.5, 14.0).all(|q| body.classify_point(q).unwrap() == solidcraft_kernel::PointClass::Inside), "the bottom half is cut");
+    assert!(rings(0.5, 14.0).all(|q| body.classify_point(q).unwrap() == forma_kernel::PointClass::Inside), "the bottom half is cut");
     assert!(
-        rings(16.0, 29.5).filter(|q| body.classify_point(*q).unwrap() == solidcraft_kernel::PointClass::Outside).count() > 100,
+        rings(16.0, 29.5).filter(|q| body.classify_point(*q).unwrap() == forma_kernel::PointClass::Outside).count() > 100,
         "the top half is not threaded"
     );
 }
@@ -2572,7 +2572,7 @@ fn a_modelled_offset_thread_leaves_its_start_plain() {
     assert!(body.validity().is_empty());
     let ring = |z: f64| (0..36).map(|i| (i as f64 * 10.0).to_radians()).map(move |a| Vec3::new(4.9 * a.det_cos(), 4.9 * a.det_sin(), z));
     let rings = |z0: f64, z1: f64| (0..=40).map(move |i| z0 + (z1 - z0) * i as f64 / 40.0).flat_map(ring);
-    let inside = |q: Vec3| body.classify_point(q).unwrap() == solidcraft_kernel::PointClass::Inside;
+    let inside = |q: Vec3| body.classify_point(q).unwrap() == forma_kernel::PointClass::Inside;
     assert!(rings(25.0 + w + 0.1, 29.9).all(inside), "the offset at the top is cut");
     assert!(rings(0.1, 10.0 - w - 0.1).all(inside), "the bottom past the thread is cut");
     assert!(rings(11.0, 24.0).filter(|q| !inside(*q)).count() > 100, "the band 10..25 is not threaded");
@@ -2592,7 +2592,7 @@ fn an_offset_threads_runout_stays_at_its_inner_end() {
     assert!(body.validity().is_empty());
     let ring = |z: f64| (0..36).map(|i| (i as f64 * 10.0).to_radians()).map(move |a| Vec3::new(4.9 * a.det_cos(), 4.9 * a.det_sin(), z));
     let rings = |z0: f64, z1: f64| (0..=20).map(move |i| z0 + (z1 - z0) * i as f64 / 20.0).flat_map(ring);
-    let inside = |q: Vec3| body.classify_point(q).unwrap() == solidcraft_kernel::PointClass::Inside;
+    let inside = |q: Vec3| body.classify_point(q).unwrap() == forma_kernel::PointClass::Inside;
     assert!(rings(25.0 + w + 0.1, 29.9).all(inside), "the offset at the top is cut");
     assert!(rings(8.0, 10.0 - w - 0.1).filter(|q| !inside(*q)).count() > 10, "no runout below the threaded length");
 }
@@ -2633,7 +2633,7 @@ fn an_offset_tapped_thread_starts_below_the_holes_mouth() {
         (0..=10)
             .map(|i| 19.9 - (2.9 - w - 0.1) * i as f64 / 10.0)
             .flat_map(ring)
-            .all(|q| body.classify_point(q).unwrap() == solidcraft_kernel::PointClass::Inside)
+            .all(|q| body.classify_point(q).unwrap() == forma_kernel::PointClass::Inside)
     );
 }
 
@@ -2681,10 +2681,10 @@ fn an_offset_is_refused_with_its_reason() {
         p
     };
     for (extra, reason) in [
-        (json!({"offset": -1}), solidcraft_doc::THREAD_OFFSET_NEGATIVE),
+        (json!({"offset": -1}), forma_doc::THREAD_OFFSET_NEGATIVE),
         (json!({"offset": 30}), "leaves nothing to thread"),
         (json!({"offset": 31}), "leaves nothing to thread"),
-        (json!({"offset": 2, "modeled": true, "tip": "start"}), solidcraft_doc::THREAD_OFFSET_WITH_TIP),
+        (json!({"offset": 2, "modeled": true, "tip": "start"}), forma_doc::THREAD_OFFSET_WITH_TIP),
         (json!({"offset": 5, "up_to": {"origin": [0, 0, 27], "normal": [0, 0, 1]}}), "past its offset"),
     ] {
         let before = s.doc.to_json();
@@ -2697,7 +2697,7 @@ fn an_offset_is_refused_with_its_reason() {
     run(&mut s, "solid.thread", with(json!({"offset": "lead_in", "name": "Lead-in"})));
     let changed = s.execute("parameters.change", &json!({"name": "lead_in", "expression": "-1 mm"}));
     let errors: Vec<String> = s.model.results.iter().filter_map(|r| r.error.clone()).chain(changed.err().map(|e| e.to_string())).collect();
-    assert!(errors.iter().any(|e| e.contains(solidcraft_doc::THREAD_OFFSET_NEGATIVE)), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains(forma_doc::THREAD_OFFSET_NEGATIVE)), "{errors:?}");
     // A taper pipe thread's standard diameter is set at the pipe's end: no offset (cosmetic too).
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius": 20.955 / 2.0, "height": 30, "body_name": "Pipe"}));
@@ -2720,7 +2720,7 @@ fn a_zero_offset_builds_exactly_what_no_offset_does() {
         run(&mut s, "solid.thread", p);
         s
     };
-    let bytes = |s: &Session| solidcraft_kernel::encode_native_body(&s.model.state().body("Rod").unwrap().body).unwrap();
+    let bytes = |s: &Session| forma_kernel::encode_native_body(&s.model.state().body("Rod").unwrap().body).unwrap();
     let (plain, zero) = (build(true, None), build(true, Some("0 mm")));
     assert!(bytes(&plain) == bytes(&zero), "a zero offset changed the modelled body");
     let (mut plain, mut zero) = (build(false, None), build(false, Some("0 mm")));
@@ -2844,7 +2844,7 @@ fn a_custom_v90_thread_is_cut_to_its_profile() {
 /// design is left as it was.
 #[test]
 fn a_cosmetic_custom_thread_is_listed_with_its_designation() {
-    use solidcraft_doc::thread_forms::{ThreadHand, ThreadItem};
+    use forma_doc::thread_forms::{ThreadHand, ThreadItem};
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius": 5, "height": 12, "body_name": "Shaft"}));
     let before = s.doc.to_json();
@@ -2862,11 +2862,11 @@ fn a_cosmetic_custom_thread_is_listed_with_its_designation() {
     let value: Value = serde_json::from_str(&saved).unwrap();
     let feature = value["features"].as_array().unwrap().last().unwrap();
     assert_eq!((&feature["series"], &feature["designation"]), (&json!("custom"), &json!("custom tr 10 x 1.5")));
-    listed(&Session::new(solidcraft_doc::Document::from_json(&saved).unwrap()));
-    let mut s = Session::new(solidcraft_doc::Document::from_json(&before).unwrap());
+    listed(&Session::new(forma_doc::Document::from_json(&saved).unwrap()));
+    let mut s = Session::new(forma_doc::Document::from_json(&before).unwrap());
     let e = s.execute("solid.thread", &json!({"face": [5, 0, 6], "series": "custom"})).unwrap_err().to_string();
     assert!(e.contains("a custom thread needs its profile, diameter and pitch"), "{e}");
-    let why = solidcraft_doc::read_thread("Custom 10x1x95").unwrap_err();
+    let why = forma_doc::read_thread("Custom 10x1x95").unwrap_err();
     assert!(why.contains("angle"), "{why}");
     for modeled in [false, true] {
         let asked = json!({"face": [5, 0, 6], "designation": "Custom 10x1x95", "modeled": modeled});
@@ -2885,16 +2885,16 @@ fn a_cosmetic_custom_thread_is_listed_with_its_designation() {
 /// service writes it, of the series custom.
 #[test]
 fn a_tapped_hole_takes_a_custom_thread_drilled_to_its_basic_minor_diameter() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 20, "width": 20, "height": 10, "body_name": "Plate"}));
     let before = s.doc.to_json();
     let made = run(&mut s, "solid.hole", json!({"position": [10, 10, 10], "direction": [0, 0, -1], "thread": "Custom 10x1x90"}));
-    let solidcraft_doc::FeatureKind::Hole { diameter, thread, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
+    let forma_doc::FeatureKind::Hole { diameter, thread, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
         panic!("expected a hole");
     };
     assert_eq!(thread.as_deref(), Some("Custom 10x1x90"));
-    let drill = s.doc.eval(diameter, solidcraft_doc::expr::Kind::Length).unwrap();
+    let drill = s.doc.eval(diameter, forma_doc::expr::Kind::Length).unwrap();
     assert!((drill - 9.375).abs() < 1e-9, "the basic minor diameter: {drill}");
     let through = 20.0 * 20.0 * 10.0 - PI * (9.375f64 / 2.0).det_powi(2) * 10.0;
     assert!((exact_volume(&s, "Plate") - through).abs() < 1e-3, "{}", exact_volume(&s, "Plate"));
@@ -2903,7 +2903,7 @@ fn a_tapped_hole_takes_a_custom_thread_drilled_to_its_basic_minor_diameter() {
     assert_eq!((t.designation.as_str(), t.series, t.internal), ("Custom 10x1x90", ThreadItem::Custom, true));
     assert!((t.major_diameter - 10.0).abs() < 1e-12 && (t.pitch - 1.0).abs() < 1e-12, "{t:?}");
     for (drill, accepted) in [(9.375, true), (9.4, false), (9.3, false)] {
-        let mut s = Session::new(solidcraft_doc::Document::from_json(&before).unwrap());
+        let mut s = Session::new(forma_doc::Document::from_json(&before).unwrap());
         let asked = json!({"position": [10, 10, 10], "direction": [0, 0, -1], "thread": "Custom 10x1x90", "diameter": drill});
         match s.execute("solid.hole", &asked) {
             Ok(_) => assert!(accepted, "{drill} mm was taken"),
@@ -2929,8 +2929,8 @@ fn a_left_handed_thread_turns_the_other_way() {
                 let a0 = *i as f64 * 10f64.to_radians();
                 let z0 = 4.5;
                 let probe = |a: f64| Vec3::new(r * (a0 + a).det_cos(), r * (a0 + a).det_sin(), z0 + sign * p * a / std::f64::consts::TAU);
-                body.classify_point(probe(0.0)).unwrap() == solidcraft_kernel::PointClass::Outside
-                    && (1..12).all(|k| body.classify_point(probe(k as f64 * 0.5)).unwrap() == solidcraft_kernel::PointClass::Outside)
+                body.classify_point(probe(0.0)).unwrap() == forma_kernel::PointClass::Outside
+                    && (1..12).all(|k| body.classify_point(probe(k as f64 * 0.5)).unwrap() == forma_kernel::PointClass::Outside)
             })
             .count()
     };
@@ -2964,8 +2964,8 @@ fn a_format_39_left_hand_thread_and_tapped_hole_open_left_handed() {
     run(&mut s, "solid.hole", json!({"position": [20, 30, 12], "thread": "M6", "depth": 8, "hand": "left"}));
     run(&mut s, "solid.cylinder", json!({"radius": 5, "height": 9, "base": [80, 0, 0], "body_name": "Shaft", "operation": "new"}));
     run(&mut s, "solid.thread", json!({"face": [85, 0, 4.5], "designation": "M10", "hand": "left"}));
-    let hands = |s: &Session| -> Vec<solidcraft_doc::thread_forms::ThreadHand> { s.model.state().threads.iter().map(|t| t.hand).collect() };
-    let left = solidcraft_doc::thread_forms::ThreadHand::Left;
+    let hands = |s: &Session| -> Vec<forma_doc::thread_forms::ThreadHand> { s.model.state().threads.iter().map(|t| t.hand).collect() };
+    let left = forma_doc::thread_forms::ThreadHand::Left;
     assert_eq!(hands(&s), [left, left]);
     // What format 39 wrote: the direction as `handedness`, no pending changes.
     let mut v: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
@@ -2976,7 +2976,7 @@ fn a_format_39_left_hand_thread_and_tapped_hole_open_left_handed() {
             f["handedness"] = h;
         }
     }
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&v.to_string()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&v.to_string()).unwrap());
     assert_eq!(hands(&reopened), [left, left]);
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 60, "width": 60, "height": 12}));
@@ -2996,7 +2996,7 @@ fn a_format_39_left_hand_thread_and_tapped_hole_open_left_handed() {
 #[test]
 fn a_tapped_holes_class_is_saved_and_kept_through_an_edit() {
     let class_of = |s: &Session, id: u64| match &s.doc.feature(id).unwrap().kind {
-        solidcraft_doc::FeatureKind::Hole { thread_class, .. } => thread_class.clone(),
+        forma_doc::FeatureKind::Hole { thread_class, .. } => thread_class.clone(),
         _ => panic!("expected a hole"),
     };
     let mut s = Session::default();
@@ -3017,7 +3017,7 @@ fn a_tapped_holes_class_is_saved_and_kept_through_an_edit() {
     let unified = json!({"position": [20, 30, 12], "thread": "1/4-20 UNC", "depth": 11});
     run(&mut s, "timeline.redefine", json!({"feature": hole, "command": "solid.hole", "params": unified}));
     assert_eq!(class_of(&s, hole), None, "a 1/4-20 UNC hole doesn't take 6H: dropped with the size");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()));
     for (params, why) in [
         (json!({"position": [40, 30, 12], "depth": 10, "diameter": 6, "thread_class": "6H"}), "`thread_class` needs `thread` (a tapped hole)"),
@@ -3034,7 +3034,7 @@ fn a_tapped_holes_class_is_saved_and_kept_through_an_edit() {
     let mut v: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     let saved = v["features"].as_array_mut().unwrap().iter_mut().find(|f| f["id"] == json!(hole)).unwrap();
     saved["thread_class"] = json!("6H");
-    let edited = Session::new(solidcraft_doc::Document::from_json(&v.to_string()).unwrap());
+    let edited = Session::new(forma_doc::Document::from_json(&v.to_string()).unwrap());
     let failed: Vec<&String> = edited.model.results.iter().filter_map(|r| r.error.as_ref()).collect();
     assert!(failed.iter().any(|e| e.contains("a Unified tapped hole's class is 1B, 2B or 3B")), "{failed:?}");
 }
@@ -3046,7 +3046,7 @@ fn a_tapped_holes_class_is_saved_and_kept_through_an_edit() {
 #[test]
 fn a_tapped_holes_class_is_kept_through_an_edit_to_a_text_parameter() {
     let class_of = |s: &Session, id: u64| match &s.doc.feature(id).unwrap().kind {
-        solidcraft_doc::FeatureKind::Hole { thread_class, .. } => thread_class.clone(),
+        forma_doc::FeatureKind::Hole { thread_class, .. } => thread_class.clone(),
         _ => panic!("expected a hole"),
     };
     let mut s = Session::default();
@@ -3081,7 +3081,7 @@ fn a_tapped_holes_class_is_kept_through_an_edit_to_a_text_parameter() {
 #[test]
 fn a_unified_tapped_hole_takes_the_classes_the_catalogue_gives_its_size() {
     let class_of = |s: &Session, id: u64| match &s.doc.feature(id).unwrap().kind {
-        solidcraft_doc::FeatureKind::Hole { thread_class, .. } => thread_class.clone(),
+        forma_doc::FeatureKind::Hole { thread_class, .. } => thread_class.clone(),
         k => panic!("{k:?}"),
     };
     let mut s = Session::default();
@@ -3099,7 +3099,7 @@ fn a_unified_tapped_hole_takes_the_classes_the_catalogue_gives_its_size() {
         let id = run(&mut s, "solid.hole", p)["feature"].as_u64().unwrap();
         assert_eq!(class_of(&s, id).as_deref(), Some(class), "{thread}");
     }
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()));
     assert_eq!(reopened.model.state().threads.len(), 3);
 }
@@ -3239,8 +3239,8 @@ fn a_chamfered_tip_tapers_the_last_teeth() {
     let nut = &st.body("Nut").unwrap().body;
     assert!(nut.validity().is_empty());
     let cones: Vec<f64> = (0..nut.face_count())
-        .filter_map(|f| match solidcraft_kernel::face_surface(nut, f) {
-            Some(solidcraft_kernel::FaceSurface::Cone { axis, half_angle, .. }) if axis.z.abs() > 1.0 - 1e-9 => Some(half_angle),
+        .filter_map(|f| match forma_kernel::face_surface(nut, f) {
+            Some(forma_kernel::FaceSurface::Cone { axis, half_angle, .. }) if axis.z.abs() > 1.0 - 1e-9 => Some(half_angle),
             _ => None,
         })
         .collect();
@@ -3314,8 +3314,8 @@ fn a_chamfered_start_of_a_thread_in_a_through_hole_countersinks_its_entry() {
     let faces = body.faces(1e-4).unwrap();
     let cones: Vec<(f64, f64)> = faces
         .iter()
-        .filter_map(|f| match solidcraft_kernel::face_surface(body, f.index) {
-            Some(solidcraft_kernel::FaceSurface::Cone { axis, half_angle, .. }) if axis.z.abs() > 1.0 - 1e-9 => Some((half_angle, f.centroid.z)),
+        .filter_map(|f| match forma_kernel::face_surface(body, f.index) {
+            Some(forma_kernel::FaceSurface::Cone { axis, half_angle, .. }) if axis.z.abs() > 1.0 - 1e-9 => Some((half_angle, f.centroid.z)),
             _ => None,
         })
         .collect();
@@ -3424,7 +3424,7 @@ fn a_saved_segmented_thread_flank_pick_does_not_select_a_different_face() {
         if tip != "none" {
             thread["tip"] = json!(tip);
         }
-        let mut saved: Value = serde_json::from_str(&solidcraft_doc::Document::default().to_json()).unwrap();
+        let mut saved: Value = serde_json::from_str(&forma_doc::Document::default().to_json()).unwrap();
         saved["features"] = json!([
             {
                 "axis": [0, 0, 1], "base": [0, 0, 0], "body_names": ["Shaft"], "height": "12",
@@ -3434,12 +3434,12 @@ fn a_saved_segmented_thread_flank_pick_does_not_select_a_different_face() {
         ]);
         saved["next_id"] = json!(3);
         saved["params"] = json!([]);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+        let mut reopened = Session::new(forma_doc::Document::from_json(&saved.to_string()).unwrap());
         let check_picks = |session: &Session| {
             let rebuilt = session.model.state();
             let shaft = rebuilt.body("Shaft").unwrap();
             for (name, pick) in &picks {
-                let (face, point) = solidcraft_doc::naming::face_on_body(shaft, name, *pick).unwrap();
+                let (face, point) = forma_doc::naming::face_on_body(shaft, name, *pick).unwrap();
                 assert!(point.dist(*pick) < 0.01, "{tip}: {name} must stay on its original flank: {point:?}");
                 assert!(
                     matches!(
@@ -3459,10 +3459,10 @@ fn a_saved_segmented_thread_flank_pick_does_not_select_a_different_face() {
                 "params": {"face": [5, 0, 6], "designation": "M10x1.5", "modeled": true, "tip": tip}
             }),
         );
-        assert!(matches!(reopened.doc.feature(2).unwrap().kind, solidcraft_doc::FeatureKind::Thread { continuous_flanks: false, .. }));
+        assert!(matches!(reopened.doc.feature(2).unwrap().kind, forma_doc::FeatureKind::Thread { continuous_flanks: false, .. }));
         check_picks(&reopened);
-        let saved_again = solidcraft_doc::Document::from_json(&reopened.doc.to_json()).unwrap();
-        assert!(matches!(saved_again.feature(2).unwrap().kind, solidcraft_doc::FeatureKind::Thread { continuous_flanks: false, .. }));
+        let saved_again = forma_doc::Document::from_json(&reopened.doc.to_json()).unwrap();
+        assert!(matches!(saved_again.feature(2).unwrap().kind, forma_doc::FeatureKind::Thread { continuous_flanks: false, .. }));
     }
 }
 
@@ -3479,7 +3479,7 @@ fn a_modelled_thread_keeps_each_flank_as_one_face() {
         let st = s.model.state();
         let shaft = st.body("Shaft").unwrap();
         let body = &shaft.body;
-        let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap();
+        let mesh = body.mesh(&forma_kernel::MeshTolerance::chord(0.01)).unwrap();
         let record = body.record();
         let flanks: Vec<usize> = record
             .faces
@@ -3492,21 +3492,21 @@ fn a_modelled_thread_keeps_each_flank_as_one_face() {
             .map(|(i, _)| i)
             .collect();
         assert_eq!(flanks.len(), 2, "one selectable face per flank, independent of the turn count");
-        let names = solidcraft_doc::naming::face_names(shaft);
+        let names = forma_doc::naming::face_names(shaft);
         let picks: Vec<_> = flanks
             .iter()
             .map(|&flank| {
                 assert!(mesh.tri_face.iter().any(|f| *f as usize == flank), "flank {flank} must tessellate");
-                (names[flank].clone(), solidcraft_doc::naming::face_spot(shaft, flank).unwrap().point)
+                (names[flank].clone(), forma_doc::naming::face_spot(shaft, flank).unwrap().point)
             })
             .collect();
         // The named picks downstream face commands store must still find the same kind of face
         // after the history is serialized and rebuilt, including the reordered chamfer cuts.
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let rebuilt = reopened.model.state();
         let shaft = rebuilt.body("Shaft").unwrap();
         for (name, point) in picks {
-            let (face, found) = solidcraft_doc::naming::face_on_body(shaft, &name, point).unwrap();
+            let (face, found) = forma_doc::naming::face_on_body(shaft, &name, point).unwrap();
             assert!(found.dist(point) < 1e-6, "the saved flank pick must remain on its named face: {name}");
             assert!(matches!(
                 shaft.body.record().faces[face].surface,
@@ -3524,7 +3524,7 @@ fn offset_face_moves_a_named_m10_flank_and_reopens() {
     run(&mut s, "solid.thread", json!({"face": [5, 0, 3], "designation": "M10", "modeled": true}));
 
     let state = s.model.state();
-    let face = solidcraft_doc::naming::locate_one(&state, Some("Rod"), "F2:face:9").unwrap().face;
+    let face = forma_doc::naming::locate_one(&state, Some("Rod"), "F2:face:9").unwrap().face;
     let rod = &state.body("Rod").unwrap().body;
     assert!(matches!(rod.record().faces[face].surface, Surface::Sweep { .. }), "the replay picks an exact screw flank");
     let area = rod.face_area(face).unwrap().unwrap();
@@ -3555,7 +3555,7 @@ fn offset_face_moves_a_named_m10_flank_and_reopens() {
         );
     };
     check_solid(&s, "after offset");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check_solid(&reopened, "after reopen");
     let reopened_volume = exact_volume(&reopened, "Rod");
     assert!((reopened_volume - after).abs() <= 1e-6 * after, "volume before and after reopening: {after}, {reopened_volume}");
@@ -3576,7 +3576,7 @@ fn an_outward_thread_offset_crosses_the_round_seam_and_reopens() {
 #[cfg(feature = "solidcore")]
 /// Move both flanks, the lands, the circular round and the flat top as one selection.
 fn check_rounded_thread_offset(distance: f64) {
-    use solidcraft_kernel::api::record::brep::{Loop, Surface};
+    use forma_kernel::api::record::brep::{Loop, Surface};
 
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius": 10, "height": 15, "body_name": "Rod"}));
@@ -3586,15 +3586,15 @@ fn check_rounded_thread_offset(distance: f64) {
     let (picks, model_tolerance) = {
         let state = s.model.state();
         let body = state.body("Rod").unwrap();
-        let bottom = solidcraft_doc::naming::locate_one(&state, Some("Rod"), "F1:bottom").unwrap().face;
+        let bottom = forma_doc::naming::locate_one(&state, Some("Rod"), "F1:bottom").unwrap().face;
         let picks: Vec<_> =
-            solidcraft_doc::naming::face_names(body).iter().enumerate().filter(|(index, _)| *index != bottom).map(|(_, name)| name.clone()).collect();
+            forma_doc::naming::face_names(body).iter().enumerate().filter(|(index, _)| *index != bottom).map(|(_, name)| name.clone()).collect();
         (picks, body.body.record().tolerance)
     };
     run(&mut s, "solid.offset_face", json!({"body": "Rod", "faces": picks, "distance": distance.to_string()}));
     let after = exact_volume(&s, "Rod");
     assert!((after - before) * distance > 0.0, "offset {distance}: volume {before} to {after}");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let reopened_volume = exact_volume(&reopened, "Rod");
     assert!((reopened_volume - after).abs() <= 1e-6 * after, "volume {after} after reopen {reopened_volume}");
     for session in [&s, &reopened] {
@@ -3655,7 +3655,7 @@ fn check_rounded_thread_offset(distance: f64) {
 /// round meets that plane on a circle of radius 5 - 2, also after both move.
 #[test]
 fn the_rounded_thread_meets_the_offset_sleeve_cap_on_its_contact_circle() {
-    use solidcraft_kernel::api::record::brep::{Curve, Loop, Surface, blend::BlendDefinition};
+    use forma_kernel::api::record::brep::{Curve, Loop, Surface, blend::BlendDefinition};
 
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius": 5, "height": 7.5, "body_name": "Rod"}));
@@ -3668,7 +3668,7 @@ fn the_rounded_thread_meets_the_offset_sleeve_cap_on_its_contact_circle() {
     let picks: Vec<_> = {
         let state = s.model.state();
         let sleeve = state.body("Sleeve").unwrap();
-        let names = solidcraft_doc::naming::face_names(sleeve);
+        let names = forma_doc::naming::face_names(sleeve);
         sleeve
             .body
             .record()
@@ -3688,7 +3688,7 @@ fn the_rounded_thread_meets_the_offset_sleeve_cap_on_its_contact_circle() {
             .collect()
     };
     run(&mut s, "solid.offset_face", json!({"body": "Sleeve", "faces": picks, "distance": "-0.10"}));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     for model in [&s, &reopened] {
         assert!(model.model.results.iter().all(|feature| feature.error.is_none()));
         let state = model.model.state();
@@ -3724,7 +3724,7 @@ fn offset_face_moves_a_thread_flank_beside_root_pieces_a_few_roundings_apart() {
         run(&mut s, "solid.cylinder", rod);
         run(&mut s, "solid.thread", json!({"face": pick, "designation": designation, "modeled": true}));
         let state = s.model.state();
-        let flank = solidcraft_doc::naming::locate_one(&state, Some("Rod"), face).unwrap().face;
+        let flank = forma_doc::naming::locate_one(&state, Some("Rod"), face).unwrap().face;
         let body = &state.body("Rod").unwrap().body;
         assert!(matches!(body.record().faces[flank].surface, Surface::Sweep { .. }), "{face} is a flank of the groove");
         let area = body.face_area(flank).unwrap().unwrap();
@@ -3947,7 +3947,7 @@ fn a_modelled_tapped_hole_stops_clear_of_its_bottom_or_fades_out_before_it() {
     assert!(v1 < v2 && v2 < v0, "drilled {v0}, square {v1}, fade {v2}");
     // The groove never reaches the drill point: the bottom's cone is the drilled one.
     assert!(square.model.state().threads.is_empty(), "a modelled thread is cut, not listed");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&fade.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&fade.doc.to_json()).unwrap());
     assert!((exact_volume(&reopened, "Plate") - v2).abs() < 1e-6);
 
     let mut s = Session::default();
@@ -4003,7 +4003,7 @@ fn a_tapped_hole_given_no_diameter_drills_the_tap_makers_drill() {
     let mut drilled = |p: Value| {
         let id = run(&mut s, "solid.hole", p)["feature"].as_u64().unwrap();
         match &s.doc.feature(id).unwrap().kind {
-            solidcraft_doc::FeatureKind::Hole { diameter, .. } => diameter.to_string(),
+            forma_doc::FeatureKind::Hole { diameter, .. } => diameter.to_string(),
             k => panic!("{k:?}"),
         }
     };
@@ -4030,7 +4030,7 @@ fn a_tapped_hole_given_a_clearance_size_takes_only_a_drill_the_thread_takes() {
     let mut drilled = |p: Value| {
         let id = run(&mut s, "solid.hole", p)["feature"].as_u64().unwrap();
         match &s.doc.feature(id).unwrap().kind {
-            solidcraft_doc::FeatureKind::Hole { diameter, .. } => diameter.to_string(),
+            forma_doc::FeatureKind::Hole { diameter, .. } => diameter.to_string(),
             k => panic!("{k:?}"),
         }
     };
@@ -4045,11 +4045,11 @@ fn a_tapped_hole_given_a_clearance_size_takes_only_a_drill_the_thread_takes() {
 /// the same.
 #[test]
 fn a_tapped_hole_of_a_size_only_the_catalogue_lists_drills_the_handbooks_drill() {
-    use solidcraft_kernel::threads::{DrillClass, DrillTable, TapDrillFrom};
+    use forma_kernel::threads::{DrillClass, DrillTable, TapDrillFrom};
     // The kernel's handbook drill for classes 1B and 2B that leaves nearest 75% of thread (mm).
     let handbook = |designation: &str| -> f64 {
         let table = TapDrillFrom::Table { table: DrillTable::Handbook };
-        solidcraft_kernel::threads::tap_drills(designation)
+        forma_kernel::threads::tap_drills(designation)
             .unwrap()
             .iter()
             .filter(|d| d.from == table)
@@ -4067,7 +4067,7 @@ fn a_tapped_hole_of_a_size_only_the_catalogue_lists_drills_the_handbooks_drill()
         let mut s = Session::default();
         run(&mut s, "solid.box", json!({"length": 40, "width": 40, "height": 10, "body_name": "Plate"}));
         let made = run(&mut s, "solid.hole", json!({"position": [20, 20, 10], "direction": [0, 0, -1], "thread": designation}));
-        let solidcraft_doc::FeatureKind::Hole { diameter, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
+        let forma_doc::FeatureKind::Hole { diameter, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
             panic!("expected a hole");
         };
         assert_eq!(diameter.to_string(), format!("{kernel} mm"), "{designation}");
@@ -4078,7 +4078,7 @@ fn a_tapped_hole_of_a_size_only_the_catalogue_lists_drills_the_handbooks_drill()
         assert_eq!(thread.designation, designation);
         assert!(thread.internal);
         assert!((thread.pitch - 25.4 / tpi).abs() < 1e-9, "{designation}: pitch {}", thread.pitch);
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!(reopened.model.results.iter().all(|r| r.error.is_none()), "{designation}");
         assert!((exact_volume(&reopened, "Plate") - through).abs() < 1e-3, "{designation}");
     }
@@ -4200,7 +4200,7 @@ fn a_hole_open_along_the_thread_is_not_filled_in() {
         let st = s.model.state();
         let body = &st.body("Blk").unwrap().body;
         assert!(body.validity().is_empty(), "{what}: {:?}", body.validity());
-        assert_eq!(body.classify_point(open).unwrap(), solidcraft_kernel::PointClass::Outside, "{what}: the opening is closed at {open:?}");
+        assert_eq!(body.classify_point(open).unwrap(), forma_kernel::PointClass::Outside, "{what}: the opening is closed at {open:?}");
         assert!((across_crests(&s, "Blk") - minor).abs() < 1e-6, "{what}: {}", across_crests(&s, "Blk"));
     }
 
@@ -4262,7 +4262,7 @@ fn a_saved_automatic_thread_keeps_its_old_size() {
     let mut v: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     v["format"] = json!("solidcraft/49");
     v.as_object_mut().unwrap().remove("format_pending");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&v.to_string()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&v.to_string()).unwrap());
     assert_eq!(designations(&reopened), ["M14"]);
     let saved: Value = serde_json::from_str(&reopened.doc.to_json()).unwrap();
     let thread = saved["features"].as_array().unwrap().iter().find(|f| f["type"] == json!("thread")).unwrap();
@@ -4281,7 +4281,7 @@ fn reopening_an_older_automatic_metric_thread_keeps_its_size_and_bore() {
     let mut old: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     old["format"] = json!("solidcraft/65");
     old.as_object_mut().unwrap().remove("format_pending");
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     assert_eq!(size(&mut reopened), "M10");
     assert!((across_crests(&reopened, "Blk") - 9.0).abs() < 1e-6);
     assert!(reopened.model.results.iter().all(|r| r.error.is_none() && r.warning.is_none()));
@@ -4295,7 +4295,7 @@ fn editing_a_saved_automatic_thread_keeps_its_old_size() {
     let mut v: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     v["format"] = json!("solidcraft/49");
     v.as_object_mut().unwrap().remove("format_pending");
-    let mut s = Session::new(solidcraft_doc::Document::from_json(&v.to_string()).unwrap());
+    let mut s = Session::new(forma_doc::Document::from_json(&v.to_string()).unwrap());
     let designations = |s: &Session| -> Vec<String> { s.model.state().threads.iter().map(|t| t.designation.clone()).collect() };
     assert_eq!(designations(&s), ["M14"]);
     run(&mut s, "timeline.redefine", json!({"feature": made["feature"], "command": "solid.thread", "params": {"face": [6, 0, 10], "hand": "left"}}));
@@ -4372,8 +4372,7 @@ fn grouped_thread_faces_keep_automatic_sizes_in_one_feature_through_reopen_and_u
             assert_eq!(st.threads.len(), 2);
             assert_eq!(st.threads.iter().map(|t| (t.body.as_str(), t.designation.as_str())).collect::<Vec<_>>(), [("Small", "M8"), ("Large", "M20")]);
             assert!(st.threads.iter().all(|t| t.feature == feature));
-            let solidcraft_doc::FeatureKind::Thread { face, additional_faces, target_bodies, .. } = &session.doc.feature(feature).unwrap().kind
-            else {
+            let forma_doc::FeatureKind::Thread { face, additional_faces, target_bodies, .. } = &session.doc.feature(feature).unwrap().kind else {
                 panic!("expected one grouped Thread feature");
             };
             assert_eq!(face.0, Vec3::new(4.0, 0.0, 2.0));
@@ -4381,7 +4380,7 @@ fn grouped_thread_faces_keep_automatic_sizes_in_one_feature_through_reopen_and_u
             assert_eq!(target_bodies.iter().map(|n| n.as_ref()).collect::<Vec<&str>>(), ["Small", "Large"]);
         };
         check(&s);
-        check(&Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap()));
+        check(&Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap()));
         run(&mut s, "edit.undo", json!({}));
         assert_eq!(s.doc.to_json(), before);
         assert!(s.model.state().threads.is_empty());
@@ -4444,7 +4443,7 @@ fn a_single_thread_keeps_the_legacy_command_and_serialized_face() {
     assert!(thread.get("additional_faces").is_none());
     assert!(thread.get("target_bodies").is_none());
     assert!(thread.get("single_face_selection").is_none());
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&value.to_string()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&value.to_string()).unwrap());
     assert_eq!(reopened.model.state().threads.len(), 1);
 }
 
@@ -4470,7 +4469,7 @@ fn grouped_thread_faces_map_all_picks_in_a_placed_component() {
             json!({"faces":[{"body":"First","point":[34,10,10]},{"body":"Second","point":[54,10,10]}],"designation":"M8"}),
         );
         let feature = made["feature"].as_u64().unwrap();
-        let solidcraft_doc::FeatureKind::Thread { face, additional_faces, .. } = &s.doc.feature(feature).unwrap().kind else {
+        let forma_doc::FeatureKind::Thread { face, additional_faces, .. } = &s.doc.feature(feature).unwrap().kind else {
             panic!("expected grouped Thread");
         };
         assert!(face.0.dist(Vec3::new(4.0, 0.0, 10.0)) < 1e-8);
@@ -4481,7 +4480,7 @@ fn grouped_thread_faces_map_all_picks_in_a_placed_component() {
         for t in &world.threads {
             assert!(t.axis.dist(Vec3::new(0.0, -1.0, 0.0)) < 1e-8, "{:?}", t.axis);
         }
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let after = reopened.world_state().unwrap();
         assert_eq!(after.threads.len(), 2);
         for (a, b) in world.threads.iter().zip(&after.threads) {
@@ -4565,7 +4564,7 @@ fn grouped_thread_redefinition_checks_owners_before_later_body_removals() {
             if same_component {
                 reply.unwrap();
                 assert_eq!(s.doc.features.len(), features);
-                let solidcraft_doc::FeatureKind::Thread { additional_faces, .. } = &s.doc.feature(id).unwrap().kind else { panic!("Thread") };
+                let forma_doc::FeatureKind::Thread { additional_faces, .. } = &s.doc.feature(id).unwrap().kind else { panic!("Thread") };
                 assert_eq!(additional_faces.len(), 1);
                 let input_to_removal = s.model.state_before(removed);
                 assert_eq!(input_to_removal.threads.len(), 2);
@@ -4598,7 +4597,7 @@ fn grouped_thread_keeps_ordered_body_identities_on_coincident_shafts() {
     run(&mut s, "body.rename", json!({"body":"B","name":"Renamed"}));
     assert_eq!(s.doc.feature(id).unwrap().kind.input_bodies(), ["Renamed", "A"]);
     let saved = s.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()));
     assert_eq!(reopened.model.state().threads.iter().map(|t| t.body.as_str()).collect::<Vec<_>>(), ["Renamed", "A"]);
     run(
@@ -4649,7 +4648,7 @@ fn grouped_thread_without_saved_body_identities_keeps_legacy_behavior() {
     let thread = old["features"].as_array_mut().unwrap().last_mut().unwrap().as_object_mut().unwrap();
     thread.remove("target_bodies");
     thread.insert("participants".into(), json!(["A"]));
-    let old = Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let old = Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     assert_eq!(old.model.state().threads.iter().map(|t| t.body.as_str()).collect::<Vec<_>>(), ["A", "B"]);
     assert!(old.doc.features.last().unwrap().kind.input_bodies().is_empty());
     let saved: Value = serde_json::from_str(&old.doc.to_json()).unwrap();
@@ -4665,7 +4664,7 @@ fn saved_grouped_thread_rejects_missing_or_misaligned_body_identities() {
     for targets in [json!(["A"]), json!(["A", "missing"])] {
         let mut broken = saved.clone();
         broken["features"].as_array_mut().unwrap().last_mut().unwrap()["target_bodies"] = targets;
-        let broken = Session::new(solidcraft_doc::Document::from_json(&broken.to_string()).unwrap());
+        let broken = Session::new(forma_doc::Document::from_json(&broken.to_string()).unwrap());
         assert!(broken.model.results.last().unwrap().error.is_some());
         assert!(broken.model.state().threads.is_empty());
     }
@@ -4815,7 +4814,7 @@ fn thread_designation_follows_text_parameters_and_configuration_rows() {
     run(&mut s, "config.row", json!({"name":"Six", "values":{"size_name":"M6", "stock_radius":"3 mm"}}));
     run(&mut s, "config.activate", json!({"row":"Six"}));
     check(&s, "M6", 6.0, 1.0);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check(&reopened, "M6", 6.0, 1.0);
 }
 
@@ -4852,7 +4851,7 @@ fn tapped_hole_designation_follows_text_parameter_and_drill_size() {
     check(&s, 5.0, 0.8);
     run(&mut s, "parameters.change", json!({"name":"size_name", "expression":"M6"}));
     check(&s, 6.0, 1.0);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check(&reopened, 6.0, 1.0);
     run(&mut s, "config.configure", json!({"params":["size_name"]}));
     run(&mut s, "config.row", json!({"name":"Small", "values":{"size_name":"M5"}}));
@@ -4876,7 +4875,7 @@ fn tapped_hole_designation_follows_a_text_expression() {
     assert!((major(&s) - 4.0).abs() < 1e-9);
     run(&mut s, "parameters.change", json!({"name":"m_left", "expression":"1 mm"}));
     assert!((major(&s) - 2.0).abs() < 1e-9, "max() clamps to M2");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!((major(&reopened) - 2.0).abs() < 1e-9);
 
     let mut s = Session::default();
@@ -4973,7 +4972,7 @@ fn a_plain_move_carries_the_bodys_thread_record() {
         let contains = |at: [f64; 3]| {
             let state = s.model.state();
             let shaft = state.body("Shaft").unwrap_or_else(|| panic!("modeled {modeled}, after the 30 mm move: Shaft is gone"));
-            shaft.body.classify_point(Vec3::new(at[0], at[1], at[2])).unwrap() == solidcraft_kernel::PointClass::Inside
+            shaft.body.classify_point(Vec3::new(at[0], at[1], at[2])).unwrap() == forma_kernel::PointClass::Inside
         };
         assert!(contains([30.0, 0.0, 4.0]), "modeled {modeled}, after the 30 mm move: the shaft should contain [30, 0, 4]");
         assert!(!contains([0.0, 0.0, 4.0]), "modeled {modeled}, after the 30 mm move: the shaft should not contain [0, 0, 4]");
@@ -5002,7 +5001,7 @@ fn a_plain_move_carries_the_bodys_thread_record() {
         run(&mut reopened, "doc.open", json!({"path":path,"read_only":true}));
         assert_eq!(reopened.model.last_recomputed, 0, "modeled {modeled}, reopened: reopen should reuse the saved model");
         expect(&mut reopened, "reopened", turned.0, turned.1);
-        let mut rebuilt = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut rebuilt = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         expect(&mut rebuilt, "rebuilt", turned.0, turned.1);
         std::fs::remove_dir_all(&folder.0).unwrap();
     }
@@ -5105,9 +5104,9 @@ fn a_thread_on_an_extruded_circle_or_an_imported_rod_starts_where_it_did_and_off
         run(s, "solid.extrude", json!({"distance": 8, "body_name": "T"}));
     }
     fn imported(source: &Session) -> Session {
-        let step = solidcraft_io::export(&source.model.state(), &[], solidcraft_io::Format::Step, "T").unwrap();
-        let imported = solidcraft_io::step_import_feature(&step, "rod.step").unwrap();
-        let mut doc = solidcraft_doc::Document::new("Imported rod");
+        let step = forma_io::export(&source.model.state(), &[], forma_io::Format::Step, "T").unwrap();
+        let imported = forma_io::step_import_feature(&step, "rod.step").unwrap();
+        let mut doc = forma_doc::Document::new("Imported rod");
         let import = doc.add_feature(imported.kind, None).unwrap();
         doc.feature_mut(import).unwrap().body_names = imported.body_names;
         Session::new(doc)
@@ -5156,7 +5155,7 @@ fn a_thread_on_an_extruded_circle_or_an_imported_rod_starts_where_it_did_and_off
             let state = new.model.state();
             let b = state.body(&body).unwrap();
             let i = b.body.record().faces.iter().position(|f| matches!(f.surface, Surface::Sweep { .. })).unwrap();
-            solidcraft_doc::naming::face_names(b)[i].clone()
+            forma_doc::naming::face_names(b)[i].clone()
         };
         run(&mut new, "solid.offset_face", json!({"faces": [flank], "distance": "-0.05"}));
         let warned = new.model.results.last().and_then(|r| r.warning.as_deref()).is_some_and(|w| w.contains(NOTE));
@@ -5343,17 +5342,17 @@ fn a_plain_move_that_names_a_body_more_than_once_carries_its_thread_record() {
             let step = "after naming Shaft twice";
             assert_eq!(
                 class_at(&s, [60.0, 0.0, 4.0], step),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "modeled {modeled}, {step}: the shaft should contain [60, 0, 4]"
             );
             assert_ne!(
                 class_at(&s, [30.0, 0.0, 4.0], step),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "modeled {modeled}, {step}: the shaft should not contain [30, 0, 4]"
             );
             assert_ne!(
                 class_at(&s, [0.0, 0.0, 4.0], step),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "modeled {modeled}, {step}: the shaft should not contain [0, 0, 4]"
             );
             expect(&mut s, step, &shaft_feature, &peg_feature, shaft_start, shaft_end, peg_start, peg_end, [60.0, 0.0, 0.0], [0.0, 0.0, 1.0]);
@@ -5385,12 +5384,12 @@ fn a_plain_move_that_names_a_body_more_than_once_carries_its_thread_record() {
             let step = "after naming Shaft three times";
             assert_eq!(
                 class_at(&s, [90.0, 0.0, 4.0], step),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "modeled {modeled}, {step}: the shaft should contain [90, 0, 4]"
             );
             assert_ne!(
                 class_at(&s, [30.0, 0.0, 4.0], step),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "modeled {modeled}, {step}: the shaft should not contain [30, 0, 4]"
             );
             expect(&mut s, step, &shaft_feature, &peg_feature, shaft_start, shaft_end, peg_start, peg_end, [90.0, 0.0, 0.0], [0.0, 0.0, 1.0]);
@@ -5418,12 +5417,12 @@ fn a_plain_move_that_names_a_body_more_than_once_carries_its_thread_record() {
             // (0, 0, 4) -> (0, -4, 0) -> (0, 0, -4). One turn would still contain (0, -4, 0).
             assert_eq!(
                 class_at(&s, [0.0, 0.0, -4.0], step),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "modeled {modeled}, {step}: the shaft should contain [0, 0, -4]"
             );
             assert_ne!(
                 class_at(&s, [0.0, -4.0, 0.0], step),
-                solidcraft_kernel::PointClass::Inside,
+                forma_kernel::PointClass::Inside,
                 "modeled {modeled}, {step}: the shaft should not contain [0, -4, 0]"
             );
             expect(&mut s, step, &shaft_feature, &peg_feature, shaft_start, shaft_end, peg_start, peg_end, [0.0, 0.0, 0.0], [0.0, 0.0, -1.0]);
@@ -5515,14 +5514,14 @@ fn shaft_placed(place: Place) -> Session {
 fn shaft_world(s: &Session, local: [f64; 3]) -> Value {
     let frames = s.body_frames();
     let (_, _, m) = frames.iter().find(|(w, _, _)| w == "Shaft").expect("Shaft is placed");
-    let p = solidcraft_doc::apply_point(m, Vec3::new(local[0], local[1], local[2]));
+    let p = forma_doc::apply_point(m, Vec3::new(local[0], local[1], local[2]));
     json!([p.x, p.y, p.z])
 }
 
 fn shaft_world_dir(s: &Session, local: [f64; 3]) -> Value {
     let frames = s.body_frames();
     let (_, _, m) = frames.iter().find(|(w, _, _)| w == "Shaft").expect("Shaft is placed");
-    let d = solidcraft_doc::apply_vector(m, Vec3::new(local[0], local[1], local[2]));
+    let d = forma_doc::apply_vector(m, Vec3::new(local[0], local[1], local[2]));
     json!([d.x, d.y, d.z])
 }
 
@@ -5658,13 +5657,13 @@ fn placed_thread_up_to_an_unmappable_plane_name_is_refused() {
 /// designation's.
 #[test]
 fn a_quarter_inch_bsw_tapped_hole_drills_its_minor_diameter() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let drill: f64 = 4.724;
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 20, "width": 20, "height": 10, "body_name": "Plate"}));
     let made =
         run(&mut s, "solid.hole", json!({"position": [10, 10, 10], "direction": [0, 0, -1], "thread": "1/4-20 BSW", "series": "whitworth_bsw"}));
-    let solidcraft_doc::FeatureKind::Hole { diameter, thread, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
+    let forma_doc::FeatureKind::Hole { diameter, thread, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
         panic!("expected a hole");
     };
     assert_eq!((diameter.to_string(), thread.as_deref()), (format!("{drill} mm"), Some("1/4-20 BSW")));
@@ -5678,7 +5677,7 @@ fn a_quarter_inch_bsw_tapped_hole_drills_its_minor_diameter() {
     let e = s.execute("solid.hole", &json!({"position": [5, 5, 10], "thread": "1/4-20 BSW", "series": "unc"})).unwrap_err().to_string();
     assert!(e.contains("`1/4-20 BSW` is a Whitworth BSW thread, not UNC"), "{e}");
     assert_eq!(s.doc.to_json(), before);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()));
     assert!((exact_volume(&reopened, "Plate") - through).abs() < 1e-3);
 }
@@ -5689,7 +5688,7 @@ fn a_quarter_inch_bsw_tapped_hole_drills_its_minor_diameter() {
 /// name), the face is Pg 9, the series' size of its diameter.
 #[test]
 fn a_pg_thread_is_cosmetic_on_its_conduit_diameter() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let (d, p) = (15.2, 25.4 / 18.0);
     for asked in [json!({"designation": "Pg 9"}), json!({"series": "pg"}), json!({"series": "Pg"}), json!({"designation": "PG9", "series": "pg"})] {
         let mut s = Session::default();
@@ -5720,7 +5719,7 @@ fn a_stub_acme_thread_cuts_its_basic_groove() {
     let (h, flank) = (0.3 * p, 14.5f64.to_radians());
     let flat = p / 2.0 - h * flank.det_tan();
     let root = d / 2.0 - h - 0.020 * 25.4 / 2.0;
-    let g = solidcraft_doc::thread_forms::groove("1/2-10 Stub ACME", false).unwrap();
+    let g = forma_doc::thread_forms::groove("1/2-10 Stub ACME", false).unwrap();
     for (got, want, what) in [
         (g.flank_lo, flank, "the -z flank"),
         (g.flank_hi, flank, "the +z flank"),
@@ -5763,7 +5762,7 @@ fn a_knuckle_thread_is_refused_modelled_and_made_cosmetic() {
     assert_eq!(th["thread"]["series"], "knuckle", "{th}");
     assert!((th["thread"]["major_diameter"].as_f64().unwrap() - d).abs() < 1e-9, "{th}");
     assert!((th["thread"]["pitch"].as_f64().unwrap() - p).abs() < 1e-9, "{th}");
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()));
     assert_eq!(reopened.model.state().threads.len(), 1);
 }
@@ -5784,7 +5783,7 @@ fn a_quarter_28_unf_tapped_hole_drills_the_handbooks_drill() {
     };
     let mut s = plate();
     let made = run(&mut s, "solid.hole", json!({"position": [10, 10, 10], "direction": [0, 0, -1], "thread": "1/4-28 UNF", "thread_class": "2B"}));
-    let solidcraft_doc::FeatureKind::Hole { diameter, thread_class, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
+    let forma_doc::FeatureKind::Hole { diameter, thread_class, .. } = &s.doc.feature(made["feature"].as_u64().unwrap()).unwrap().kind else {
         panic!("expected a hole");
     };
     assert_eq!((diameter.to_string(), thread_class.as_deref()), ("5.4102 mm".to_string(), Some("2B")));
@@ -5813,7 +5812,7 @@ fn a_quarter_28_unf_tapped_hole_drills_the_handbooks_drill() {
 /// hole in class 2B. Saved again, they keep their series and no form.
 #[test]
 fn an_older_designs_threads_reopen_as_their_series() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius": 3.175, "height": 10, "body_name": "A"}));
     run(&mut s, "solid.cylinder", json!({"base": [40, 0, 0], "radius": 10, "height": 10, "body_name": "B", "operation": "new"}));
@@ -5857,7 +5856,7 @@ fn an_older_designs_threads_reopen_as_their_series() {
         }
         assert!(f.get("class").is_none(), "a class the callout writes stays in it");
     }
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     assert_eq!(listed(&reopened), want);
     let saved: Value = serde_json::from_str(&reopened.doc.to_json()).unwrap();
     let series: Vec<Option<&str>> =
@@ -5894,11 +5893,11 @@ fn an_older_designs_modelled_threads_keep_their_faces_as_drawn_until_edited() {
     let mut old: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     old["format"] = json!("solidcraft/72");
     old.as_object_mut().unwrap().remove("format_pending");
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     let errors: Vec<&String> = reopened.model.results.iter().filter_map(|r| r.error.as_ref()).collect();
     assert!(errors.is_empty(), "{errors:?}");
     let as_drawn = |s: &Session, id: u64| match &s.doc.feature(id).unwrap().kind {
-        solidcraft_doc::FeatureKind::Thread { face_as_drawn, .. } | solidcraft_doc::FeatureKind::Hole { face_as_drawn, .. } => *face_as_drawn,
+        forma_doc::FeatureKind::Thread { face_as_drawn, .. } | forma_doc::FeatureKind::Hole { face_as_drawn, .. } => *face_as_drawn,
         kind => panic!("{kind:?}"),
     };
     assert!(as_drawn(&reopened, shaft) && as_drawn(&reopened, hole) && as_drawn(&reopened, wide));
@@ -5950,7 +5949,7 @@ fn an_older_designs_modelled_threads_keep_their_faces_as_drawn_until_edited() {
 /// Thread left as it was keeps its mark, and a design made now carries none.
 #[test]
 fn an_older_designs_designation_expressions_take_their_series_on_each_rebuild_until_edited() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let mut s = Session::default();
     run(&mut s, "parameters.add", json!({"name": "Lead", "expression": "20", "unit": ""}));
     run(&mut s, "parameters.add", json!({"name": "Size", "expression": "Tr20x4", "unit": "text"}));
@@ -5970,9 +5969,9 @@ fn an_older_designs_designation_expressions_take_their_series_on_each_rebuild_un
     for f in old["features"].as_array_mut().unwrap().iter_mut().filter(|f| f["type"] == "thread") {
         f.as_object_mut().unwrap().remove("series");
     }
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     let takes = |s: &Session, id: u64| {
-        matches!(s.doc.feature(id).map(|f| &f.kind), Some(solidcraft_doc::FeatureKind::Thread { series_from_designation: true, .. }))
+        matches!(s.doc.feature(id).map(|f| &f.kind), Some(forma_doc::FeatureKind::Thread { series_from_designation: true, .. }))
     };
     let built = |s: &Session, id: u64| s.model.state().threads.iter().find(|t| t.feature == id).map(|t| (t.series, t.major_diameter, t.pitch));
     let is = |got: Option<(ThreadItem, f64, f64)>, series: ThreadItem, major: f64, pitch: f64| matches!(got, Some((was, d, p)) if was == series && (d - major).abs() < 1e-9 && (p - pitch).abs() < 1e-9);
@@ -6047,15 +6046,15 @@ fn a_0_52_designs_tapped_holes_keep_the_drills_they_were_saved_with() {
     for f in old["features"].as_array_mut().unwrap().iter_mut().filter(|f| f["type"] == "hole") {
         f["diameter"] = json!("5.45 mm");
     }
-    let open = || Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let open = || Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     let mut reopened = open();
     let errors: Vec<&String> = reopened.model.results.iter().filter_map(|r| r.error.as_ref()).collect();
     assert!(errors.is_empty(), "{errors:?}");
     let mark = |s: &Session, id: u64| match &s.doc.feature(id).unwrap().kind {
-        solidcraft_doc::FeatureKind::Hole { saved_drill_for, .. } => saved_drill_for.clone(),
+        forma_doc::FeatureKind::Hole { saved_drill_for, .. } => saved_drill_for.clone(),
         kind => panic!("{kind:?}"),
     };
-    let drill = |size: &str| solidcraft_doc::read_thread(size).unwrap().tap_drill().unwrap();
+    let drill = |size: &str| forma_doc::read_thread(size).unwrap().tap_drill().unwrap();
     let drilled = |s: &Session, body: &str, want: f64| {
         let bore = across_crests(s, body);
         assert!((bore - want).abs() < 1e-6, "{body}: a bore {bore} mm across, not {want} mm");
@@ -6124,7 +6123,7 @@ fn a_cosmetic_threads_chamfered_ends_are_cut() {
     let cut = |extra: Value| {
         let mut s = Session::default();
         run(&mut s, "solid.cylinder", json!({"radius": 5, "height": 20, "body_name": "Shaft"}));
-        let exact = |s: &Session| solidcraft_kernel::measure(&s.model.state().body("Shaft").unwrap().body).unwrap().volume;
+        let exact = |s: &Session| forma_kernel::measure(&s.model.state().body("Shaft").unwrap().body).unwrap().volume;
         let before = exact(&s);
         let mut p = json!({"face": [5, 0, 10], "designation": "M10", "tip": "both"});
         p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
@@ -6148,7 +6147,7 @@ fn literal_thread_size_ignores_an_errored_parameter_with_the_same_name() {
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius":4,"height":10}));
     // Insert an invalid expression directly: parameter commands reject it at entry.
-    s.doc_mut().params.push(solidcraft_doc::Param {
+    s.doc_mut().params.push(forma_doc::Param {
         name: "M8".into(),
         expr: "missing_parameter".into(),
         unit: String::new(),
@@ -6498,7 +6497,7 @@ fn scale_threads_undo_redo_param_edit_and_cached_reopen() {
     assert!(redo_warn.contains("Pin") && redo_warn.contains("M8"), "redo warning `{redo_warn}`");
 
     // Cached container save/reopen.
-    let dir = std::env::temp_dir().join(format!("solidcraft-scale-threads-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-scale-threads-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("scaled.sc");
@@ -6536,7 +6535,7 @@ fn scale_threads_old_designs_keep_their_records_and_new_designs_drop_them() {
     // An old design (threaded body, then a Scale) replays as it did: the record survives reopen
     // and rebuild, exactly as the build that saved it kept it.
     let old = saved_before_scale_dropped_threads(&s);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&old).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&old).unwrap());
     let kept: Vec<_> = reopened.model.state().threads.iter().map(|t| (t.body.clone(), t.designation.clone())).collect();
     assert_eq!(kept, [("Pin".to_string(), "M8".to_string())], "old design lost its thread record on open");
     let scale = reopened.model.results.iter().find(|r| r.warning.is_some());
@@ -6544,11 +6543,11 @@ fn scale_threads_old_designs_keep_their_records_and_new_designs_drop_them() {
     run(&mut reopened, "solid.cylinder", json!({"base": [80, 20, 0], "radius": 2, "height": 5, "body_name": "Later"}));
     assert_eq!(reopened.model.state().threads.len(), 1, "record lost on a later edit");
     // Saving it again keeps the old meaning.
-    let resaved = Session::new(solidcraft_doc::Document::from_json(&reopened.doc.to_json()).unwrap());
+    let resaved = Session::new(forma_doc::Document::from_json(&reopened.doc.to_json()).unwrap());
     assert_eq!(resaved.model.state().threads.len(), 1, "record lost after save and reopen");
 
     // A new design keeps the drop across save and reopen.
-    let again = Session::new(solidcraft_doc::Document::from_json(&saved_now).unwrap());
+    let again = Session::new(forma_doc::Document::from_json(&saved_now).unwrap());
     assert!(again.model.state().threads.is_empty(), "a new design's scaled thread came back");
     let warned = again.model.results.iter().filter_map(|r| r.warning.as_deref()).any(|w| w.contains("Pin") && w.contains("M8"));
     assert!(warned, "a new design's warning is gone after reopen");
@@ -6569,7 +6568,7 @@ fn scale_threads_an_edit_cannot_set_or_clear_the_keep_marker() {
     assert!(s.model.state().threads.is_empty(), "an edit made a current Scale keep the records");
 
     let old = saved_before_scale_dropped_threads(&s);
-    let mut legacy = Session::new(solidcraft_doc::Document::from_json(&old).unwrap());
+    let mut legacy = Session::new(forma_doc::Document::from_json(&old).unwrap());
     assert_eq!(legacy.model.state().threads.len(), 1);
     let _ = legacy.execute("timeline.edit", &json!({"feature": scale_id, "set": {"keeps_thread_records": false}}));
     run(&mut legacy, "timeline.edit", json!({"feature": scale_id, "set": {"factor": 2.0}}));
@@ -6588,7 +6587,7 @@ fn scale_threads_redefine_behind_the_marker_warns_only_for_current_scales() {
     let redefine = json!({"feature": scale_id, "command": "solid.scale", "params": {"bodies": ["Pin"], "origin": [20, 20, 5], "factor": 2}});
 
     let old = saved_before_scale_dropped_threads(&s);
-    let mut legacy = Session::new(solidcraft_doc::Document::from_json(&old).unwrap());
+    let mut legacy = Session::new(forma_doc::Document::from_json(&old).unwrap());
     run(&mut legacy, "timeline.rollback", json!({"position": 2}));
     let reply = run(&mut legacy, "timeline.redefine", redefine.clone());
     assert!(reply["warning"].is_null(), "a legacy Scale's redefine warned: {reply}");
@@ -6719,9 +6718,9 @@ fn the_end_of_a_bushing_with_a_modeled_internal_thread_projects_as_a_few_curves(
     let id = run(&mut s, "sketch.create", json!({"plane": {"face": [7, 0, 15]}}))["sketch"].as_u64().unwrap();
     let sk = s.model.state().sketch(id).unwrap().sketch.clone();
     assert!(sk.curves.len() < 40, "{} projected curves", sk.curves.len());
-    let circle = sk.curves.iter().any(|c| matches!(c.kind, solidcraft_sketch::CurveKind::Circle { r, .. } if (r - 10.0).abs() < 1e-6));
+    let circle = sk.curves.iter().any(|c| matches!(c.kind, forma_sketch::CurveKind::Circle { r, .. } if (r - 10.0).abs() < 1e-6));
     assert!(circle, "the end's outer edge projects as one circle of radius 10: {:?}", sk.curves.iter().map(|c| &c.kind).collect::<Vec<_>>());
-    assert!(!sk.curves.iter().any(|c| matches!(c.kind, solidcraft_sketch::CurveKind::Line { .. })), "no facet lines");
+    assert!(!sk.curves.iter().any(|c| matches!(c.kind, forma_sketch::CurveKind::Line { .. })), "no facet lines");
 }
 
 /// #25509: a chamfered internal thread in a shallow flat-bottomed blind hole (Ø30 × 5 mm in a
@@ -6767,8 +6766,8 @@ fn a_chamfered_internal_thread_in_a_shallow_blind_hole_does_not_cut_the_bottom()
             .filter(|f| f.centroid.z > 0.1 && f.centroid.z < 14.99 && f.plane_normal.is_none())
             .filter(|f| {
                 !matches!(
-                    solidcraft_kernel::face_surface(lid, f.index),
-                    Some(solidcraft_kernel::FaceSurface::Cylinder { radius, .. }) if (radius - 20.0).abs() < 1e-3
+                    forma_kernel::face_surface(lid, f.index),
+                    Some(forma_kernel::FaceSurface::Cylinder { radius, .. }) if (radius - 20.0).abs() < 1e-3
                 )
             })
             .collect();
@@ -6779,8 +6778,8 @@ fn a_chamfered_internal_thread_in_a_shallow_blind_hole_does_not_cut_the_bottom()
             .filter(|f| {
                 f.centroid.z > 15.0
                     && matches!(
-                        solidcraft_kernel::face_surface(lid, f.index),
-                        Some(solidcraft_kernel::FaceSurface::Cone { axis, .. }) if axis.z.abs() > 1.0 - 1e-9
+                        forma_kernel::face_surface(lid, f.index),
+                        Some(forma_kernel::FaceSurface::Cone { axis, .. }) if axis.z.abs() > 1.0 - 1e-9
                     )
             })
             .count();
@@ -6939,7 +6938,7 @@ fn a_clearance_that_is_no_length_is_refused_not_read_as_none() {
 
 #[test]
 fn camera_filter_series_auto_sizes_and_models_thread() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
 
     // Auto-size 52 mm shaft under camera_filter picks M52x0.75 and keeps series through save/reload.
     let mut s = Session::default();
@@ -6952,7 +6951,7 @@ fn camera_filter_series_auto_sizes_and_models_thread() {
     assert!((st.threads[0].major_diameter - 52.0).abs() < 1e-12);
     assert!((st.threads[0].pitch - 0.75).abs() < 1e-12);
     let saved = s.doc.to_json();
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     assert_eq!(reopened.model.state().threads[0].series, ThreadItem::CameraFilter);
     assert_eq!(reopened.model.state().threads[0].designation, "M52x0.75");
 
@@ -6988,7 +6987,7 @@ fn camera_filter_series_auto_sizes_and_models_thread() {
 
 #[test]
 fn saved_iso_metric_design_with_filter_designation_rebuilds() {
-    use solidcraft_doc::thread_forms::ThreadItem;
+    use forma_doc::thread_forms::ThreadItem;
     let mut base = Session::default();
     run(&mut base, "solid.cylinder", json!({"diameter": 52, "height": 10}));
     let mismatch = base.execute("solid.thread", &json!({"face": [26, 0, 5], "series": "iso_metric_coarse", "designation": "M52x0.75"}));
@@ -7000,7 +6999,7 @@ fn saved_iso_metric_design_with_filter_designation_rebuilds() {
         let mut legacy = saved.clone();
         let feature = legacy["features"].as_array_mut().unwrap().last_mut().unwrap();
         feature["series"] = json!(legacy_series);
-        let doc = solidcraft_doc::Document::from_json(&serde_json::to_string(&legacy).unwrap()).unwrap();
+        let doc = forma_doc::Document::from_json(&serde_json::to_string(&legacy).unwrap()).unwrap();
         let reopened = Session::new(doc);
         let st = reopened.model.state();
         assert_eq!(st.threads.len(), 1, "legacy {legacy_series} should rebuild cleanly");
@@ -7128,7 +7127,7 @@ fn a_tapped_hole_wider_than_the_part_is_refused_for_leaving_no_wall() {
 #[cfg(feature = "solidcore")]
 #[test]
 fn offset_face_warns_when_it_moves_a_thread_flank_approximately() {
-    use solidcraft_kernel::api::record::brep::Surface;
+    use forma_kernel::api::record::brep::Surface;
     // (what, turned before the thread, turned after it, start_on_face, moved exactly)
     let cases = [
         ("unturned", false, false, None, true),
@@ -7161,7 +7160,7 @@ fn offset_face_warns_when_it_moves_a_thread_flank_approximately() {
             let state = s.model.state();
             let rod = state.body("Rod").unwrap();
             let i = rod.body.record().faces.iter().position(|f| matches!(f.surface, Surface::Sweep { .. })).unwrap();
-            solidcraft_doc::naming::face_names(rod)[i].clone()
+            forma_doc::naming::face_names(rod)[i].clone()
         };
         let volume = exact_volume(&s, "Rod");
         run(&mut s, "solid.offset_face", json!({"body": "Rod", "faces": [flank], "distance": "-0.05"}));
@@ -7194,7 +7193,7 @@ fn offset_face_warns_when_it_moves_a_thread_flank_approximately() {
 #[cfg(feature = "solidcore")]
 #[test]
 fn a_pattern_of_an_offset_face_warns_when_it_moves_a_copied_flank_approximately() {
-    use solidcraft_kernel::api::record::brep::Surface;
+    use forma_kernel::api::record::brep::Surface;
     const NOTE: &str = "such as a thread's flank, was moved approximately";
     let cases = [
         (
@@ -7213,7 +7212,7 @@ fn a_pattern_of_an_offset_face_warns_when_it_moves_a_copied_flank_approximately(
             let state = s.model.state();
             let rod = state.body("Rod").unwrap();
             let i = rod.body.record().faces.iter().position(|f| matches!(f.surface, Surface::Sweep { .. })).unwrap();
-            solidcraft_doc::naming::face_names(rod)[i].clone()
+            forma_doc::naming::face_names(rod)[i].clone()
         };
         let mut bodies = copies.clone();
         bodies["bodies"] = json!(["Rod"]);
@@ -7261,7 +7260,7 @@ fn a_thread_follows_an_edited_sketch_diameter_with_a_numbered_whole_side() {
                 let thread = saved["features"].as_array_mut().unwrap().last_mut().unwrap();
                 thread["face"] = json!([radius, 0, 20]);
                 thread["face_names"] = json!([if numbered { "F2:side:c1#1" } else { "F2:side:c1" }]);
-                let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+                let mut reopened = Session::new(forma_doc::Document::from_json(&saved.to_string()).unwrap());
                 run(&mut reopened, "parameters.change", json!({"name": "D", "expression": "12 mm"}));
                 assert!(reopened.model.results.iter().all(|r| r.error.is_none()), "{:?}", reopened.model.results);
                 let state = reopened.model.state();
@@ -7286,7 +7285,7 @@ fn a_numbered_thread_side_with_several_pieces_refuses_an_off_surface_pick() {
     // Opposite full-height keyways split the side, while the central core joins the body.
     run(&mut s, "solid.box", json!({"corner": [4, -1, -1], "length": 6, "width": 2, "height": 42, "operation": "cut"}));
     run(&mut s, "solid.box", json!({"corner": [-10, -1, -1], "length": 6, "width": 2, "height": 42, "operation": "cut"}));
-    let names = solidcraft_doc::naming::face_names(s.model.state().body("Body1").unwrap());
+    let names = forma_doc::naming::face_names(s.model.state().body("Body1").unwrap());
     let sides: Vec<_> = names.iter().filter(|n| n.starts_with("F1:side")).collect();
     assert!(sides.len() > 1, "the slot must split the named side: {names:?}");
     run(&mut s, "solid.thread", json!({"face": [0, 5, 10], "modeled": false}));
@@ -7294,7 +7293,7 @@ fn a_numbered_thread_side_with_several_pieces_refuses_an_off_surface_pick() {
     let thread = saved["features"].as_array_mut().unwrap().last_mut().unwrap();
     thread["face_names"] = json!(["F1:side#99"]);
     thread["face"] = json!([4, 0, 10]);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&saved.to_string()).unwrap());
     assert!(reopened.model.results.iter().any(|r| r.error.as_ref().is_some_and(|e| e.contains("no longer exists"))));
 }
 
@@ -7418,7 +7417,7 @@ fn automatic_modelled_thread_on_seven_mm_shaft_selects_m7() {
 #[cfg(feature = "solidcore")]
 #[test]
 fn thread_on_cylinder_face_with_capped_rim_still_builds() {
-    use solidcraft_kernel::api::record::brep::Curve;
+    use forma_kernel::api::record::brep::Curve;
 
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius":10,"height":10,"body_name":"Rod"}));
@@ -7450,10 +7449,10 @@ fn thread_on_cylinder_face_with_capped_rim_still_builds() {
     top.nurbs = None;
     top.curve = Curve::RationalSpline { knots, homogeneous };
     let cylinder = record.faces.iter().position(|f| matches!(f.surface, Surface::Cylinder { .. })).unwrap();
-    let extent = solidcraft_kernel::query::Query::new(&record).cylinder_axial_extent(cylinder, record.tolerance).unwrap();
+    let extent = forma_kernel::query::Query::new(&record).cylinder_axial_extent(cylinder, record.tolerance).unwrap();
     assert!(!extent.within_tolerance, "the rim must exhaust the subdivision budget: {extent:?}");
-    let body = solidcraft_kernel::Body::from_record(record).unwrap();
-    let face = solidcraft_kernel::cylinder_face_at(&body, Vec3::new(10.0, 0.0, 5.0)).expect("capped rim remains a thread target");
+    let body = forma_kernel::Body::from_record(record).unwrap();
+    let face = forma_kernel::cylinder_face_at(&body, Vec3::new(10.0, 0.0, 5.0)).expect("capped rim remains a thread target");
     let a = face.axis_point.z + face.axis.z * face.start;
     let b = face.axis_point.z + face.axis.z * face.end;
     // Each polynomial arch [10,12,10.5] peaks at 78/7 mm. The

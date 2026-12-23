@@ -3,7 +3,7 @@
 //! a real one.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::path::PathBuf;
 
 use cad_values::Vec2;
@@ -154,7 +154,7 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Folder {
-        let dir = std::env::temp_dir().join(format!("solidcraft-font-tests-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-font-tests-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("nested")).unwrap();
         std::fs::write(dir.join("nested").join("tiny.ttf"), tiny_font()).unwrap();
@@ -282,7 +282,7 @@ fn a_font_registered_with_fontconfig_is_found_by_family() {
     use std::os::unix::fs::PermissionsExt;
     use std::process::Command;
 
-    const FONT_FILE: &str = "SOLIDCRAFT_TEST_FONTCONFIG_FILE";
+    const FONT_FILE: &str = "FORMA_TEST_FONTCONFIG_FILE";
     if let Some(file) = std::env::var_os(FONT_FILE) {
         assert!(!crate::font_dirs().contains(&PathBuf::from(&file)), "drawing font search keys must stay compact");
         let font = font_data(Some("Tiny Block")).unwrap();
@@ -294,13 +294,13 @@ fn a_font_registered_with_fontconfig_is_found_by_family() {
     // Give only the child process a Fontconfig listing. The font lives outside all search folders.
     let folder = Folder::new("fontconfig\nregistered");
     let list = folder.0.join("fc-list");
-    std::fs::write(&list, "#!/bin/sh\nprintf '%s\"' \"$SOLIDCRAFT_TEST_FONTCONFIG_FILE\"\n").unwrap();
+    std::fs::write(&list, "#!/bin/sh\nprintf '%s\"' \"$FORMA_TEST_FONTCONFIG_FILE\"\n").unwrap();
     std::fs::set_permissions(list, std::fs::Permissions::from_mode(0o700)).unwrap();
     let result = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "font_tests::a_font_registered_with_fontconfig_is_found_by_family", "--nocapture"])
         .env("PATH", &folder.0)
         .env(FONT_FILE, folder.font())
-        .env_remove("SOLIDCRAFT_FONT_DIRS")
+        .env_remove("FORMA_FONT_DIRS")
         .env_remove("CRAFT_FONTS_DIR")
         .output()
         .unwrap();
@@ -361,7 +361,7 @@ fn a_font_name_is_a_path_when_it_has_a_separator_or_a_font_extension() {
     let message = |name: &str| font_data(Some(name)).err().unwrap().to_string();
     // A name with a separator or a font extension is a file, whatever else it looks like; `%VAR%` is expanded in it and a
     // variable that is not set (or no variable at all) stays as written.
-    assert!(message("%NO_SUCH_VAR_SOLIDCRAFT%/a.ttf").contains("font file `%NO_SUCH_VAR_SOLIDCRAFT%/a.ttf`"));
+    assert!(message("%NO_SUCH_VAR_FORMA%/a.ttf").contains("font file `%NO_SUCH_VAR_FORMA%/a.ttf`"));
     assert!(message("100% sure.ttf").contains("font file `100% sure.ttf`"));
     assert!(message("Arial.TTF").contains("font file `Arial.TTF`"));
     assert!(message("fonts/a.otf").contains("font file `fonts/a.otf`"));
@@ -1000,7 +1000,7 @@ fn text_outlines_are_the_same_with_a_cached_font_lookup() {
     assert_eq!(crate::fonts::dir_walks(), walks + 1, "the later ones walk none");
 }
 
-/// Timing, to read by eye on a computer with the fonts (not a check): `cargo test -p solidcraft-sketch --lib
+/// Timing, to read by eye on a computer with the fonts (not a check): `cargo test -p forma-sketch --lib
 /// -- --ignored --nocapture timing_of_system_font_texts`. Sets a short text 500 times in each of the named
 /// fonts through the public layout and prints the first call and the rest; and looks each font up alone,
 /// to tell the lookup from the layout.

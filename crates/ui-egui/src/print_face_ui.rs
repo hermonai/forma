@@ -2,8 +2,8 @@
 //! body's print face, or clear it when it already is one; the Send to Slicer window shows and
 //! changes it (`dialogs_save_mesh`). Each change is a `body.print_face` command, so it undoes.
 
+use forma_engine::Sel;
 use serde_json::json;
-use solidcraft_engine::Sel;
 
 use crate::SolveApp;
 
@@ -20,7 +20,7 @@ fn send_to_slicer_open(app: &SolveApp) -> bool {
 
 /// Hand the "Keep print faces" preference to `session`: whether a save keeps print faces and
 /// an opened design keeps the ones it has.
-pub(crate) fn sync(session: &mut solidcraft_engine::Session, prefs: &crate::prefs::Prefs) {
+pub(crate) fn sync(session: &mut forma_engine::Session, prefs: &crate::prefs::Prefs) {
     session.keep_print_faces = prefs.keep_print_faces;
 }
 
@@ -28,7 +28,7 @@ pub(crate) fn sync(session: &mut solidcraft_engine::Session, prefs: &crate::pref
 /// window names them and joined for a message; `None` when it lists none.
 pub(crate) fn left_out_names(app: &SolveApp, reply: &serde_json::Value) -> Option<String> {
     use crate::i18n::LocaleNames as _;
-    let language = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+    let language = forma_ui_text::Locale::for_language(&app.preferences.language);
     let names: Vec<String> = reply
         .get("print_faces_left_out")
         .and_then(serde_json::Value::as_array)
@@ -64,7 +64,7 @@ pub(crate) fn current(app: &SolveApp, body: &str) -> Option<Sel> {
     let world = crate::open_meshing::session_world(&app.session);
     let b = world.body(body)?;
     let face = app.session.doc.print_face(&world, b)?.ok()?;
-    let point = solidcraft_engine::doc::naming::face_spot(b, face.index).map_or(face.point, |spot| spot.point);
+    let point = forma_engine::doc::naming::face_spot(b, face.index).map_or(face.point, |spot| spot.point);
     Some(Sel::Face { body: body.to_string(), index: face.index, point })
 }
 
@@ -109,11 +109,11 @@ pub(crate) fn toggle(app: &mut SolveApp) {
 
 #[cfg(test)]
 mod tests {
+    use forma_engine::Sel;
     use serde_json::json;
-    use solidcraft_engine::Sel;
 
     fn app() -> crate::SolveApp {
-        let mut app = crate::SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = crate::SolveApp::new(forma_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length": 20, "width": 10, "height": 5, "corner": [0, 0, 0], "body_name": "Block"})).unwrap();
         app
     }
@@ -123,7 +123,7 @@ mod tests {
         let world = crate::open_meshing::session_world(&app.session);
         let body = world.body("Block").unwrap();
         let p = cad_values::Vec3::new(point[0], point[1], point[2]);
-        let index = solidcraft_engine::doc::appearance::face_index_at(body, p).unwrap();
+        let index = forma_engine::doc::appearance::face_index_at(body, p).unwrap();
         app.session.selection = vec![Sel::Face { body: "Block".into(), index, point: p }];
         index
     }
@@ -214,7 +214,7 @@ mod tests {
 
     /// Save the design to a fresh file for `case` and open it again in the app; the file.
     fn save_and_reopen(app: &mut crate::SolveApp, case: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("solidcraft-print-face-ui-{case}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-print-face-ui-{case}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("block.solidcraft").to_string_lossy().into_owned();
@@ -235,7 +235,7 @@ mod tests {
         assert_eq!(app.session.doc.features.len(), 1, "and with everything else");
         // A design saved with a print face (by an older version, or with the preference on)
         // opens without it, and the rest of it intact.
-        let mut older = solidcraft_engine::Session::default();
+        let mut older = forma_engine::Session::default();
         older.execute("doc.open", &json!({"path": path})).unwrap();
         older.execute("body.print_face", &json!({"body": "Block", "point": [20, 5, 2.5]})).unwrap();
         older.execute("file.save", &json!({"path": path})).unwrap();
@@ -264,7 +264,7 @@ mod tests {
         h.app.home.open = false;
         let path = h.dir.join("part.solidcraft").to_string_lossy().into_owned();
         // A file with a print face, as the command line saves it.
-        let mut cli = solidcraft_engine::Session::default();
+        let mut cli = forma_engine::Session::default();
         cli.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "corner": [0, 0, 0], "body_name": "Block"})).unwrap();
         cli.execute("body.print_face", &json!({"body": "Block", "point": [20, 5, 2.5]})).unwrap();
         cli.execute("file.save", &json!({"path": path})).unwrap();
@@ -306,7 +306,7 @@ mod tests {
     /// A file with a print face on Block, as the command line saves it: its path.
     fn cli_file(h: &crate::scenario::Harness, name: &str) -> String {
         let path = h.dir.join(name).to_string_lossy().into_owned();
-        let mut cli = solidcraft_engine::Session::default();
+        let mut cli = forma_engine::Session::default();
         cli.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "corner": [0, 0, 0], "body_name": "Block"})).unwrap();
         cli.execute("body.print_face", &json!({"body": "Block", "point": [20, 5, 2.5]})).unwrap();
         cli.execute("file.save", &json!({"path": path})).unwrap();
@@ -328,7 +328,7 @@ mod tests {
         let copy = h.dir.join("part-app.sc");
         assert!(crate::save_job::start(&mut h.app, "file.save_as", json!({"path": copy.to_string_lossy()})));
         crate::save_job::tick(&mut h.app, true);
-        let saved = solidcraft_engine::io::read_design(&std::fs::read(&copy).unwrap()).unwrap();
+        let saved = forma_engine::io::read_design(&std::fs::read(&copy).unwrap()).unwrap();
         assert!(saved.print_faces.is_empty(), "the file the app saved has no print face");
         assert!(!status(&h).0.contains("print face"), "the save adds nothing: {:?}", status(&h));
     }
@@ -381,7 +381,7 @@ mod tests {
         app.start("body.print_face");
         // The design's text with its print face, as an older version or a kept save wrote it.
         assert!(app.session.doc.print_faces.contains_key("Block"));
-        let text = String::from_utf8(solidcraft_engine::io::write_design(&app.session.doc).unwrap()).unwrap();
+        let text = String::from_utf8(forma_engine::io::write_design(&app.session.doc).unwrap()).unwrap();
         crate::documents::import(&mut app, &json!({"text": text})).unwrap();
         assert!(app.session.doc.print_faces.is_empty(), "imported without its print face");
         assert!(!app.session.is_dirty(), "dropping it is not an unsaved change");

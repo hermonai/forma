@@ -1,7 +1,7 @@
 //! `document.close` in the window: why a `document_id` that is not the active design's is refused.
 
+use forma_engine::Session;
 use serde_json::json;
-use solidcraft_engine::Session;
 
 use crate::documents::{close_clean, open_tab};
 use crate::{Services, SolveApp};

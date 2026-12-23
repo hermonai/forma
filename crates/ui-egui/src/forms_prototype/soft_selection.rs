@@ -1,7 +1,7 @@
 //! Proportional transforms use authored logical adjacency and evaluated world points.
 use super::*;
-use solidcraft_kernel::form_maths::MAX_WEIGHT_POINTS;
-use solidcraft_ui_kit::BackingTooltipExt as _;
+use forma_kernel::form_maths::MAX_WEIGHT_POINTS;
+use forma_ui_kit::BackingTooltipExt as _;
 use std::collections::BTreeMap;
 
 const MAX_TARGETS: usize = 256;
@@ -25,7 +25,7 @@ pub(super) struct Targets {
     pub influence: BTreeMap<usize, f64>,
 }
 fn message(id: &str) -> String {
-    solidcraft_ui_text::tr_by_id(id).to_owned()
+    forma_ui_text::tr_by_id(id).to_owned()
 }
 pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
     let active = app.forms_prototype.drag.is_some() || app.forms_prototype.gizmo_drag.is_some();
@@ -66,8 +66,8 @@ pub(super) fn weights(
     radius: f64,
     kind: usize,
 ) -> Result<BTreeMap<usize, f64>, String> {
-    use solidcraft_kernel::form_maths::WeightError;
-    solidcraft_kernel::form_maths::weights(points, faces, seeds, editable, locked, radius, kind).map_err(|error| match error {
+    use forma_kernel::form_maths::WeightError;
+    forma_kernel::form_maths::weights(points, faces, seeds, editable, locked, radius, kind).map_err(|error| match error {
         WeightError::InvalidRadius => message("forms.soft.invalid_radius"),
         WeightError::InvalidSource => message("forms.soft.invalid_source"),
         WeightError::Limit => message("forms.soft.limit"),
@@ -76,7 +76,7 @@ pub(super) fn weights(
 }
 fn capture(app: &SolveApp) -> Result<Targets, String> {
     let form = app.session.forms_prototype.as_ref().ok_or_else(|| message("forms.soft.invalid_source"))?;
-    let radius = controls::number(app, &app.forms_prototype.soft.radius, solidcraft_engine::doc::expr::Kind::Length)
+    let radius = controls::number(app, &app.forms_prototype.soft.radius, forma_engine::doc::expr::Kind::Length)
         .ok_or_else(|| message("forms.soft.invalid_radius"))?;
     let editable =
         form.logical.faces.iter().flatten().copied().filter(|&id| form.selectable_control(id) && live_cad::handle_available(app, id)).collect();

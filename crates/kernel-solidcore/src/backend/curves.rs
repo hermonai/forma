@@ -1,6 +1,8 @@
 //! solidcore's curves and fitting ([`Curves`]): each the solidcore-ops call this crate's callers
 //! made before the interface existed, its refusal's words kept whole.
 
+use forma_kernel_api::curves::{BezierChain, EllipseArc, RationalCurveRef, RimError, RimPiece};
+use forma_kernel_api::{CurveAt, CurveOrder, CurveRefused, CurveSample, Curves};
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_ops::{curve, curve_fit, curve_knots, fit_projection, pcurve, point_identity, rational_rim, spline, sweep};
 use solidcore_record::brep::{Curve, Curve2};
@@ -9,8 +11,6 @@ use solidcore_record::curve_query::{
 };
 use solidcore_record::projection::PlanarSpline;
 use solidcore_record::{Plane, Seg2, Vec2};
-use solidcraft_kernel_api::curves::{BezierChain, EllipseArc, RationalCurveRef, RimError, RimPiece};
-use solidcraft_kernel_api::{CurveAt, CurveOrder, CurveRefused, CurveSample, Curves};
 
 use super::Solidcore;
 

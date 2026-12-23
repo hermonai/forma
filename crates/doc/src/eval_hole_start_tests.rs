@@ -158,8 +158,8 @@ fn a_start_in_the_air_over_the_bore_starts_where_it_is() {
 /// found, not at spots found again (#28866), and they are the same tools, bit for bit.
 pub(super) mod spots_once {
     use super::*;
+    use forma_sketch::Sketch;
     use serde_json::json;
-    use solidcraft_sketch::Sketch;
 
     thread_local! {
         static SPOTS: Cell<usize> = const { Cell::new(0) };

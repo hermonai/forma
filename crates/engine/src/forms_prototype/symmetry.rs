@@ -1,8 +1,8 @@
 //! Mirror selection is resolved through stable controls and logical face identities.
 use super::*;
 use cad_geom::symmetry::{CircularAxis, MAX_SECTORS, MirrorPlane, SymmetryMap};
-use solidcraft_feature_forms::make_symmetric::{self, CircularKeep, MirrorKeep, Report};
-use solidcraft_feature_forms::{hierarchy::Hierarchy, symmetry::Symmetry};
+use forma_feature_forms::make_symmetric::{self, CircularKeep, MirrorKeep, Report};
+use forma_feature_forms::{hierarchy::Hierarchy, symmetry::Symmetry};
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Form {

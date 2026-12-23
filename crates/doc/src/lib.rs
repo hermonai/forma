@@ -1,4 +1,4 @@
-//! The SolidCraft document: user and model parameters, and a parametric timeline of features
+//! The FORMA document: user and model parameters, and a parametric timeline of features
 //! (sketches, extrudes, revolves, fillets, primitives, combines…). Evaluating the timeline with
 //! the kernel produces the model (bodies and solved sketches). Evaluation is incremental: a
 //! feature is recomputed only when it, a parameter it uses, or an earlier feature changed.
@@ -194,8 +194,8 @@ pub mod tolerance;
 pub mod tspline_surface;
 pub mod weld_beads;
 pub mod weld_follow;
-// The weld builders live in solidcraft-feature-weld; doc keeps the paths they always had.
-pub use solidcraft_feature_weld::{
+// The weld builders live in forma-feature-weld; doc keeps the paths they always had.
+pub use forma_feature_weld::{
     weld, weld_build, weld_contact, weld_edge, weld_fillet, weld_fillet_apart, weld_flare, weld_float, weld_fusion, weld_groove, weld_groove_bent,
     weld_groove_revolved, weld_joints, weld_passes, weld_plug, weld_process, weld_projection, weld_seam, weld_spot, weld_stake, weld_stud,
     weld_surfacing, weld_symbol_place, weld_tab_slot, weld_tack, weld_tolerance, weld_touch,
@@ -357,6 +357,9 @@ pub use eval::{pattern_marker_info, pattern_marker_info_within};
 pub use eval::{pattern_member_catalogue, pattern_member_catalogue_at};
 pub use expr::Expr;
 pub use feature_geometry::restored_thread_pick;
+pub use forma_feature_sheet_metal as develop;
+pub use forma_kernel as kernel;
+pub use forma_sketch as sketch;
 pub use name_lookup::pick_reach;
 pub use names::BodyName;
 pub use names::FeatureId;
@@ -382,9 +385,6 @@ pub use shaft_spline::SplineMaster;
 pub use shaft_spline::SplineNumbers;
 pub use shaft_spline::SplinePlan;
 pub use shaft_spline::SplineRefusal;
-pub use solidcraft_feature_sheet_metal as develop;
-pub use solidcraft_kernel as kernel;
-pub use solidcraft_sketch as sketch;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum DocError {
@@ -397,9 +397,9 @@ pub enum DocError {
     #[error("unknown {0}")]
     Unknown(String),
     #[error(transparent)]
-    Sketch(#[from] solidcraft_sketch::SketchError),
+    Sketch(#[from] forma_sketch::SketchError),
     #[error(transparent)]
-    Kernel(#[from] solidcraft_kernel::KernelError),
+    Kernel(#[from] forma_kernel::KernelError),
     /// A stored reference (a face or edge name, a piece of a split face) no longer finds exactly
     /// what it named: the feature using it fails, and the user picks it again. `feature` is
     /// empty until the evaluation of the feature fills it in ([`DocError::in_feature`]).

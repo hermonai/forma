@@ -4,7 +4,7 @@
 //! [`stud_site_from_side`], [`stud_site_at_point`]; Q174). The stud is the user's own part; the
 //! weld is the collar only (Q53).
 //!
-//! SolidCraft's own, as [`crate::weld_spot`] is: every measurement and every body is a kernel call;
+//! FORMA's own, as [`crate::weld_spot`] is: every measurement and every body is a kernel call;
 //! this module adds the weld's rules and sizes. The `weld.stud` command and its storage come with
 //! #15131.
 //!
@@ -35,10 +35,10 @@ use cad_geom::det::DetMath;
 use std::f64::consts::TAU;
 
 use cad_values::Vec3;
-use solidcraft_kernel::api::record::brep::{Curve as RecordCurve, Surface};
-use solidcraft_kernel::curves as curve;
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, KernelError, affine};
+use forma_kernel::api::record::brep::{Curve as RecordCurve, Surface};
+use forma_kernel::curves as curve;
+use forma_kernel::profiles::{self, ProfileCurve as Curve};
+use forma_kernel::{Body, KernelError, affine};
 
 use crate::weld::WeldSettings;
 use crate::weld_seam::{add, scale};

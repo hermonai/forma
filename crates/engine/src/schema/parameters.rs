@@ -10,12 +10,12 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
+use forma_doc::expr::Kind;
+use forma_doc::{ParamRow, ParamUser};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value, json};
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{ParamRow, ParamUser};
 
 use super::check::{located, whole};
 
@@ -547,7 +547,7 @@ pub struct FailedFeature {
 impl FailedFeature {
     /// A failed sketch solve can retain its previous geometry and have a warning
     /// instead of a feature error. Include it in rebuild diagnostics as well.
-    pub(crate) fn message(r: &solidcraft_doc::FeatureResult) -> Option<String> {
+    pub(crate) fn message(r: &forma_doc::FeatureResult) -> Option<String> {
         if let Some(error) = &r.error {
             return Some(error.clone());
         }
@@ -562,7 +562,7 @@ impl FailedFeature {
     }
 
     /// The features of `results` that failed.
-    pub fn of(results: &[solidcraft_doc::FeatureResult]) -> Vec<FailedFeature> {
+    pub fn of(results: &[forma_doc::FeatureResult]) -> Vec<FailedFeature> {
         results.iter().filter_map(|r| Self::message(r).map(|error| FailedFeature { feature: r.name.clone(), error })).collect()
     }
 }
@@ -578,13 +578,13 @@ pub struct WarnedFeature {
 
 impl WarnedFeature {
     /// Each feature's warning by id, kept before a change to compare with after it.
-    pub fn before(results: &[solidcraft_doc::FeatureResult]) -> HashMap<u64, Option<String>> {
+    pub fn before(results: &[forma_doc::FeatureResult]) -> HashMap<u64, Option<String>> {
         results.iter().map(|r| (r.id, r.warning.clone())).collect()
     }
 
     /// The features of `results` whose warning is not the one they had `before`, in timeline
     /// order. A feature that fails is left out: `errors` names it.
-    pub fn changed(before: &HashMap<u64, Option<String>>, results: &[solidcraft_doc::FeatureResult]) -> Vec<WarnedFeature> {
+    pub fn changed(before: &HashMap<u64, Option<String>>, results: &[forma_doc::FeatureResult]) -> Vec<WarnedFeature> {
         results
             .iter()
             .filter(|r| before.get(&r.id).map_or(r.warning.is_some(), |w| *w != r.warning) && FailedFeature::message(r).is_none())
@@ -886,8 +886,8 @@ pub struct ParameterGroup {
     pub namespace: bool,
 }
 
-impl From<&solidcraft_doc::UserParameterGroup> for ParameterGroup {
-    fn from(group: &solidcraft_doc::UserParameterGroup) -> Self {
+impl From<&forma_doc::UserParameterGroup> for ParameterGroup {
+    fn from(group: &forma_doc::UserParameterGroup) -> Self {
         Self { id: group.id, name: group.name.clone(), parent: group.parent, namespace: group.namespace }
     }
 }
@@ -942,7 +942,7 @@ pub enum ParameterUser {
     /// The plane a canvas lies on (`input` is its label, e.g. `Offset`).
     Canvas {
         #[schemars(with = "u64")]
-        canvas: solidcraft_doc::ids::ObjectId,
+        canvas: forma_doc::ids::ObjectId,
         name: String,
         input: String,
     },
@@ -1210,7 +1210,7 @@ impl<'de> Deserialize<'de> for ExprEvaluateParams {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let mut value = Value::deserialize(d)?;
         if let Some(keys) = value.as_object_mut()
-            && keys.get("unit").and_then(Value::as_str).is_some_and(solidcraft_doc::text_params::is_text_unit)
+            && keys.get("unit").and_then(Value::as_str).is_some_and(forma_doc::text_params::is_text_unit)
         {
             keys.remove("kind");
         }

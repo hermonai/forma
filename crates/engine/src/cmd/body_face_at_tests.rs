@@ -5,11 +5,11 @@ use super::{body_with_face_at, out_of_pick_reach};
 use crate::Session;
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_doc::appearance::{nearest_face, pick_tolerance};
+use forma_doc::{ModelBody, ModelState};
+use forma_geom::Aabb3;
+use forma_geom::prelude::*;
 use serde_json::{Value, json};
-use solidcraft_doc::appearance::{nearest_face, pick_tolerance};
-use solidcraft_doc::{ModelBody, ModelState};
-use solidcraft_geom::Aabb3;
-use solidcraft_geom::prelude::*;
 use std::cell::Cell;
 
 thread_local! {
@@ -369,7 +369,7 @@ fn the_interior_weights_are_never_negative() {
 }
 
 /// Triangles read by picks on a ring of 64 posts beside a block, before and after #28134.
-/// `cargo test -p solidcraft-engine --lib cmd::features::body_face_at_tests -- --ignored --nocapture`
+/// `cargo test -p forma-engine --lib cmd::features::body_face_at_tests -- --ignored --nocapture`
 #[test]
 #[ignore = "bench: prints the triangles read"]
 fn bench_triangles_read_by_a_pick() {

@@ -35,7 +35,7 @@ macro_rules! design_preferences {
             /// a ruler held to the 100 mm bar in Preferences.
             drawing_calibration: f32 = 1.0, PAGE_DESIGN, accept(0.5..=2.0) => slider("ui.sheet_page.calibration", 0.5..=2.0, 0.005, |v| format!("{v:.3}×"), "prefs:drawing_calibration");
             /// Your colour for a drawing's centre lines, or `None` for the theme's (a theme file's
-            /// `paper_lines`, else SolidCraft's red), on screen and in exports (#18991,
+            /// `paper_lines`, else FORMA's red), on screen and in exports (#18991,
             /// `crate::drawing_sheet_page::line_colours`).
             drawing_centre_line_colour: Option<[u8; 3]> = None, PAGE_DESIGN;
             /// Your colour for a drawing's dimension, extension and leader lines, or `None` for the theme's.
@@ -79,7 +79,7 @@ macro_rules! design_preferences {
             forms_surface_partition:bool = true, PAGE_DESIGN => check_id_help("prefs.forms_surface_partition", "prefs.forms_surface_partition_tip");
             /// GLB export writes each component occurrence as a named node holding its part's bodies, so a
             /// viewer can move each part on its own (#5296). Off: every body under the root in world
-            /// coordinates, named as the model names it, as SolidCraft 0.40 wrote it.
+            /// coordinates, named as the model names it, as FORMA 0.40 wrote it.
             glb_export_hierarchy: bool = true, PAGE_DESIGN => check_id_help("ui.glb_export_hierarchy", "ui.glb_export_hierarchy_help");
             /// Viewport grid level `0` tracks the open design's length unit ([`grid_units`] when off).
             grid_match_design_unit: bool = true, PAGE_DESIGN;
@@ -107,7 +107,7 @@ macro_rules! design_preferences {
             length_decimals: u8 = 2, PAGE_DESIGN;
             /// The decimals masses are shown with, a minimum (`display_units::mass_number`), at most
             /// as many as a mass shows (#4866).
-            mass_decimals: u8 = 2, PAGE_DESIGN, accept(0..=solidcraft_engine::doc::display_units::MAX_DECIMALS);
+            mass_decimals: u8 = 2, PAGE_DESIGN, accept(0..=forma_engine::doc::display_units::MAX_DECIMALS);
             /// The unit masses are shown in: one of `mass_units` (`g`, `kg` or `lb`, #4866).
             mass_unit: String = "kg".into(), PAGE_DESIGN;
             /// A saved design's tab and its Browser top row are named after its file, so a Save As or a
@@ -163,7 +163,7 @@ macro_rules! design_preferences {
             /// When SMLib's full check runs while features are computed (`diagnostics.validation`):
             /// `each_feature` (the default) checks the bodies each feature keeps once; `each_step`, as
             /// before, checks after every sweep, boolean and blend; `off` (experimental) never does.
-            validation: solidcraft_engine::kernel::Validation = solidcraft_engine::kernel::Validation::EachFeature, PAGE_DESIGN;
+            validation: forma_engine::kernel::Validation = forma_engine::kernel::Validation::EachFeature, PAGE_DESIGN;
             /// A command's value (Extrude's Distance, Fillet's Radius…) in a box beside its handle in the
             /// view (`canvas::boxes_shown`). Off: it is typed in the command window only, which takes the
             /// keyboard after a pick instead, and nothing covers the model (#9479).

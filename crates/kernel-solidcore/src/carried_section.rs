@@ -13,9 +13,9 @@
 pub use cad_geom::carried::PathEnd;
 use cad_geom::carried::{Station, rail, rail_knots, stations};
 use cad_geom::det::DetMath;
+use forma_geom::prelude::*;
 use solidcore_record::brep::{Brep, Curve, Curve2, Edge, Face, Loop, OrientedEdge, OrientedFace, Region, Shell, Surface, VERSION, Vertex};
 use solidcore_record::{Plane, Region2, Seg2, Vec2};
-use solidcraft_geom::prelude::*;
 
 use crate::body::Body;
 use crate::{KernelError, PathSeg, Result};
@@ -110,7 +110,7 @@ fn straight([from, to]: [f64; 2], a: [f64; 2], b: [f64; 2]) -> Curve2 {
 /// # Errors
 /// [`KernelError::Failed`] for a record that does not check.
 pub fn sweep_smooth(plane: &Plane, region: &Region2, path: &[PathSeg], tolerance: f64, ends: [PathEnd; 2]) -> Result<Option<Body>> {
-    let _span = solidcraft_profile::span("kernel", "sweep_smooth");
+    let _span = forma_profile::span("kernel", "sweep_smooth");
     let outer = region.outer.ccw();
     let Some(sides) = outer.segs.iter().map(Side::of).collect::<Option<Vec<Side>>>() else { return Ok(None) };
     if !region.holes.is_empty() || sides.len() < 2 {

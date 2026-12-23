@@ -3,7 +3,7 @@ use crate::ui_kit::{Container, Surface, within};
 use egui::{Rect, pos2};
 
 use crate::SolveApp;
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 /// Shell panels measured after drawing the full-bleed viewport. No design or preferences data.
 #[derive(Default)]
@@ -56,15 +56,12 @@ pub(crate) fn covered_rects(app: &SolveApp) -> Vec<Rect> {
 
 /// Actual persistent workspace footprints for the shared host. Transient menus
 /// remain input shields, without becoming targets for framing or control placement.
-pub(crate) fn host_usable(app: &SolveApp) -> solidcraft_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
+pub(crate) fn host_usable(app: &SolveApp) -> forma_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
     host_usable_in(app, None)
 }
 
 /// Use the shared window obstacles, with controls constrained to one tiled view.
-pub(crate) fn host_usable_in(
-    app: &SolveApp,
-    viewport: Option<Rect>,
-) -> solidcraft_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
+pub(crate) fn host_usable_in(app: &SolveApp, viewport: Option<Rect>) -> forma_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
     host_usable_with(app, viewport, true)
 }
 
@@ -74,7 +71,7 @@ pub(crate) fn host_usable_in(
 pub(crate) fn host_usable_under_windows(
     app: &SolveApp,
     viewport: Option<Rect>,
-) -> solidcraft_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
+) -> forma_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
     host_usable_with(app, viewport, false)
 }
 
@@ -82,9 +79,9 @@ fn host_usable_with(
     app: &SolveApp,
     viewport: Option<Rect>,
     with_windows: bool,
-) -> solidcraft_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
+) -> forma_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
     use crate::panel_runtime::{MAX_USABLE_OBSTACLES, egui_rect, logical_rect, resolve_usable_region};
-    use solidcraft_engine::panels::{Rule, error};
+    use forma_engine::panels::{Rule, error};
     let frame = app.universal_panel_frame().ok_or_else(|| error(Rule::Lifecycle, "universal host geometry is unavailable"))?;
     let windows = app.viewport.host_windows.as_ref().ok_or_else(|| error(Rule::CollectionLimit, "persistent window footprint limit"))?;
     let mut obstacles = frame.layout.usable.obstacles.clone();
@@ -207,7 +204,7 @@ pub(crate) fn bottom_readout_under(app: &SolveApp, viewport: Rect, column: egui:
 }
 
 fn bottom_readout(app: &SolveApp, mut viewport: Rect, column: Option<egui::Rangef>) -> Rect {
-    use solidcraft_engine::panels::Zone;
+    use forma_engine::panels::Zone;
     let gap = Tokens::get().space_8;
     // The status bar is window chrome along the bottom edge, so a readout pinned to the view's
     // bottom ends up behind it (#22911); it ends above the bar like above a bottom panel.
@@ -232,7 +229,7 @@ fn bottom_readout(app: &SolveApp, mut viewport: Rect, column: Option<egui::Range
 /// Browser in the left half. Read from the host's layout, which is there before the view paints
 /// (`shell.browser` is only filled in after it).
 pub(crate) fn left_panels(app: &SolveApp) -> Vec<Rect> {
-    use solidcraft_engine::panels::Zone;
+    use forma_engine::panels::Zone;
     let Some(frame) = app.universal_panel_frame() else { return Vec::new() };
     let middle = app.viewport.rect.map_or(f32::INFINITY, |view| view.center().x);
     frame

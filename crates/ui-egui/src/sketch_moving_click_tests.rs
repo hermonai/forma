@@ -3,9 +3,9 @@
 //! nothing.
 
 use crate::scenario::Harness;
+use forma_engine::geom::prelude::*;
+use forma_engine::sketch::CurveKind;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::CurveKind;
 
 fn harness(command: &str) -> Harness {
     let mut h = Harness::new();
@@ -84,7 +84,7 @@ fn a_short_drag_starts_a_rectangle_circle_or_polygon_by_clicks() {
         let sid = h.app.session.active_sketch.unwrap();
         let sk = h.app.session.model.state().sketch(sid).unwrap().sketch.clone();
         let far = cad_values::Vec2::new(second[0], second[1]);
-        let circle = |c: &solidcraft_engine::sketch::Curve| matches!(c.kind, CurveKind::Circle { r, .. } if (r - far.len()).abs() < 0.5);
+        let circle = |c: &forma_engine::sketch::Curve| matches!(c.kind, CurveKind::Circle { r, .. } if (r - far.len()).abs() < 0.5);
         let on_shape = sk.points.iter().any(|p| (p.pos - far).len() < 0.5) || sk.curves.iter().any(circle);
         assert!(on_shape, "{command}: the second click wasn't where it was let go");
     }
@@ -104,7 +104,7 @@ fn lines(h: &Harness) -> Vec<[cad_values::Vec2; 2]> {
     let sk = h.app.session.model.state().sketch(sid).unwrap().sketch.clone();
     (0..sk.curves.len())
         .filter_map(|i| match sk.shape(i) {
-            Some(solidcraft_engine::sketch::Shape::Line { a, b }) => Some([a, b]),
+            Some(forma_engine::sketch::Shape::Line { a, b }) => Some([a, b]),
             _ => None,
         })
         .collect()
@@ -133,7 +133,7 @@ fn a_line_drag_draws_one_line_with_the_preference() {
     let sid = h.app.session.active_sketch.unwrap();
     let sk = h.app.session.model.state().sketch(sid).unwrap().sketch.clone();
     assert!(
-        sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Vertical { .. })),
+        sk.constraints.iter().any(|c| matches!(c.kind, forma_engine::sketch::ConstraintKind::Vertical { .. })),
         "the nearly vertical drag lined up as a click does: {:?}",
         sk.constraints
     );
@@ -177,7 +177,7 @@ fn the_line_drag_preference_saves_and_follows_the_sketch_page() {
     h.frames(2);
     assert!(h.app.preferences.line_drag_draws_one, "the checkbox turns it on");
     control(&mut h.app, &json!({"button": "apply"})).unwrap();
-    let mut other = crate::SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+    let mut other = crate::SolveApp::new(forma_engine::Session::default(), Default::default());
     other.load_prefs(&h.app.prefs());
     assert!(other.preferences.line_drag_draws_one, "saved");
     control(&mut h.app, &json!({"button": "defaults"})).unwrap();
@@ -197,10 +197,10 @@ fn drag_on(h: &mut Harness, from: [f64; 2], to: [f64; 2]) {
 }
 
 /// The sweep of the arc last drawn, in radians, unsigned.
-fn last_arc_sweep(sk: &solidcraft_engine::sketch::Sketch) -> f64 {
+fn last_arc_sweep(sk: &forma_engine::sketch::Sketch) -> f64 {
     let (index, _) = sk.curves.iter().enumerate().rfind(|(_, c)| matches!(c.kind, CurveKind::Arc { .. })).expect("an arc");
     match sk.shape(index) {
-        Some(solidcraft_engine::sketch::Shape::Round { sweep, .. }) => sweep.abs(),
+        Some(forma_engine::sketch::Shape::Round { sweep, .. }) => sweep.abs(),
         other => panic!("not an arc: {other:?}"),
     }
 }
@@ -223,7 +223,7 @@ fn a_press_and_drag_on_the_last_point_draws_a_tangent_arc_and_goes_back_to_lines
     let (line, arc) = (sk.curves.first().unwrap(), sk.curves.get(1).unwrap());
     assert_eq!(sk.resolve_point(&format!("{}.end", line.id)), sk.resolve_point(&format!("{}.start", arc.id)), "on the line's own end");
     assert!(
-        sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Tangent { a: 0, b: 1 })),
+        sk.constraints.iter().any(|c| matches!(c.kind, forma_engine::sketch::ConstraintKind::Tangent { a: 0, b: 1 })),
         "tangent to the line: {:?}",
         sk.constraints
     );
@@ -251,7 +251,7 @@ fn a_press_and_drag_on_the_last_point_draws_a_tangent_arc_and_goes_back_to_lines
 
 /// Whether the arc `arc` leaves its as-drawn start running along `dir`: the radius there is
 /// square to `dir` and the arc turns the way `dir` points, not back against it.
-fn arc_leaves_along(sk: &solidcraft_engine::sketch::Sketch, arc: &str, dir: cad_values::Vec2) -> bool {
+fn arc_leaves_along(sk: &forma_engine::sketch::Sketch, arc: &str, dir: cad_values::Vec2) -> bool {
     let i = sk.curve_index(arc).unwrap();
     let curve = &sk.curves[i];
     let CurveKind::Arc { c, a, b } = curve.kind else { return false };
@@ -263,10 +263,10 @@ fn arc_leaves_along(sk: &solidcraft_engine::sketch::Sketch, arc: &str, dir: cad_
     leaving.dist(dir) < 1e-6
 }
 
-fn tangent_between(sk: &solidcraft_engine::sketch::Sketch, a: usize, b: usize) -> bool {
+fn tangent_between(sk: &forma_engine::sketch::Sketch, a: usize, b: usize) -> bool {
     sk.constraints
         .iter()
-        .any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Tangent { a: x, b: y } if (x, y) == (a, b) || (x, y) == (b, a)))
+        .any(|c| matches!(c.kind, forma_engine::sketch::ConstraintKind::Tangent { a: x, b: y } if (x, y) == (a, b) || (x, y) == (b, a)))
 }
 
 /// Arc after arc: each drag-arc leaves the last one's end running the way that arc ran there, so
@@ -459,7 +459,7 @@ fn a_line_on_an_offset_plane_starts_outside_the_square_the_plane_is_drawn_as() {
     click_at(&mut h, end);
     assert_eq!(curves(&h), 1, "{:?}", h.app.status);
     let sk = sketch(&h);
-    let Some(solidcraft_engine::sketch::Shape::Line { a, b }) = sk.shape(0) else { panic!("a line: {:?}", sk.curves) };
+    let Some(forma_engine::sketch::Shape::Line { a, b }) = sk.shape(0) else { panic!("a line: {:?}", sk.curves) };
     assert!(a.dist(cad_values::Vec2::new(start[0], start[1])) < 1e-6, "the line starts at the first click: {a:?}");
     assert!(b.dist(cad_values::Vec2::new(end[0], end[1])) < 1e-6, "{b:?}");
 }
@@ -479,13 +479,13 @@ fn leave_and_rest(h: &mut Harness, on: [f64; 2], frames: usize) {
 /// A rest long enough for the switch: about half a second (it takes 0.35 s).
 const REST: usize = 30;
 
-fn sketch(h: &Harness) -> solidcraft_engine::sketch::Sketch {
+fn sketch(h: &Harness) -> forma_engine::sketch::Sketch {
     let sid = h.app.session.active_sketch.unwrap();
     h.app.session.model.state().sketch(sid).unwrap().sketch.clone()
 }
 
 /// The arc last drawn: centre, radius and where it starts and ends as drawn.
-fn last_arc(sk: &solidcraft_engine::sketch::Sketch) -> (cad_values::Vec2, f64, cad_values::Vec2, cad_values::Vec2) {
+fn last_arc(sk: &forma_engine::sketch::Sketch) -> (cad_values::Vec2, f64, cad_values::Vec2, cad_values::Vec2) {
     let (index, curve) = sk.curves.iter().enumerate().rfind(|(_, c)| matches!(c.kind, CurveKind::Arc { .. })).expect("an arc");
     let CurveKind::Arc { c, a, b } = curve.kind else { panic!("not an arc: {curve:?}") };
     let centre = sk.point(c).unwrap();
@@ -530,7 +530,7 @@ fn a_rest_on_the_last_point_makes_the_next_click_a_tangent_arc_and_back_to_a_lin
     let shared = sk.resolve_point(&format!("{}.end", line.id)) == sk.resolve_point(&format!("{}.start", arc.id));
     assert!(shared, "the arc starts on the line's own end");
     assert!(
-        sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Tangent { a: 0, b: 1 })),
+        sk.constraints.iter().any(|c| matches!(c.kind, forma_engine::sketch::ConstraintKind::Tangent { a: 0, b: 1 })),
         "tangent to the line: {:?}",
         sk.constraints
     );
@@ -577,7 +577,7 @@ fn a_rounded_corner_outline_closes_in_one_line_session() {
     click_at(&mut h, [-20.0, -20.0]);
     let sk = sketch(&h);
     assert_eq!(sk.curves.len(), 8, "{:?}", h.app.status);
-    let tangents = sk.constraints.iter().filter(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Tangent { .. })).count();
+    let tangents = sk.constraints.iter().filter(|c| matches!(c.kind, forma_engine::sketch::ConstraintKind::Tangent { .. })).count();
     assert!(tangents >= 4, "every arc is tangent to the line before it: {tangents}");
     let first = sk.resolve_point(&format!("{}.start", sk.curves[0].id));
     let last = sk.resolve_point(&format!("{}.end", sk.curves[7].id));
@@ -701,7 +701,7 @@ fn a_line_chain_that_closes_on_its_first_point_ends_the_chain_and_keeps_the_tool
     click_at(&mut h, [50.0, 10.0]);
     assert_eq!(curves(&h), 4);
     let sk = sketch(&h);
-    let solidcraft_engine::sketch::Shape::Line { a, .. } = sk.shape(3).unwrap() else { panic!("a line") };
+    let forma_engine::sketch::Shape::Line { a, .. } = sk.shape(3).unwrap() else { panic!("a line") };
     assert!(a.dist(cad_values::Vec2::new(40.0, 0.0)) < 1e-6, "the new chain starts where clicked: {a:?}");
 }
 
@@ -795,7 +795,7 @@ fn the_tangent_arc_preference_saves_and_follows_the_sketch_page() {
     h.frames(2);
     assert!(h.app.preferences.line_hover_tangent_arc, "the checkbox turns it on");
     control(&mut h.app, &json!({"button": "apply"})).unwrap();
-    let mut other = crate::SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+    let mut other = crate::SolveApp::new(forma_engine::Session::default(), Default::default());
     other.load_prefs(&h.app.prefs());
     assert!(other.preferences.line_hover_tangent_arc, "saved");
     control(&mut h.app, &json!({"button": "defaults"})).unwrap();
@@ -822,7 +822,7 @@ fn arcs_follow_one_another_each_tangent_to_the_last_and_a_pause_after_one_switch
     assert!((radius - 10.0).abs() < 1e-6, "radius {radius}");
     assert!(start.dist(cad_values::Vec2::new(10.0, 10.0)) < 1e-6 && end.dist(cad_values::Vec2::new(20.0, 20.0)) < 1e-6, "from {start:?} to {end:?}");
     assert!(
-        sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Tangent { a: 1, b: 2 })),
+        sk.constraints.iter().any(|c| matches!(c.kind, forma_engine::sketch::ConstraintKind::Tangent { a: 1, b: 2 })),
         "tangent to the arc before it: {:?}",
         sk.constraints
     );
@@ -862,7 +862,7 @@ fn pen_strokes_draw_chain_at_the_last_end_and_start_elsewhere_without_a_bridge()
             h.frame_with_taps(vec![Event::PointerMoved(b)], PlatformTaps { pen_down: true, ..Default::default() });
             assert_eq!(curves(&h), expected - 1, "drag previews without creating geometry");
             let preview = h.app.tool.as_ref().unwrap().hover.as_ref().unwrap().0;
-            assert!(preview.dist(solidcraft_kernel::api::record::Vec2::new(to[0], to[1])) < 0.5);
+            assert!(preview.dist(forma_kernel::api::record::Vec2::new(to[0], to[1])) < 0.5);
             h.frame_with_taps(vec![button(b, false)], PlatformTaps { pen_release: Some(b), ..Default::default() });
             h.settle();
             assert_eq!(curves(&h), expected, "one stroke, one line: {:?}", h.app.status);
@@ -874,9 +874,9 @@ fn pen_strokes_draw_chain_at_the_last_end_and_start_elsewhere_without_a_bridge()
         assert_eq!(sk.resolve_point("l1.end"), sk.resolve_point("l2.start"), "a nearby start snaps to the last end");
         assert_ne!(sk.resolve_point("l2.end"), sk.resolve_point("l3.start"), "a separate stroke starts its own chain");
         let drawn = lines(&h);
-        assert!(drawn[2][0].dist(solidcraft_kernel::api::record::Vec2::new(20.0, 20.0)) < 0.5);
+        assert!(drawn[2][0].dist(forma_kernel::api::record::Vec2::new(20.0, 20.0)) < 0.5);
         assert!(
-            sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Horizontal { .. })),
+            sk.constraints.iter().any(|c| matches!(c.kind, forma_engine::sketch::ConstraintKind::Horizontal { .. })),
             "stroke inference adds horizontal constraints"
         );
         h.app.run("edit.undo", json!({})).unwrap();
@@ -1092,8 +1092,8 @@ fn reported_pen_input_draws_a_segment_without_pencil_mode() {
     h.settle();
     assert_eq!(curves(&h), 1, "{:?}", h.app.status);
     let line = lines(&h)[0];
-    assert!(line[0].dist(solidcraft_kernel::api::record::Vec2::new(-20.0, -10.0)) < 0.5);
-    assert!(line[1].dist(solidcraft_kernel::api::record::Vec2::new(20.0, 10.0)) < 0.5);
+    assert!(line[0].dist(forma_kernel::api::record::Vec2::new(-20.0, -10.0)) < 0.5);
+    assert!(line[1].dist(forma_kernel::api::record::Vec2::new(20.0, 10.0)) < 0.5);
 }
 
 #[test]

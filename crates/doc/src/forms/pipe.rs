@@ -3,13 +3,13 @@
 use super::{NamedEdge, SupportRef, pipe_network::Network};
 use crate::{BodyName, DocError, ModelBody, ModelState, Result, SketchId, SolvedSketch, kernel};
 use cad_geom::cage_profile::{MAX_SOURCE_POINTS, Piece, Sampled, ends_meeting, out_of_reach};
-use serde::{Deserialize, Serialize};
-use solidcraft_feature_forms::{
+use forma_feature_forms::{
     Cage,
     pipe_network::{BuiltPipe, PathEdge, PipeSettings},
     profile_extrusion::ExtrudeSettings,
 };
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// How far, in mm, a chord between two samples of a profile lies from its curve at most.

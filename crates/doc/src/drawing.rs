@@ -18,7 +18,7 @@
 //!   **language** is the content's, a BCP 47 tag chosen when the drawing is made, whatever the
 //!   interface's is. **Properties** follow [`Metadata`]'s rules.
 //! - The **font** its text is set in: a font family's name, never a file, so the drawing travels
-//!   (none: the built-in font; [`solidcraft_sketch::check_family`]).
+//!   (none: the built-in font; [`forma_sketch::check_family`]).
 //! - **Views** of its designs on its sheets, base and projected ([`view`]), and the **projection**
 //!   (first or third angle) every projected view follows.
 //! - **Dimensions** on its views, each measuring named corners or edges of the view's model
@@ -56,16 +56,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use cad_values::Vec2;
+use forma_geom::Aabb2;
+use forma_geom::cell::Projection;
+use forma_geom::drawing_sheet::{self, DrawingBorderProfile};
+use forma_geom::drawing_view::Scale;
+use forma_geom::paper::annotate::EndStyle;
+use forma_geom::paper::line::LineGroup;
+use forma_geom::revision::{RevisionRecord, Tag};
+use forma_geom::title_block::{TitleBlock, TitleBlockLayout};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::cell::Projection;
-use solidcraft_geom::drawing_sheet::{self, DrawingBorderProfile};
-use solidcraft_geom::drawing_view::Scale;
-use solidcraft_geom::paper::annotate::EndStyle;
-use solidcraft_geom::paper::line::LineGroup;
-use solidcraft_geom::revision::{RevisionRecord, Tag};
-use solidcraft_geom::title_block::{TitleBlock, TitleBlockLayout};
 
 use crate::display_units::{NumberFormat, unit_scale};
 use crate::drafting_profile::DraftingProfile;
@@ -263,7 +263,7 @@ pub struct Drawing {
     pub placed_symbols: ById<PlacedSymbol>,
     /// ISO or ASME for its GD&T, once chosen ([`Drawing::gdt_standard_in_use`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub gdt_standard: Option<solidcraft_geom::gdt::Standard>,
+    pub gdt_standard: Option<forma_geom::gdt::Standard>,
     /// Its feature control frames, by id ([`gdt`]).
     #[serde(default, skip_serializing_if = "ById::is_empty")]
     pub feature_frames: ById<gdt::FeatureFrame>,
@@ -282,7 +282,7 @@ pub struct Drawing {
     /// Imported or original pattern snapshots; names need not be unique.
     #[serde(default, skip_serializing_if = "Vec::is_empty", serialize_with = "fill::serialize_patterns")]
     pub patterns: Vec<Arc<PatternSnapshot>>,
-    /// Set when a newer SolidCraft saved the file this came from.
+    /// Set when a newer FORMA saved the file this came from.
     #[serde(skip)]
     pub newer_file: Option<Arc<NewerDrawing>>,
     /// Repairs made while opening this drawing, prefixed with the sheet name.
@@ -642,7 +642,7 @@ impl Drawing {
     /// The saved profile, or the built-in for a drawing's standard when it has no profile.
     pub fn drafting_profile(&self) -> &DraftingProfile {
         self.drafting_profile.as_ref().unwrap_or_else(|| {
-            use solidcraft_geom::gdt::Standard;
+            use forma_geom::gdt::Standard;
             let [default, _, asme] = DraftingProfile::built_ins();
             match self.gdt_standard_in_use() {
                 Standard::AsmeY14_5_2018 => asme,
@@ -654,7 +654,7 @@ impl Drawing {
     /// The effective profile for inspection, with a refusal when a newer file's profile was retained unread.
     pub fn readable_drafting_profile(&self) -> Result<&DraftingProfile> {
         if self.newer_file.as_ref().is_some_and(|file| file.has_unread_profile()) {
-            return Err(DocError::Invalid("the drafting profile was saved by a newer SolidCraft; update SolidCraft to read it".into()));
+            return Err(DocError::Invalid("the drafting profile was saved by a newer version; update FORMA to read it".into()));
         }
         Ok(self.drafting_profile())
     }
@@ -688,7 +688,7 @@ impl Drawing {
         let header = crate::json_budget::peek_header(&DRAWING, s, false, false)?;
         if DRAWING.newer(header.version, header.applied.as_deref()).is_some() || DRAWING.needs_upgrade(header.version, header.applied.as_deref()) {
             let v = crate::json_budget::from_str_bounded(s, crate::json_budget::MAX_VALUE_MEMORY_BYTES)
-                .map_err(|e| DocError::Invalid(format!("not a SolidCraft drawing: {e}")))?;
+                .map_err(|e| DocError::Invalid(format!("not a FORMA drawing: {e}")))?;
             return Self::read_value(v, Some(s));
         }
         Self::check_raw_streaming(s)?;
@@ -762,7 +762,7 @@ impl Drawing {
         if let Some(err) = error {
             return Err(err);
         }
-        res.map_err(|e| DocError::Invalid(format!("not a SolidCraft drawing: {e}")))?;
+        res.map_err(|e| DocError::Invalid(format!("not a FORMA drawing: {e}")))?;
         if let Some(raw) = sketches {
             let val = crate::json_budget::from_str_bounded(raw.get(), 64 << 20).map_err(damaged)?;
             let mut wrapper = serde_json::Map::new();
@@ -858,7 +858,7 @@ impl Drawing {
             .and_then(|()| Self::decode_record(v))
             .map_err(|why| {
                 DocError::Invalid(format!(
-                    "this drawing was saved by a newer SolidCraft (format {}, this version reads up to {}) and this version can't read it: {why}. Update SolidCraft to open it",
+                    "this drawing was saved by a newer FORMA (format {}, this version reads up to {}) and this version can't read it: {why}. Update FORMA to open it",
                     file.format, file.reads_up_to
                 ))
             })?;
@@ -1108,7 +1108,7 @@ impl Drawing {
         require(is_language_tag(&self.language), || {
             format!("the language is not a BCP 47 tag of 2 to {MAX_LANGUAGE_CHARS} characters (such as `en` or `en-GB`)")
         })?;
-        solidcraft_sketch::check_family(&self.font).map_err(|e| DocError::Invalid(format!("the drawing's font: {e}")))?;
+        forma_sketch::check_family(&self.font).map_err(|e| DocError::Invalid(format!("the drawing's font: {e}")))?;
         require(TEXT_HEIGHT_MM.contains(&self.text_height), || {
             format!("the drawing's text height is {} to {} mm", TEXT_HEIGHT_MM.start(), TEXT_HEIGHT_MM.end())
         })?;
@@ -1186,7 +1186,7 @@ impl Drawing {
             require(fields::overridable(sheet.title_block.as_ref(), name), named)?;
         }
         let texts = sheet.title_block_overrides.values().map(String::as_str);
-        solidcraft_geom::cell::check_text(texts).map_err(|e| DocError::Invalid(e.to_string()))?;
+        forma_geom::cell::check_text(texts).map_err(|e| DocError::Invalid(e.to_string()))?;
         require((MIN_DPI..=MAX_DPI).contains(&sheet.dpi), || format!("its pictures are {MIN_DPI} to {MAX_DPI} dpi"))?;
         match sheet.documents {
             Some(SheetComponent { source, .. }) => {
@@ -1466,7 +1466,7 @@ struct DrawingWire<'a> {
     #[serde(default)]
     placed_symbols: ById<PlacedSymbol>,
     #[serde(default)]
-    gdt_standard: Option<solidcraft_geom::gdt::Standard>,
+    gdt_standard: Option<forma_geom::gdt::Standard>,
     #[serde(default)]
     feature_frames: ById<gdt::FeatureFrame>,
     #[serde(default)]

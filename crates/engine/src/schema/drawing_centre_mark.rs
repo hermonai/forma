@@ -2,11 +2,11 @@
 
 use super::drawing_dimension::{CandidateResult, EdgeParam};
 use super::drawing_view::ViewIdParam;
+use forma_doc::drawing::centre_mark::ARMS;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
-use solidcraft_doc::drawing::centre_mark::ARMS;
 use std::borrow::Cow;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -15,7 +15,7 @@ pub struct MarkId(pub u64);
 impl<'de> Deserialize<'de> for MarkId {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         match Value::deserialize(d)? {
-            Value::String(s) => solidcraft_doc::ids::decode(&s).map(MarkId).ok_or_else(|| D::Error::custom("must be a centre mark id")),
+            Value::String(s) => forma_doc::ids::decode(&s).map(MarkId).ok_or_else(|| D::Error::custom("must be a centre mark id")),
             _ => Err(D::Error::custom("must be a centre mark id")),
         }
     }

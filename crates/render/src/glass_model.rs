@@ -11,9 +11,9 @@
 //! https://graphics.stanford.edu/papers/veach_thesis/thesis.pdf.
 use crate::transmission;
 use cad_values::Vec3;
+use forma_geom::Vec3Geom;
+use forma_viewport::surface::unit_direction;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::Vec3Geom;
-use solidcraft_viewport::surface::unit_direction;
 use std::f64::consts::{PI, TAU};
 
 /// Fixed R, G, B representative bands. Thin films can alias in this approximation.
@@ -360,7 +360,7 @@ impl GlassModel {
             if cv == 0.0 {
                 return Ok(None);
             }
-            solidcraft_viewport::surface::visible_normal(v, n, self.roughness * self.roughness, [uniforms[0], uniforms[1]])
+            forma_viewport::surface::visible_normal(v, n, self.roughness * self.roughness, [uniforms[0], uniforms[1]])
                 .map_err(|_| GlassModelError::Direction)?
         };
         let vm = v.dot(m).clamp(0.0, 1.0);

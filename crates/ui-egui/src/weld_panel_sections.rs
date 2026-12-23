@@ -5,7 +5,7 @@ use crate::tool_form::{Content, Control, Field, Numeric, Report};
 use crate::ui_kit::{self as kit, BackingTooltipExt as _, Button, Container};
 use crate::weld_figures::SizeFigure;
 use egui::{Sense, vec2};
-use solidcraft_ui_intent::form::weld::{SizeRow, SizeSection};
+use forma_ui_intent::form::weld::{SizeRow, SizeSection};
 
 #[path = "weld_panel/chrome.rs"]
 pub(super) mod chrome;
@@ -25,7 +25,7 @@ fn rule(ui: &Ui, t: &Tokens, y: f32) {
 
 fn group(host: &mut impl ToolBody, key: &'static str, add: impl FnOnce(&mut FieldsSink<'_>)) {
     let title = format!("ui.weld.section.{key}");
-    host.block(key, solidcraft_ui_text::tr_by_id(&title), key == "type", add);
+    host.block(key, forma_ui_text::tr_by_id(&title), key == "type", add);
 }
 
 /// A section whose heading is not in the message catalogs yet (English for now).
@@ -91,7 +91,7 @@ fn types(host: &mut impl ToolBody, state: &mut WeldPanelState, event: &mut WeldP
         let description = format!("{}.desc", state.weld_type.info().label);
         // the chosen type by name first, as the row's icons have no words (what a spot or a seam
         // builds as for its process is the choice just below, and a line under Process)
-        let named = format!("{}: {}", tr(state.weld_type.info().label), solidcraft_ui_text::tr_by_id(&description));
+        let named = format!("{}: {}", tr(state.weld_type.info().label), forma_ui_text::tr_by_id(&description));
         let rows = [Report::Note("type_description".into(), named)];
         render(sink, [Field::content("type_description", Content::Report(&rows))]);
         // weld playground (English only): the welds a type builds as, by name. A groove's is its
@@ -287,8 +287,8 @@ fn where_section(host: &mut impl ToolBody, state: &mut WeldPanelState, can_pick:
             let mine: Vec<usize> = (0..selected.len()).filter(|&i| in_role.get(i).copied().unwrap_or(0).min(roles.len() - 1) == role).collect();
             let item_label = |index: usize| mine.get(index).and_then(|&i| selected.get(i)).cloned().unwrap_or_default();
             let count = mine.len();
-            let pick = solidcraft_ui_intent::form::GeometryPick {
-                label: solidcraft_ui_text::tr_label(name),
+            let pick = forma_ui_intent::form::GeometryPick {
+                label: forma_ui_text::tr_label(name),
                 prompt: &prompt,
                 help,
                 active: false,
@@ -297,7 +297,7 @@ fn where_section(host: &mut impl ToolBody, state: &mut WeldPanelState, can_pick:
                 clearable: count > 0,
                 expanded: None,
                 chain: sketch_chain.filter(|_| role == 0),
-                listed: (count > 0).then_some(solidcraft_ui_intent::form::PickList {
+                listed: (count > 0).then_some(forma_ui_intent::form::PickList {
                     count,
                     label: &item_label,
                     detail: None,
@@ -308,7 +308,7 @@ fn where_section(host: &mut impl ToolBody, state: &mut WeldPanelState, can_pick:
                 }),
                 colour: Some(crate::weld_panel::pick_ink(role)),
             };
-            let mut outcome = solidcraft_ui_intent::form::PickOutcome::default();
+            let mut outcome = forma_ui_intent::form::PickOutcome::default();
             let (id, target) = if role == 0 {
                 ("pick_geometry".to_owned(), "dialog:action:pick_geometry".to_owned())
             } else {
@@ -464,7 +464,7 @@ pub(super) fn side_choice(sink: &mut FieldsSink<'_>, state: &mut WeldPanelState,
             labels: &SIDE_LABELS,
             icons: &["weld_side_arrow", "weld_side_other", "weld_side_both"],
             selected: &mut selected,
-            off: no_both.then_some((2, solidcraft_engine::doc::weld_build::NO_BOTH_T)),
+            off: no_both.then_some((2, forma_engine::doc::weld_build::NO_BOTH_T)),
         },
     );
     let field = match off {
@@ -731,12 +731,12 @@ fn length(host: &mut impl ToolBody, state: &mut WeldPanelState) {
 const END_SHAPES: [&str; 3] = ["square", "tapered", "rounded"];
 
 /// A length of the row set on its own by more than its skip (6d).
-fn section_edited(e: &solidcraft_engine::doc::weld::WeldSection) -> bool {
+fn section_edited(e: &forma_engine::doc::weld::WeldSection) -> bool {
     e.start.is_some() || e.length.is_some() || e.ends.is_some() || e.last_end.is_some()
 }
 
 /// Numbers of lengths of the row by side, "2, 3, 1 (other side)".
-fn section_numbers<'a>(sections: impl Iterator<Item = &'a solidcraft_engine::doc::weld::WeldSection>) -> String {
+fn section_numbers<'a>(sections: impl Iterator<Item = &'a forma_engine::doc::weld::WeldSection>) -> String {
     let mut keys: Vec<(bool, u32)> = sections.map(|e| (e.other_side, e.number)).collect();
     keys.sort_unstable();
     keys.iter().map(|(other, n)| if *other { format!("{n} (other side)") } else { n.to_string() }).collect::<Vec<_>>().join(", ")
@@ -874,7 +874,7 @@ fn notices(host: &mut impl ToolBody, state: &WeldPanelState, event: &mut WeldPan
             NoticeKind::Info => 3,
         });
         for (index, notice) in order {
-            use solidcraft_ui_intent::form::ResultSeverity;
+            use forma_ui_intent::form::ResultSeverity;
             let severity = match notice.kind {
                 NoticeKind::Warn | NoticeKind::Clash => ResultSeverity::Warning,
                 NoticeKind::Refusal | NoticeKind::Lost => ResultSeverity::Error,
@@ -1219,13 +1219,13 @@ pub(super) fn fields(host: &mut impl ToolBody, state: &mut WeldPanelState, can_p
 /// Production tool definitions never read screen rectangles.
 fn show_body_measured(ui: &mut Ui, state: &mut WeldPanelState, can_pick: bool) -> (WeldPanelEvent, Measurements) {
     #[cfg(test)]
-    let start = solidcraft_ui_registry::rects("").len();
+    let start = forma_ui_registry::rects("").len();
     let mut event = WeldPanelEvent::None;
     crate::tool_form::groups::stack(ui, |ui| {
         event = crate::dialogs::tool_body::desktop_fields(ui, |host| fields(host, state, can_pick));
     });
     #[cfg(test)]
-    let m = measure_body(&solidcraft_ui_registry::rects("")[start..]);
+    let m = measure_body(&forma_ui_registry::rects("")[start..]);
     #[cfg(not(test))]
     let m = Measurements::default();
     (event, m)
@@ -1249,7 +1249,7 @@ fn measure_body(rects: &[(String, Rect)]) -> Measurements {
     for info in TYPES.iter().filter(|info| info.visible) {
         let key = info.icon;
         if let (Some(button), Some(icon), Some(label), Some(lines)) =
-            (find(key), find(&format!("{key}:icon")), find(&format!("{key}:label")), solidcraft_ui_registry::count_of(&format!("{key}:lines")))
+            (find(key), find(&format!("{key}:icon")), find(&format!("{key}:label")), forma_ui_registry::count_of(&format!("{key}:lines")))
         {
             m.widgets.push(button);
             m.type_choices.push(ChoiceMeasurements { button, icon, label, lines: lines as usize });
@@ -1298,7 +1298,7 @@ pub(super) fn show_contents_measured(
     let mut event = WeldPanelEvent::None;
     let mut close = false;
     kit::panel::header(ui, "weld", tr!("ui.weld.title"), || close = true);
-    let header = solidcraft_ui_registry::rect_of("dialog:header");
+    let header = forma_ui_registry::rect_of("dialog:header");
     let symbol_height = chrome::symbol_band_height(t);
     let body_height = (card.bottom() - ui.cursor().top() - symbol_height - t.form_footer_height).max(0.0);
     let scroll = egui::ScrollArea::vertical().id_salt("weld_body").max_height(body_height).min_scrolled_height(0.0).auto_shrink([false, false]).show(
@@ -1316,8 +1316,8 @@ pub(super) fn show_contents_measured(
     measured.card = Some(card);
     measured.header = header;
     measured.body = Some(scroll.inner_rect);
-    solidcraft_ui_registry::publish_rect("dialog:body:viewport", scroll.inner_rect);
-    solidcraft_ui_registry::publish_count("dialog:body:scroll_y", f64::from(scroll.state.clamped_offset().y));
+    forma_ui_registry::publish_rect("dialog:body:viewport", scroll.inner_rect);
+    forma_ui_registry::publish_count("dialog:body:scroll_y", f64::from(scroll.state.clamped_offset().y));
     // Two pinned rows: the live symbol (a click opens the Symbol section on the next pass), then
     // the shared Cancel / OK bar.
     let (open, reset) = chrome::symbol_band(ui, symbol_height, state, t, &mut measured);
@@ -1333,17 +1333,17 @@ pub(super) fn show_contents_measured(
     let footer = kit::footer_with_left(ui, tr("OK"), tr!("ui.weld.cancel"), true, kit::Footer { no_rule: true, ..Default::default() }, |ui| {
         let response =
             kit::icon_label_button(ui, tr!("ui.weld.new_bead"), "weld_new_bead", true, false).backing_on_hover_text(tr!("ui.weld.new_bead_tip"));
-        solidcraft_ui_registry::publish_target("dialog:apply", response.rect);
-        solidcraft_ui_registry::publish_handle(&format!("dialog:{}", tr!("ui.weld.new_bead")), response.rect.center());
-        solidcraft_ui_registry::publish_count("dialog:apply:enabled", f64::from(response.enabled()));
+        forma_ui_registry::publish_target("dialog:apply", response.rect);
+        forma_ui_registry::publish_handle(&format!("dialog:{}", tr!("ui.weld.new_bead")), response.rect.center());
+        forma_ui_registry::publish_count("dialog:apply:enabled", f64::from(response.enabled()));
         if response.clicked() {
             event = WeldPanelEvent::NewBead;
         }
     });
-    measured.apply = solidcraft_ui_registry::rect_of("dialog:apply");
-    measured.footer = solidcraft_ui_registry::rect_of("dialog:footer");
-    measured.cancel = solidcraft_ui_registry::rect_of("dialog:cancel");
-    measured.ok = solidcraft_ui_registry::rect_of("dialog:ok");
+    measured.apply = forma_ui_registry::rect_of("dialog:apply");
+    measured.footer = forma_ui_registry::rect_of("dialog:footer");
+    measured.cancel = forma_ui_registry::rect_of("dialog:cancel");
+    measured.ok = forma_ui_registry::rect_of("dialog:ok");
     if close || footer == kit::Action::Cancel {
         event = WeldPanelEvent::Cancel;
     } else if footer == kit::Action::Ok {

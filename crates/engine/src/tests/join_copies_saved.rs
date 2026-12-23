@@ -20,7 +20,7 @@ fn volumes(s: &mut Session) -> Vec<f64> {
     v
 }
 
-/// #33040: SolidCraft 0.69.0 saved `spoke-pattern-split-wheel-0.69.0.sc` from the design above.
+/// #33040: FORMA 0.69.0 saved `spoke-pattern-split-wheel-0.69.0.sc` from the design above.
 /// The hub's join separated it from the rim, and 0.69.0's pattern did not join the copied
 /// spokes to the rim it split off: five bodies, the hub `24 * 24 * 3 = 1728`, the rim with the
 /// first spoke `1161 pi + 260 - o`, and three loose copies of `52 * 2 * 2.5 = 260`, where the

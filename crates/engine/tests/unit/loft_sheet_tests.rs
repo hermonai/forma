@@ -2,8 +2,8 @@
 //! metal (#13331).
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -104,7 +104,7 @@ fn a_loft_between_sections_sharing_an_edge_on_their_planes_common_line_is_a_wedg
     }
 }
 
-/// `loft-shifted-sections-0.69.0.sc` was saved by the SolidCraft 0.69.0 release CLI: the
+/// `loft-shifted-sections-0.69.0.sc` was saved by the FORMA 0.69.0 release CLI: the
 /// three-section loft of #33625 (4 mm square at z = 1000, R 2 circle at z = 1010, 12 mm square at
 /// z = 1016). Because 0.69.0 measured rational section chord-length parameters in homogeneous space,
 /// shifting the sections to z = 1000 shrank the loft to 378.038785 mm³. Opened now, the rebuild

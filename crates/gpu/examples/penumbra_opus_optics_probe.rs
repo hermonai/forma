@@ -2,21 +2,21 @@
 //! Strips no state from the authoring document. Derives one isolated captured
 //! mesh per job. Check exact saved shadow semantics before running a distinct
 //! physical transport control without the legacy straight-shadow proxy.
-use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_geom::MeshGeom;
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use forma_engine::{Session, product_scene};
+use forma_geom::MeshGeom;
+use forma_gpu::wavefront;
+use forma_kernel_api::Vec3;
+use forma_render::{
     ProductScene,
     job::{CancelToken, ImageRequest, JobId, JobOptions, Phase},
     transmission::Transmission,
 };
-use solidcraft_viewport::surface::OpaqueSurface;
+use forma_viewport::surface::OpaqueSurface;
+use serde_json::{Value, json};
 use std::{error::Error, fs, path::Path, time::Duration};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let a: Vec<_> = std::env::args_os().collect();
     if a.len() != 4 {
         return Err("usage: penumbra_opus_optics_probe RECOVERED_FINE DESIGN_SETUP_JSON NEW_OUTPUT_DIR".into());
@@ -27,7 +27,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     if bytes.len() > 64 * 1024 * 1024 {
         return Err("unexpected input size".into());
     }
-    let mut scene = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut scene = Session::new(forma_io::read_design(&bytes)?);
     let inv = scene.execute("render.scene", &json!({}))?;
     let original_design = scene.doc.to_json();
     let mesh = product_scene::extract(&scene)?;

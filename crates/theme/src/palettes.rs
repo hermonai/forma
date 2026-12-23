@@ -1,9 +1,9 @@
 //! Original light and dark palette values.
 use crate::{IconColors, Tokens};
 use egui::Color32;
-use solidcraft_color::{AnalysisColors, KernelKindColors, SheetLines};
+use forma_color::{AnalysisColors, KernelKindColors, SheetLines};
 
-/// The primary (`active-3`) strokes, light then dark, that the tokens share with SolidCraft's icon artwork
+/// The primary (`active-3`) strokes, light then dark, that the tokens share with FORMA's icon artwork
 /// (`crates/color/inputs/palette.toml`, including its colour vision variants). The look crate's icon tests hold them equal.
 pub mod icon_strokes {
     pub const SKETCH_PRIMARY: [[u8; 3]; 2] = [[5, 127, 69], [18, 141, 69]];
@@ -137,15 +137,15 @@ impl Tokens {
             sketch_mode_tint: 0.12,
             sketch_footer_icon_size: 15.0,
             font_section_tracking: 0.04,
-            app_bar: Color32::from_rgb(52, 56, 64),
+            app_bar: Color32::from_rgb(25, 54, 76),
             app_bar_separator: Color32::from_rgb(136, 145, 160),
-            toolbar: Color32::from_rgb(246, 247, 249),
+            toolbar: Color32::from_rgb(233, 238, 242),
             panel: Color32::from_rgb(250, 251, 252),
-            panel_header: Color32::from_rgb(236, 238, 242),
+            panel_header: Color32::from_rgb(226, 235, 242),
             border: Color32::from_rgb(208, 212, 220),
-            text: Color32::from_rgb(38, 42, 50),
-            text_dim: Color32::from_rgb(110, 116, 128),
-            accent: Color32::from_rgb(38, 120, 218),
+            text: Color32::from_rgb(16, 30, 43),
+            text_dim: Color32::from_rgb(75, 97, 114),
+            accent: Color32::from_rgb(31, 104, 150),
             accent_soft: Color32::from_rgb(214, 230, 250),
             sketch_accent: icon_primary(strokes::SKETCH_PRIMARY[0]),
             // Icon palette active-3 ramps; these accents have no compiled constants yet.
@@ -173,7 +173,7 @@ impl Tokens {
             tab_on_fill_dark: Color32::BLACK,
             on_accent: Color32::WHITE,
             agent_ok: Color32::from_rgb(76, 194, 122),
-            agent_busy: Color32::from_rgb(108, 180, 240),
+            agent_busy: Color32::from_rgb(57, 184, 155),
             error: Color32::from_rgb(214, 54, 54),
             warning: Color32::from_rgb(222, 150, 30),
             icon: Color32::from_rgb(70, 78, 92),
@@ -221,7 +221,7 @@ impl Tokens {
             preview_cut: Color32::from_rgba_unmultiplied_const(232, 84, 44, 110),
             navigator_face: Color32::from_rgb(236, 239, 244),
             navigator_border: Color32::from_rgb(85, 94, 110),
-            navigator_text: Color32::from_rgb(38, 42, 50),
+            navigator_text: Color32::from_rgb(16, 30, 43),
             navigator_hover: Color32::from_rgb(190, 220, 252),
             viewport_top: Color32::from_rgb(240, 243, 247),
             viewport_bottom: Color32::from_rgb(203, 210, 221),
@@ -250,7 +250,7 @@ impl Tokens {
             section_hatch: [Color32::from_rgb(84, 138, 168), Color32::from_rgb(108, 180, 126)],
             dialog_bg: Color32::from_rgb(250, 251, 252),
             dialog_border: Color32::from_rgb(213, 219, 227),
-            chip: Color32::from_rgb(38, 120, 218),
+            chip: Color32::from_rgb(31, 104, 150),
             profile_fill: Color32::from_rgba_unmultiplied_const(255, 196, 120, 70),
             glyph_bg: Color32::WHITE,
             glyph_edge: Color32::from_rgb(190, 110, 100),
@@ -301,7 +301,7 @@ impl Tokens {
             timeline_item_error: Color32::from_rgb(250, 220, 220),
             timeline_marker: Color32::from_rgb(70, 76, 88),
             field: Color32::WHITE,
-            box_window: Color32::from_rgb(38, 120, 218),
+            box_window: Color32::from_rgb(31, 104, 150),
             box_crossing: Color32::from_rgb(40, 160, 80),
             // Equal to `view::colors` (the engine's tags), so mapping a tag to its token
             // changes nothing.
@@ -324,7 +324,7 @@ impl Tokens {
             paper_dark: Color32::from_rgb(0x2B, 0x2F, 0x36),
             paper_dark_ink: Color32::from_rgb(0xD9, 0xDD, 0xE3),
             // Hidden, centre, dimension, dimension text and note (`PaperLine`) on a white and a
-            // dark sheet (#18989), as the paper writers draw them (`solidcraft_color::SheetLines`):
+            // dark sheet (#18989), as the paper writers draw them (`forma_color::SheetLines`):
             // magenta, red, green, blue, and the note in the dimension text's blue. Every pair, the
             // ink too, stays apart (CIEDE2000 10 or more) for normal vision and each colour vision
             // simulation (`colour_vision_tests`), so no mode changes them. The white set is the
@@ -343,7 +343,7 @@ impl Tokens {
             analysis: AnalysisColors::DEFAULT,
             kernel_kinds: KernelKindColors::DEFAULT,
             icons: IconColors { highlight: Color32::WHITE, agent: Color32::from_rgb(168, 85, 247), marker_halo: Color32::from_black_alpha(150) },
-            logo: [Color32::from_rgb(96, 158, 236), Color32::from_rgb(58, 136, 238), Color32::from_rgb(55, 108, 197)],
+            logo: [Color32::from_rgb(169, 185, 196), Color32::from_rgb(57, 143, 195), Color32::from_rgb(57, 184, 155)],
         }
     }
     pub const fn dark() -> Tokens {
@@ -381,25 +381,25 @@ impl Tokens {
         t.file_dim = Color32::from_rgb(180, 187, 200);
         t.file_recovery_well = Color32::from_rgb(92, 68, 32);
         t.file_background = Color32::from_rgb(31, 35, 43);
-        t.file_surface = Color32::from_rgb(39, 43, 52);
-        t.file_border = Color32::from_rgb(63, 69, 82);
+        t.file_surface = Color32::from_rgb(22, 40, 55);
+        t.file_border = Color32::from_rgb(54, 80, 99);
         t.file_rail = Color32::from_rgb(30, 80, 128);
         t.file_rail_hover = Color32::from_rgb(46, 99, 149);
         t.file_primary = Color32::from_rgb(27, 48, 72);
         t.file_primary_ink = Color32::from_rgb(156, 199, 245);
-        t.file_primary_border = Color32::from_rgb(58, 136, 238);
+        t.file_primary_border = Color32::from_rgb(57, 143, 195);
         t.file_recovery = Color32::from_rgb(67, 51, 28);
         t.file_recovery_ink = Color32::from_rgb(245, 204, 137);
         t.file_recovery_border = Color32::from_rgb(115, 88, 43);
-        t.app_bar = Color32::from_rgb(28, 31, 38);
-        t.toolbar = Color32::from_rgb(39, 43, 52);
-        t.panel = Color32::from_rgb(39, 43, 52);
-        t.panel_header = Color32::from_rgb(47, 52, 62);
-        t.border = Color32::from_rgb(63, 69, 82);
-        t.text = Color32::from_rgb(222, 226, 232);
-        t.text_dim = Color32::from_rgb(148, 155, 168);
-        t.accent = Color32::from_rgb(58, 136, 238);
-        t.accent_soft = Color32::from_rgb(42, 70, 110);
+        t.app_bar = Color32::from_rgb(16, 30, 43);
+        t.toolbar = Color32::from_rgb(22, 40, 55);
+        t.panel = Color32::from_rgb(22, 40, 55);
+        t.panel_header = Color32::from_rgb(25, 54, 76);
+        t.border = Color32::from_rgb(54, 80, 99);
+        t.text = Color32::from_rgb(233, 238, 242);
+        t.text_dim = Color32::from_rgb(169, 185, 196);
+        t.accent = Color32::from_rgb(57, 143, 195);
+        t.accent_soft = Color32::from_rgb(25, 68, 95);
         t.sketch_accent = icon_primary(strokes::SKETCH_PRIMARY[1]);
         t.surface_accent = Color32::from_rgb(149, 104, 45);
         t.mesh_accent = Color32::from_rgb(133, 113, 0);
@@ -430,21 +430,21 @@ impl Tokens {
         t.nav_tip = Color32::from_rgb(238, 241, 245);
         t.nav_tip_ink = Color32::from_rgb(27, 36, 48);
         t.nav_tip_key_border = Color32::from_rgba_unmultiplied_const(128, 140, 160, 153);
-        t.nav_field = Color32::from_rgb(47, 52, 62);
-        t.dialog_body = Color32::from_rgb(39, 43, 52);
-        t.dialog_footer = Color32::from_rgb(47, 52, 62);
+        t.nav_field = Color32::from_rgb(25, 54, 76);
+        t.dialog_body = Color32::from_rgb(22, 40, 55);
+        t.dialog_footer = Color32::from_rgb(25, 54, 76);
         t.dialog_rule = Color32::from_rgb(53, 59, 71);
-        t.control_fill = Color32::from_rgb(28, 31, 38);
+        t.control_fill = Color32::from_rgb(16, 30, 43);
         t.control_border = Color32::from_rgb(74, 82, 98);
         t.dialog_label = t.text;
         t.selected_ink = Color32::from_rgb(156, 199, 245);
-        t.selected_bg = Color32::from_rgb(42, 70, 110);
-        t.figure_ground = Color32::from_rgb(28, 31, 38);
+        t.selected_bg = Color32::from_rgb(25, 68, 95);
+        t.figure_ground = Color32::from_rgb(16, 30, 43);
         t.figure_line = Color32::from_rgb(163, 174, 194);
         t.figure_face_top = Color32::from_rgb(107, 119, 144);
         t.figure_face_left = Color32::from_rgb(81, 91, 114);
         t.figure_face_right = Color32::from_rgb(57, 66, 86);
-        t.figure_card = Color32::from_rgb(47, 52, 62);
+        t.figure_card = Color32::from_rgb(25, 54, 76);
         t.figure_accent = Color32::from_rgb(140, 190, 245);
         t.figure_reference = Color32::from_rgb(232, 194, 74);
         t.figure_axis_x = Color32::from_rgb(242, 122, 122);
@@ -453,7 +453,7 @@ impl Tokens {
         t.figure_ok = Color32::from_rgb(127, 209, 174);
         t.figure_warn = Color32::from_rgb(232, 194, 74);
         t.figure_conflict = Color32::from_rgb(240, 162, 122);
-        t.pref_well = Color32::from_rgb(47, 52, 62);
+        t.pref_well = Color32::from_rgb(25, 54, 76);
         t.pref_note = Color32::from_rgb(240, 162, 122);
         t.pref_note_fill = Color32::from_rgb(74, 51, 38);
         t.pref_on_accent = Color32::from_rgb(15, 22, 32);
@@ -493,8 +493,8 @@ impl Tokens {
         t.dimension_driven = Color32::from_rgb(137, 127, 156);
         t.sketch_point_free = Color32::from_rgb(92, 150, 255);
         t.profile_fill = Color32::from_rgba_unmultiplied_const(120, 150, 200, 40);
-        t.dialog_bg = Color32::from_rgb(39, 43, 52);
-        t.dialog_border = Color32::from_rgb(63, 69, 82);
+        t.dialog_bg = Color32::from_rgb(22, 40, 55);
+        t.dialog_border = Color32::from_rgb(54, 80, 99);
         t.chip = Color32::from_rgb(59, 101, 168);
         t.glyph_bg = Color32::from_rgb(44, 50, 60);
         t.glyph_edge = Color32::from_rgb(200, 130, 120);

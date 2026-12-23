@@ -156,7 +156,7 @@ pub enum ProvenanceStatus {
     /// A record, link, signature or manifest is malformed or does not verify. The file may still
     /// open; the provenance cannot be trusted.
     Invalid(String),
-    /// A newer SolidCraft wrote the entry, in a format this build does not read.
+    /// A newer FORMA wrote the entry, in a format this build does not read.
     Unsupported(u64),
 }
 
@@ -387,7 +387,7 @@ struct PartEntry {
 }
 
 impl PartEntry {
-    fn from_digest(part: solidcraft_format::container::PartDigest) -> PartEntry {
+    fn from_digest(part: forma_format::container::PartDigest) -> PartEntry {
         PartEntry { name: part.name, len: part.len, sha256: serde_bytes::ByteBuf::from(part.digest.to_vec()) }
     }
 }
@@ -670,7 +670,7 @@ pub(super) fn verify_with_contents<R: Read + Seek>(reader: &mut PackageReader<R>
         Err(why) => return invalid_report(format!("the entry is not a version {VERSION} provenance log: {why}")),
     };
     if envelope.kind != KIND {
-        return invalid_report("the entry is not a SolidCraft provenance log".to_owned());
+        return invalid_report("the entry is not a FORMA provenance log".to_owned());
     }
     let content = match read_content(reader) {
         Ok(content) => content,
@@ -1058,9 +1058,9 @@ mod tests {
     use super::*;
     use crate::{read_design, write_design_container};
     use ed25519_dalek::Signer as DalekSigner;
+    use forma_doc::Document;
     use pgp::ser::Serialize as PgpSerialize;
     use rand::SeedableRng;
-    use solidcraft_doc::Document;
     use std::collections::BTreeMap;
     use std::io::{Cursor, Write};
 
@@ -1403,7 +1403,7 @@ mod tests {
         let chain = crate::read_design_provenance_chain(&first).expect("the signed file has a chain");
         let mut doc = Document::new("Noisy import");
         doc.add_feature(
-            solidcraft_doc::FeatureKind::Import {
+            forma_doc::FeatureKind::Import {
                 file: "noisy.step".into(),
                 step: crate::design::tests::noise(2_600_000).into(),
                 components: Vec::new(),
@@ -1530,7 +1530,7 @@ mod tests {
         assert_eq!(record.signer, ProvenanceSigner::Ed25519 { public_key: signer.public_key(), key_id: sha256(&signer.public_key()) });
         assert_eq!(record.author.as_deref(), Some("Ada"));
         assert_eq!(record.created, Some(1_700_000_000));
-        assert_eq!(record.format, format!("solidcraft/{}", solidcraft_doc::format::FORMAT));
+        assert_eq!(record.format, format!("solidcraft/{}", forma_doc::format::FORMAT));
         assert!(record.signature_valid && record.covered);
         assert_eq!(report.chain.records.len(), 1);
         assert!(!report.chain.truncated);
@@ -1592,19 +1592,19 @@ mod tests {
     fn a_signed_container_read_from_memory_gives_no_model() {
         let mut doc = Document::new("Plate");
         doc.add_feature(
-            solidcraft_doc::FeatureKind::Box {
-                corner: solidcraft_doc::point_expr(cad_values::Vec3::ZERO),
+            forma_doc::FeatureKind::Box {
+                corner: forma_doc::point_expr(cad_values::Vec3::ZERO),
                 length: "10".into(),
                 width: "20".into(),
                 height: "5".into(),
-                operation: solidcraft_doc::Operation::NewBody,
+                operation: forma_doc::Operation::NewBody,
                 centred: false,
                 turn: None,
             },
             None,
         )
         .unwrap();
-        let mut model = solidcraft_doc::Model::new();
+        let mut model = forma_doc::Model::new();
         model.evaluate(&doc);
         let saved = model.saved(&doc).unwrap();
         let unsigned = crate::write_design_container_with_cache(&doc, crate::DesignCompression::Fast, None, Some(&saved)).unwrap();
@@ -1642,11 +1642,11 @@ mod tests {
 
     #[test]
     fn a_signed_container_reports_its_provenance_entry_without_reading_it() {
-        let path = std::env::temp_dir().join(format!("solidcraft-signed-entry-{}.sc", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-signed-entry-{}.sc", std::process::id()));
         std::fs::write(&path, signed(&Document::new("Plate"), &TestSigner::new(7), &ProvenanceChain::default())).unwrap();
         assert!(crate::has_design_provenance(&path.to_string_lossy()));
         let _ = std::fs::remove_file(&path);
-        let unsigned = std::env::temp_dir().join(format!("solidcraft-unsigned-entry-{}.sc", std::process::id()));
+        let unsigned = std::env::temp_dir().join(format!("forma-unsigned-entry-{}.sc", std::process::id()));
         std::fs::write(&unsigned, write_design_container(&Document::new("Plate")).unwrap()).unwrap();
         assert!(!crate::has_design_provenance(&unsigned.to_string_lossy()));
         let _ = std::fs::remove_file(&unsigned);
@@ -1657,7 +1657,7 @@ mod tests {
     /// (when asked) its check, which matches the check of the file on its own.
     #[test]
     fn reading_a_design_once_gives_its_model_signature_records_and_check() {
-        let path = std::env::temp_dir().join(format!("solidcraft-read-once-signed-{}.sc", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-read-once-signed-{}.sc", std::process::id()));
         let bytes = signed(&Document::new("Plate"), &TestSigner::new(7), &ProvenanceChain::default());
         std::fs::write(&path, &bytes).unwrap();
         let shown = path.to_string_lossy().into_owned();
@@ -1670,7 +1670,7 @@ mod tests {
         let quiet = crate::read_design_file_once(&shown, None::<fn(crate::DesignPreview)>, false).unwrap();
         assert!(quiet.signed && quiet.report.is_none(), "no check unless asked");
         let _ = std::fs::remove_file(&path);
-        let unsigned = std::env::temp_dir().join(format!("solidcraft-read-once-unsigned-{}.sc", std::process::id()));
+        let unsigned = std::env::temp_dir().join(format!("forma-read-once-unsigned-{}.sc", std::process::id()));
         std::fs::write(&unsigned, write_design_container(&Document::new("Plate")).unwrap()).unwrap();
         let file = crate::read_design_file_once(&unsigned.to_string_lossy(), None::<fn(crate::DesignPreview)>, true).unwrap();
         assert!(!file.signed && file.chain.is_none() && file.report.is_none());
@@ -2028,9 +2028,9 @@ mod tests {
 
     #[test]
     fn a_changed_drawing_or_plugin_part_was_not_covered_by_the_signature() {
-        use solidcraft_doc::drawing::{Drawing, Source};
-        use solidcraft_doc::ids::IdSource;
-        use solidcraft_geom::drawing_sheet::{self, DrawingBorderProfile, Orientation, PaperSize};
+        use forma_doc::drawing::{Drawing, Source};
+        use forma_doc::ids::IdSource;
+        use forma_geom::drawing_sheet::{self, DrawingBorderProfile, Orientation, PaperSize};
         let mut ids = IdSource::seeded(3890);
         let mut doc = Document::new("Plate");
         let a3 = drawing_sheet::Sheet::standard(PaperSize::A3, Orientation::Landscape);

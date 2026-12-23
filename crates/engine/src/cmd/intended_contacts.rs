@@ -6,8 +6,8 @@
 //! world name or an occurrence by id; a side the design no longer has matches nothing, and the
 //! list says so.
 
+use forma_doc::motion::{ContactSide, IntendedContact};
 use serde_json::Value;
-use solidcraft_doc::motion::{ContactSide, IntendedContact};
 
 use super::CommandSpec;
 use super::interference::side_of;
@@ -66,7 +66,7 @@ fn sides(s: &Session, p: &Value, cmd: &str) -> Result<(ContactSide, ContactSide)
 }
 
 /// A side as the design shows it now.
-fn side_info(s: &Session, st: &solidcraft_doc::ModelState, side: &ContactSide) -> ContactSideInfo {
+fn side_info(s: &Session, st: &forma_doc::ModelState, side: &ContactSide) -> ContactSideInfo {
     match side {
         ContactSide::Body(name) => ContactSideInfo { body: Some(name.clone()), occurrence: None, name: name.clone(), found: st.body(name).is_some() },
         // Its body is gone, and the name now belongs to another body: matches nothing.
@@ -83,7 +83,7 @@ fn side_info(s: &Session, st: &solidcraft_doc::ModelState, side: &ContactSide) -
     }
 }
 
-fn info(s: &Session, st: &solidcraft_doc::ModelState, c: &IntendedContact) -> IntendedContactInfo {
+fn info(s: &Session, st: &forma_doc::ModelState, c: &IntendedContact) -> IntendedContactInfo {
     IntendedContactInfo { a: side_info(s, st, &c.a), b: side_info(s, st, &c.b), reason: c.reason.clone() }
 }
 

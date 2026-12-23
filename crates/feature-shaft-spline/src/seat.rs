@@ -8,11 +8,11 @@
 //! where the face starts and ends along the axis. The frame is a [`Plane`] whose x is angle 0 and
 //! whose normal (x cross y) is the axis as the world axes orient it.
 //!
-//! The frame is the kernel's orthonormal frame ([`solidcraft_kernel::affine::orthonormal_axes`]),
+//! The frame is the kernel's orthonormal frame ([`forma_kernel::affine::orthonormal_axes`]),
 //! the map into it the kernel's inverse of the frame's placement
-//! ([`solidcraft_kernel::affine::inverse_unchecked`]: a nearly singular placement is inverted).
+//! ([`forma_kernel::affine::inverse_unchecked`]: a nearly singular placement is inverted).
 //!
-//! Not upstream: SolidCraft's shaft spline, a kernel primitive because it computes geometry any
+//! Not upstream: FORMA's shaft spline, a kernel primitive because it computes geometry any
 //! client could use (docs/layers.md §1). No recursion. Inputs are hostile: a direction that has
 //! no length, a face of no size, numbers that are not finite give a refusal or a plain answer,
 //! never a panic.
@@ -20,9 +20,9 @@ use cad_geom::det::DetMath;
 use std::f64::consts::FRAC_PI_2;
 
 use cad_values::{Plane, Vec2, Vec3};
-use solidcraft_kernel::affine;
-use solidcraft_math::prelude::*;
-use solidcraft_math::{line_point_distance, span_along};
+use forma_kernel::affine;
+use forma_math::prelude::*;
+use forma_math::{line_point_distance, span_along};
 
 pub use crate::shaft_spline_data::{AxisGap, ChordGap, RoundFace, SeatFrame, SeatRefusal};
 

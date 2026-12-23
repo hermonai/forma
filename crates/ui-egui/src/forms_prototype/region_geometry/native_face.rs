@@ -1,8 +1,8 @@
 //! Convert viewport inputs and display-occlusion callbacks for the native-face query.
 use crate::{selection::BoxSel, viewport::Proj};
 pub(super) use exact::{PreparedFaces, QueryError};
-use solidcraft_engine::doc::kernel::Body;
-use solidcraft_kernel::{api::Vec3, form_maths::Projection, forms_view as exact};
+use forma_engine::doc::kernel::Body;
+use forma_kernel::{api::Vec3, form_maths::Projection, forms_view as exact};
 
 type Result<T> = std::result::Result<T, String>;
 /// The viewport's pick projection ([`super::super::curves::projection`]) as the native-face query
@@ -63,11 +63,11 @@ pub(super) fn diagnostic(
 mod tests {
     use super::*;
     use egui::{Rect, pos2};
-    use solidcraft_engine::{
+    use forma_engine::{
         doc::kernel,
         geom::bspline::{HPoint, NurbsSurface},
     };
-    use solidcraft_viewport::{Camera, Mat4};
+    use forma_viewport::{Camera, Mat4};
     fn viewport() -> Proj {
         Proj {
             cam: Camera::default(),

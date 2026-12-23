@@ -6,9 +6,9 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_derive::json;
+use forma_geom::prelude::*;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
 
 use super::{four_bar, meet, occ, part, pin, run};
 use crate::Session;

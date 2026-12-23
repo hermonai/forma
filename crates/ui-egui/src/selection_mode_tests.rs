@@ -1,6 +1,6 @@
 use cad_values::Vec3;
+use forma_engine::{PickMode, Sel};
 use serde_json::json;
-use solidcraft_engine::{PickMode, Sel};
 
 use crate::scenario::Harness;
 use crate::viewport::Hit;
@@ -218,8 +218,8 @@ fn the_bar_slot_switches_the_mode_and_shows_it() {
         assert!(rows.is_sorted(), "the menu lists the modes in order: {rows:?}");
         h.step(&json!({"click": {"handle": format!("nav:selection:{}", crate::selection_mode::id(mode))}})).unwrap();
         assert_eq!(h.app.ui.pick_mode, mode);
-        let label = solidcraft_engine::find_command("select.mode").unwrap().label;
-        let echo = solidcraft_ui_text::Locale::for_language(&h.app.preferences.language).format("ui.command_done", &[("command", label)]);
+        let label = forma_engine::find_command("select.mode").unwrap().label;
+        let echo = forma_ui_text::Locale::for_language(&h.app.preferences.language).format("ui.command_done", &[("command", label)]);
         assert!(h.app.session.log.iter().skip(log).any(|line| line == &echo), "{mode:?}: select.mode was not run");
         let icon = crate::navigation_slots::selection_mode_icons().find(|(m, _)| *m == mode).unwrap().1;
         assert_eq!(slot.current_icon(crate::navigation_slots::value(&h.app.ui, slot)), icon);
@@ -280,7 +280,7 @@ fn name_under(h: &mut Harness, hit: &Hit) {
 /// takes the face's own feature, not the one that made the body.
 #[test]
 fn hovering_in_the_features_mode_does_not_name_a_body_nobody_named() {
-    use solidcraft_engine::doc::naming::{face_names, face_names_ready};
+    use forma_engine::doc::naming::{face_names, face_names_ready};
     let plate = || {
         let mut h = Harness::new();
         set_mode(&mut h, PickMode::Features);
@@ -301,7 +301,7 @@ fn hovering_in_the_features_mode_does_not_name_a_body_nobody_named() {
     let twin = crate::open_meshing::session_world(&twin.app.session);
     let index = face_names(twin.body("Base").unwrap())
         .iter()
-        .position(|name| solidcraft_engine::doc::persistent_name::made_by(name) == Some(made))
+        .position(|name| forma_engine::doc::persistent_name::made_by(name) == Some(made))
         .expect("the hole's wall");
     let wall = Hit::Face { body: "Base".into(), index, point: Vec3::new(35.0, 20.0, 5.0) };
     let named = |h: &Harness| face_names_ready(crate::open_meshing::session_world(&h.app.session).body("Base").unwrap()).is_some();

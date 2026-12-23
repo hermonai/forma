@@ -10,10 +10,10 @@
 //! - OK sends what the box holds and nothing else ([`put`]): an edit drops the participants it
 //!   was stored with.
 
+use forma_engine::doc::{Feature, FeatureKind};
+use forma_engine::geom::prelude::*;
+use forma_engine::{Sel, Session};
 use serde_json::{Value, json};
-use solidcraft_engine::doc::{Feature, FeatureKind};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::{Sel, Session};
 
 use super::{Dialog, Kind, TO_OBJECT, TO_OBJECT2, feature_frame};
 use crate::dialogs_surface::Surf;
@@ -116,20 +116,20 @@ fn join_to_picks(d: &Dialog) -> [Option<Sel>; 2] {
 }
 
 /// The body a To Object pick lies on (the second side's pick when `second`), when a Join may take
-/// it by default ([`solidcraft_engine::joinable_body`]). An edited extrude's own To place carries
+/// it by default ([`forma_engine::joinable_body`]). An edited extrude's own To place carries
 /// no body: the engine finds it as the extrude does.
 fn to_pick_body(s: &Session, d: &Dialog, pick: &Sel, second: bool) -> Option<String> {
     match pick {
         Sel::Face { body, .. } | Sel::Vertex { body, .. } | Sel::Edge { body, .. } if !body.is_empty() => {
-            solidcraft_engine::joinable_body(s, body).then(|| body.clone())
+            forma_engine::joinable_body(s, body).then(|| body.clone())
         }
         Sel::Vertex { point, .. } => {
             let (id, _) = d.editing?;
             let f = s.doc.feature(id)?;
             let FeatureKind::Extrude { extent, .. } = &f.kind else { return None };
             let stored = if second { extent.to2 } else { extent.to }?;
-            let stored = solidcraft_engine::doc::apply_point(&feature_frame(s, f.component), stored.0);
-            (stored.dist(*point) < 1e-9).then(|| solidcraft_engine::feature_to_object_target(s, id, second)).flatten()
+            let stored = forma_engine::doc::apply_point(&feature_frame(s, f.component), stored.0);
+            (stored.dist(*point) < 1e-9).then(|| forma_engine::feature_to_object_target(s, id, second)).flatten()
         }
         _ => None,
     }
@@ -148,14 +148,14 @@ fn profile_body(s: &Session, d: &Dialog) -> Option<String> {
     let (body, from_sketch) = picks.iter().find_map(|pick| match pick {
         Sel::Face { body, .. } => Some((body.clone(), false)),
         Sel::Profile { sketch, .. } | Sel::SketchCurve { sketch: Some(sketch), .. } => {
-            solidcraft_engine::sketch_join_target(s, *sketch).map(|body| (body, true))
+            forma_engine::sketch_join_target(s, *sketch).map(|body| (body, true))
         }
         _ => None,
     })?;
     // A sketch's body may be in a component inside the active one, moved or turned: the command
-    // joins it there (#32041), and [`solidcraft_engine::sketch_join_target`] has checked that.
+    // joins it there (#32041), and [`forma_engine::sketch_join_target`] has checked that.
     let inside = from_sketch && s.body_visible(&body) && s.model.state().body(&body).is_some_and(|b| !b.is_surface());
-    (inside || solidcraft_engine::joinable_body(s, &body)).then_some(body)
+    (inside || forma_engine::joinable_body(s, &body)).then_some(body)
 }
 
 /// The bodies Target Bodies fill in with when the operation is Join, or empty (All) when none
@@ -247,7 +247,7 @@ pub(crate) fn sync(s: &Session, d: &mut Dialog) {
             operation,
             profiles: d.inputs.first().map(|i| i.items.clone()).unwrap_or_default(),
             to: join_to_picks(d),
-            shown: solidcraft_engine::shown_scope(s),
+            shown: forma_engine::shown_scope(s),
             revision: s.revision,
         };
         if d.auto_targets.key.as_ref() == Some(&key) && items == d.auto_targets.added {
@@ -458,7 +458,7 @@ pub(crate) fn seed_edit(d: &mut Dialog, f: &Feature) {
 /// A feature's stored `targets`, and whether an Extrude's To bodies are among them already
 /// (`to_body_apart`). A primitive stores none of its own: the bodies it names are its
 /// participants.
-fn stored_targets(kind: &FeatureKind) -> (&[solidcraft_engine::doc::BodyName], bool) {
+fn stored_targets(kind: &FeatureKind) -> (&[forma_engine::doc::BodyName], bool) {
     match kind {
         FeatureKind::Extrude { targets, extent, .. } => (targets, extent.to_body_apart),
         FeatureKind::Revolve { targets, .. }

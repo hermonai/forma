@@ -1,10 +1,10 @@
 //! solidcore's body probes, tolerances and surface evaluation ([`Probes`]): one
 //! `solidcore_ops::Body::probe` session per call, its answers the kernel's own.
 
+use forma_kernel_api::{BackendError, BodyProbe, PointMaterial, ProbeHit, Probes, SplineNet, WallQuery, WallRun, WallScan, WallVerdict};
 use solidcore_ops::probe::{Classifier, Probe, SurfaceEvaluator, zone_tolerance_for_size};
 use solidcore_ops::wall_scan as ops_wall;
 use solidcore_record::brep::Surface;
-use solidcraft_kernel_api::{BackendError, BodyProbe, PointMaterial, ProbeHit, Probes, SplineNet, WallQuery, WallRun, WallScan, WallVerdict};
 
 use super::Solidcore;
 use crate::body::Body;
@@ -85,11 +85,11 @@ impl PointMaterial for Material<'_> {
     }
 }
 
-/// A probe of a body another kernel holds, by that kernel ([`solidcraft_kernel_api::HeldBody::probe`]):
+/// A probe of a body another kernel holds, by that kernel ([`forma_kernel_api::HeldBody::probe`]):
 /// its session on its own form, or the refusal "not supported" naming the kernel when it gives
 /// none. The body is never read back as a solidcore record to be probed here: that would answer
 /// for solidcore, not for the kernel holding it.
-fn held_probe<T>(held: &dyn solidcraft_kernel_api::HeldBody, call: &'static str, f: impl FnOnce(&mut dyn BodyProbe) -> T) -> Result<T> {
+fn held_probe<T>(held: &dyn forma_kernel_api::HeldBody, call: &'static str, f: impl FnOnce(&mut dyn BodyProbe) -> T) -> Result<T> {
     let mut f = Some(f);
     let mut out = None;
     let answered = held.probe(call, &mut |p: &mut dyn BodyProbe| {
@@ -140,9 +140,9 @@ impl Probes for Solidcore {
 
 #[cfg(test)]
 mod tests {
+    use forma_kernel_api::{Curves, Probes};
     use solidcore_record::Vec3;
     use solidcore_record::brep::{Curve, Surface};
-    use solidcraft_kernel_api::{Curves, Probes};
 
     use crate::backend::Solidcore;
 
@@ -211,7 +211,7 @@ mod tests {
     /// one 10 mm wall.
     #[test]
     fn wall_scan_reaches_solidcore_through_the_probe() {
-        use solidcraft_kernel_api::{WallQuery, WallVerdict};
+        use forma_kernel_api::{WallQuery, WallVerdict};
         let b = crate::box_solid(Vec3::new(-50.0, -50.0, 0.0), Vec3::new(50.0, 50.0, 10.0)).unwrap();
         let scan = Solidcore
             .probe(&b, "wall scan", |p| {

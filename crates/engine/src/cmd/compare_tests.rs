@@ -1,8 +1,8 @@
 use cad_geom::det::DetMath;
 use std::time::Duration;
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -189,7 +189,7 @@ fn a_part_and_its_step_round_trips_are_identical() {
     run(&mut s, "solid.box", json!({"length": 40, "width": 30, "height": 10, "body_name": "Part"}));
     run(&mut s, "solid.cylinder", json!({"diameter": 8, "height": 10, "base": [20, 15, 0], "operation": "cut", "targets": ["Part"]}));
     run(&mut s, "solid.fillet", json!({"edges": [[40, 15, 10]], "radius": 3}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-compare-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-compare-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("part.step");
     run(&mut s, "file.export", json!({"path": path, "bodies": ["Part"]}));
@@ -350,19 +350,19 @@ fn a_cancelled_cut_says_so_and_the_bodies_cut_again() {
     let budget = super::CutLimits { checks: super::cut_budget(a, b), time: super::CUT_TIME_LIMIT };
     assert!(budget.checks >= super::CUT_BUDGET_BASE);
 
-    let stop = solidcraft_kernel::Stop::new();
+    let stop = forma_kernel::Stop::new();
     stop.stop();
     let r = stop.within(|| super::cut_pieces(a, b, budget));
     assert!(matches!(r, Err(super::CutFailure::Cancelled)), "{r:?}");
 
     struct Cancelled;
-    impl solidcraft_kernel::watch::Watch for Cancelled {
+    impl forma_kernel::watch::Watch for Cancelled {
         fn cancelled(&self) -> bool {
             true
         }
         fn progress(&self, _stage: &'static str, _done: usize, _total: usize) {}
     }
-    let r = solidcraft_kernel::watch::watching(std::sync::Arc::new(Cancelled), || super::cut_pieces(a, b, budget));
+    let r = forma_kernel::watch::watching(std::sync::Arc::new(Cancelled), || super::cut_pieces(a, b, budget));
     assert!(matches!(r, Err(super::CutFailure::Cancelled)), "{r:?}");
 
     let r = super::cut_pieces(a, b, super::CutLimits { checks: 1, ..budget });
@@ -419,7 +419,7 @@ fn the_cut_timer_stops_late_work_and_ends_with_quick_work() {
     let (stopped, late) = super::within_time(Duration::from_millis(20), || {
         let started = std::time::Instant::now();
         while started.elapsed() < Duration::from_secs(20) {
-            if solidcraft_kernel::stop_token().is_some_and(|t| t.is_cancelled()) {
+            if forma_kernel::stop_token().is_some_and(|t| t.is_cancelled()) {
                 return true;
             }
             std::thread::sleep(Duration::from_millis(1));
@@ -514,13 +514,12 @@ fn a_cancelled_cut_does_not_fall_back_to_sampled() {
         Err(e) => panic!("{e}"),
     };
     let (Some(a), Some(b)) = (st.body("Before"), st.body("After")) else { panic!("the brackets are missing") };
-    let mesh_tol = solidcraft_kernel::MeshTolerance::chord(0.0025);
+    let mesh_tol = forma_kernel::MeshTolerance::chord(0.0025);
     let mesh_a = a.body.mesh(&mesh_tol).unwrap();
     let mesh_b = b.body.mesh(&mesh_tol).unwrap();
-    let c =
-        solidcraft_geom::compare::compare(&mesh_a, &mesh_b, &solidcraft_geom::compare::CompareOptions::default(), &solidcraft_geom::compare::serial);
+    let c = forma_geom::compare::compare(&mesh_a, &mesh_b, &forma_geom::compare::CompareOptions::default(), &forma_geom::compare::serial);
     assert_eq!(c.regions.len(), 2, "{:?}", c.regions);
-    let stop = solidcraft_kernel::Stop::new();
+    let stop = forma_kernel::Stop::new();
     stop.stop();
     let (measures, notes) = stop.within(|| super::exact_regions(&a.body, &b.body, &c, c.spacing.max(0.01)));
     assert_eq!(measures.len(), 2);
@@ -561,15 +560,15 @@ fn faces_the_comparison_mesh_leaves_out_make_a_warning() {
     let s = two_boxes();
     let st = s.model.state();
     let (Some(a), Some(b)) = (st.body("A"), st.body("A (2)")) else { panic!("the boxes are missing") };
-    let chord = solidcraft_kernel::MeshTolerance::chord(0.0025);
+    let chord = forma_kernel::MeshTolerance::chord(0.0025);
     let (Ok(mesh_a), Ok(mesh_b)) = (a.body.mesh(&chord), b.body.mesh(&chord)) else { panic!("the boxes do not mesh") };
     assert_eq!((a.body.face_count(), b.body.face_count()), (6, 6));
     assert!(super::warnings([("A", a, &mesh_a), ("A (2)", b, &mesh_b)]).is_empty());
-    let face_at = |body: &solidcraft_doc::ModelBody, at: [f64; 3]| match body.body.face_at_point(cad_values::Vec3::new(at[0], at[1], at[2])) {
+    let face_at = |body: &forma_doc::ModelBody, at: [f64; 3]| match body.body.face_at_point(cad_values::Vec3::new(at[0], at[1], at[2])) {
         Ok(Some(f)) => u32::try_from(f).unwrap_or(u32::MAX),
         other => panic!("no face of {} at {at:?}: {other:?}", body.name),
     };
-    let without = |mesh: &solidcraft_geom::Mesh, faces: &[u32]| {
+    let without = |mesh: &forma_geom::Mesh, faces: &[u32]| {
         let mut kept = mesh.clone();
         let _ = kept.remap_faces(|f| Ok::<_, ()>((!faces.contains(&f)).then_some(f)));
         kept
@@ -591,7 +590,7 @@ fn faces_the_comparison_mesh_leaves_out_make_a_warning() {
 #[test]
 fn inspect_compare_stops_when_cancelled() {
     let mut s = moved_hole();
-    let stop = solidcraft_kernel::Stop::new();
+    let stop = forma_kernel::Stop::new();
     stop.stop();
     let err = stop.within(|| s.execute("inspect.compare", &json!({"a": "Before", "b": "After"}))).unwrap_err();
     assert!(matches!(err, crate::EngineError::Cancelled(_)), "{err:?}");

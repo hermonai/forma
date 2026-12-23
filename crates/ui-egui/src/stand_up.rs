@@ -1,5 +1,5 @@
 //! Standing up a Y-up file (#3). Many CAD programs save parts with Y up, so a STEP or IGES file
-//! from them opens lying on its back in a Z-up design. After such a file opens, SolidCraft
+//! from them opens lying on its back in a Z-up design. After such a file opens, FORMA
 //! offers to stand it up: a quarter turn about X (Y → Z) of the component the file came in as
 //! (#1386), so an assembly's parts and instances turn together, in one step that can be undone.
 //! Preferences › Design › "Offer to stand up Y-up files" turns the offer off; with Y up as the
@@ -12,13 +12,13 @@
 //! any other program is often upright already, so by default it gets a small note over the view
 //! ("Did this part open the wrong way up?"), which goes by itself after `NOTE_SECONDS` and never
 //! blocks input, and only when its bodies seem to lie on their back; Preferences › Design ›
-//! "For files from unknown programs" picks the dialog (always, as before) or no offer instead. SolidCraft's own files are never offered.
+//! "For files from unknown programs" picks the dialog (always, as before) or no offer instead. FORMA's own files are never offered.
 //! Either says "assembly" when the file brought more than one body or a component tree. The
 //! context menu's "Turn Up Axis" fixes it any time.
 
 use cad_geom::det::DetMath;
+use forma_engine::geom::prelude::*;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
 
 use crate::SolveApp;
 use crate::prefs::StandUpUnknown;
@@ -127,7 +127,7 @@ pub enum Upright {
 
 /// The flat area of `mesh` facing down Z, facing down Y and facing up Y, looking at no more than
 /// `budget` triangles.
-pub fn flat_areas(mesh: &solidcraft_engine::geom::Mesh, budget: usize) -> [f64; 3] {
+pub fn flat_areas(mesh: &forma_engine::geom::Mesh, budget: usize) -> [f64; 3] {
     use cad_values::Vec3;
     struct Face {
         first: Vec3,
@@ -204,9 +204,9 @@ pub fn estimate(app: &SolveApp, bodies: &[String]) -> Upright {
 }
 
 /// [`estimate`] in `world`.
-fn estimate_in(world: &solidcraft_engine::doc::ModelState, bodies: &[String]) -> Upright {
+fn estimate_in(world: &forma_engine::doc::ModelState, bodies: &[String]) -> Upright {
     let mut areas = [0.0_f64; 3];
-    let mut bounds = solidcraft_engine::geom::Aabb3::EMPTY;
+    let mut bounds = forma_engine::geom::Aabb3::EMPTY;
     let mut budget = MAX_TRIANGLES;
     for body in world.bodies.iter().filter(|b| bodies.contains(&b.name)).take(MAX_BODIES) {
         let mesh = body.mesh();
@@ -226,7 +226,7 @@ fn estimate_in(world: &solidcraft_engine::doc::ModelState, bodies: &[String]) ->
 /// read as STEP. Their import options leave out the up axis (`crate::import_options`); any other
 /// format with an `up` option (glTF) asks it before the import instead.
 pub fn offered_for(path: &str) -> bool {
-    solidcraft_engine::io::is_step_path(path) || solidcraft_engine::io::is_iges_path(path)
+    forma_engine::io::is_step_path(path) || forma_engine::io::is_iges_path(path)
 }
 
 /// The bodies a just-opened file brought (`before`: body names before it opened, none for a
@@ -238,8 +238,8 @@ pub fn offer(app: &mut SolveApp, path: &str, before: &[String], result: Option<&
         return;
     }
     let text = |k: &str| result.and_then(|r| r.get(k)).and_then(serde_json::Value::as_str);
-    // SolidCraft's own STEP exports already use Z up.
-    if text("system") == Some("SolidCraft") || text("exporter_up") == Some("z") {
+    // FORMA's own STEP exports already use Z up.
+    if text("system") == Some("FORMA") || text("exporter_up") == Some("z") {
         return;
     }
     let bodies: Vec<String> =
@@ -523,29 +523,25 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
         return;
     }
     let title = if app.stand_up_assembly { "Stand this assembly up?" } else { "Stand this part up?" };
-    let (closed, action) = ui_kit::Window::new(egui::Id::unique("sc_stand_up"), "move", solidcraft_ui_text::tr_label(title))
+    let (closed, action) = ui_kit::Window::new(egui::Id::unique("sc_stand_up"), "move", forma_ui_text::tr_label(title))
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 140.0))
         .leave_keys_to_view()
         .actions("Stand it up", "Leave it", Some("Don't ask again"))
         .show(ctx, true, |ui| {
             ui_kit::text(
                 ui,
-                solidcraft_ui_text::tr_label("Files from many CAD programs have Y up, so they open lying on their back here (Z up)."),
+                forma_ui_text::tr_label("Files from many CAD programs have Y up, so they open lying on their back here (Z up)."),
                 ui_kit::Text::Report("why", false),
             );
             if app.stand_up_reason {
-                ui_kit::text(
-                    ui,
-                    solidcraft_ui_text::tr_label("Exported by SolidWorks, which usually saves Y up"),
-                    ui_kit::Text::Report("reason", false),
-                );
+                ui_kit::text(ui, forma_ui_text::tr_label("Exported by SolidWorks, which usually saves Y up"), ui_kit::Text::Report("reason", false));
             }
             ui_kit::text(
                 ui,
-                solidcraft_ui_text::tr_label("Stand it up: a quarter turn about X, as one Move feature you can undo."),
+                forma_ui_text::tr_label("Stand it up: a quarter turn about X, as one Move feature you can undo."),
                 ui_kit::Text::Report("how", false),
             );
-            ui_kit::text(ui, solidcraft_ui_text::tr_label("Preferences › Design turns the offer back on"), ui_kit::Text::Note("never"));
+            ui_kit::text(ui, forma_ui_text::tr_label("Preferences › Design turns the offer back on"), ui_kit::Text::Note("never"));
         });
     for (handle, key) in [("stand_up:stand", "dialog:ok"), ("stand_up:never", "dialog:apply"), ("stand_up:leave", "dialog:cancel")] {
         if let Some(at) = crate::scenario::handle_at(key) {

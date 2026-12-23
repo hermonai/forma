@@ -722,9 +722,9 @@ fn compact_browser_holding_the_history_fills_the_window_height() {
 
 #[test]
 fn selected_row_paints_tab_soft_fill_and_accent_text_in_both_layouts() {
-    let previous = solidcraft_theme::is_dark();
+    let previous = forma_theme::is_dark();
     for dark in [false, true] {
-        solidcraft_theme::set_dark(dark);
+        forma_theme::set_dark(dark);
         for mode in [LayoutMode::Floating, LayoutMode::Docked] {
             for tab in ["MODEL", "SKETCH", "SURFACE", "MESH", "FORM", "SHEET METAL", "RENDER"] {
                 let ctx = crate::fonts::test_context();
@@ -748,7 +748,7 @@ fn selected_row_paints_tab_soft_fill_and_accent_text_in_both_layouts() {
             }
         }
     }
-    solidcraft_theme::set_dark(previous);
+    forma_theme::set_dark(previous);
 }
 
 #[test]
@@ -844,7 +844,7 @@ fn a_second_click_on_a_document_settings_entry_closes_its_window() {
 }
 
 fn set_browser_collapsed(h: &mut Harness, collapsed: bool) {
-    use solidcraft_engine::panels::{InstanceId, LayoutAction, Mutation};
+    use forma_engine::panels::{InstanceId, LayoutAction, Mutation};
     let layout = h.app.panel_runtime().unwrap().layout().layout();
     let section = layout.containing(&InstanceId::new("browser").unwrap()).unwrap().id.clone();
     h.app.dispatch_panel_layout(LayoutAction::Apply { expected_revision: None, mutations: vec![Mutation::Collapse { section, collapsed }] }).unwrap();
@@ -906,9 +906,9 @@ fn a_long_body_name_stays_inside_the_card_and_ends_in_an_ellipsis() {
 #[test]
 fn mesh_and_solid_body_rows_have_different_icons_and_tooltips() {
     use cad_values::Vec3;
-    use solidcraft_engine::doc::{Document, FeatureKind, MeshData};
-    let solid = solidcraft_engine::kernel::box_solid(Vec3::ZERO, Vec3::new(10., 10., 10.)).unwrap();
-    let mesh = solid.mesh(&solidcraft_engine::kernel::MeshTolerance::chord(0.01)).unwrap();
+    use forma_engine::doc::{Document, FeatureKind, MeshData};
+    let solid = forma_engine::kernel::box_solid(Vec3::ZERO, Vec3::new(10., 10., 10.)).unwrap();
+    let mesh = solid.mesh(&forma_engine::kernel::MeshTolerance::chord(0.01)).unwrap();
     let mut doc = Document::default();
     doc.add_feature(
         FeatureKind::MeshImport {
@@ -926,15 +926,15 @@ fn mesh_and_solid_body_rows_have_different_icons_and_tooltips() {
     )
     .unwrap();
     let mut h = Harness::new();
-    h.app.session = solidcraft_engine::Session::new(doc);
+    h.app.session = forma_engine::Session::new(doc);
     h.app.run("solid.box", json!({"length":10,"width":10,"height":10,"corner":[20,0,0],"operation":"new_body","body_name":"Solid"})).unwrap();
     h.settle();
     let rows = entries(&h.app, 0, "bodies");
     let row = |name: &str| rows.iter().find(|e| e.key == name).unwrap_or_else(|| panic!("no {name} row in {:?}", body_rows(&h.app)));
     assert_eq!((row("Mesh").icon, row("Mesh").tip), ("mesh_body", Some("ui.body_kind_mesh")));
     assert_eq!((row("Solid").icon, row("Solid").tip), ("body", Some("ui.body_kind_solid")));
-    assert_eq!(solidcraft_ui_text::tr_by_id("ui.body_kind_mesh"), "Mesh body");
-    assert_eq!(solidcraft_ui_text::tr_by_id("ui.body_kind_solid"), "Solid body");
+    assert_eq!(forma_ui_text::tr_by_id("ui.body_kind_mesh"), "Mesh body");
+    assert_eq!(forma_ui_text::tr_by_id("ui.body_kind_solid"), "Solid body");
     // Its own drawing in the mesh colours, not the solid body's grey cube.
     let icon = crate::icon_svg::resolve("mesh_body");
     assert!(!icon.placeholder);
@@ -1274,7 +1274,7 @@ fn the_open_sketch_in_a_hidden_folder_is_not_called_hidden() {
     h.settle();
     let note = "Hidden by the folder Sketches";
     let says = |texts: &[String]| texts.iter().any(|text| text.contains(note));
-    assert!(solidcraft_engine::view::sketch_shown(&h.app.session, sketch));
+    assert!(forma_engine::view::sketch_shown(&h.app.session, sketch));
     // The open sketch's row carries a mark that it is being edited, so its handles go by that name.
     let row_name = || drawn_rows().into_iter().map(|row| row.0).find(|name| name == "Sk" || name.starts_with("Sk ")).unwrap();
     let open = row_name();
@@ -1284,7 +1284,7 @@ fn the_open_sketch_in_a_hidden_folder_is_not_called_hidden() {
     }
     h.app.run("sketch.finish", json!({})).unwrap();
     h.settle();
-    assert!(!solidcraft_engine::view::sketch_shown(&h.app.session, sketch));
+    assert!(!forma_engine::view::sketch_shown(&h.app.session, sketch));
     let finished = row_name();
     for at in [format!("eye:{finished}"), format!("row:{finished}")] {
         let texts = hovered_texts(&mut h, &at);
@@ -2171,7 +2171,7 @@ fn body_reveal_waits_through_rollback_until_its_creator_is_presented_again() {
 /// tests can switch during an input frame without rebuilding or rendering B first.
 fn matching_semantic_tab(h: &mut Harness) -> (usize, String, usize) {
     let original = h.app.docs.active;
-    let incoming = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+    let incoming = forma_engine::Session::new((*h.app.session.doc).clone());
     let original_session = h.app.session.uid;
     crate::documents::open_tab(&mut h.app, incoming).unwrap();
     assert_ne!(h.app.session.uid, original_session);
@@ -2505,7 +2505,7 @@ fn semantic_entrypoints_reject_replaced_sessions_even_without_a_documents_hook()
     let mut h = Harness::new();
     three_bodies(&mut h);
     h.app.run("browser.group", json!({"component":0,"folder":"bodies","name":"Destination"})).unwrap();
-    let incoming = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+    let incoming = forma_engine::Session::new((*h.app.session.doc).clone());
     let document = incoming.doc.to_json();
     let undo = incoming.undo.len();
     let owners = [ContentOwner::BROWSER];
@@ -2704,7 +2704,7 @@ fn closing_a_document_destroys_its_parked_reveals_and_clears_stale_view_pick() {
         crate::documents::close(&mut h.app, original, true);
         assert_eq!(h.app.docs.count(), 1);
         assert_no_pending_reveals(&h);
-        let replacement = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+        let replacement = forma_engine::Session::new((*h.app.session.doc).clone());
         crate::documents::open_tab(&mut h.app, replacement).unwrap();
         assert_no_pending_reveals(&h);
         for _ in 0..3 {
@@ -2719,7 +2719,7 @@ fn last_close_blank_adoption_and_direct_replacement_discard_outgoing_reveal_requ
     for replacement in ["last-close", "blank-adopt", "direct"] {
         let mut h = Harness::new();
         three_bodies(&mut h);
-        let incoming = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+        let incoming = forma_engine::Session::new((*h.app.session.doc).clone());
         queue_all_document_reveals(&mut h);
         match replacement {
             "last-close" => {
@@ -2730,7 +2730,7 @@ fn last_close_blank_adoption_and_direct_replacement_discard_outgoing_reveal_requ
                 assert_no_pending_reveals(&h);
             }
             "blank-adopt" => {
-                h.app.session.replace_design(solidcraft_engine::Session::default());
+                h.app.session.replace_design(forma_engine::Session::default());
                 crate::documents::adopt(&mut h.app, incoming);
                 assert_no_pending_reveals(&h);
             }
@@ -2749,12 +2749,12 @@ fn unpresented_app_requests_have_provenance_before_a_direct_session_replacement(
     let mut h = Harness::new();
     three_bodies(&mut h);
     let document = (*h.app.session.doc).clone();
-    *h.app = crate::SolveApp::new(solidcraft_engine::Session::new(document.clone()), crate::Services::default());
+    *h.app = crate::SolveApp::new(forma_engine::Session::new(document.clone()), crate::Services::default());
     // Existing callers can set the public request fields before the first UI frame.
     h.app.tree.reveal = Some("Three".into());
     h.app.tree.timeline_reveal = Some(document.features[2].id);
     h.app.tree.view_pick = Some(document.features[2].id);
-    h.app.session.replace_design(solidcraft_engine::Session::new(document));
+    h.app.session.replace_design(forma_engine::Session::new(document));
     semantic_frame(&mut h, &[ContentOwner::HISTORY], Vec::new(), egui::Modifiers::NONE);
     assert_no_pending_reveals(&h);
 }
@@ -2930,7 +2930,7 @@ fn link_answer(h: &mut Harness) {
 fn browser_context_menu_update_links_uses_scoped_worker() {
     let mut h = Harness::new();
     let part = h.dir.join("worker-part.solidcraft");
-    let mut source = solidcraft_engine::Session::default();
+    let mut source = forma_engine::Session::default();
     source.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
     source.execute("file.save", &json!({"path": part})).unwrap();
     let component = h.app.run("component.insert_design", json!({"path": part})).unwrap()["component"].as_u64().unwrap();
@@ -2959,7 +2959,7 @@ fn browser_link_update_from_changed_row() {
     let mut h = Harness::new();
     h.app.home.open = false;
     let part = h.dir.join("part.solidcraft");
-    let mut source = solidcraft_engine::Session::default();
+    let mut source = forma_engine::Session::default();
     source.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
     source.execute("file.save", &json!({"path": part})).unwrap();
     let component = h.app.run("component.insert_design", json!({"path": part})).unwrap()["component"].as_u64().unwrap();
@@ -3005,7 +3005,7 @@ fn a_linked_components_row_shows_the_state_of_its_file() {
     h.frames(2);
     assert!(!h.app.tree.links.busy(), "nothing is asked without a link");
     let part = h.dir.join("part.solidcraft");
-    let mut source = solidcraft_engine::Session::default();
+    let mut source = forma_engine::Session::default();
     source.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
     source.execute("file.save", &json!({"path": part})).unwrap();
     let component = h.app.run("component.insert_design", json!({"path": part})).unwrap()["component"].as_u64().unwrap();
@@ -3083,7 +3083,7 @@ fn a_changed_kicad_boards_link_gets_the_changed_badge() {
 fn a_saved_designs_linked_component_shows_its_badge() {
     let mut h = Harness::new();
     let part = h.dir.join("part.solidcraft");
-    let mut source = solidcraft_engine::Session::default();
+    let mut source = forma_engine::Session::default();
     source.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
     source.execute("file.save", &json!({"path": part})).unwrap();
     let component = h.app.run("component.insert_design", json!({"path": part})).unwrap()["component"].as_u64().unwrap();
@@ -3300,7 +3300,7 @@ fn activating_a_component_folds_the_others_when_the_preference_is_on() {
 /// Hidden Origin planes remain selectable as sketch supports from the Browser (#23316).
 #[test]
 fn origin_rows_pick_hidden_planes_for_create_sketch() {
-    use solidcraft_engine::doc::{FeatureKind, PlaneRef};
+    use forma_engine::doc::{FeatureKind, PlaneRef};
 
     for plane in ["XY", "XZ", "YZ"] {
         let mut h = Harness::new();
@@ -3383,7 +3383,7 @@ fn a_pen_hold_menu_outlives_the_lift_and_the_next_tap_clicks() {
     crate::context_menu::close(&mut h.app);
     h.frames(2);
     hold(&mut h, Source::Pen, one, 3);
-    assert_eq!(h.app.session.selection, vec![solidcraft_engine::Sel::Body { name: "One".into() }], "a short tap selects");
+    assert_eq!(h.app.session.selection, vec![forma_engine::Sel::Body { name: "One".into() }], "a short tap selects");
     assert!(h.app.viewport.context_menu.is_none());
 }
 
@@ -3634,7 +3634,7 @@ fn exploded_views_folder_shows_switches_and_collapses_views() {
     for row in ["row:Exploded Views", "row:Assembled", "row:Apart", "row:Up"] {
         assert!(handle_at(row).is_some(), "{row}");
     }
-    let shown = |h: &Harness| solidcraft_engine::shown_exploded_view(&h.app.session);
+    let shown = |h: &Harness| forma_engine::shown_exploded_view(&h.app.session);
     assert_eq!(shown(&h), None, "the design opens assembled");
     let pick = |h: &mut Harness, key: &str| {
         h.frames(40);

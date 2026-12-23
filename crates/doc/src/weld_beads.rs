@@ -1,5 +1,5 @@
 //! Weld beads (#15131): display only, for the Welds folder, built and drawn by the engine
-//! (`solidcraft_engine::weld_beads`) where each weld's picks' names find its parts, through the
+//! (`forma_engine::weld_beads`) where each weld's picks' names find its parts, through the
 //! one builder ([`crate::weld_build::build_weld`]). The model's state never holds them, so mass
 //! properties, assembly mass and exports leave them out; they become bodies of the model only
 //! through "Convert to Bodies" (`weld.to_bodies`, #24180 W78), when the user asks for it.
@@ -60,7 +60,7 @@ fn moved_from(now: &ModelBody, was: &ModelBody) -> Option<Mat> {
     if !(0..n).all(|i| a.vertex_point(i).zip(b.vertex_point(i)).is_some_and(|(p, q)| lies_at(p, q))) {
         return None;
     }
-    let (Ok(before), Ok(after)) = (solidcraft_kernel::measure_mass(a), solidcraft_kernel::measure_mass(b)) else { return None };
+    let (Ok(before), Ok(after)) = (forma_kernel::measure_mass(a), forma_kernel::measure_mass(b)) else { return None };
     let size = before.bbox.diagonal().max(1.0);
     let same = |u: f64, v: f64, unit: f64| (u - v).abs() <= SAME_SHAPE * unit;
     let centre = crate::apply_point(&m, before.centroid);

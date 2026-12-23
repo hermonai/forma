@@ -20,7 +20,7 @@ pub fn entry_parts(id: &str) -> Option<(&str, &str)> {
     id.split_once('/').filter(|(library, local)| identifier(library) && identifier(local))
 }
 
-/// A SHA-256 as SolidCraft writes it: 64 lowercase hex digits.
+/// A SHA-256 as FORMA writes it: 64 lowercase hex digits.
 fn sha256(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }

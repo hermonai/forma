@@ -2,8 +2,8 @@
 use crate::{ConstraintKind, CurveKind, Shape, Sketch, SketchError, intersections};
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
+use forma_geom::prelude::*;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OffsetChain {

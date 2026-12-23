@@ -37,7 +37,7 @@ fn add_revision_adds_the_row_and_remembers_drawn() {
     assert!(h.app.revision_dialog.is_some(), "the button opens the window");
     h.app.revision_dialog = None;
     open_on(&mut h.app, DAY);
-    let date = date_for(solidcraft_ui_text::system_locale().as_deref(), DAY);
+    let date = date_for(forma_ui_text::system_locale().as_deref(), DAY);
     let window = h.app.revision_dialog.clone().expect("the window is open");
     assert_eq!((window.date.as_str(), window.designer.as_str()), (date.as_str(), ""), "nothing remembered yet");
     if let Some(w) = h.app.revision_dialog.as_mut() {
@@ -71,7 +71,7 @@ fn revision_table_goes_on_the_sheet_and_esc_closes_the_window() {
     h.step(&json!({"click": {"handle": "button:drawing.revision_table"}})).unwrap();
     h.frames(3);
     let d = h.app.session.drawing("test").unwrap();
-    assert_eq!(d.tables.iter().filter(|t| matches!(t.kind, solidcraft_engine::doc::drawing::table::Kind::Revision)).count(), 1);
+    assert_eq!(d.tables.iter().filter(|t| matches!(t.kind, forma_engine::doc::drawing::table::Kind::Revision)).count(), 1);
     open_on(&mut h.app, DAY);
     h.frames(2);
     h.step(&json!({"key": "Escape"})).unwrap();
@@ -106,7 +106,7 @@ fn esc_closes_the_calendar_first_and_a_typed_date_moves_its_month() {
     h.step(&json!({"click": [at.x, at.y]})).unwrap();
     h.frames(3);
     assert!(crate::scenario::handle_at("calendar:revision_date:day:31").is_some(), "open on December 2026");
-    let locale = solidcraft_ui_text::system_locale();
+    let locale = forma_ui_text::system_locale();
     if let Some(w) = h.app.revision_dialog.as_mut() {
         w.date = date_for(locale.as_deref(), Date { year: 2027, month: 2, day: 14 });
     }
@@ -136,7 +136,7 @@ fn the_windows_date_is_picked_from_a_calendar() {
     let day = crate::scenario::handle_at("calendar:revision_date:day:24").expect("the calendar is open on December 2026");
     h.step(&json!({"click": [day.x, day.y]})).unwrap();
     h.frames(3);
-    let want = date_for(solidcraft_ui_text::system_locale().as_deref(), Date { year: 2026, month: 12, day: 24 });
+    let want = date_for(forma_ui_text::system_locale().as_deref(), Date { year: 2026, month: 12, day: 24 });
     assert_eq!(h.app.revision_dialog.as_ref().map(|w| w.date.clone()), Some(want));
     assert!(crate::scenario::handle_at("calendar:revision_date:day:24").is_none(), "the pick closes the calendar");
 }

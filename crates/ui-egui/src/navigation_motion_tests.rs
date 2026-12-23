@@ -3,8 +3,8 @@
 //! frame of a drag.
 
 use super::*;
+use forma_viewport::UpAxis;
 use serde_json::Value;
-use solidcraft_viewport::UpAxis;
 
 /// `camera_motion` as it was: it built the whole projection to read its camera.
 fn camera_motion_before(app: &mut SolveApp, rect: Rect, mut params: Value) {
@@ -56,7 +56,7 @@ fn start_camera() -> Camera {
 /// A design with `bodies` boxes in a row and `sketches` finished, unused circles beside them, so
 /// the scene's box has bodies and sketches to cover.
 fn app(bodies: usize, sketches: usize) -> SolveApp {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = forma_engine_app::session();
     for i in 0..bodies {
         let corner = [i as f64 * 15.0, 0.0, 0.0];
         s.execute("solid.box", &json!({"length": 10, "width": 8, "height": 6, "corner": corner})).unwrap();
@@ -292,7 +292,7 @@ fn a_camera_motion_no_longer_walks_the_scene() {
     assert_eq!(new, 0, "a camera motion builds no projection");
 }
 
-/// `cargo test -p solidcraft-ui-egui --lib navigation::motion_tests::bench -- --ignored --nocapture`
+/// `cargo test -p forma-ui-egui --lib navigation::motion_tests::bench -- --ignored --nocapture`
 #[test]
 #[ignore = "bench: prints the walks of the scene before and after"]
 fn bench_camera_motion_scene_walks() {

@@ -1,10 +1,10 @@
 //! Matched command timings and analytic cursor-distance error for the reported four-bar.
 #[path = "../tests/support/four_bar.rs"]
 mod four_bar;
+use forma_kernel::api::record::Vec2;
+use forma_sketch::profiling::capture;
 use four_bar::Result;
 use serde_json::json;
-use solidcraft_kernel::api::record::Vec2;
-use solidcraft_sketch::profiling::capture;
 use std::{io::Write, time::Instant};
 
 fn main() -> Result<()> {

@@ -63,7 +63,7 @@ pub struct StepHeader {
     pub author: String,
     /// FILE_NAME organization.
     pub organization: String,
-    /// FILE_DESCRIPTION text; `SolidCraft model` when empty.
+    /// FILE_DESCRIPTION text; `FORMA model` when empty.
     pub description: String,
 }
 

@@ -18,9 +18,9 @@ use crate::SolveApp;
 use crate::dialogs::tool_body::{ToolBody, render};
 use crate::tool_form::Field;
 use crate::viewport::Hit;
+use forma_engine::cmd::CommandSpec;
+use forma_engine::{Sel, Session};
 use serde_json::Value;
-use solidcraft_engine::cmd::CommandSpec;
-use solidcraft_engine::{Sel, Session};
 
 /// Whatever a method builds from.
 const PICKS: Accept = PLANES | FACES | EDGES | AXES | CURVES | selection::VERTICES | selection::POINTS | selection::CONSTRUCTION_POINTS;
@@ -119,7 +119,7 @@ pub(super) fn refusal(d: &Dialog) -> String {
 /// now. `None` where the window is not one of these tools'.
 pub(super) fn methods(d: &Dialog) -> Option<(Vec<&'static CommandSpec>, Option<usize>)> {
     let a = d.auto.as_ref()?;
-    let family = solidcraft_engine::cmd::construct_methods(a.tool);
+    let family = forma_engine::cmd::construct_methods(a.tool);
     let now = d.command().and_then(|id| family.iter().position(|m| m.id == id));
     Some((family, now))
 }
@@ -157,7 +157,7 @@ pub(super) fn type_row(app: &SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
     let automatic = tr!("ui.construct_auto.automatic").to_owned();
     let mut labels: Vec<&str> = Vec::with_capacity(family.len() + 1);
     labels.push(&automatic);
-    labels.extend(family.iter().map(|m| solidcraft_ui_text::tr_command(m.id, m.label)));
+    labels.extend(family.iter().map(|m| forma_ui_text::tr_command(m.id, m.label)));
     // Automatic stands where the picks chose the method themselves.
     let shown = now.map_or(0, |i| i + 1);
     let mut chosen = shown;
@@ -177,7 +177,7 @@ pub(super) fn candidate(s: &Session, h: &Hit) -> Option<Sel> {
 
 /// The tool's window, with the selection as its first picks.
 pub(super) fn start(app: &SolveApp, tool: &str) -> Option<Dialog> {
-    let tool = solidcraft_engine::find_command(tool)?.id;
+    let tool = forma_engine::find_command(tool)?.id;
     let picks: Vec<Sel> = app.session.selected_items().unwrap_or_default().into_iter().filter(|sel| fits(PICKS, sel)).take(MAX).collect();
     Some(choose(app, tool, picks, None))
 }
@@ -189,7 +189,7 @@ pub(super) fn start(app: &SolveApp, tool: &str) -> Option<Dialog> {
 pub(super) fn for_edit(d: &mut Dialog) {
     let Some(method) = d.command() else { return };
     let Some((tool, _)) = method.rsplit_once('.') else { return };
-    if !solidcraft_engine::cmd::is_construct_tool(tool) || !solidcraft_engine::cmd::construct_methods(tool).iter().any(|m| m.id == method) {
+    if !forma_engine::cmd::is_construct_tool(tool) || !forma_engine::cmd::construct_methods(tool).iter().any(|m| m.id == method) {
         return;
     }
     let picks = d.items();
@@ -229,7 +229,7 @@ fn carried(d: &Dialog) -> (Vec<Sel>, Vec<(Sel, Value)>) {
 
 /// Whether a saved reference is a fixed point or plane: a place, not a reference to anything.
 fn fixed(reference: &Value) -> bool {
-    use solidcraft_engine::doc::{PlaneRef, construct::GeoRef};
+    use forma_engine::doc::{PlaneRef, construct::GeoRef};
     match serde_json::from_value::<GeoRef>(reference.clone()) {
         Ok(GeoRef::Point { .. } | GeoRef::Plane { plane: PlaneRef::Custom { .. } }) => true,
         Ok(_) => false,
@@ -351,7 +351,7 @@ fn choose(app: &SolveApp, tool: &'static str, picks: Vec<Sel>, was: Option<&Dial
     let s = &app.session;
     let asked = was.and_then(|w| w.auto.as_ref()).and_then(|a| a.asked);
     let saved = was.and_then(|w| w.auto.as_ref()).map(|a| a.saved.clone()).unwrap_or_default();
-    let methods = solidcraft_engine::cmd::construct_methods(tool);
+    let methods = forma_engine::cmd::construct_methods(tool);
     let mut chosen = None;
     // A method asked for in the Type row comes before the one the picks would choose, and keeps
     // the window whatever they are. Its rows take the newest picks they can hold, since those are

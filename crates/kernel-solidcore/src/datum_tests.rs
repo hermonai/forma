@@ -1,12 +1,12 @@
 //! solidcore's datum constructions ([`Datums`]): the record's values in and out of solidcore-ops'
 //! datum constructions, the refusals typed. Each expected value is a closed form.
 #![allow(clippy::unwrap_used, clippy::panic)]
+use forma_geom::UnitVec3;
+use forma_geom::prelude::*;
+use forma_kernel_api::datum::{DatumRefused, Datums};
 use solidcore_ops::datum::DatumRefusal;
 use solidcore_record::brep::Curve;
 use solidcore_record::{Plane, Vec3};
-use solidcraft_geom::UnitVec3;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::datum::{DatumRefused, Datums};
 
 use crate::backend::Solidcore;
 use crate::point_path::{SpaceBezier, record_curves};

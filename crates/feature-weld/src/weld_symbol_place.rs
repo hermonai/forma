@@ -26,8 +26,8 @@
 //!   weld's point pick saved (a spot's `point`, not the sheet its `area` pick names), else the
 //!   first other pick's, leader from above.
 
+use forma_kernel::{Body, Result};
 use serde::{Deserialize, Serialize};
-use solidcraft_kernel::{Body, Result};
 
 use crate::symbol_place as place;
 use crate::weld::{WeldPick, WeldSettings};
@@ -386,7 +386,7 @@ fn prepared_toward(settings: &WeldSettings, parts: &[(&str, &Body)], tie: &Tie) 
 /// sketch's normal; the other way with `flip_up`). None for an empty path.
 pub fn float_tie(settings: &WeldSettings, path: &crate::weld_float::FloatPath) -> Option<Tie> {
     let [a, b] = match path.paths.first()?.first()? {
-        solidcraft_kernel::PathSeg::Line { a, b } => [*a, *b],
+        forma_kernel::PathSeg::Line { a, b } => [*a, *b],
         curved => [curved.start(); 2],
     };
     let run = [[a.x, a.y, a.z], [b.x, b.y, b.z]];

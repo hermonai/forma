@@ -4,8 +4,8 @@ use crate::SolveApp;
 use crate::context_menu::{RenameWhat, body_feature, id_of, start_rename};
 use crate::ui_kit::Item;
 use egui::Pos2;
+use forma_engine::{Sel, doc::FeatureKind, geom::PlaneGeom};
 use serde_json::{Value, json};
-use solidcraft_engine::{Sel, doc::FeatureKind, geom::PlaneGeom};
 
 pub(crate) fn run(app: &mut SolveApp, item: &Item, p: &Value, bodies: &[String], at: Pos2) -> bool {
     match item.id.as_str() {
@@ -247,7 +247,7 @@ pub(crate) fn run(app: &mut SolveApp, item: &Item, p: &Value, bodies: &[String],
         }
         "ui.groupContentsVisible" => {
             if let (Some(group), Some(scope)) =
-                (p.get("group").and_then(solidcraft_engine::doc::ids::ObjectId::from_json), p.get("scope").and_then(Value::as_str))
+                (p.get("group").and_then(forma_engine::doc::ids::ObjectId::from_json), p.get("scope").and_then(Value::as_str))
             {
                 crate::browser::toggle_group_contents(app, group, scope);
             }

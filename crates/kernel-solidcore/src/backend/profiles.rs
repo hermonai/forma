@@ -2,10 +2,10 @@
 //! (`solidcore_ops::sweep`) and its sphere, each the call the weld bodies made before the
 //! interface existed, the body it makes taken as its record.
 
+use forma_kernel_api::affine::Matrix;
+use forma_kernel_api::profiles::{ProfileCurve, ProfileRefused, Profiles};
 use solidcore_ops::sweep::{self, Curve};
 use solidcore_record::brep;
-use solidcraft_kernel_api::affine::Matrix;
-use solidcraft_kernel_api::profiles::{ProfileCurve, ProfileRefused, Profiles};
 
 use super::Solidcore;
 use crate::body::Body;

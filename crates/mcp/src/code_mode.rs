@@ -3,7 +3,7 @@
 //! of hundreds of single calls.
 //!
 //! The script runs on `craft-script`'s TypeScript runtime (QuickJS-NG, types blanked by oxc) on a
-//! worker thread, bound to the command registry by `solidcraft_engine::script_api`. Every command
+//! worker thread, bound to the command registry by `forma_engine::script_api`. Every command
 //! it calls comes back to this thread and runs as a `batch` step runs: the same refusals, the same
 //! parameter check, the same `engine.execute`. This is checked code mode:
 //!
@@ -27,8 +27,8 @@ use std::time::Duration;
 
 use craft_script::ts::{TsLimits, TsRuntime};
 use craft_script::{Call, HostError, Outcome, Run, ScriptError};
+use forma_engine::schema::ParamCheck;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::schema::ParamCheck;
 
 use crate::Options;
 use crate::backend::Backend;
@@ -58,7 +58,7 @@ impl ChannelHost {
     }
 }
 
-impl solidcraft_engine::script_api::ScriptHost for ChannelHost {
+impl forma_engine::script_api::ScriptHost for ChannelHost {
     fn command(&self, call: &Call<'_>, id: &str, params: Value, options: Option<Value>) -> Result<Value, HostError> {
         let line = call.position.map(|p| p.0);
         self.ask(|reply| Request::Command { id: id.to_owned(), params, options, line, reply })
@@ -73,7 +73,7 @@ impl solidcraft_engine::script_api::ScriptHost for ChannelHost {
 /// Commands a script can't run. Leaving the tab or touching the checkpoints would take the design
 /// out from under the rollback; in a dry run, anything outside the open design.
 fn refusal(id: &str, params: &Value, dry_run: bool) -> Option<String> {
-    let c = solidcraft_engine::find_command(id)?.id;
+    let c = forma_engine::find_command(id)?.id;
     if matches!(c, "component.edit_in_place" | "component.finish_edit" | "edit.checkpoint" | "edit.restore_checkpoint") {
         return Some(format!("`{c}` can't run inside a script"));
     }
@@ -92,7 +92,7 @@ fn refusal(id: &str, params: &Value, dry_run: bool) -> Option<String> {
         if let Some(why) = crate::tools::dry_run_refusal(c, Some(params)) {
             return Some(format!("{why}: a dry run never writes; run the script without dry_run"));
         }
-        if let Some(group) = solidcraft_engine::plugin::command_group_for(c, params) {
+        if let Some(group) = forma_engine::plugin::command_group_for(c, params) {
             return Some(format!("`{c}` reaches outside the open design ({group}), which a dry run never does: run the script without dry_run"));
         }
     }
@@ -103,9 +103,9 @@ fn refusal(id: &str, params: &Value, dry_run: bool) -> Option<String> {
 fn contract(id: &str, params: &Value, in_process: bool, level: ParamCheck) -> Option<String> {
     let step = [json!({"command": id, "params": params})];
     let refusal = match (in_process, level) {
-        (true, ParamCheck::Off) => solidcraft_engine::batch_preflight::check(&step, ParamCheck::Strict, &[]),
-        (true, level) => solidcraft_engine::batch_preflight::check(&step, level, &[]),
-        (false, ParamCheck::Off) => solidcraft_engine::batch_preflight::contracts(&step),
+        (true, ParamCheck::Off) => forma_engine::batch_preflight::check(&step, ParamCheck::Strict, &[]),
+        (true, level) => forma_engine::batch_preflight::check(&step, level, &[]),
+        (false, ParamCheck::Off) => forma_engine::batch_preflight::contracts(&step),
         (false, _) => None,
     };
     refusal.map(|r| r.error)
@@ -301,7 +301,7 @@ fn on_worker(b: &mut dyn Backend, ctx: &CallContext, mode: &Mode, source: &str, 
         let stop = cancelled.clone();
         let worker = std::thread::Builder::new().name("run_script".into()).stack_size(WORKER_STACK).spawn_scoped(scope, move || {
             let host = Arc::new(ChannelHost { tx: Mutex::new(tx) });
-            let rt = TsRuntime::new(solidcraft_engine::script_api::profile(TsLimits::agent(), host))
+            let rt = TsRuntime::new(forma_engine::script_api::profile(TsLimits::agent(), host))
                 .map_err(|e| ScriptError::Internal { message: format!("the script binding: {e}") })?;
             rt.run(source, &Run::new().stop_when(move || stop.load(Ordering::Relaxed)))
         });
@@ -450,7 +450,7 @@ pub(crate) fn run_script(b: &mut dyn Backend, a: &Map<String, Value>, opts: Opti
 }
 
 /// The tool's description: what an MCP-only agent reads to write a script.
-pub(crate) const RUN_SCRIPT_DESCRIPTION: &str = "Run one TypeScript program inside SolidCraft that builds or edits the model with many \
+pub(crate) const RUN_SCRIPT_DESCRIPTION: &str = "Run one TypeScript program inside FORMA that builds or edits the model with many \
 commands, its own maths, loops and checks, in one call. Commands are functions taking one object: `solid.box({length: 100, width: 60, \
 height: 8})`; a failure throws (`e.error.message`). Checked steps: `solid.extrude({...}, {expect: {bodies: 1, volume_mm3: 48000}})`, \
 `expect({...})` anywhere, `check(ok, \"what\")`. The run stops at the first wrong step (uncaught error, failed expectation, a step \

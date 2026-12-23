@@ -43,16 +43,16 @@
 //! control point that does not change the geometry at all — is reported as an error and the
 //! geometry is left alone.
 
+use forma_geom::Grid;
+use forma_geom::bspline::{HPoint, MAX_SPLINE_DEGREE, NurbsSurface, Side, SplineError, check_knots, local_basis};
 use solidcore_record::Vec3;
 use solidcore_record::brep as b;
-use solidcraft_geom::Grid;
-use solidcraft_geom::bspline::{HPoint, MAX_SPLINE_DEGREE, NurbsSurface, Side, SplineError, check_knots, local_basis};
 
 use crate::body::Body;
 use crate::history::Change;
 use crate::{KernelError, Result};
 
-pub use solidcraft_kernel_api::op_values::{FairOptions, FairReport, MAX_FAIR_ITERATIONS};
+pub use forma_kernel_api::op_values::{FairOptions, FairReport, MAX_FAIR_ITERATIONS};
 
 /// Most control points one fairing run accepts (a 128 × 128 net). `MAX_FAIR_BAND` is what
 /// bounds the solver's memory and its factorisation; this bounds the rest of a step, the energy
@@ -856,7 +856,7 @@ pub fn fair_faces(body: &Body, faces: &[usize], opts: &FairOptions) -> Result<(B
     if changed.is_empty() {
         return Ok((body.clone(), report));
     }
-    let smlib = solidcraft_smlib::Brep::from_record(&record, true).map_err(|e| crate::smlib_error("fair: SMLib", e))?;
+    let smlib = forma_smlib::Brep::from_record(&record, true).map_err(|e| crate::smlib_error("fair: SMLib", e))?;
     let (result, order) = crate::native::body_from_smlib_ordered(&smlib)?;
     // The topology is the body's own, so SMLib's order is the body's: each face kept or
     // modified, each edge kept. Where SMLib's order is not the record's the history is not known.
@@ -898,8 +898,8 @@ fn held_face(surface: &b::Surface, opts: &FairOptions) -> Result<Option<FairRepo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use forma_geom::prelude::*;
     use solidcore_ops::eval_curve::ExactCurve;
-    use solidcraft_geom::prelude::*;
 
     /// A clamped uniform knot vector over `[0, spans]` of degree `degree`: `spans + degree`
     /// control points.
@@ -1449,7 +1449,7 @@ mod tests {
                 .collect(),
         ];
         let made = assemble(Parts { vertices, edges, faces: vec![PartFace { surface, forward: true, loops }], tolerance: 1e-6 }, false).unwrap();
-        crate::native::body_from_smlib(&solidcraft_smlib::Brep::from_record(&made.brep, true).unwrap()).unwrap()
+        crate::native::body_from_smlib(&forma_smlib::Brep::from_record(&made.brep, true).unwrap()).unwrap()
     }
 
     /// Each edge of the body's record: its curve, interval and vertices.

@@ -19,7 +19,7 @@ use cad_geom::det::DetMath;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 use cad_values::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_kernel::{Contour, PathSeg, SmlibCheck, transform, validity};
+use forma_kernel::{Contour, PathSeg, SmlibCheck, transform, validity};
 
 use super::*;
 use crate::weld_spot::{SpotLook, SpotWeld, spot_weld};
@@ -617,7 +617,7 @@ fn drawn_spline() -> Vec<PathSeg> {
     ]
     .map(Vec3::from)
     .to_vec();
-    solidcraft_geom::catmull_rom::beziers(&points).unwrap().into_iter().map(cubic).collect()
+    forma_geom::catmull_rom::beziers(&points).unwrap().into_iter().map(cubic).collect()
 }
 
 /// Along a long 3D spline the weld is one valid body of five faces, and so is each From/To of it and
@@ -692,7 +692,7 @@ fn time_a_weld_along_a_long_3d_spline() {
     let display = |body: &Body| {
         // (a new body each time, so no mesh kept on it is counted)
         let shown = Body::from_record(body.record().clone()).unwrap();
-        shown.mesh(&solidcraft_kernel::MeshTolerance::chord(0.02)).unwrap().triangles.len()
+        shown.mesh(&forma_kernel::MeshTolerance::chord(0.02)).unwrap().triangles.len()
     };
 
     let fit = median(&|| drop(exact_path(&path).unwrap()));

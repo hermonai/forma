@@ -1,21 +1,21 @@
 use cad_values::Vec2;
 use egui::{Stroke, vec2};
-use serde_json::{Value, json};
-use solidcraft_engine::doc::Document;
-use solidcraft_engine::doc::drawing::{
+use forma_engine::doc::Document;
+use forma_engine::doc::drawing::{
     Drawing,
     fold::Axonometry,
     view::{Beside, kept_turn},
 };
-use solidcraft_engine::doc::drawing_view::ViewDirection;
-use solidcraft_engine::doc::ids::encode;
-use solidcraft_engine::geom::Vec3Geom;
-use solidcraft_engine::geom::drawing_view::{NamedView, ProjectedSide, Scale};
+use forma_engine::doc::drawing_view::ViewDirection;
+use forma_engine::doc::ids::encode;
+use forma_engine::geom::Vec3Geom;
+use forma_engine::geom::drawing_view::{NamedView, ProjectedSide, Scale};
 #[cfg(not(target_arch = "wasm32"))]
-use solidcraft_engine::geom::paper::Scene;
-use solidcraft_engine::render::VisualStyle;
-use solidcraft_theme::Tokens;
-use solidcraft_ui_text::tr_by_id;
+use forma_engine::geom::paper::Scene;
+use forma_engine::render::VisualStyle;
+use forma_theme::Tokens;
+use forma_ui_text::tr_by_id;
+use serde_json::{Value, json};
 
 use crate::{SolveApp, drawing_sheet_page::Marks, ui_kit};
 
@@ -188,7 +188,7 @@ impl Placement {
         }
         drawing.can_project_from(parent).ok()?;
         placement.parent = Some(parent);
-        placement.orientable = matches!(drawing.view(parent)?.kind, solidcraft_engine::doc::drawing::view::ViewKind::Base { .. });
+        placement.orientable = matches!(drawing.view(parent)?.kind, forma_engine::doc::drawing::view::ViewKind::Base { .. });
         Some(placement)
     }
 
@@ -424,7 +424,7 @@ impl Placement {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn snapshot_marks(mut session: solidcraft_engine::Session, request: &Value) -> Option<Marks> {
+pub(super) fn snapshot_marks(mut session: forma_engine::Session, request: &Value) -> Option<Marks> {
     // The transient snapshot reads the model. Only the scratch session leaves the drawing.
     session.open_drawing = None;
     let mut reply = session.execute("drawing.view.snapshot", request).ok()?;
@@ -481,7 +481,7 @@ pub(crate) fn on_sheet(
             };
             match app.run(command, params) {
                 Ok(reply) if placement.parent.is_none() => {
-                    placement.parent = reply["view"].as_str().and_then(solidcraft_engine::doc::ids::decode);
+                    placement.parent = reply["view"].as_str().and_then(forma_engine::doc::ids::decode);
                     if placement.parent.is_none() {
                         super::close_panel(app);
                         return true;

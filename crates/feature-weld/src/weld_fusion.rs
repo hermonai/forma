@@ -4,7 +4,7 @@
 //! ([`crate::weld_seam`]). Where they sit is a spot site ([`crate::weld_spot::spot_site`]) of the
 //! weld's width, or a fusion seam site ([`fusion_seam_site`]).
 //!
-//! SolidCraft's own, as the spot and the seam are: every body comes from the kernel interface; this module adds the
+//! FORMA's own, as the spot and the seam are: every body comes from the kernel interface; this module adds the
 //! weld's rules and sizes. The commands and their storage come with #15131.
 //!
 //! # The geometry
@@ -28,10 +28,10 @@
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use solidcraft_kernel::api::record::brep::Curve as RecordCurve;
-use solidcraft_kernel::curves as curve;
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, KernelError, affine};
+use forma_kernel::api::record::brep::Curve as RecordCurve;
+use forma_kernel::curves as curve;
+use forma_kernel::profiles::{self, ProfileCurve as Curve};
+use forma_kernel::{Body, KernelError, affine};
 
 use crate::weld_seam::{Laid, SeamNotice, SeamPiece, SeamRefusal, SeamSite, add, corners, lay, scale, site};
 use crate::weld_spot::{SpotPiece, SpotSide, SpotZone, check_sheets, positive};
@@ -233,7 +233,7 @@ pub fn fusion_weld(weld: &FusionWeld) -> Result<Fusion> {
                 }
             });
         }
-        pieces.push(SpotPiece { body: solidcraft_kernel::union_all(&bodies.iter().collect::<Vec<_>>())?, zone, side });
+        pieces.push(SpotPiece { body: forma_kernel::union_all(&bodies.iter().collect::<Vec<_>>())?, zone, side });
     }
     Ok(Fusion { pieces, notices })
 }

@@ -32,10 +32,10 @@ use cad_geom::det::DetMath;
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
+use forma_geom::prelude::*;
+use forma_io::{Drills, Geom2, GerberSet, MAX_DRAWING_BYTES, SetRole};
+use forma_kernel::api::record::Vec2;
 use serde_json::{Value, json};
-use solidcraft_geom::prelude::*;
-use solidcraft_io::{Drills, Geom2, GerberSet, MAX_DRAWING_BYTES, SetRole};
-use solidcraft_kernel::api::record::Vec2;
 
 use super::CommandSpec;
 use super::board_layers::{self, Finish, Layer};
@@ -72,7 +72,7 @@ fn read_set(cmd: &str, path: &str) -> Result<GerberSet> {
     if path.trim().is_empty() || path.len() >= 4096 {
         return Err(bad(cmd, "a file path must be a path"));
     }
-    solidcraft_io::read_gerber_set(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))
+    forma_io::read_gerber_set(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))
 }
 
 /// The finish the job file names, when it is one the import draws.
@@ -90,14 +90,14 @@ fn job_finish(set: &GerberSet) -> Option<&'static str> {
 /// The board's name from the set: the zip's or the folder's name.
 fn set_name(set: &GerberSet) -> String {
     let path = std::path::Path::new(&set.source);
-    let stem = if solidcraft_io::is_zip_path(&set.source) { path.file_stem() } else { path.file_name() };
+    let stem = if forma_io::is_zip_path(&set.source) { path.file_stem() } else { path.file_name() };
     stem.map(|s| s.to_string_lossy().trim().chars().take(MAX_NAME).collect::<String>()).filter(|s| !s.is_empty()).unwrap_or_else(|| "Board".into())
 }
 
 fn gerber_files(_s: &mut Session, p: &Value) -> Result<Value> {
     let path = text_key(p, "path")?.ok_or_else(|| bad(FILES_CMD, "give `path`: a zip, a folder, or a file in the board's folder"))?;
     // A board holds no fabrication files to list: it is inserted as itself (#26309).
-    if solidcraft_io::is_kicad_path(path) {
+    if forma_io::is_kicad_path(path) {
         return Err(bad(FILES_CMD, format!("{path} is a KiCad board, not a set of fabrication files: insert it with `{CMD}`")));
     }
     let set = read_set(FILES_CMD, path)?;
@@ -183,7 +183,7 @@ const BODY_NAME: &str = "Board";
 fn insert_gerber(s: &mut Session, p: &Value) -> Result<Value> {
     // A KiCad board is inserted as a component linked to it, as `doc.open` reads the same board
     // into a design of its own (#26309): the board's own options, not a fabrication set's.
-    if let Some(path) = text_key(p, "set")?.filter(|path| solidcraft_io::is_kicad_path(path)) {
+    if let Some(path) = text_key(p, "set")?.filter(|path| forma_io::is_kicad_path(path)) {
         return insert_kicad(s, path, p);
     }
     let thickness = match p.get("thickness") {
@@ -265,7 +265,7 @@ fn insert_gerber(s: &mut Session, p: &Value) -> Result<Value> {
         (None, Some(_)) => return Err(bad(CMD, "the outline is too large")),
         (None, None) => return Err(bad(CMD, "give `outline` (the board outline Gerber file) or `outline_text`")),
     };
-    let read = solidcraft_io::read_gerber_outline(&outline_text).map_err(|e| EngineError::Other(format!("{outline_name}: {e}")))?;
+    let read = forma_io::read_gerber_outline(&outline_text).map_err(|e| EngineError::Other(format!("{outline_name}: {e}")))?;
     warnings.extend(read.warnings.iter().map(|w| format!("{outline_name}: {w}")));
     let mut drills = Drills::default();
     let mut sources: Vec<(String, String)> = Vec::new();
@@ -280,7 +280,7 @@ fn insert_gerber(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let outline_box = bounds_of(&read.geom);
     for (label, text) in &sources {
-        let mut d = solidcraft_io::read_excellon(text).map_err(|e| EngineError::Other(format!("{label}: {e}")))?;
+        let mut d = forma_io::read_excellon(text).map_err(|e| EngineError::Other(format!("{label}: {e}")))?;
         if let (Some(dec), Some(bounds)) = (d.guessed_decimals, outline_box) {
             fit_guessed_places(&mut d, dec, bounds, label, &mut warnings);
         }
@@ -402,7 +402,7 @@ pub(super) fn read_text(path: &str) -> Result<String> {
     if path.trim().is_empty() || path.len() >= 4096 {
         return Err(bad(CMD, "a file path must be a path"));
     }
-    let bytes = solidcraft_io::vfs::read(path, MAX_DRAWING_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes = forma_io::vfs::read(path, MAX_DRAWING_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
@@ -420,8 +420,8 @@ pub(super) fn build_board(s: &mut Session, board: &Board, mut warnings: Vec<Stri
         }
     };
     let n_holes = board.drills.hits.len().saturating_add(board.drills.slots.len()).saturating_add(board.drills.arcs.len());
-    if outline.edges.len().saturating_add(n_holes.saturating_mul(4)) > solidcraft_sketch::MAX_POINTS {
-        return Err(solidcraft_sketch::SketchError::TooLarge.into());
+    if outline.edges.len().saturating_add(n_holes.saturating_mul(4)) > forma_sketch::MAX_POINTS {
+        return Err(forma_sketch::SketchError::TooLarge.into());
     }
     let holes = Holes::pick(&outline, board.drills, &mut warnings);
     // A sketch being edited is finished first, as a person would before inserting a board.
@@ -624,7 +624,7 @@ pub(super) fn mm(v: f64) -> String {
 
 /// A length in millimetres for a message, with its unit, in the design's own length unit: `25.4`
 /// reads `1 in` in an inch design. A millimetre design reads as [`mm`] does, `25.4 mm`.
-pub(super) fn design_mm(doc: &solidcraft_doc::Document, v: f64) -> String {
+pub(super) fn design_mm(doc: &forma_doc::Document, v: f64) -> String {
     match doc.design_length(v) {
         (unit, text) if unit != "mm" => text,
         _ => format!("{} mm", mm(v)),

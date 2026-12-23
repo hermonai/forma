@@ -8,8 +8,7 @@ use crate::{
     selection::{EDGES, PLANAR_FACES, SelInput},
     tool_form::Field,
 };
-use serde_json::{Map, Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     Sel,
     doc::{
         Feature, FeatureKind,
@@ -17,6 +16,7 @@ use solidcraft_engine::{
         expr::Kind as ValueKind,
     },
 };
+use serde_json::{Map, Value, json};
 
 /// Keys of the dialog's `extra` for the stored picks Edit Feature could not bring back (`[x,y,z]`
 /// points) and the body they stand on; they go to the command with the picked ones.

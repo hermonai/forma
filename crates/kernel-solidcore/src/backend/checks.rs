@@ -1,7 +1,7 @@
 //! solidcore's validity checks ([`BodyChecks`]): the calls of this crate's validity module,
 //! unchanged.
 
-use solidcraft_kernel_api::validation::{BodyChecks, Crossing, Validity};
+use forma_kernel_api::validation::{BodyChecks, Crossing, Validity};
 
 use super::Solidcore;
 use crate::body::Body;

@@ -6,12 +6,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forma_doc::UserMaterial;
+use forma_doc::appearance::{Appearances, Look};
+use forma_doc::library_origin::{LibraryOrigin, entry_parts};
+use forma_io::catalog::{Definition, Entry, LibraryMaterial};
+use forma_io::library::{self, Located};
 use serde_json::Value;
-use solidcraft_doc::UserMaterial;
-use solidcraft_doc::appearance::{Appearances, Look};
-use solidcraft_doc::library_origin::{LibraryOrigin, entry_parts};
-use solidcraft_io::catalog::{Definition, Entry, LibraryMaterial};
-use solidcraft_io::library::{self, Located};
 
 use super::libraries::{parse, reply};
 use crate::params::bad;
@@ -100,7 +100,7 @@ pub(super) fn copy_material(
 }
 
 /// `material.assign`'s `entry`: the design material it names or is copied to, and whether an earlier
-/// copy was reused. One of SolidCraft's 14 old built-in materials is named, never copied (`None`).
+/// copy was reused. One of FORMA's 14 old built-in materials is named, never copied (`None`).
 pub(super) fn material(s: &mut Session, cmd: &str, id: &str) -> Result<(String, Option<bool>)> {
     let entry = usable(s, cmd, id)?;
     if let Some(name) = library::built_in_material(&entry) {

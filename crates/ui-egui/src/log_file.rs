@@ -1,6 +1,6 @@
-//! The app's log on disk: what SolidCraft's crates log at info and above, and other crates'
-//! warnings, one line each, in `<data folder>/logs/solidcraft.log`. Each start moves the last
-//! run's log to `solidcraft.previous.log`, and that one's to `solidcraft.previous.2.log`, keeping
+//! The app's log on disk: what FORMA's crates log at info and above, and other crates'
+//! warnings, one line each, in `<data folder>/logs/forma.log`. Each start moves the last
+//! run's log to `forma.previous.log`, and that one's to `forma.previous.2.log`, keeping
 //! [`KEEP`] earlier runs within [`MAX_KEPT_BYTES`] (a log another window still has open is never
 //! deleted, so a few more may stay while several windows run): a report sent after a crash still
 //! has the lines of the run that crashed, even after a few more starts that failed too. A problem report attaches
@@ -19,15 +19,15 @@ use std::sync::{Mutex, OnceLock};
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
 /// This run's log.
-pub const FILE: &str = "solidcraft.log";
+pub const FILE: &str = "forma.log";
 /// The run before's.
-pub const PREVIOUS: &str = "solidcraft.previous.log";
-/// Earlier runs' logs kept, [`PREVIOUS`] included (`solidcraft.previous.<n>.log` for n ≥ 2).
+pub const PREVIOUS: &str = "forma.previous.log";
+/// Earlier runs' logs kept, [`PREVIOUS`] included (`forma.previous.<n>.log` for n ≥ 2).
 pub const KEEP: usize = 5;
 /// Bytes the logs older than [`PREVIOUS`] may take together: the oldest go first.
 pub const MAX_KEPT_BYTES: u64 = 8 << 20;
 /// The first line of each run's log says which run it is ([`run_header`]).
-const RUN_HEADER: &str = "SolidCraft log of process ";
+const RUN_HEADER: &str = "FORMA log of process ";
 /// A log stops growing at this size; the line that reaches it says so.
 const MAX_BYTES: u64 = 4 << 20;
 /// The longest line written.
@@ -44,7 +44,7 @@ struct FileLog {
 }
 
 fn ours(target: &str) -> bool {
-    target.starts_with("solidcraft") || target.starts_with("craft_plugin_wasm")
+    target.starts_with("forma") || target.starts_with("craft_plugin_wasm")
 }
 
 impl Log for FileLog {
@@ -57,7 +57,7 @@ impl Log for FileLog {
             return;
         }
         let secs = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        let mut line = format!("{} [{} {}] {}", solidcraft_engine::crash::utc(secs), r.level().as_str().to_ascii_lowercase(), r.target(), r.args());
+        let mut line = format!("{} [{} {}] {}", forma_engine::crash::utc(secs), r.level().as_str().to_ascii_lowercase(), r.target(), r.args());
         if line.len() > MAX_LINE {
             let mut end = MAX_LINE;
             while !line.is_char_boundary(end) {
@@ -92,13 +92,13 @@ impl Log for FileLog {
 
 /// The log an earlier run wrote: `1` is [`PREVIOUS`], the run before this one.
 pub fn previous_name(n: usize) -> String {
-    if n <= 1 { PREVIOUS.to_string() } else { format!("solidcraft.previous.{n}.log") }
+    if n <= 1 { PREVIOUS.to_string() } else { format!("forma.previous.{n}.log") }
 }
 
 /// The lock file that keeps two starts from moving the logs at once.
 const LOCK: &str = "rotate.lock";
-/// Where an earlier log waits while the others are renumbered (`solidcraft.rotating.<k>.log`).
-const ROTATING: &str = "solidcraft.rotating.";
+/// Where an earlier log waits while the others are renumbered (`forma.rotating.<k>.log`).
+const ROTATING: &str = "forma.rotating.";
 
 /// The files `<prefix><n>.log` in `dir`, by their number. Read from the folder, so however many logs
 /// the windows still running hold, all are found.
@@ -116,11 +116,11 @@ fn numbered(dir: &Path, prefix: &str) -> Vec<(usize, PathBuf)> {
     found
 }
 
-/// The earlier runs' logs in `dir`, newest first: [`PREVIOUS`], then `solidcraft.previous.<n>.log`.
+/// The earlier runs' logs in `dir`, newest first: [`PREVIOUS`], then `forma.previous.<n>.log`.
 fn previous_logs(dir: &Path) -> Vec<(usize, PathBuf)> {
     let first = dir.join(PREVIOUS);
     let newest = first.is_file().then_some((1, first));
-    newest.into_iter().chain(numbered(dir, "solidcraft.previous.").into_iter().filter(|(n, _)| *n >= 2)).collect()
+    newest.into_iter().chain(numbered(dir, "forma.previous.").into_iter().filter(|(n, _)| *n >= 2)).collect()
 }
 
 /// An earlier run's log, as [`files_to_drop`] reads it.
@@ -161,7 +161,7 @@ pub fn files_to_drop(kept: &[Kept], keep: usize, max_bytes: u64) -> Vec<usize> {
 }
 
 /// Held while a start moves the logs and opens its own, so that two starts at once neither move
-/// the same file twice nor open the same `solidcraft.log`: an exclusive lock on `rotate.lock`.
+/// the same file twice nor open the same `forma.log`: an exclusive lock on `rotate.lock`.
 /// When it cannot be had (another start holds it for long, or the file cannot be made) the start
 /// goes on without it: a window always has a log.
 pub struct RotateLock(Option<File>);
@@ -197,7 +197,7 @@ impl RotateLock {
     }
 }
 
-/// Logs a start was moving when it stopped (`solidcraft.rotating.<k>.log`) go back after the earlier
+/// Logs a start was moving when it stopped (`forma.rotating.<k>.log`) go back after the earlier
 /// logs still in place, in their own order: [`rotate`] takes the oldest away first and puts the
 /// newest back first, so those left are older than all the logs in place.
 fn rescue_interrupted(dir: &Path) {
@@ -298,7 +298,7 @@ pub fn install(dir: &Path) -> Option<PathBuf> {
     let mut file = open_for_run(&path).ok()?;
     // The crash journal's start, to the second (`crash::install` runs just after this).
     let secs = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let _ = writeln!(file, "{}", run_header(std::process::id(), &solidcraft_engine::crash::utc(secs)));
+    let _ = writeln!(file, "{}", run_header(std::process::id(), &forma_engine::crash::utc(secs)));
     let written = file.metadata().map_or(0, |m| m.len());
     let logger = FileLog { file: Mutex::new(Some(file)), written: AtomicU64::new(written) };
     log::set_boxed_logger(Box::new(logger)).ok()?;

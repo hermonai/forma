@@ -2,7 +2,7 @@
 //! whose "passes shown" is on ([`weld_passes`]). The layout is saved with the weld as passes per
 //! layer, root first ([`crate::weld::WeldSettings::passes`]).
 //!
-//! SolidCraft's own, as the other welds in this crate are: every body is a kernel call that reads
+//! FORMA's own, as the other welds in this crate are: every body is a kernel call that reads
 //! the parts and the weld and never changes them; this module adds the passes' rules. For
 //! display only: the weld's own body stays the one the weld table and the BOM measure.
 //!
@@ -46,10 +46,10 @@
 use std::f64::consts::{SQRT_2, TAU};
 
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_geom::PlaneGeom;
-use solidcraft_kernel::affine::region_extent_along;
-use solidcraft_kernel::profiles;
-use solidcraft_kernel::{
+use forma_geom::PlaneGeom;
+use forma_kernel::affine::region_extent_along;
+use forma_kernel::profiles;
+use forma_kernel::{
     Body, BoolOp, KernelError, PathSeg, SweepOptions, affine, extrude_planar_regions, planar_regions_boolean, plane_section_regions, revolve,
     sweep_with, transform_matrix,
 };
@@ -398,7 +398,7 @@ impl Section {
     /// # Errors
     /// As [`weld_passes`]'s.
     pub fn passes(&self, parts: &[&Body], layout: &[u32]) -> Result<Vec<Pass>> {
-        let _span = solidcraft_profile::span("weld", "passes");
+        let _span = forma_profile::span("weld", "passes");
         check_layout(layout)?;
         let ([x0, x1], [y0, y1]) = (extent(&self.regions, Vec2::new(1.0, 0.0))?, extent(&self.regions, Vec2::new(0.0, 1.0))?);
         let (dx, dy) = (x1 - x0, y1 - y0);
@@ -473,7 +473,7 @@ impl Section {
         let joined = |made: Vec<Body>| {
             let mut made = made.into_iter();
             let first = made.next().ok_or(PassRefusal::Invalid("a pass the kernel did not make"))?;
-            made.try_fold(first, |all, b| solidcraft_kernel::boolean(&all, &b, BoolOp::Union)?.ok_or(PassRefusal::Invalid("a pass of no material")))
+            made.try_fold(first, |all, b| forma_kernel::boolean(&all, &b, BoolOp::Union)?.ok_or(PassRefusal::Invalid("a pass of no material")))
         };
         match &self.run {
             Run::Straight { from, to, trim: None } => Ok(extrude_planar_regions(&self.plane, regions, *from, *to)?),
@@ -482,7 +482,7 @@ impl Section {
                 // "a classification found 0 nearest points on the face's surface", pg2-5c probe 1;
                 // that bead is drawn whole, with the notice)
                 let long = extrude_planar_regions(&self.plane, regions, *from, *to)?;
-                solidcraft_kernel::boolean(&long, weld, BoolOp::Intersect)?.ok_or(PassRefusal::Invalid("a pass cut away by the weld's ends"))
+                forma_kernel::boolean(&long, weld, BoolOp::Intersect)?.ok_or(PassRefusal::Invalid("a pass cut away by the weld's ends"))
             }
             Run::Ring { origin, axis } => joined(revolve(&self.plane, regions, *origin, *axis, TAU)?),
             Run::Swept { path } => {
@@ -601,7 +601,7 @@ pub fn prism_weld_passes(
     // the weld clear of every part, so it lies in the room round it (a touch leaves no volume)
     let clear = |part: &Body| -> std::result::Result<bool, String> {
         let size = weld.volume_at(1e-9).ok_or("the weld has no volume")?;
-        Ok(match solidcraft_kernel::boolean(weld, part, BoolOp::Intersect).map_err(|e| e.to_string())? {
+        Ok(match forma_kernel::boolean(weld, part, BoolOp::Intersect).map_err(|e| e.to_string())? {
             Some(shared) => shared.volume_at(1e-9).ok_or("the overlap has no volume")? <= 1e-9 * size,
             None => true,
         })

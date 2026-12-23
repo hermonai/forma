@@ -3,7 +3,7 @@
 use super::*;
 use crate::i18n::LocaleNames as _;
 use crate::ui_kit;
-use solidcraft_ui_kit::BackingTooltipExt as _;
+use forma_ui_kit::BackingTooltipExt as _;
 
 const PRIMITIVES: [(&str, &str); 8] = [
     ("box", "forms.prototype.box"),
@@ -29,7 +29,7 @@ pub(super) fn title(app: &SolveApp) -> String {
         && !feature.name.trim().is_empty()
         && feature.name.len() <= 256
     {
-        return solidcraft_ui_text::Locale::for_language(&app.preferences.language).given_name(&feature.name);
+        return forma_ui_text::Locale::for_language(&app.preferences.language).given_name(&feature.name);
     }
     app.tr(if form.profile.is_some() {
         msg!("forms.prototype.surface_edit_title")
@@ -246,7 +246,7 @@ fn header_status(app: &mut SolveApp, ui: &mut egui::Ui) {
 }
 /// Count selected entities, independently of the filter used for the next pick.
 pub(super) fn selection_summary(app: &SolveApp) -> String {
-    let locale = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+    let locale = forma_ui_text::Locale::for_language(&app.preferences.language);
     let mut counts = [0_usize; 4];
     for element in &app.forms_prototype.elements {
         let index = match element {
@@ -401,13 +401,13 @@ fn pipe_settings(app: &mut SolveApp, ui: &mut egui::Ui) {
     let extrude = extruded(app);
     if let Some(pipe) = app.session.forms_prototype.as_ref().and_then(|f| f.pipe.as_ref()) {
         let source = match &pipe.source {
-            solidcraft_engine::doc::forms::PipeSource::Sketch { sketch, .. } => app
+            forma_engine::doc::forms::PipeSource::Sketch { sketch, .. } => app
                 .session
                 .doc
                 .feature(sketch.0)
                 .map(|f| f.name.clone())
                 .unwrap_or_else(|| tr!(app, "forms.prototype.pipe_source_required").to_owned()),
-            solidcraft_engine::doc::forms::PipeSource::Edges { body, .. } => body.0.clone(),
+            forma_engine::doc::forms::PipeSource::Edges { body, .. } => body.0.clone(),
         };
         ui.label(if extrude { tr!("forms.extrude.summary", source = &source) } else { tr!("forms.prototype.pipe_summary", source = &source) });
         let status = match (pipe.follow_path, extrude) {
@@ -458,7 +458,7 @@ fn display(app: &mut SolveApp, ui: &mut egui::Ui) {
         ("forms.prototype.cage", &mut app.forms_prototype.cage),
         ("forms.prototype.wire", &mut app.forms_prototype.wire),
     ] {
-        let label = solidcraft_ui_text::tr_by_id(key);
+        let label = forma_ui_text::tr_by_id(key);
         crate::ui_kit::checkbox(ui, label, value);
     }
     let mut level = app.session.forms_prototype.as_ref().map_or(3, |f| f.levels);

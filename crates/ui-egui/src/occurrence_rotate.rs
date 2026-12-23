@@ -3,7 +3,7 @@
 //! (`occurrence_drag`). The axis is fixed when the drag starts:
 //! - Alt alone: the world axis that points most at the viewer, through the centre of the part's
 //!   box, so from a standard view the part turns in the screen's plane.
-//! - Shift + Alt: the grabbed face's own axis, from its exact shape (`solidcraft_engine::snap`): a
+//! - Shift + Alt: the grabbed face's own axis, from its exact shape (`forma_engine::snap`): a
 //!   flat face's normal through the centre of its exact outline (`FlatOutline::centre`, the middle
 //!   of the box its edges and round edges cover), a round face's axis through its end's centre. A
 //!   face with neither turns about the part's axis as with Alt alone.
@@ -18,15 +18,15 @@
 //! A preset whose camera takes Alt + left drag (Maya, HFSS; Alias with Shift + Alt) keeps it: the
 //! camera reads the press first (`navigation::handle`), so no turn starts there.
 
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::geom::prelude::*;
 use std::sync::Arc;
 
 use cad_values::Vec3;
 use egui::Pos2;
+use forma_engine::Sel;
+use forma_engine::doc::Document;
+use forma_engine::snap::SnapKind;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::Document;
-use solidcraft_engine::snap::SnapKind;
 
 use crate::SolveApp;
 use crate::viewport::Proj;
@@ -82,7 +82,7 @@ fn centre_of(app: &SolveApp, path: &[u64]) -> Option<Vec3> {
     let s = &app.session;
     let model = s.model.state();
     let world = crate::open_meshing::session_world(s);
-    let mut bb = solidcraft_engine::geom::Aabb3::default();
+    let mut bb = forma_engine::geom::Aabb3::default();
     for (name, _, body_path, _) in s.doc.body_frames(&model) {
         if body_path.starts_with(path)
             && let Some(b) = world.body(&name)
@@ -98,7 +98,7 @@ fn centre_of(app: &SolveApp, path: &[u64]) -> Option<Vec3> {
 /// its exact outline, or a round face's axis through the centre of one of its ends.
 fn face_axis(app: &SolveApp, body: &str, index: usize, point: Vec3) -> Option<(Vec3, Vec3)> {
     let face = Sel::Face { body: body.to_string(), index, point };
-    let found = solidcraft_engine::snap::snap_points_from(&app.session, &face);
+    let found = forma_engine::snap::snap_points_from(&app.session, &face);
     let picked = match crate::assemble_snap::flat_outline(&found) {
         // The snap points' normal is a unit vector already.
         Some(flat) => flat.centre().map(|c| (c, flat.normal)),
@@ -113,7 +113,7 @@ fn face_axis(app: &SolveApp, body: &str, index: usize, point: Vec3) -> Option<(V
 /// The world axis nearest the view direction at `at`.
 fn view_axis(proj: &Proj, at: Vec3) -> Option<Vec3> {
     let (_, dir) = proj.ray(proj.to_screen(at)?);
-    solidcraft_viewport::nearest_axis(dir)
+    forma_viewport::nearest_axis(dir)
 }
 
 /// Begin turning the part under `a`, about its grabbed face's axis when `about_face`. True when

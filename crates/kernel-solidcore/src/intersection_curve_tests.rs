@@ -132,8 +132,8 @@ fn a_spline_wall_of_several_spans_meets_a_crossing_wall() {
 /// ends at either chord tolerance and orientation.
 #[test]
 fn crossing_sheets_give_the_trimmed_line_at_its_two_ends() {
+    use forma_geom::prelude::*;
     use solidcore_record::{Plane, Seg2, Vec2, Vec3};
-    use solidcraft_geom::prelude::*;
     use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
 
     let mut point_counts = Vec::new();

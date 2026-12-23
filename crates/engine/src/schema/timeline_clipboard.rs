@@ -273,7 +273,7 @@ impl JsonSchema for RecordedFeature {
 
 /// The model parameters of `timeline.add`: read by the handler's own reader.
 #[derive(Clone, Debug)]
-pub struct StepParams(pub Vec<solidcraft_doc::Param>);
+pub struct StepParams(pub Vec<forma_doc::Param>);
 
 impl<'de> Deserialize<'de> for StepParams {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -291,7 +291,7 @@ impl JsonSchema for StepParams {
         json_schema!({
             "description": "Model parameters the feature's sketch dimensions use.",
             "type": "array",
-            "maxItems": solidcraft_sketch::MAX_CONSTRAINTS,
+            "maxItems": forma_sketch::MAX_CONSTRAINTS,
             "items": {
                 "type": "object",
                 "properties": {
@@ -361,7 +361,7 @@ fn script_path<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Err
     }
 }
 
-/// Write the design's history as a command script that rebuilds it (`solidcraft-cli eval` and
+/// Write the design's history as a command script that rebuilds it (`forma eval` and
 /// `run` replay it): one step per setting and feature, and a list of what the script leaves out.
 /// Components, their placements and joints are exported. A design the script cannot rebuild is
 /// refused with a "not supported yet" error that names the case: nested components or a nested
@@ -401,7 +401,7 @@ pub struct ScriptAbout {
     pub format: String,
     /// How to replay the script.
     pub replay: String,
-    /// The version of SolidCraft that wrote it.
+    /// The version of FORMA that wrote it.
     pub version: String,
 }
 
@@ -423,7 +423,7 @@ pub struct ExportScriptResult {
     /// The file written, as the call's `path` gave it, or null.
     pub path: Option<String>,
     /// With `path`: the file written as an absolute path (a relative `path` resolved against the
-    /// folder SolidCraft runs in; on Linux and macOS a `..` is kept, as a symbolic link before
+    /// folder FORMA runs in; on Linux and macOS a `..` is kept, as a symbolic link before
     /// it would make removing it name another file). Left out when it can't be worked out: in browser storage,
     /// or when that folder's name isn't valid UTF-8.
     #[serde(default, skip_serializing_if = "Option::is_none")]

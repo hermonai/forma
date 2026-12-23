@@ -6,7 +6,7 @@
 //!   ([`crate::design_content_sha256`]: SHA-256 of its document and every authoritative part, the
 //!   content a signature binds), the head of its provenance chain (SHA-256 of the newest signed
 //!   record) when it has one, the signer when that record covers exactly the content exported, and
-//!   the SolidCraft version. Every digest is lowercase hex.
+//!   the FORMA version. Every digest is lowercase hex.
 //! - **Where:** a PDF carries it as an XMP packet (ISO 16684-1) in the catalog's `Metadata` stream
 //!   and as Info dictionary entries; an SVG in its `<metadata>`; a STEP file as extra
 //!   `FILE_DESCRIPTION` strings (ISO 10303-21 allows a list), each `solidcraft:<key>=<value>`. A
@@ -45,7 +45,7 @@ pub struct ExportStamp {
     pub signer: Option<String>,
     /// That signer's key fingerprint.
     pub signer_fingerprint: Option<String>,
-    /// The SolidCraft version that wrote the export.
+    /// The FORMA version that wrote the export.
     pub version: String,
 }
 
@@ -427,7 +427,7 @@ fn from_step(list: &[String]) -> Option<ExportStamp> {
 /// A design container signed with a test Ed25519 key made from `seed`, appending to `chain`: for
 /// tests that need a signed design without GnuPG.
 #[cfg(any(test, feature = "test-support"))]
-pub fn signed_container_for_tests(doc: &solidcraft_doc::Document, seed: u8, chain: &crate::ProvenanceChain) -> crate::Result<Vec<u8>> {
+pub fn signed_container_for_tests(doc: &forma_doc::Document, seed: u8, chain: &crate::ProvenanceChain) -> crate::Result<Vec<u8>> {
     struct Key(ed25519_dalek::SigningKey);
     impl crate::Signer for Key {
         fn public_key(&self) -> [u8; 32] {
@@ -530,7 +530,7 @@ mod tests {
     /// old content, which no longer is the file's.
     #[test]
     fn a_signed_designs_facts_name_what_each_record_signed() {
-        let doc = solidcraft_doc::Document::new("Plate");
+        let doc = forma_doc::Document::new("Plate");
         let signed = signed_container_for_tests(&doc, 7, &crate::ProvenanceChain::default()).unwrap();
         let facts = crate::design_stamp_facts(&signed).unwrap();
         assert_eq!(facts.content, crate::design_content_sha256(&signed).unwrap());

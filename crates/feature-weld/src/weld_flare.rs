@@ -39,8 +39,8 @@
 
 use std::f64::consts::TAU;
 
-use solidcraft_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::{
+use forma_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
+use forma_kernel::{
     Body, BoolOp, CylinderFace, EdgeCurveKind, FaceSurface, FillFailure, FillOptions, KernelError, affine, boolean, bridge_walls,
     cylinder_between_rims, edge_circle, extrude_planar_regions, face_edge_indices, face_surface, fill_channel, levels_along_direction, points,
     profiles,
@@ -363,7 +363,7 @@ fn fill_text(why: &FillFailure, fit: Option<f64>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_kernel::{Contour, box_solid, cylinder};
+    use forma_kernel::{Contour, box_solid, cylinder};
 
     const FLUSH: FillOptions = FillOptions { run_out: None, face: Contour::Flat, second_face: None, depth: None };
 

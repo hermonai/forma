@@ -2,9 +2,9 @@
 //! must export, and read back as the same solid.
 #![cfg(feature = "solidcore")]
 
+use forma_engine::Session;
+use forma_kernel::{measure, step_export, step_import};
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_kernel::{measure, step_export, step_import};
 
 // Sessions with every command family installed: `crate::session()` and the like.
 include!("support/session.rs");
@@ -68,7 +68,7 @@ fn a_mirrored_cylinder_exports_its_circles_as_circles() {
         .edges
         .iter()
         .filter_map(|e| match e.curve {
-            solidcraft_kernel::api::record::brep::Curve::Circle { radius, .. } => Some(radius),
+            forma_kernel::api::record::brep::Curve::Circle { radius, .. } => Some(radius),
             _ => None,
         })
         .collect();

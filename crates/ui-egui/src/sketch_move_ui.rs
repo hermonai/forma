@@ -2,12 +2,12 @@
 //! the shared sketch preview and OK run the same command on those parameters.
 
 use egui::Pos2;
+use forma_engine::doc::{Document, expr::Kind as ValueKind};
+use forma_engine::geom::{Aabb3, PlaneGeom};
+use forma_kernel::api::{Vec2, Vec3, curves::Curve};
+use forma_kernel::{affine, curves};
+use forma_ui_text::Msg;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::doc::{Document, expr::Kind as ValueKind};
-use solidcraft_engine::geom::{Aabb3, PlaneGeom};
-use solidcraft_kernel::api::{Vec2, Vec3, curves::Curve};
-use solidcraft_kernel::{affine, curves};
-use solidcraft_ui_text::Msg;
 
 use crate::dialogs::tool_body::{ToolBody, render};
 use crate::dialogs::{Dialog, Kind};
@@ -184,7 +184,7 @@ pub(crate) fn rows(host: &mut impl ToolBody, extra: &mut Map<String, Value>, doc
 
 /// An exact wire may have no authored fit points, as when a circle was lifted out of plane.
 /// Its record still exposes a center or boundary coordinates, never its display samples.
-fn add_wire_anchors(bounds: &mut Aabb3, wire: &solidcraft_engine::sketch::Wire) {
+fn add_wire_anchors(bounds: &mut Aabb3, wire: &forma_engine::sketch::Wire) {
     if !wire.fit.is_empty() {
         bounds.extend(wire.fit.iter().copied());
         return;
@@ -325,7 +325,7 @@ fn snap_enabled(app: &SolveApp) -> bool {
 }
 
 /// The lines on screen, the same step the other triads snap to, or 0 when sketch snap is off.
-pub(crate) fn grid_step(app: &SolveApp, ctx: solidcraft_engine::view::GridDrawContext) -> f64 {
+pub(crate) fn grid_step(app: &SolveApp, ctx: forma_engine::view::GridDrawContext) -> f64 {
     if snap_enabled(app) { crate::canvas::snap_step(app.cam.half_height(), ctx) } else { 0.0 }
 }
 
@@ -358,8 +358,8 @@ fn anchor_on_line(app: &SolveApp, d: &Dialog, proj: &Proj, pos: Pos2, pose: Pose
         }
     };
     for (index, c) in ss.sketch.curves.iter().enumerate() {
-        if solidcraft_engine::view::sketch_curve_visible(&ss.sketch, index)
-            && let solidcraft_engine::sketch::CurveKind::Line { a, b } = c.kind
+        if forma_engine::view::sketch_curve_visible(&ss.sketch, index)
+            && let forma_engine::sketch::CurveKind::Line { a, b } = c.kind
             && let Some((a, b)) = ss.sketch.point(a).zip(ss.sketch.point(b))
         {
             line(&c.id, ss.plane.to_world(a), ss.plane.to_world(b), [false; 2]);

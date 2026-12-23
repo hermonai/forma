@@ -5,10 +5,10 @@
 
 use std::collections::HashMap;
 
+use forma_doc::ids::ObjectId;
+use forma_doc::{Feature, FeatureKind};
 use schemars::JsonSchema;
 use serde::Serialize;
-use solidcraft_doc::ids::ObjectId;
-use solidcraft_doc::{Feature, FeatureKind};
 
 use crate::occurrences::OccurrencePlacement;
 use crate::{Sel, Session};
@@ -198,7 +198,7 @@ fn holding_groups(s: &Session, held: &HashMap<(&str, &str), ObjectId>, found: &F
         held.get(&(folder, found.key.as_str())).copied()
     };
     let mut ids: Vec<ObjectId> =
-        std::iter::successors(holder, |id| s.doc.browser_group(*id).and_then(|g| g.parent)).take(solidcraft_doc::MAX_GROUP_NESTING + 1).collect();
+        std::iter::successors(holder, |id| s.doc.browser_group(*id).and_then(|g| g.parent)).take(forma_doc::MAX_GROUP_NESTING + 1).collect();
     ids.reverse();
     ids
 }

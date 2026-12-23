@@ -6,10 +6,10 @@
 use cad_geom::det::DetMath;
 use std::cell::{Cell, RefCell};
 
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::EdgeCurve;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::bead::End;
+use forma_geom::prelude::*;
+use forma_kernel::EdgeCurve;
+use forma_kernel::api::Vec3;
+use forma_kernel::bead::End;
 
 use crate::stock::{Face, Part, Rim};
 use crate::surf::Surf;

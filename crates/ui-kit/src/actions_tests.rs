@@ -2,7 +2,7 @@ use crate::test_support::*;
 use crate::*;
 
 use egui::Ui;
-use solidcraft_ui_registry as registry;
+use forma_ui_registry as registry;
 
 #[test]
 fn footer_left_icon_label_truncates_without_overlapping_the_normal_pair() {
@@ -31,7 +31,7 @@ fn footer_left_icon_label_truncates_without_overlapping_the_normal_pair() {
         let cancel = registry::rect_of("dialog:cancel").unwrap();
         let ok = registry::rect_of("dialog:ok").unwrap();
         assert!(band.contains_rect(left) && band.contains_rect(cancel) && band.contains_rect(ok), "width {width}");
-        assert_eq!(left.left(), band.left() + solidcraft_theme::Tokens::get().space_12);
+        assert_eq!(left.left(), band.left() + forma_theme::Tokens::get().space_12);
         assert!(left.right() <= cancel.left() && cancel.right() <= ok.left(), "width {width}: {left:?}, {cancel:?}, {ok:?}");
         assert!(output.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Rect(rect) if rect.rect == left && rect.stroke.width > 0.0)));
         let update = output.platform_output.accesskit_update.as_ref().unwrap();
@@ -128,7 +128,7 @@ fn enabled_buttons_show_the_pointing_hand_and_disabled_ones_do_not() {
 /// Cancel are not affected. The same holds for a confirmation's third action on the left.
 #[test]
 fn apply_with_nothing_to_apply_is_disabled_for_pointer_keyboard_and_accessibility() {
-    use solidcraft_theme::Tokens;
+    use forma_theme::Tokens;
     for confirm in [false, true] {
         for nothing_to_apply in [true, false] {
             let live = !nothing_to_apply;
@@ -205,13 +205,13 @@ fn apply_with_nothing_to_apply_is_disabled_for_pointer_keyboard_and_accessibilit
 #[test]
 fn positioned_shared_buttons_center_text_and_respect_disabled_clicks_in_both_themes() {
     use egui::{Pos2, RawInput, Rect, RichText, Shape, vec2};
-    use solidcraft_theme::Tokens;
-    let previous = solidcraft_theme::is_dark();
+    use forma_theme::Tokens;
+    let previous = forma_theme::is_dark();
     for dark in [false, true] {
-        solidcraft_theme::set_dark(dark);
+        forma_theme::set_dark(dark);
         for enabled in [false, true] {
             let ctx = crate::test_support::context();
-            solidcraft_theme::apply(&ctx);
+            forma_theme::apply(&ctx);
             let rects =
                 [Rect::from_min_size(egui::pos2(20.0, 30.0), vec2(108.0, 32.0)), Rect::from_min_size(egui::pos2(140.0, 30.0), vec2(108.0, 32.0))];
             let mut clicks = [0_usize; 2];
@@ -260,7 +260,7 @@ fn positioned_shared_buttons_center_text_and_respect_disabled_clicks_in_both_the
                             _ => None,
                         })
                         .expect("primary button fill is painted");
-                    assert!(solidcraft_theme::contrast_ratio(ink, fill) >= 4.5, "primary label remains legible in both themes");
+                    assert!(forma_theme::contrast_ratio(ink, fill) >= 4.5, "primary label remains legible in both themes");
                     // The built-in themes keep their white ink on the accent; Dark's blue deepens for it.
                     assert_eq!(ink, Tokens::get().on_accent, "dark={dark}: primary label keeps the theme's on-accent ink");
                 }
@@ -275,12 +275,12 @@ fn positioned_shared_buttons_center_text_and_respect_disabled_clicks_in_both_the
             assert_eq!(clicks, if enabled { [1, 1] } else { [0, 0] });
         }
     }
-    solidcraft_theme::set_dark(previous);
+    forma_theme::set_dark(previous);
 }
 
 #[test]
 fn icon_toggle_paints_and_reports_its_on_state() {
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let rect = egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(32.0, 32.0));
     for on in [false, true] {
         let ctx = context();

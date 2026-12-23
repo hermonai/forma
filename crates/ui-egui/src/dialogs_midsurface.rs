@@ -16,9 +16,9 @@
 //! The cards belong to the picked solid, as a flange's corner cards belong to its picked edges:
 //! picking another solid shows that solid's pairs.
 
+use forma_engine::Sel;
+use forma_engine::doc::FeatureKind;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::FeatureKind;
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::{ToolBody, render};
@@ -407,8 +407,8 @@ mod tests {
     use super::*;
     use crate::Services;
     use crate::dialogs::tool_body::Picks;
-    use solidcraft_engine::Session;
-    use solidcraft_ui_intent::form::Element;
+    use forma_engine::Session;
+    use forma_ui_intent::form::Element;
 
     /// An analysis reply for a 40 x 30 x 2 plate: the wall the analysis is sure of, and the
     /// plate's 40 mm length as a pair that needs a decision.
@@ -566,7 +566,7 @@ mod tests {
         fn picks(&mut self, _: Picks<'_>) {}
 
         fn fields(&mut self, fields: Vec<Field<'_>>) {
-            solidcraft_ui_intent::form::validate(&fields).unwrap();
+            forma_ui_intent::form::validate(&fields).unwrap();
             self.walk("", fields);
         }
     }

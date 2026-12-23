@@ -1,9 +1,9 @@
 //! Pipe and profile source selection and bounded expression fields for the shared modal preview.
 use super::*;
-use solidcraft_engine::doc::ModelState;
-use solidcraft_engine::doc::forms::{Generator, PipeSource};
-use solidcraft_feature_forms::pipe_network::PipeSettings;
-use solidcraft_feature_forms::profile_extrusion::ExtrudeSettings;
+use forma_engine::doc::ModelState;
+use forma_engine::doc::forms::{Generator, PipeSource};
+use forma_feature_forms::pipe_network::PipeSettings;
+use forma_feature_forms::profile_extrusion::ExtrudeSettings;
 
 // An out-of-range selection leaves the kit dropdown blank until the user chooses a source.
 const UNRESOLVED: usize = usize::MAX;
@@ -144,7 +144,7 @@ fn source_state(app: &SolveApp) -> std::sync::Arc<ModelState> {
 fn closed_loops(state: &ModelState, id: u64) -> Vec<Vec<String>> {
     let Some(solved) = state.sketch(id) else { return Vec::new() };
     let flat = solved.profiles.iter().filter_map(|p| p.whole_outer_curves()).map(<[String]>::to_vec);
-    let spatial = solved.profiles_3d.iter().map(|p| solidcraft_engine::sketch::distinct_curves(&p.outer_curves));
+    let spatial = solved.profiles_3d.iter().map(|p| forma_engine::sketch::distinct_curves(&p.outer_curves));
     let mut seen = BTreeSet::new();
     flat.chain(spatial).filter(|ids| !ids.is_empty() && seen.insert(ids.iter().cloned().collect::<BTreeSet<_>>())).collect()
 }
@@ -153,13 +153,13 @@ fn closed_loops(state: &ModelState, id: u64) -> Vec<Vec<String>> {
 fn asks_for_loop(e: &Extrude) -> bool {
     !e.loops.is_empty() && (e.loops.len() > 1 || e.chosen_loop == UNRESOLVED)
 }
-pub(super) fn select_source(app: &SolveApp, state: &mut State, world: Option<&solidcraft_engine::doc::ModelState>) {
+pub(super) fn select_source(app: &SolveApp, state: &mut State, world: Option<&forma_engine::doc::ModelState>) {
     if let Some(PipeSource::Edges { body, edges }) = app.session.forms_prototype.as_ref().and_then(|f| f.pipe.as_ref()).map(|p| &p.source) {
         state.support = state.supports.iter().position(|(name, _)| name == body.as_ref()).unwrap_or(UNRESOLVED);
         let resolved = world.and_then(|world| world.body(body)).and_then(|model| {
             edges
                 .iter()
-                .map(|e| solidcraft_engine::doc::naming::locate_edge(model, &e.name, e.pick).ok().map(|hit| hit.edge))
+                .map(|e| forma_engine::doc::naming::locate_edge(model, &e.name, e.pick).ok().map(|hit| hit.edge))
                 .collect::<Option<BTreeSet<_>>>()
         });
         let resolved = resolved.filter(|indices| indices.len() == edges.len());
@@ -215,18 +215,18 @@ pub(super) fn choose_extrude_loop_for_test(state: &mut State, index: usize) {
 pub(super) fn set_extrude_corner_angle_for_test(state: &mut State, corner_angle: &str) {
     state.pipe.as_mut().unwrap().extrude.as_mut().unwrap().corner_angle = corner_angle.into();
 }
-fn number(app: &SolveApp, text: &str, kind: solidcraft_engine::doc::expr::Kind) -> Result<f64, String> {
+fn number(app: &SolveApp, text: &str, kind: forma_engine::doc::expr::Kind) -> Result<f64, String> {
     controls::number(app, text, kind).ok_or_else(|| tr!(app, "forms.prototype.invalid_number").to_owned())
 }
 fn integer(app: &SolveApp, text: &str, min: usize, max: usize) -> Result<usize, String> {
-    let n = number(app, text, solidcraft_engine::doc::expr::Kind::Unitless)?;
+    let n = number(app, text, forma_engine::doc::expr::Kind::Unitless)?;
     if n.fract() != 0.0 || n < min as f64 || n > max as f64 {
         return Err(tr!(app, "forms.prototype.invalid_number").to_owned());
     }
     Ok(n as usize)
 }
 pub(super) fn params(app: &SolveApp, state: &State) -> Result<serde_json::Value, String> {
-    use solidcraft_engine::doc::expr::Kind;
+    use forma_engine::doc::expr::Kind;
     let p = state.pipe.as_ref().ok_or_else(|| tr!(app, "forms.prototype.pipe_source_required").to_owned())?;
     if let Some(e) = &p.extrude {
         let settings = ExtrudeSettings {

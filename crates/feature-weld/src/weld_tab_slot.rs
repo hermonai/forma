@@ -22,8 +22,8 @@
 //! the slot is welded round with a fillet ([`crate::weld_fillet_apart::fillet_weld_between_joints`]);
 //! the slot is not filled round it (Q224).
 
-use solidcraft_kernel::api::{Plane, Region2, Seg2, Vec2};
-use solidcraft_kernel::{
+use forma_kernel::api::{Plane, Region2, Seg2, Vec2};
+use forma_kernel::{
     Body, BoolOp, KernelError, affine, boolean, extrude_planar_regions, planar_faces_on, planar_regions_boolean, profiles, regions_overlap,
 };
 

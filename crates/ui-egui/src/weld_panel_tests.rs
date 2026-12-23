@@ -2,8 +2,8 @@ use super::*;
 use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, vec2};
 
 fn render(ctx: &Context, state: &mut WeldPanelState, dark: bool, events: Vec<Event>) -> (WeldPanelEvent, Measurements) {
-    solidcraft_theme::set_dark(dark);
-    solidcraft_theme::apply(ctx);
+    forma_theme::set_dark(dark);
+    forma_theme::apply(ctx);
     let t = Tokens::get();
     let mut result = None;
     let mut output =
@@ -19,7 +19,7 @@ fn render(ctx: &Context, state: &mut WeldPanelState, dark: bool, events: Vec<Eve
 fn context() -> Context {
     crate::i18n::install();
     let ctx = Context::default();
-    solidcraft_look::install(&ctx);
+    forma_look::install(&ctx);
     ctx
 }
 
@@ -167,7 +167,7 @@ fn weld_panel_actions_and_type_selection_emit_events_without_commands() {
 fn weld_panel_type_table_covers_the_board_and_has_registered_icons() {
     crate::i18n::install();
     assert_eq!(TYPES.len(), 9);
-    assert_eq!(TYPES.iter().map(|info| info.label.trim_start_matches("ui.weld.type.")).collect::<Vec<_>>(), solidcraft_engine::doc::weld::TYPES);
+    assert_eq!(TYPES.iter().map(|info| info.label.trim_start_matches("ui.weld.type.")).collect::<Vec<_>>(), forma_engine::doc::weld::TYPES);
     assert_eq!(TYPES.iter().filter(|info| info.visible).count(), 4);
     assert_eq!(TYPES.iter().filter(|info| info.look_tbd).count(), 0);
     for info in TYPES {
@@ -245,8 +245,8 @@ fn weld_panel_advanced_header_is_frameless_and_stays_inside_the_card() {
     for dark in [false, true] {
         for open in [false, true] {
             let ctx = context();
-            solidcraft_theme::set_dark(dark);
-            solidcraft_theme::apply(&ctx);
+            forma_theme::set_dark(dark);
+            forma_theme::apply(&ctx);
             let mut state = WeldPanelState::specimen(WeldType::Fillet, open);
             let mut measured = None;
             let mut output =
@@ -358,8 +358,8 @@ fn weld_panel_horizontal_host_keeps_width_and_vertical_section_order() {
 
 fn symbol_frame(state: &WeldPanelState, dark: bool) -> (bool, Rect, Vec<egui::Shape>, Vec<String>) {
     let ctx = context();
-    solidcraft_theme::set_dark(dark);
-    solidcraft_theme::apply(&ctx);
+    forma_theme::set_dark(dark);
+    forma_theme::apply(&ctx);
     // The pinned symbol row is wide: the symbol keeps one scale and is centred in it.
     let rect =
         Rect::from_min_size(egui::pos2(20.0, 20.0), vec2(320.0, sections::chrome::symbol_band_height(&Tokens::get()) - 2.0 * Tokens::get().space_8));
@@ -379,12 +379,12 @@ fn symbol_frame(state: &WeldPanelState, dark: bool) -> (bool, Rect, Vec<egui::Sh
 
 #[test]
 fn weld_panel_left_new_bead_button_fits_narrow_cards_in_both_themes() {
-    assert!(!solidcraft_look::icons::SET.resolve("weld_new_bead").placeholder);
+    assert!(!forma_look::icons::SET.resolve("weld_new_bead").placeholder);
     for dark in [false, true] {
         for width in [344.0, 240.0, 180.0] {
             let ctx = context();
-            solidcraft_theme::set_dark(dark);
-            solidcraft_theme::apply(&ctx);
+            forma_theme::set_dark(dark);
+            forma_theme::apply(&ctx);
             let mut state = WeldPanelState::default();
             let mut measured = None;
             let mut output = ctx.run_ui(RawInput::default(), |ui| {
@@ -400,7 +400,7 @@ fn weld_panel_left_new_bead_button_fits_narrow_cards_in_both_themes() {
             assert!(footer.contains_rect(apply) && footer.contains_rect(cancel) && footer.contains_rect(ok), "dark={dark}, width={width}");
             close(apply.left(), footer.left() + Tokens::get().space_12, 0.5);
             assert!(apply.right() <= cancel.left() && cancel.right() <= ok.left(), "dark={dark}, width={width}");
-            assert_eq!(solidcraft_ui_registry::count_of("dialog:apply:enabled"), Some(1.0));
+            assert_eq!(forma_ui_registry::count_of("dialog:apply:enabled"), Some(1.0));
         }
     }
 }
@@ -409,8 +409,8 @@ fn weld_panel_left_new_bead_button_fits_narrow_cards_in_both_themes() {
 fn weld_panel_700_point_card_pins_chrome_while_only_body_scrolls() {
     for dark in [false, true] {
         let ctx = context();
-        solidcraft_theme::set_dark(dark);
-        solidcraft_theme::apply(&ctx);
+        forma_theme::set_dark(dark);
+        forma_theme::apply(&ctx);
         let mut state = WeldPanelState::specimen(WeldType::Fillet, true);
         let mut frame = |events| {
             let mut measured = None;
@@ -471,7 +471,7 @@ fn weld_panel_700_point_card_pins_chrome_while_only_body_scrolls() {
         let mut output = ctx.run_ui(RawInput::default(), |ui| {
             ui.set_width(342.0);
             crate::ui_kit::footer(ui, "OK", tr!("ui.weld.cancel"), true, crate::ui_kit::Footer::default());
-            reference = Some((solidcraft_ui_registry::rect_of("dialog:cancel").unwrap(), solidcraft_ui_registry::rect_of("dialog:ok").unwrap()));
+            reference = Some((forma_ui_registry::rect_of("dialog:cancel").unwrap(), forma_ui_registry::rect_of("dialog:ok").unwrap()));
         });
         output.textures_delta.clear();
         let (cancel, ok) = reference.unwrap();
@@ -518,7 +518,7 @@ fn weld_symbol_is_drawn_for_every_type_and_groove_shape() {
     }
     let mut state = WeldPanelState::default();
     state.pick_type(WeldType::Butt);
-    for groove in 0..solidcraft_engine::doc::weld::GROOVES.len() {
+    for groove in 0..forma_engine::doc::weld::GROOVES.len() {
         state.groove = groove;
         assert!(symbol::record(&state).is_ok(), "groove {groove}");
         assert!(symbol_frame(&state, false).0, "groove {groove}");
@@ -580,7 +580,7 @@ fn weld_symbol_flipped_side_moves_the_weld_to_the_other_side_of_the_line() {
 
 #[test]
 fn weld_symbol_other_side_takes_a_weld_of_its_own() {
-    use solidcraft_feature_weld::symbol_drawing::{Kind, Size};
+    use forma_feature_weld::symbol_drawing::{Kind, Size};
     let mut state = WeldPanelState::specimen(WeldType::Fillet, false);
     state.size.a = "5".into();
     state.both_sides = true;
@@ -589,7 +589,7 @@ fn weld_symbol_other_side_takes_a_weld_of_its_own() {
     other.size.a = "3".into();
     state.other = Some(Box::new(other.clone()));
     let record = symbol::record(&state).expect("record");
-    let size = |side: Option<&solidcraft_feature_weld::symbol_drawing::WeldSide>| side.and_then(|side| side.size);
+    let size = |side: Option<&forma_feature_weld::symbol_drawing::WeldSide>| side.and_then(|side| side.size);
     assert_eq!((size(record.arrow_side.as_ref()), size(record.other_side.as_ref())), (Some(Size::Throat(5.0)), Some(Size::Throat(3.0))));
     // ISO 2553:2019 Table 2 No. 4: a bevel on one side, a fillet on the other
     other.pick_type(WeldType::Butt);
@@ -605,7 +605,7 @@ fn weld_symbol_other_side_takes_a_weld_of_its_own() {
 
 #[test]
 fn weld_symbol_record_maps_size_contour_sides_flags_and_process() {
-    use solidcraft_feature_weld::symbol_drawing::{Contour, Kind, Size};
+    use forma_feature_weld::symbol_drawing::{Contour, Kind, Size};
     crate::i18n::install();
     let mut state = WeldPanelState {
         size_by_leg: true,
@@ -712,7 +712,7 @@ fn weld_panel_type_defaults_and_filtered_process_tables() {
 
 #[test]
 fn weld_symbol_full_penetration_keeps_contour_side_and_tail() {
-    use solidcraft_feature_weld::symbol_drawing::{Contour, Kind};
+    use forma_feature_weld::symbol_drawing::{Contour, Kind};
     let mut state = WeldPanelState::default();
     state.pick_type(WeldType::Butt);
     state.side = 1;
@@ -891,7 +891,7 @@ fn weld_symbol_settings_change_painted_geometry_or_labels() {
 
 #[test]
 fn weld_standards_use_the_decided_identification_position_and_keep_the_arrow() {
-    use solidcraft_feature_weld::symbol_drawing::{Convention, IdentificationLine};
+    use forma_feature_weld::symbol_drawing::{Convention, IdentificationLine};
     let mut state = WeldPanelState::default();
     // ISO 2553:2019 4.7.1 A: the dashed line is drawn below for the arrow side and the other side alike.
     for side in [0, 1] {
@@ -916,9 +916,9 @@ fn weld_standards_use_the_decided_identification_position_and_keep_the_arrow() {
 
 #[test]
 fn weld_symbol_iso_a_side_shows_by_the_line_the_symbol_sits_on() {
-    use solidcraft_engine::geom::paper::Item;
-    use solidcraft_feature_weld::symbol_drawing::{Style, TextRole};
-    use solidcraft_kernel::api::record::Seg2;
+    use forma_engine::geom::paper::Item;
+    use forma_feature_weld::symbol_drawing::{Style, TextRole};
+    use forma_kernel::api::record::Seg2;
     let h = Style::default().height_mm;
     let mut state = WeldPanelState::default();
     // Arrow side: the size sits above the continuous line (y = 0). Other side: below the dashed line,
@@ -994,7 +994,7 @@ fn weld_body_exposes_dimension_edits_to_a_host_without_a_canvas() {
     state.size_by_leg = true;
     assert_eq!(
         symbol::record(&state).unwrap().arrow_side.unwrap().size,
-        Some(solidcraft_feature_weld::symbol_drawing::Size::Leg(10.0 * std::f64::consts::SQRT_2))
+        Some(forma_feature_weld::symbol_drawing::Size::Leg(10.0 * std::f64::consts::SQRT_2))
     );
 }
 
@@ -1081,7 +1081,7 @@ fn weld_equal_leg_hint_uses_the_parsed_number_and_hides_for_expressions() {
 
 #[test]
 fn editing_fillet_size_preserves_the_physical_weld_when_switching_dimension() {
-    use solidcraft_feature_weld::symbol_drawing::Size;
+    use forma_feature_weld::symbol_drawing::Size;
     let ctx = context();
     let mut state = WeldPanelState::default();
     let type_dimension = |state: &mut WeldPanelState, letter, input: &str| {
@@ -1116,7 +1116,7 @@ fn weld_sketch_dimension_click_focuses_the_corresponding_field() {
     render(&ctx, &mut state, false, vec![]);
     // unequal legs typed: their two letters replace the throat's
     for letter in ["z1", "z2"] {
-        let rect = solidcraft_ui_registry::rect_of(&format!("weld:dimension:{letter}")).unwrap();
+        let rect = forma_ui_registry::rect_of(&format!("weld:dimension:{letter}")).unwrap();
         click(&ctx, &mut state, rect.center());
         assert!(ctx.memory(|m| m.focused().is_some()), "{letter} focuses an expression editor");
         assert!(state.focus_dimension.is_none(), "{letter} was consumed by its field");
@@ -1230,7 +1230,7 @@ fn weld_fillet_all_around_is_offered_and_keeps_its_side_with_no_ends() {
     // the list shows every groove once
     let mut listed = super::sections::symbol_form::GROOVE_ORDER;
     listed.sort_unstable();
-    assert!(listed.iter().copied().eq(0..solidcraft_engine::doc::weld::ALL_GROOVES.len()), "{listed:?}");
+    assert!(listed.iter().copied().eq(0..forma_engine::doc::weld::ALL_GROOVES.len()), "{listed:?}");
     // its symbol carries the gap and the angle; one between plates carries neither (15 Dec)
     sketched.groove = 1;
     sketched.root_gap = "3".into();
@@ -1301,7 +1301,7 @@ fn weld_side_is_greyed_with_why_where_the_parts_have_no_other_side() {
     state.t_one_face = true;
     state.both_sides = true;
     let (side, _) = shown(&mut state);
-    assert_eq!(side, Some((true, None, Some((2, solidcraft_engine::doc::weld_build::NO_BOTH_T.to_owned())))));
+    assert_eq!(side, Some((true, None, Some((2, forma_engine::doc::weld_build::NO_BOTH_T.to_owned())))));
     assert!(!state.both_sides, "Both is off on a T cut from one face");
 }
 
@@ -1385,7 +1385,7 @@ fn weld_length_section_edits_the_path_length() {
 fn weld_section_box_steps_edits_lists_and_goes_back_to_the_row() {
     use crate::dialogs::tool_body::{Picks, ToolBody};
     use crate::tool_form::{Content, Control, Element, Field, Numeric};
-    use solidcraft_engine::doc::weld_fillet::PlacedSection;
+    use forma_engine::doc::weld_fillet::PlacedSection;
 
     /// The ids and texts shown; plays the user on `press`: a click, or `number` or `choice` set.
     #[derive(Default)]

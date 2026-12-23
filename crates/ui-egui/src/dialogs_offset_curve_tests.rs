@@ -4,10 +4,10 @@
 //! stored values, OK changing that link in place.
 
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
+use forma_engine::sketch::LinkSource;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::LinkSource;
 
 use super::*;
 use crate::dialogs::{Kind, apply_commands};
@@ -111,7 +111,7 @@ fn the_dialog_makes_the_link_the_command_makes() {
     assert_eq!(h.app.dialog.as_ref().unwrap().inputs.iter().map(|i| i.label).collect::<Vec<_>>(), ["Face", FROM]);
     // Nothing picked: no parameters, and the reason says what to pick.
     let e = apply_commands(&h.app, h.app.dialog.as_ref().unwrap()).unwrap_err();
-    assert_eq!(e, solidcraft_ui_text::tr("ui.offset_curve_pick_face"));
+    assert_eq!(e, forma_ui_text::tr("ui.offset_curve_pick_face"));
     let from = edge(&h, Vec3::new(20.0, 0.0, 0.0));
     let sels = picks(&h, (20.0, 15.0), from);
     set_picks(&mut h, sels);
@@ -192,7 +192,7 @@ fn a_refusal_shows_in_the_dialog_and_changes_nothing() {
     let d = h.app.dialog.as_mut().unwrap();
     d.inputs[1].items = vec![Sel::ExternalSketchCurve { sketch: sid, id: own }];
     let e = apply_commands(&h.app, h.app.dialog.as_ref().unwrap()).unwrap_err();
-    assert_eq!(e, solidcraft_ui_text::tr("ui.offset_curve_other_sketch"));
+    assert_eq!(e, forma_ui_text::tr("ui.offset_curve_other_sketch"));
 }
 
 /// Edit Offset Curve: the selected 3D curve's link reopens the dialog with its face, source,
@@ -259,11 +259,11 @@ fn edit_reopens_the_offset_curve_and_ok_changes_it_in_place() {
 fn the_status_line_gives_the_deviation_and_a_cut() {
     assert_eq!(
         status(&json!({"deviation": 0.00125, "clipped": false})).unwrap(),
-        solidcraft_ui_text::format("ui.offset_curve_done", &[("deviation", "0.001250")])
+        forma_ui_text::format("ui.offset_curve_done", &[("deviation", "0.001250")])
     );
     assert_eq!(
         status(&json!({"deviation": 0.0, "clipped": true})).unwrap(),
-        solidcraft_ui_text::format("ui.offset_curve_done_clipped", &[("deviation", "0.000000")])
+        forma_ui_text::format("ui.offset_curve_done_clipped", &[("deviation", "0.000000")])
     );
     assert_eq!(status(&json!({"link": "j1"})), None);
 }

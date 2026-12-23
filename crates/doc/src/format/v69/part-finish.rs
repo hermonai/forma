@@ -1,4 +1,4 @@
-//! A part's finish (`"finish"`: free text such as "powder coat, RAL 9005, matt") is a SolidCraft key of
+//! A part's finish (`"finish"`: free text such as "powder coat, RAL 9005, matt") is a FORMA key of
 //! a component's `metadata` and of the design's own, and the design's own metadata may now hold the
 //! static `"material"` a component's always could (a design that is one part has no component to hold
 //! them). Both are plain text under the unprefixed keys already reserved for SolidCraft, in the same

@@ -17,13 +17,13 @@
 //! The whole pull is one undoable edit.
 use super::{edit_with_derived_fit, form, match_state, params, parse};
 use crate::{EngineError, Result, Session};
-use serde_json::Value;
-use solidcraft_feature_forms::pull::{
+use forma_feature_forms::pull::{
     Aim, Answer, Clearance, FormCage, Landing, MAX_LOOKS, MAX_OFFSET, Probe, Side, Start, Want, Why, crosses_target, first_guess, land, largest_move,
     lever, line_probes, line_start, partner_targets, point_normals, raise_ways, raised, sheet_line_start, side_probe, signed_distance, way_between,
 };
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_kernel::points::ClassifiedPoint;
+use forma_kernel::api::record::Vec3;
+use forma_kernel::points::ClassifiedPoint;
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Most points one surface pull moves, symmetry partners included: the inverse solve's limit.
@@ -99,7 +99,7 @@ struct Meeting {
 /// The target measured on its exact faces: for each point its nearest point, the side of the
 /// material it lies on and, on the target, the outward normal.
 struct Target<'a> {
-    body: &'a solidcraft_kernel::Body,
+    body: &'a forma_kernel::Body,
     faces: Vec<usize>,
     open: bool,
     on: f64,
@@ -300,7 +300,7 @@ pub(super) fn pull(s: &mut Session, p: &Value) -> Result<Value> {
         None => None,
         Some(params::PullDirection::Vector(v)) => {
             let v = Vec3::new(v[0], v[1], v[2]);
-            if solidcraft_kernel::form_maths::segment_direction(v).is_none() {
+            if forma_kernel::form_maths::segment_direction(v).is_none() {
                 return Err(refuse("Pull direction must be finite and nonzero"));
             }
             Some(vec![Some(v); ids.len()])
@@ -643,7 +643,7 @@ struct Setting {
 
 /// Work nobody waits for any more ends here.
 fn check_stopped() -> Result<()> {
-    if solidcraft_kernel::stop_token().is_some_and(|token| token.is_cancelled()) {
+    if forma_kernel::stop_token().is_some_and(|token| token.is_cancelled()) {
         return Err(refuse("Pull was stopped"));
     }
     Ok(())
@@ -842,9 +842,9 @@ fn levers(placed: &crate::forms_prototype::Form, pulled: &[Pulled], target: &Tar
 mod tests {
     use crate::Session;
     use cad_geom::det::DetMath;
+    use forma_geom::prelude::*;
+    use forma_kernel::api::record::Vec3;
     use serde_json::{Value, json};
-    use solidcraft_geom::prelude::*;
-    use solidcraft_kernel::api::record::Vec3;
 
     /// Signed distance from `p` to the axis-aligned box `[lo, hi]`, worked out here from the box
     /// alone: outside, the length of the overshoot; inside, minus the distance to the nearest
@@ -1110,7 +1110,7 @@ mod tests {
         assert_eq!(reply["pull"]["clearance"]["verdict"], "broken", "{}", reply["pull"]);
         assert!(reply["pull"]["pulled"].as_u64().unwrap() > 0);
         let before = s.forms_prototype.as_ref().unwrap().inspect();
-        let stop = solidcraft_kernel::Stop::new();
+        let stop = forma_kernel::Stop::new();
         stop.stop();
         let stopped = stop.within(|| s.execute("form.prototype.tool.preview", &request)).unwrap_err();
         assert!(stopped.to_string().contains("Pull was stopped"), "{stopped}");
@@ -1134,7 +1134,7 @@ mod tests {
         let (mut checks, mut stops) = (1u64, 0);
         loop {
             let mut s = fresh();
-            let (reply, stopped) = solidcraft_kernel::within_polls(checks, || s.execute("form.prototype.pull", &request));
+            let (reply, stopped) = forma_kernel::within_polls(checks, || s.execute("form.prototype.pull", &request));
             match reply {
                 Err(e) => {
                     assert!(stopped && e.to_string().contains("Pull was stopped"), "check {checks}: {e}");

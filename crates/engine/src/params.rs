@@ -1,8 +1,8 @@
 //! Helpers to read hostile JSON parameters.
 
 use cad_values::{Vec2, Vec3};
+use forma_doc::{Expr, FeatureId, PatternAddress, PatternMemberIdentity, PatternMemberKey, PatternStep};
 use serde_json::Value;
-use solidcraft_doc::{Expr, FeatureId, PatternAddress, PatternMemberIdentity, PatternMemberKey, PatternStep};
 
 use crate::{EngineError, Result, kernel};
 
@@ -192,7 +192,7 @@ pub fn req_expr(cmd: &str, p: &Value, k: &str) -> Result<Expr> {
 }
 
 /// A pattern can place at most this many instances.
-pub(crate) const MAX_PATTERN_SKIP: usize = solidcraft_doc::MAX_PATTERN_INSTANCES;
+pub(crate) const MAX_PATTERN_SKIP: usize = forma_doc::MAX_PATTERN_INSTANCES;
 pub(crate) const MAX_PATTERN_MEMBERS: usize = 100_000;
 pub(crate) const MAX_PATTERN_STEPS: usize = 9;
 
@@ -394,7 +394,7 @@ pub fn has_definition(p: &Value) -> bool {
         }
         *budget -= 1;
         match v {
-            Value::String(s) => s.len() <= 4096 && s.contains('=') && solidcraft_doc::expr::definition(s).is_some(),
+            Value::String(s) => s.len() <= 4096 && s.contains('=') && forma_doc::expr::definition(s).is_some(),
             Value::Array(a) => a.iter().any(|x| walk(x, budget)),
             Value::Object(o) => o.values().any(|x| walk(x, budget)),
             _ => false,

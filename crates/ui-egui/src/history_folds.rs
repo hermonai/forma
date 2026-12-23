@@ -171,19 +171,19 @@ pub(crate) fn load_prefs(app: &mut SolveApp, v: &Value) {
 
 #[cfg(test)]
 mod tests {
+    use forma_engine::doc::ids::ObjectId;
     use serde_json::json;
-    use solidcraft_engine::doc::ids::ObjectId;
 
     use super::{DESIGNS_MAX, Folds, Remembered};
     use crate::SolveApp;
 
     fn new_app() -> SolveApp {
-        SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default())
+        SolveApp::new(forma_engine::Session::default(), crate::Services::default())
     }
 
     /// An empty folder of its own for one test's designs.
     fn folder(test: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("solidcraft-history-folds-{test}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-history-folds-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a folder");
         dir

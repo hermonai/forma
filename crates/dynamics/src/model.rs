@@ -2,9 +2,9 @@
 //! and the solver's settings. Everything is checked by [`Model::validate`] before a run.
 
 use cad_geom::det::DetMath;
+use forma_geom::prelude::*;
+use forma_kernel_api::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::Vec3;
 
 use crate::math::{Mat3, Quat};
 use crate::{DynamicsError, Result};

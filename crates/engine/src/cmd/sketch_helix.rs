@@ -1,16 +1,16 @@
 //! Helix (`sketch.helix`): a helix wound on a cylindrical or conical face, added to the active
 //! sketch as a linked 3D curve (as Offset Curve and Isoparametric Curve add theirs). Where it
 //! lies is solved by `cad_geom::helix::place_helix` and the curve is the kernel's
-//! (`solidcraft_kernel::helix_curve`), both reached through the link's resolution in the document
-//! (`solidcraft_doc::project::helix_on_face`).
+//! (`forma_kernel::helix_curve`), both reached through the link's resolution in the document
+//! (`forma_doc::project::helix_on_face`).
 //!
 //! The helix winds on the face's whole cylinder or cone, not on the face as trimmed: its extent
 //! along the axis is the face's (where the face's generator through the pick meets its edges),
 //! but about the axis it is not limited. On a face that covers only part of a turn, the helix
 //! runs on past the face's side edges, on the same surface.
 
+use forma_sketch::{HelixDirection, HelixEnd, HelixInput, HelixSpec, LinkKind, LinkSource};
 use serde_json::Value;
-use solidcraft_sketch::{HelixDirection, HelixEnd, HelixInput, HelixSpec, LinkKind, LinkSource};
 
 use super::sketch_project::{one_link, relink};
 use super::{CommandSpec, in_sketch};
@@ -63,8 +63,8 @@ fn helix(s: &mut Session, p: &Value) -> Result<Value> {
         HelixInput::Turns | HelixInput::TurnsAndPitch => positive("turns", "a number")?,
         HelixInput::Pitch => 0.0,
     };
-    if turns > solidcraft_kernel::HELIX_CURVE_MAX_TURNS {
-        return Err(bad(cmd, format!("`turns` must be at most {}", solidcraft_kernel::HELIX_CURVE_MAX_TURNS)));
+    if turns > forma_kernel::HELIX_CURVE_MAX_TURNS {
+        return Err(bad(cmd, format!("`turns` must be at most {}", forma_kernel::HELIX_CURVE_MAX_TURNS)));
     }
     let pitch = match input {
         HelixInput::Pitch | HelixInput::TurnsAndPitch => positive("pitch", "a number of mm")?,
@@ -86,7 +86,7 @@ fn helix(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let spec = HelixSpec { input, turns, pitch, start, end, direction };
     let src = LinkSource::Helix { body, at, helix: Box::new(spec) };
-    let report = |st: &solidcraft_doc::ModelState, src: &LinkSource| solidcraft_doc::project::helix_on_face(st, src).map(|r| r.2);
+    let report = |st: &forma_doc::ModelState, src: &LinkSource| forma_doc::project::helix_on_face(st, src).map(|r| r.2);
     let (made, placed) = match link {
         None => {
             // The helix as the link will resolve it, and its refusal word for word, from the model

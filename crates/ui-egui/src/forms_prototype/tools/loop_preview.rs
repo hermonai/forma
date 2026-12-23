@@ -2,7 +2,7 @@
 use super::*;
 
 type Curves = Vec<Vec<Vec3>>;
-type Command = Result<solidcraft_engine::ComputedCommands, String>;
+type Command = Result<forma_engine::ComputedCommands, String>;
 type Geometry = Result<Curves, String>;
 /// How long the position on a refined Form's edge holds still before its preview starts (seconds): one takes seconds.
 #[cfg(not(target_arch = "wasm32"))]
@@ -18,7 +18,7 @@ struct Source {
     document_id: String,
     authoring: u64,
     form: (u64, u64),
-    options: solidcraft_engine::schema::forms_prototype::FinishOptions,
+    options: forma_engine::schema::forms_prototype::FinishOptions,
     tool_preview: bool,
     context: u64,
     tolerance: u64,
@@ -223,7 +223,7 @@ pub(super) fn hover(app: &mut SolveApp, ctx: &egui::Context, seed: Seed) {
 }
 
 #[cfg(any(not(target_arch = "wasm32"), test))]
-fn compute(copy: solidcraft_engine::Session, parameters: serde_json::Value, stopped: &str) -> (Geometry, Command) {
+fn compute(copy: forma_engine::Session, parameters: serde_json::Value, stopped: &str) -> (Geometry, Command) {
     let prepared = copy.compute_commands(&[("form.prototype.insert_loop".into(), parameters)], None);
     match prepared {
         Ok(prepared) => {
@@ -258,7 +258,7 @@ fn compute(copy: solidcraft_engine::Session, parameters: serde_json::Value, stop
 /// measures the chords.
 #[cfg(any(not(target_arch = "wasm32"), test))]
 fn measure(command: &Command, seed: Seed) -> Option<[f64; 2]> {
-    use solidcraft_kernel::{api::record::brep::Curve, curves::arc_length, form_maths::segment_proximity};
+    use forma_kernel::{api::record::brep::Curve, curves::arc_length, form_maths::segment_proximity};
     let (Seed::Edge([low, high], fraction), Ok(prepared)) = (seed, command) else { return None };
     let form = prepared.form_preview().filter(|form| form.hierarchy.is_none())?;
     let cage = &form.cage;
@@ -337,7 +337,7 @@ pub(super) fn commit(app: &mut SolveApp, ctx: &egui::Context, seed: Seed) -> boo
 }
 
 #[cfg(test)]
-pub(super) fn install_for_test(app: &mut SolveApp, seed: Seed) -> (Geometry, solidcraft_engine::doc::forms::Definition) {
+pub(super) fn install_for_test(app: &mut SolveApp, seed: Seed) -> (Geometry, forma_engine::doc::forms::Definition) {
     let desired = key(app, seed).unwrap();
     let result = compute(app.session.scratch(), desired.parameters.clone(), "preview stopped");
     let (geometry_tx, geometry) = std::sync::mpsc::channel();

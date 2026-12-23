@@ -2,8 +2,8 @@
 //! origin, so a sketch drawn far from the origin (an imported part placed there) stays in view.
 
 use cad_values::Vec3;
+use forma_engine::geom::prelude::*;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
 
 use crate::scenario::Harness;
 
@@ -75,7 +75,7 @@ fn look_ats_own_key_faces_the_open_sketch_with_nothing_selected() {
 fn look_ats_own_key_keeps_the_open_sketch_and_faces_a_finished_ones_profile() {
     let (mut h, id) = far_sketch();
     crate::keymap::bind(&mut h.app, "view.normal_to", "N", true).unwrap();
-    h.app.session.selection = vec![solidcraft_engine::Sel::Profile { sketch: id, index: 0 }];
+    h.app.session.selection = vec![forma_engine::Sel::Profile { sketch: id, index: 0 }];
     for open in [true, false] {
         h.app.session.active_sketch = open.then_some(id);
         h.app.cam.yaw = 0.7;

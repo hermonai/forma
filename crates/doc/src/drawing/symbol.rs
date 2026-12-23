@@ -29,13 +29,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 
 use cad_values::Seg2;
+use forma_geom::Aabb2;
+use forma_geom::cell::{Content, HAlign, Part, Source, check_label};
+use forma_geom::drawing_view::is_paper_coordinate;
+use forma_geom::paper::line::LineKind;
+use forma_geom::paper::{self, MAX_SIDE_MM};
+use forma_geom::prelude::*;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::cell::{Content, HAlign, Part, Source, check_label};
-use solidcraft_geom::drawing_view::is_paper_coordinate;
-use solidcraft_geom::paper::line::LineKind;
-use solidcraft_geom::paper::{self, MAX_SIDE_MM};
-use solidcraft_geom::prelude::*;
 
 use super::by_id::Record;
 use super::dimension::Lookup;

@@ -2,8 +2,8 @@
 //! (`crates/kernel`) runs them before it asks a registered kernel, and solidcore's own operation
 //! before it builds. Each refuses what it checks with [`KernelError::Invalid`].
 
+use forma_geom::prelude::*;
 use solidcore_record::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_geom::prelude::*;
 
 use crate::{KernelError, Result};
 

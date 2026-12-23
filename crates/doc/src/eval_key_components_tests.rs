@@ -206,7 +206,7 @@ fn a_pass_maps_the_timeline_once_not_for_each_key() {
     assert!(pass <= 1, "the pass mapped the timeline {pass} times, more than once");
 }
 
-/// `cargo test -p solidcraft-doc --lib eval_key_components_bench -- --ignored --nocapture`
+/// `cargo test -p forma-doc --lib eval_key_components_bench -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn eval_key_components_bench() {
@@ -261,7 +261,7 @@ fn adopting_a_saved_model_maps_the_timeline_once_and_keeps_its_keys() {
     assert!(maps <= 2, "the adoption mapped the timeline {maps} times");
 }
 
-/// `cargo test -p solidcraft-doc --lib adopt_cost_ -- --ignored --nocapture`
+/// `cargo test -p forma-doc --lib adopt_cost_ -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn adopt_cost_maps() {

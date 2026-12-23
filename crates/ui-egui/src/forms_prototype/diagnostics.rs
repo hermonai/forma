@@ -1,7 +1,7 @@
 //! Read-only CAD fit and check feedback in the Form editor.
 use super::*;
 use crate::ui_kit::BackingTooltipExt as _;
-use solidcraft_engine::schema::forms_prototype::{
+use forma_engine::schema::forms_prototype::{
     CheckResult, CheckStage, CheckStatus, CheckedShape, FitBasis, SeamContinuity, SeamKind, ValidationReply,
 };
 
@@ -12,8 +12,8 @@ struct Key {
     tolerance: u64,
 }
 #[cfg(any(test, not(target_arch = "wasm32")))]
-type Input = solidcraft_engine::forms_prototype::validation::Input;
-type Stamp = solidcraft_engine::forms_prototype::validation::Stamp;
+type Input = forma_engine::forms_prototype::validation::Input;
+type Stamp = forma_engine::forms_prototype::validation::Stamp;
 type Outcome = Result<ValidationReply, String>;
 #[cfg(target_arch = "wasm32")]
 pub type BrowserCheckOutcome = Outcome;
@@ -191,7 +191,7 @@ pub(super) fn prepare(app: &mut SolveApp, ctx: &egui::Context) {
             .or_else(|| live_cad::selection_geometry(app).map(|exact| exact.definition.clone()));
         let Some(form) = &app.session.forms_prototype else { return };
         let definition = definition.unwrap_or_else(|| Arc::new(form.definition()));
-        let context = match solidcraft_engine::forms_prototype::validation::Context::capture(&app.session) {
+        let context = match forma_engine::forms_prototype::validation::Context::capture(&app.session) {
             Ok(context) => Arc::new(context),
             Err(error) => {
                 app.forms_prototype.diagnostics.source_error = Some((current, error.to_string()));
@@ -241,19 +241,15 @@ pub(super) fn tick(app: &mut SolveApp) {
     }
 }
 #[cfg(any(not(target_arch = "wasm32"), test))]
-fn compute_value(
-    input: Arc<Input>,
-    params: &serde_json::Value,
-    level: solidcraft_engine::schema::ParamCheck,
-) -> solidcraft_engine::Result<serde_json::Value> {
-    solidcraft_engine::schema::run_read_query_checked(level, params, "form.prototype.validate", || {
-        let args: solidcraft_engine::schema::forms_prototype::Validate =
-            serde_json::from_value(params.clone()).map_err(|error| solidcraft_engine::EngineError::Other(error.to_string()))?;
+fn compute_value(input: Arc<Input>, params: &serde_json::Value, level: forma_engine::schema::ParamCheck) -> forma_engine::Result<serde_json::Value> {
+    forma_engine::schema::run_read_query_checked(level, params, "form.prototype.validate", || {
+        let args: forma_engine::schema::forms_prototype::Validate =
+            serde_json::from_value(params.clone()).map_err(|error| forma_engine::EngineError::Other(error.to_string()))?;
         Ok(json!(input.check(&args)?))
     })
 }
 #[cfg(any(not(target_arch = "wasm32"), test))]
-fn compute(input: Arc<Input>, params: &serde_json::Value, level: solidcraft_engine::schema::ParamCheck) -> Outcome {
+fn compute(input: Arc<Input>, params: &serde_json::Value, level: forma_engine::schema::ParamCheck) -> Outcome {
     let value = compute_value(input, params, level).map_err(|error| error.to_string())?;
     serde_json::from_value(value).map_err(|error| error.to_string())
 }
@@ -263,7 +259,7 @@ pub(super) fn start(app: &mut SolveApp, ctx: &egui::Context) {
 }
 #[cfg(target_arch = "wasm32")]
 pub(super) fn start(app: &mut SolveApp, ctx: &egui::Context) {
-    use solidcraft_engine::forms_prototype::validation::BrowserCheck;
+    use forma_engine::forms_prototype::validation::BrowserCheck;
     let Some(key) = key(app) else { return };
     let Some(host) = &app.browser_form_check else { return };
     if app.forms_prototype.diagnostics.pending.is_some() || host.busy() {
@@ -286,9 +282,9 @@ pub(super) fn start(app: &mut SolveApp, ctx: &egui::Context) {
     }
 }
 
-fn authorize(app: &SolveApp, params: &serde_json::Value) -> solidcraft_engine::Result<()> {
-    solidcraft_engine::find_command("form.prototype.validate")
-        .ok_or_else(|| solidcraft_engine::EngineError::UnknownCommand("form.prototype.validate".into()))
+fn authorize(app: &SolveApp, params: &serde_json::Value) -> forma_engine::Result<()> {
+    forma_engine::find_command("form.prototype.validate")
+        .ok_or_else(|| forma_engine::EngineError::UnknownCommand("form.prototype.validate".into()))
         .and_then(|spec| app.session.check_command(spec, params))
 }
 #[cfg(not(target_arch = "wasm32"))]
@@ -306,7 +302,7 @@ fn start_with_gate(
     let permit = CheckPermit::acquire(gate)?;
     let params = json!({"tolerance":f64::from_bits(key.tolerance)});
     let level = app.session.param_check;
-    let scope = solidcraft_engine::io::vfs::current_scope();
+    let scope = forma_engine::io::vfs::current_scope();
     let allowed = authorize(app, &params);
     if let Err(error) = allowed {
         app.forms_prototype.diagnostics.ready = Some((key, Err(error.to_string())));
@@ -319,7 +315,7 @@ fn start_with_gate(
         // its receiver. Unwinding or a failed send releases it through Drop.
         let _permit = permit;
         before_compute();
-        let outcome = solidcraft_engine::io::vfs::scoped(scope, || compute(input, &params, level));
+        let outcome = forma_engine::io::vfs::scoped(scope, || compute(input, &params, level));
         let _ = tx.send(outcome);
         wake.request_repaint();
     }) {
@@ -365,7 +361,7 @@ fn unavailable(app: &SolveApp) -> Option<&'static str> {
         return Some("forms.diagnostics.fit_pending");
     }
     #[cfg(target_arch = "wasm32")]
-    if !solidcraft_engine::forms_prototype::validation::BrowserCheck::available(&app.session) {
+    if !forma_engine::forms_prototype::validation::BrowserCheck::available(&app.session) {
         return Some("forms.diagnostics.browser_source_required");
     }
     None
@@ -548,7 +544,7 @@ fn seam_rows(app: &SolveApp, ui: &mut egui::Ui, seams: &SeamContinuity) {
     use crate::ui_kit::StatusTone;
     if let Some(message) = &seams.message {
         let not_run = tr!(app, "forms.diagnostics.not_run");
-        ui.label(solidcraft_ui_text::format("forms.diagnostics.check_line", &[("check", tr!(app, "forms.diagnostics.seams")), ("status", not_run)]));
+        ui.label(forma_ui_text::format("forms.diagnostics.check_line", &[("check", tr!(app, "forms.diagnostics.seams")), ("status", not_run)]));
         crate::ui_kit::status_line(ui, message, StatusTone::Dim);
         return;
     }
@@ -645,8 +641,8 @@ pub(super) fn start_controlled_for_test(
 pub(super) fn compute_value_for_test(
     input: Arc<Input>,
     params: &serde_json::Value,
-    level: solidcraft_engine::schema::ParamCheck,
-) -> solidcraft_engine::Result<serde_json::Value> {
+    level: forma_engine::schema::ParamCheck,
+) -> forma_engine::Result<serde_json::Value> {
     compute_value(input, params, level)
 }
 #[cfg(all(test, not(target_arch = "wasm32")))]

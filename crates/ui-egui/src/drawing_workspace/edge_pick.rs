@@ -3,9 +3,8 @@
 //! for each place the pointer rests ([`hovered`]), and how the drawing commands name it
 //! ([`Picked::edge`]). One tool is in hand at a time, so they share the one hover.
 use cad_values::{Seg2, Vec2};
-use serde_json::{Value, json};
-use solidcraft_engine::cmd::DrawingOutline;
-use solidcraft_engine::{
+use forma_engine::cmd::DrawingOutline;
+use forma_engine::{
     doc::drawing::{
         dimension::{EdgePick, ModelEdge, RoundFace},
         flat_ref::FlatRef,
@@ -14,8 +13,9 @@ use solidcraft_engine::{
     drawing_scene,
     geom::{Seg2Geom, Vec2Geom},
 };
-use solidcraft_kernel::hlr::Source;
-use solidcraft_theme::Tokens;
+use forma_kernel::hlr::Source;
+use forma_theme::Tokens;
+use serde_json::{Value, json};
 
 use crate::{SolveApp, drawing_sheet_page::OnScreen};
 
@@ -120,7 +120,7 @@ pub(crate) fn shape_of(path: &[Seg2]) -> Shape {
     let straight = (last - first).normalized().filter(|dir| ends.iter().all(|p| (*p - first).cross(*dir).abs() <= 1e-6 * len.max(1.0)));
     let Some(dir) = straight else {
         let lines: Vec<[[f64; 2]; 2]> = ends.as_chunks::<2>().0.iter().map(|[a, b]| [(*a).into(), (*b).into()]).collect();
-        return solidcraft_kernel::planar::lines_on_circle(&lines, 1e-6).map_or(Shape::Other, |(centre, _)| Shape::Round(centre.into()));
+        return forma_kernel::planar::lines_on_circle(&lines, 1e-6).map_or(Shape::Other, |(centre, _)| Shape::Round(centre.into()));
     };
     let along = |p: &Vec2| (*p - first).dot(dir);
     let lo = ends.iter().copied().min_by(|p, q| along(p).total_cmp(&along(q))).unwrap_or(first);
@@ -273,7 +273,7 @@ pub(super) fn pick_with_flat(app: &mut SolveApp, sheet: u64, point: Vec2, band: 
 pub(super) fn with_outline(app: &SolveApp, view: u64, picked: Picked) -> Picked {
     let Of::Outline(face) = picked.of else { return picked };
     let at = picked.stroke.first().map(|seg| seg.point_at(0.5));
-    let read = at.and_then(|at| solidcraft_engine::cmd::drawing_picked_outline(&app.session, view, &picked.body, face, &picked.path, at));
+    let read = at.and_then(|at| forma_engine::cmd::drawing_picked_outline(&app.session, view, &picked.body, face, &picked.path, at));
     Picked { outline: read.and_then(|r| r.outline), round: read.map(|r| r.round), ends: read.and_then(|r| r.ends), ..picked }
 }
 

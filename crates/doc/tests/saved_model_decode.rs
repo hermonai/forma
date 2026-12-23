@@ -4,9 +4,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use cad_values::Vec2;
+use forma_doc::{Document, FeatureKind, Model, ModelState, PlaneRef, SavedModel};
+use forma_sketch::Sketch;
 use serde_json::json;
-use solidcraft_doc::{Document, FeatureKind, Model, ModelState, PlaneRef, SavedModel};
-use solidcraft_sketch::Sketch;
 
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
@@ -58,7 +58,7 @@ fn reading_saved_states_does_not_copy_their_records() {
 
 /// Measure: what reading back the states of a 400-line sketch allocates.
 #[test]
-#[ignore = "measure: cargo test -p solidcraft-doc --test saved_model_decode -- measure_saved_states_decode --ignored --nocapture"]
+#[ignore = "measure: cargo test -p forma-doc --test saved_model_decode -- measure_saved_states_decode --ignored --nocapture"]
 fn measure_saved_states_decode() {
     let _one = PROFILER.lock().unwrap_or_else(PoisonError::into_inner);
     let saved = line_sketch_model(400);

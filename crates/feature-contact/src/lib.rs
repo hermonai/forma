@@ -28,8 +28,8 @@ use std::f64::consts::TAU;
 use std::sync::{Arc, Mutex};
 
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::{Body, BoolOp, FaceSurface, face_surface, planar_regions_boolean, plane_section_regions};
-use solidcraft_math::prelude::*;
+use forma_kernel::{Body, BoolOp, FaceSurface, face_surface, planar_regions_boolean, plane_section_regions};
+use forma_math::prelude::*;
 
 use segments::{Boxed, clearance};
 

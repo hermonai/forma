@@ -1,13 +1,13 @@
 //! Stable opaque clear-coat bindings shared by CPU and GPU scene capture.
 //! Lowering changes only already-sized captured surface fields, never render options.
 use crate::{Result, Session, params::bad};
-use serde_json::{Value, json};
-use solidcraft_doc::{
+use forma_doc::{
     render_coat::{CoatBindings, SavedCoat},
     render_settings::RenderJob,
     render_surface::RenderBodyTarget,
 };
-use solidcraft_render::{ProductScene, job::RaytraceOptions};
+use forma_render::{ProductScene, job::RaytraceOptions};
+use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// No bindings is the original zero-allocation capture path. Even zero-weight

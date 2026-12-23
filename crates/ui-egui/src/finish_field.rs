@@ -4,7 +4,7 @@
 //! panel both edit a finish through [`editor`].
 
 use crate::ui_kit;
-use solidcraft_ui_text::tr_by_id;
+use forma_ui_text::tr_by_id;
 
 /// The message ids of the common finishes, in the order the list shows them. Each message is the
 /// finish as it is written into the design (a colour or grade stays in the text).
@@ -28,16 +28,16 @@ pub fn common() -> impl Iterator<Item = &'static str> {
 /// The common finishes as they are written into a design (what a pick stores), in the list's order:
 /// in reading order, as the language's catalog holds them. [`common`] is what the list draws: a
 /// right-to-left line comes back in display order, as egui has no bidirectional layout (see
-/// `solidcraft_ui_text::bidi`), and stored that way it would read backwards everywhere else. A
+/// `forma_ui_text::bidi`), and stored that way it would read backwards everywhere else. A
 /// message the language lacks reads in English, as it does on screen.
 pub fn common_values() -> Vec<String> {
-    common_values_in(solidcraft_ui_text::locale())
+    common_values_in(forma_ui_text::locale())
 }
 
 /// [`common_values`] in `locale`. Read through `Locale::reading`, not the catalog's JSON, which a
 /// release build leaves out for every language but English and the right-to-left ones.
-fn common_values_in(locale: solidcraft_ui_text::Locale) -> Vec<String> {
-    let english = solidcraft_ui_text::Locale::for_language("en");
+fn common_values_in(locale: forma_ui_text::Locale) -> Vec<String> {
+    let english = forma_ui_text::Locale::for_language("en");
     COMMON.iter().map(|id| locale.reading(id).or_else(|| english.reading(id)).unwrap_or(id).to_string()).collect()
 }
 
@@ -70,14 +70,14 @@ mod tests {
     #[test]
     fn the_common_finishes_are_distinct_text_a_design_can_hold() {
         crate::i18n::install();
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = forma_ui_text::scope("en");
         let all: Vec<&str> = common().collect();
         assert!(all.len() >= 6, "{all:?}");
         let mut seen = std::collections::BTreeSet::new();
         for finish in &all {
             assert!(!finish.is_empty() && !finish.starts_with("ui.finish."), "a message is missing: {finish}");
             assert!(finish.trim() == *finish && !finish.contains('\n'), "{finish}");
-            assert!(solidcraft_engine::doc::metadata::check_text("finish", finish).is_ok(), "{finish}");
+            assert!(forma_engine::doc::metadata::check_text("finish", finish).is_ok(), "{finish}");
             assert!(seen.insert(*finish), "{finish} twice");
         }
         assert!(all.contains(&"Powder coat, RAL 9005, matt"), "a black powder coat is on the list");
@@ -88,10 +88,10 @@ mod tests {
     #[test]
     fn hot_dip_galvanized_is_a_common_finish() {
         crate::i18n::install();
-        let english = common_values_in(solidcraft_ui_text::Locale::for_language("en"));
+        let english = common_values_in(forma_ui_text::Locale::for_language("en"));
         let zinc = english.iter().position(|f| f == "Zinc plate, clear").unwrap();
         assert_eq!(english.get(zinc + 1).map(String::as_str), Some("Hot-dip galvanized"));
-        let german = common_values_in(solidcraft_ui_text::Locale::for_language("de"));
+        let german = common_values_in(forma_ui_text::Locale::for_language("de"));
         assert_eq!(german.get(zinc + 1).map(String::as_str), Some("Feuerverzinkt"));
     }
 
@@ -103,9 +103,9 @@ mod tests {
     fn a_picked_finish_is_stored_in_reading_order_in_a_right_to_left_language() {
         crate::i18n::install();
         for language in ["he", "ar"] {
-            let _language = solidcraft_ui_text::scope(language);
-            let catalog = solidcraft_ui_text::locale().catalog();
-            let english = solidcraft_ui_text::Locale::for_language("en").catalog();
+            let _language = forma_ui_text::scope(language);
+            let catalog = forma_ui_text::locale().catalog();
+            let english = forma_ui_text::Locale::for_language("en").catalog();
             let stored = common_values();
             assert_eq!(stored.len(), COMMON.len());
             let mut shown_differs = false;
@@ -124,12 +124,12 @@ mod tests {
     /// finishes as its JSON, not the English ones.
     #[test]
     fn a_picked_finish_is_stored_in_the_shown_language_when_the_catalog_has_no_json() {
-        static GERMAN_AS_RELEASED: solidcraft_ui_text::Catalog =
-            solidcraft_ui_text::Catalog::numbered("de", "Deutsch", "", include_bytes!(concat!(env!("OUT_DIR"), "/locales/de.tbl.z")));
+        static GERMAN_AS_RELEASED: forma_ui_text::Catalog =
+            forma_ui_text::Catalog::numbered("de", "Deutsch", "", include_bytes!(concat!(env!("OUT_DIR"), "/locales/de.tbl.z")));
         crate::i18n::install();
-        let released = common_values_in(solidcraft_ui_text::Locale::new(&GERMAN_AS_RELEASED));
-        let with_json = common_values_in(solidcraft_ui_text::Locale::for_language("de"));
-        let english = common_values_in(solidcraft_ui_text::Locale::for_language("en"));
+        let released = common_values_in(forma_ui_text::Locale::new(&GERMAN_AS_RELEASED));
+        let with_json = common_values_in(forma_ui_text::Locale::for_language("de"));
+        let english = common_values_in(forma_ui_text::Locale::for_language("en"));
         assert_eq!(released, with_json);
         assert_ne!(released, english, "German has the finishes in German, or this test proves nothing");
     }

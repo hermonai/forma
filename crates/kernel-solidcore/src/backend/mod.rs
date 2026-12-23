@@ -1,14 +1,14 @@
-//! solidcore's adapter to SolidCraft's kernel interface ([`solidcraft_kernel_api::Backend`]).
+//! solidcore's adapter to FORMA's kernel interface ([`forma_kernel_api::Backend`]).
 //!
-//! The one adapter SolidCraft maintains, and the default. Each operation is the call this crate
+//! The one adapter FORMA maintains, and the default. Each operation is the call this crate
 //! made before the interface existed, unchanged: the router (`crates/kernel`) sends every
 //! operation here, so results are the same bytes as calling those functions directly.
 //!
 //! solidcore's error is [`KernelError`] itself, so the words a user reads can't change; it sorts
-//! into [`solidcraft_kernel_api::BackendError`] for anything that compares kernels.
+//! into [`forma_kernel_api::BackendError`] for anything that compares kernels.
 
+use forma_kernel_api::{Backend, BackendId, ExactBody, ExactExported, Exported, OpKind, Support};
 use solidcore_record::brep::Brep;
-use solidcraft_kernel_api::{Backend, BackendId, ExactBody, ExactExported, Exported, OpKind, Support};
 
 mod affine;
 mod axes;
@@ -62,7 +62,7 @@ impl Backend for Solidcore {
     const ID: BackendId = BackendId("solidcore");
 
     fn version(&self) -> &'static str {
-        concat!("solidcore (solidcraft-kernel ", env!("CARGO_PKG_VERSION"), ")")
+        concat!("solidcore (forma-kernel ", env!("CARGO_PKG_VERSION"), ")")
     }
 
     fn supports(&self, _op: OpKind) -> Support {
@@ -95,8 +95,8 @@ impl Backend for Solidcore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use forma_kernel_api::BackendError;
     use solidcore_record::Vec3;
-    use solidcraft_kernel_api::BackendError;
 
     #[test]
     fn errors_keep_their_words_both_ways() {

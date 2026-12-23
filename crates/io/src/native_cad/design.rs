@@ -1,4 +1,4 @@
-//! A FreeCAD design's history rebuilt as SolidCraft features: its sketches, the operations that
+//! A FreeCAD design's history rebuilt as FORMA features: its sketches, the operations that
 //! use them (Pad, Pocket, Revolution, Groove, Fillet, Chamfer) and the bodies they build.
 //!
 //! cadmpeg decodes the file at full depth into its neutral model (CADIR 11); this module reads
@@ -16,13 +16,13 @@ use cad_geom::det::DetMath;
 use std::collections::HashMap;
 
 use cad_values::{Plane, Vec2, Vec3};
-use serde_json::Value;
-use solidcraft_doc::sketch::{ConstraintKind, CurveKind, Sketch};
-use solidcraft_doc::{
+use forma_doc::sketch::{ConstraintKind, CurveKind, Sketch};
+use forma_doc::{
     AxisRef, Dir, Direction, Document, Expr, Extent, ExtrudeConvention, FeatureKind, Operation, PlaneRef, Position, ProfileSel, RevolveConvention,
     SketchId,
 };
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
+use serde_json::Value;
 
 /// Features read at most (a design with more is imported as solids).
 const MAX_FEATURES: usize = 2000;
@@ -42,7 +42,7 @@ pub struct NativeDesign {
     pub warnings: Vec<String>,
 }
 
-pub(super) use solidcraft_cadmpeg::DesignHistory as Arenas;
+pub(super) use forma_cadmpeg::DesignHistory as Arenas;
 
 /// Where a fillet or chamfer edge is: a point on it, in model coordinates, by the pick naming it.
 type EdgePoint<'a> = dyn Fn(&Value) -> Option<Vec3> + 'a;
@@ -299,7 +299,7 @@ impl Builder {
         // Two sketches (or planes) may not share a name; FreeCAD labels can repeat, so number it.
         // The copies of a file are numbered in the whole design, each in its own component.
         let free = if self.doc.name_clash_anywhere(&kind, name) {
-            solidcraft_doc::copy_name(name, |n| self.doc.name_clash_anywhere(&kind, n))
+            forma_doc::copy_name(name, |n| self.doc.name_clash_anywhere(&kind, n))
         } else {
             name.to_string()
         };
@@ -307,7 +307,7 @@ impl Builder {
     }
 
     /// The operation and target of a solid feature in FreeCAD body `body`.
-    fn operation(&mut self, op: &str, name: &str, body: Option<&str>) -> Result<(Operation, Vec<solidcraft_doc::BodyName>, Option<String>), String> {
+    fn operation(&mut self, op: &str, name: &str, body: Option<&str>) -> Result<(Operation, Vec<forma_doc::BodyName>, Option<String>), String> {
         let Some(body) = body else {
             // A Part workbench solid: a body of its own.
             return match op {
@@ -501,7 +501,7 @@ impl Builder {
             l.is_none_or(Value::is_null) || (whole(l.and_then(|l| l.get(0)), lo) && whole(l.and_then(|l| l.get(1)), hi))
         };
         let partial = || Err(format!("{name}: a partial or turned {} is not rebuilt yet", kind.unwrap_or("primitive")));
-        let corner = solidcraft_doc::point_expr(at);
+        let corner = forma_doc::point_expr(at);
         let kind = match kind {
             Some("box") if upright => FeatureKind::Box {
                 corner,
@@ -515,7 +515,7 @@ impl Builder {
             },
             Some("cylinder") if whole(solid.get("angle"), TAU) => FeatureKind::Cylinder {
                 base: corner,
-                axis: solidcraft_doc::dir_expr(z),
+                axis: forma_doc::dir_expr(z),
                 radius: mm(radius(solid.get("radius"))?),
                 height: mm(height()?),
                 operation: op,
@@ -523,7 +523,7 @@ impl Builder {
             },
             Some("cone") if whole(solid.get("angle"), TAU) => FeatureKind::Cone {
                 base: corner,
-                axis: solidcraft_doc::dir_expr(z),
+                axis: forma_doc::dir_expr(z),
                 radius: mm(radius(solid.get("radii").and_then(|r| r.get(0)))?),
                 top_radius: mm(radius(solid.get("radii").and_then(|r| r.get(1)))?),
                 height: mm(height()?),
@@ -552,9 +552,9 @@ impl Builder {
     /// a region again (even-odd). All the sketch's profiles when none is nested in another.
     fn even_odd(&self, sketch: u64) -> ProfileSel {
         let Ok(sk) = self.doc.sketch(sketch) else { return ProfileSel::All };
-        let profiles = solidcraft_doc::sketch::find_profiles(sk);
-        let outer_area = |p: &solidcraft_doc::sketch::Profile| p.region.outer.signed_area().abs();
-        let keep: Vec<&solidcraft_doc::sketch::Profile> = profiles
+        let profiles = forma_doc::sketch::find_profiles(sk);
+        let outer_area = |p: &forma_doc::sketch::Profile| p.region.outer.signed_area().abs();
+        let keep: Vec<&forma_doc::sketch::Profile> = profiles
             .iter()
             .filter(|p| {
                 let Some(on) = p.region.outer.polyline(1e-3).first().copied() else { return true };
@@ -567,7 +567,7 @@ impl Builder {
         }
         let whole = keep
             .iter()
-            .map(|p| p.whole_curve_boundaries().map(|(outer, holes)| solidcraft_doc::WholeProfileBoundary { outer, holes }))
+            .map(|p| p.whole_curve_boundaries().map(|(outer, holes)| forma_doc::WholeProfileBoundary { outer, holes }))
             .collect::<Option<Vec<_>>>();
         match whole {
             Some(profiles) if !profiles.is_empty() => ProfileSel::WholeBoundaries { profiles },
@@ -587,7 +587,7 @@ impl Builder {
         let mut features = Vec::new();
         for seed in picked_features(d.pointer("/seeds/features")) {
             let made = self.made.get(seed);
-            features.push(solidcraft_doc::FeatureId(*made.ok_or_else(|| format!("{name}: it copies something that was not rebuilt"))?));
+            features.push(forma_doc::FeatureId(*made.ok_or_else(|| format!("{name}: it copies something that was not rebuilt"))?));
         }
         if features.is_empty() {
             return Err(format!("{name}: nothing to copy"));
@@ -626,7 +626,7 @@ impl Builder {
                     body_name_template: None,
                     body_name_start: None,
                     features,
-                    pattern: solidcraft_doc::PatternKind::Rectangular {
+                    pattern: forma_doc::PatternKind::Rectangular {
                         dir1: Dir(dir),
                         count1: Expr::from(count.to_string().as_str()),
                         spacing1: mm(spacing),
@@ -693,8 +693,8 @@ impl Builder {
                     body_name_template: None,
                     body_name_start: None,
                     features,
-                    pattern: solidcraft_doc::PatternKind::Circular {
-                        origin: solidcraft_doc::point_expr(origin),
+                    pattern: forma_doc::PatternKind::Circular {
+                        origin: forma_doc::point_expr(origin),
                         axis: Dir(axis),
                         count: Expr::from((count as u64).to_string().as_str()),
                         angle: deg(angle),
@@ -755,7 +755,7 @@ impl Builder {
         let kind = FeatureKind::Revolve {
             sketch: SketchId(sketch),
             profiles,
-            axis: AxisRef::Line { origin: solidcraft_doc::point_expr(origin), dir: Dir(dir) },
+            axis: AxisRef::Line { origin: forma_doc::point_expr(origin), dir: Dir(dir) },
             angle: deg(first),
             operation,
             targets,
@@ -812,7 +812,7 @@ impl Builder {
                     // As the commands pick an edge: round its whole tangent chain.
                     tangent_chain: true,
                     // As a new fillet: keep the edges past a face the round is bigger than.
-                    overflow: solidcraft_doc::FilletOverflow::NEW,
+                    overflow: forma_doc::FilletOverflow::NEW,
                 }
             } else {
                 let spec = g.get("size").ok_or_else(|| format!("{name}: no size"))?;
@@ -836,8 +836,8 @@ impl Builder {
                     flip: flag(g.get("flip")).unwrap_or(false),
                     body: Some(body.into()),
                     tangent_chain: true,
-                    measure: solidcraft_doc::ChamferMeasure::NEW,
-                    corner: solidcraft_doc::ChamferCorner::Mitre,
+                    measure: forma_doc::ChamferMeasure::NEW,
+                    corner: forma_doc::ChamferCorner::Mitre,
                 }
             };
             let label = if groups.len() > 1 { format!("{name} {}", i + 1) } else { name.to_string() };
@@ -1166,7 +1166,7 @@ fn build_sketch(arenas: &Arenas, values: &HashMap<String, f64>, sid: &str, doc: 
     // Two points made one are kept already; an equality of several members is one constraint a
     // pair.
     let solved = sk.clone();
-    let mut dof = solidcraft_doc::sketch::solve(&mut sk.clone()).dof;
+    let mut dof = forma_doc::sketch::solve(&mut sk.clone()).dof;
     let ctx = Ctx { pt: &pt, alias: &alias, curve_of: &curve_of, sk: &solved };
     let mut relations: Vec<(&str, Value)> = Vec::new();
     for c in &constraints {
@@ -1235,7 +1235,7 @@ fn try_add(sk: &mut Sketch, doc: &mut Document, k: ConstraintKind, dof: usize, g
         undo(doc, &param);
         return Ok(None);
     }
-    let rep = solidcraft_doc::sketch::solve(&mut trial);
+    let rep = forma_doc::sketch::solve(&mut trial);
     let moved = trial.points.iter().zip(&geometry.points).any(|(a, b)| a.pos.dist(b.pos) > KEPT);
     if rep.ok() && rep.dof < dof && !moved {
         *sk = trial;
@@ -1425,12 +1425,12 @@ impl Ctx<'_> {
 /// Bodies match when each rebuilt body has the volume, extent and centroid of one of the file's
 /// solids.
 /// Returns why they do not.
-pub(super) fn check_against(rebuilt: &[solidcraft_doc::kernel::Body], file: &[solidcraft_doc::kernel::Body]) -> Result<(), String> {
+pub(super) fn check_against(rebuilt: &[forma_doc::kernel::Body], file: &[forma_doc::kernel::Body]) -> Result<(), String> {
     if rebuilt.len() != file.len() {
         return Err(format!("it rebuilds {} solids where the file has {}", rebuilt.len(), file.len()));
     }
-    let key = |b: &solidcraft_doc::kernel::Body| -> Result<(f64, Vec3, Vec3, Vec3), String> {
-        let m = solidcraft_doc::kernel::measure(b).map_err(|e| e.to_string())?;
+    let key = |b: &forma_doc::kernel::Body| -> Result<(f64, Vec3, Vec3, Vec3), String> {
+        let m = forma_doc::kernel::measure(b).map_err(|e| e.to_string())?;
         Ok((m.volume, m.bbox.min, m.bbox.max, m.centroid))
     };
     let mut theirs: Vec<Option<(f64, Vec3, Vec3, Vec3)>> = file.iter().map(|b| key(b).ok()).collect();
@@ -1451,8 +1451,8 @@ pub(super) fn check_against(rebuilt: &[solidcraft_doc::kernel::Body], file: &[so
 }
 
 /// Bodies the document builds, by name, in its order.
-pub(super) fn evaluate(doc: &Document) -> Result<Vec<solidcraft_doc::kernel::Body>, String> {
-    let mut model = solidcraft_doc::Model::new();
+pub(super) fn evaluate(doc: &Document) -> Result<Vec<forma_doc::kernel::Body>, String> {
+    let mut model = forma_doc::Model::new();
     model.evaluate(doc);
     if let Some(r) = model.results.iter().find(|r| r.error.is_some()) {
         return Err(format!("{}: {}", r.name, r.error.clone().unwrap_or_default()));

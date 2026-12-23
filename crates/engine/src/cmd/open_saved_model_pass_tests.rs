@@ -4,8 +4,8 @@
 
 use std::sync::{Arc, mpsc};
 
-use solidcraft_derive::json;
-use solidcraft_doc::display_quality::DisplayQuality;
+use forma_derive::json;
+use forma_doc::display_quality::DisplayQuality;
 
 use crate::Session;
 
@@ -26,7 +26,7 @@ fn combined_row(n: usize) -> Session {
 
 /// A window showing `s`'s design and model, its rebuild beside it not started.
 fn window_on(s: &Session) -> Session {
-    let mut shown = Session::with_model(s.doc.clone(), solidcraft_doc::Visibility::default(), s.model.clone());
+    let mut shown = Session::with_model(s.doc.clone(), forma_doc::Visibility::default(), s.model.clone());
     shown.set_background_checks(true);
     shown.mark_saved();
     shown.recheck = super::open_saved_model::Recheck::start(shown.doc.clone(), None, shown.model.state(), shown.validation());
@@ -52,7 +52,7 @@ fn rebuilt_beside(s: &Session) -> Session {
 
 /// Every body's name and volume.
 fn bodies(s: &Session) -> Vec<(String, f64)> {
-    s.model.state().bodies.iter().map(|b| (b.name.clone(), solidcraft_kernel::measure(&b.body).unwrap().volume)).collect()
+    s.model.state().bodies.iter().map(|b| (b.name.clone(), forma_kernel::measure(&b.body).unwrap().volume)).collect()
 }
 
 /// Taking the rebuild of a design with a construction axis gives the design's model as it showed, nothing
@@ -106,7 +106,7 @@ fn a_window_takes_the_rebuild_with_its_display_made() {
 }
 
 /// How many passes over the timeline taking the rebuild costs the window's thread, and how
-/// long: `cargo test -p solidcraft-engine --lib settle_recheck_passes -- --ignored --nocapture`
+/// long: `cargo test -p forma-engine --lib settle_recheck_passes -- --ignored --nocapture`
 /// (sizes in `SETTLE_SIZES`, comma separated).
 #[test]
 #[ignore = "bench: prints the passes and time of taking the rebuild"]
@@ -116,13 +116,13 @@ fn settle_recheck_passes() {
     for n in sizes {
         let s = combined_row(n);
         let mut shown = rebuilt_beside(&s);
-        solidcraft_profile::set_enabled(true);
-        solidcraft_profile::reset();
+        forma_profile::set_enabled(true);
+        forma_profile::reset();
         let t = std::time::Instant::now();
         let said = shown.settle_recheck(true);
         let ms = t.elapsed().as_secs_f64() * 1000.0;
-        let report = solidcraft_profile::report();
-        solidcraft_profile::set_enabled(false);
+        let report = forma_profile::report();
+        forma_profile::set_enabled(false);
         let passes = report.rows.iter().find(|r| r.category == "doc" && r.name == "evaluate").map_or(0, |r| r.count);
         let volume: f64 = bodies(&shown).iter().map(|(_, v)| v).sum();
         assert!(said.is_empty() && !shown.is_dirty());

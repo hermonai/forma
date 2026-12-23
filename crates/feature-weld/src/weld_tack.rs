@@ -1,7 +1,7 @@
 //! Tack welds: the short welds that hold parts in place before they are welded, placed along a
 //! joint ([`tack_weld`]) and spaced by [`tack_spans`].
 //!
-//! SolidCraft's own, as the spot welds are ([`crate::weld_spot`]): every body is a kernel call
+//! FORMA's own, as the spot welds are ([`crate::weld_spot`]): every body is a kernel call
 //! that reads the parts and never changes them; this module adds the tack's rules. The tack is
 //! its own weld type in the saved record ([`crate::weld::WeldSettings`]: type `tack`, its
 //! `tack_mode` and sizes `l`, `e`, `n`); the `weld.tack` command comes with #15131.
@@ -56,10 +56,10 @@ use cad_geom::det::DetMath;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI, TAU};
 
 use cad_values::Plane;
-use solidcraft_geom::PlaneGeom;
-use solidcraft_kernel::api::{Loop2, Plane as Frame, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, BoolOp, KernelError, PointClass, SectionNearest, affine, half_space, intersect_prism, revolve};
+use forma_geom::PlaneGeom;
+use forma_kernel::api::{Loop2, Plane as Frame, Region2, Seg2, Vec2, Vec3};
+use forma_kernel::profiles::{self, ProfileCurve as Curve};
+use forma_kernel::{Body, BoolOp, KernelError, PointClass, SectionNearest, affine, half_space, intersect_prism, revolve};
 
 use crate::weld_joints::FoundJoint;
 use crate::weld_seam::{add, len, scale, sub};
@@ -548,7 +548,7 @@ fn dome(joint: &TackJoint, path: &Path, i: usize, s: f64, length: f64, r: f64, t
         if behind(part) {
             continue;
         }
-        body = solidcraft_kernel::boolean(&body, part, BoolOp::Cut)?.ok_or(TackRefusal::Buried { tack: i })?;
+        body = forma_kernel::boolean(&body, part, BoolOp::Cut)?.ok_or(TackRefusal::Buried { tack: i })?;
     }
     let lumps = body.lumps()?;
     if lumps.len() > 1 {

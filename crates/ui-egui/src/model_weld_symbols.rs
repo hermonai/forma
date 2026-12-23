@@ -1,7 +1,7 @@
 //! Weld symbols on the model (RFC 0025 §4.6, S1W): each weld's symbol drawn in the model view at
 //! its joint, from the weld's own record. Nothing here is saved: the symbol is the weld record's
 //! (`WeldRecord.symbol`, else what its settings give), where it stands is
-//! [`solidcraft_engine::doc::weld_symbol_place::weld_tie`] with the place the user chose
+//! [`forma_engine::doc::weld_symbol_place::weld_tie`] with the place the user chose
 //! (`WeldRecord.symbol_place`, `weld.symbol.place`), and the drawing is the weld panel's own
 //! (`symbol_drawing::Weld::draw`, painted by [`crate::weld_symbol_paint`]).
 //!
@@ -27,14 +27,14 @@ use std::sync::{Arc, Weak};
 
 use cad_values::Vec3;
 use egui::{FontFamily, FontId, Pos2, Shape, Stroke, vec2};
-use solidcraft_engine::doc::weld::{WeldRecord, WeldSettings};
-use solidcraft_engine::doc::weld_path::float_tie;
-use solidcraft_engine::doc::weld_symbol_place::{Font, Look, Resolved, Tie, spot_ties, weld_tie};
-use solidcraft_engine::doc::{Document, ModelState};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::kernel::Body;
-use solidcraft_feature_weld::symbol_drawing as weld;
-use solidcraft_theme::Tokens;
+use forma_engine::doc::weld::{WeldRecord, WeldSettings};
+use forma_engine::doc::weld_path::float_tie;
+use forma_engine::doc::weld_symbol_place::{Font, Look, Resolved, Tie, spot_ties, weld_tie};
+use forma_engine::doc::{Document, ModelState};
+use forma_engine::geom::prelude::*;
+use forma_engine::kernel::Body;
+use forma_feature_weld::symbol_drawing as weld;
+use forma_theme::Tokens;
 
 use crate::SolveApp;
 use crate::viewport::Proj;
@@ -168,11 +168,11 @@ pub(crate) fn worked(app: &SolveApp) -> Arc<Vec<Shown>> {
         .filter_map(|record| {
             let symbol = record.symbol.clone().or_else(|| record.settings.symbol().ok())?;
             // The parts as they are placed now, every one as the bead build takes them.
-            let parts: Vec<(&str, &solidcraft_engine::kernel::Body)> = state.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
+            let parts: Vec<(&str, &forma_engine::kernel::Body)> = state.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
             // a seam on a skin over a web is a stake weld: its own symbol, sized at the faying
             // surface as the parts stand now
-            let symbol = if solidcraft_engine::doc::weld_build::seam_is_stake(&record.settings, &parts) {
-                symbol.as_stake(solidcraft_engine::doc::weld_build::stake_size(&record.settings, &parts))
+            let symbol = if forma_engine::doc::weld_build::seam_is_stake(&record.settings, &parts) {
+                symbol.as_stake(forma_engine::doc::weld_build::stake_size(&record.settings, &parts))
             } else {
                 symbol
             };
@@ -343,7 +343,7 @@ pub(crate) fn click(app: &mut SolveApp, at: Pos2, double: bool) -> bool {
 
 /// How much the joint's axis `axis` (unit, model) faces the screen: 0 edge-on, 1 face-on.
 fn facing(proj: &Proj, axis: [f64; 3]) -> f64 {
-    solidcraft_kernel::direction_cosine(proj.cam.back().into(), axis).map_or(0.0, f64::abs)
+    forma_kernel::direction_cosine(proj.cam.back().into(), axis).map_or(0.0, f64::abs)
 }
 
 /// What a press on a weld symbol's arrowhead at `at` slides: the weld, the plane through the run's
@@ -353,7 +353,7 @@ fn facing(proj: &Proj, axis: [f64; 3]) -> f64 {
 pub(crate) fn arrow_drag(proj: &Proj, at: Pos2) -> Option<(u64, cad_values::Plane, cad_values::Vec2, f64)> {
     let drawn = arrow_at(at)?;
     let run = drawn.stand.tie.run;
-    let length = solidcraft_feature_weld::symbol_place::length([0, 1, 2].map(|i| run[1][i] - run[0][i]));
+    let length = forma_feature_weld::symbol_place::length([0, 1, 2].map(|i| run[1][i] - run[0][i]));
     if length.is_nan() || length <= 1e-9 {
         return None;
     }
@@ -522,7 +522,7 @@ pub(crate) fn drawn_count(id: u64) -> usize {
 
 /// A dimension's text as the weld panel writes it: trailing zeros left out.
 fn format_number(value: f64) -> weld::Result<(String, f64)> {
-    use solidcraft_engine::doc::display_units::{NumberFormat, format_number};
+    use forma_engine::doc::display_units::{NumberFormat, format_number};
     let shown =
         format_number(value, 6, &NumberFormat { trailing_zeros: false, ..Default::default() }).map_err(|_| weld::Invalid("invalid dimension"))?;
     Ok((shown.text, shown.value))

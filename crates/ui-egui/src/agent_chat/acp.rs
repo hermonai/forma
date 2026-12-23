@@ -3,8 +3,8 @@
 //! reads messages; the process lives in `process.rs` and the state in `mod.rs`, so everything
 //! here is plain data and tested without an agent.
 //!
-//! What SolidCraft says it can do (`clientCapabilities`): no file system and no terminal (the agent
-//! reaches the design through SolidCraft's MCP server instead), and terminal login, so an agent
+//! What FORMA says it can do (`clientCapabilities`): no file system and no terminal (the agent
+//! reaches the design through FORMA's MCP server instead), and terminal login, so an agent
 //! that needs one describes a command for the user to run rather than asking for a key.
 
 use serde::{Deserialize, Serialize};
@@ -151,19 +151,19 @@ pub fn initialize_params(version: &str) -> Value {
             "auth": {"terminal": true},
             "_meta": {"terminal-auth": true},
         },
-        "clientInfo": {"name": "solidcraft", "title": "SolidCraft", "version": version},
+        "clientInfo": {"name": "forma", "title": "FORMA", "version": version},
     })
 }
 
-/// The name the chat gives its MCP server (#2592): not `solidcraft`, the name docs/mcp.md suggests
+/// The name the chat gives its MCP server (#2592): not `forma`, the name docs/mcp.md suggests
 /// for a user's own setup, so an agent that merges its own MCP servers with the session's (Codex
 /// keeps its own entry on a clash) can't shadow the bridge with a headless session.
-pub const BRIDGE_NAME: &str = "solidcraft-app";
+pub const BRIDGE_NAME: &str = "forma-app";
 
 /// Whether a permission question is about a tool of the chat's own MCP server, whose calls
-/// SolidCraft's gate checks. The agent writes both values and ACP has nothing better to go on, so
+/// FORMA's gate checks. The agent writes both values and ACP has nothing better to go on, so
 /// the test is strict: the whole title is the tool's name as the Claude adapter forms it
-/// (`mcp__solidcraft-app__batch`), one word with no room for a command line, a path or other free
+/// (`mcp__forma-app__batch`), one word with no room for a command line, a path or other free
 /// text, and the kind is `other` (the kind an MCP tool has) or not given. Any other title goes
 /// through the user's mode and remembered answers: agents that word their MCP tools differently,
 /// and a user's own MCP server, which the gate doesn't see.
@@ -276,8 +276,8 @@ pub fn plan_text(call: &Value) -> Option<String> {
     Some(text)
 }
 
-/// The MCP server the agent starts to reach the design: `solidcraft-cli mcp --connect` bridged to
-/// this app's control port. `cli` is usually SolidCraft's own executable, with `--cli` first in
+/// The MCP server the agent starts to reach the design: `forma mcp --connect` bridged to
+/// this app's control port. `cli` is usually FORMA's own executable, with `--cli` first in
 /// `cli_args` ([`super::bridge_cli`]). The server finds the port's token in the token file the app wrote
 /// (docs/control-protocol.md), so the token never travels through the agent, and it keeps its
 /// folder limits (docs/mcp.md): only folders the user explicitly allowed in `allow_paths`, never
@@ -297,7 +297,7 @@ fn absolute_path(path: std::path::PathBuf) -> Option<std::path::PathBuf> {
 
 impl McpBridge {
     pub fn to_json(&self) -> Value {
-        let control_dir = solidcraft_engine::control_auth::APP
+        let control_dir = forma_engine::control_auth::APP
             .token_path(self.port)
             .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
             .and_then(absolute_path);
@@ -356,7 +356,7 @@ pub fn wsl_path(path: &std::path::Path) -> std::path::PathBuf {
 }
 
 /// Pass the app's effective token folder directly to its MCP child. XDG_DATA_HOME is also
-/// forwarded for other SolidCraft data lookups, but SOLIDCRAFT_CONTROL_DIR takes precedence in
+/// forwarded for other FORMA data lookups, but FORMA_CONTROL_DIR takes precedence in
 /// control_auth and therefore keeps authentication aligned with the exact token_path for this port.
 fn bridge_env(xdg_data_home: Option<std::ffi::OsString>, control_dir: Option<std::path::PathBuf>) -> Value {
     let mut env = Vec::with_capacity(2);
@@ -364,16 +364,16 @@ fn bridge_env(xdg_data_home: Option<std::ffi::OsString>, control_dir: Option<std
         env.push(json!({"name": "XDG_DATA_HOME", "value": value}));
     }
     if let Some(value) = control_dir.as_deref().and_then(|value| value.to_str()) {
-        env.push(json!({"name": "SOLIDCRAFT_CONTROL_DIR", "value": value}));
+        env.push(json!({"name": "FORMA_CONTROL_DIR", "value": value}));
     }
     Value::Array(env)
 }
 
 /// What every session is told about where it is. An agent with no route for it in
 /// [`session_new_params`] doesn't get it.
-pub const SYSTEM_NOTE: &str = "You are running inside SolidCraft, a parametric 3D CAD application, as the user's assistant. \
-The open design is reachable through the `solidcraft-app` MCP server. Call each of its tools by exactly the name your tool list \
-gives it: in Claude Code that is the full name (`mcp__solidcraft-app__inspect_design`, `mcp__solidcraft-app__batch` and so on), \
+pub const SYSTEM_NOTE: &str = "You are FORMA Agent, the user's engineering assistant in FORMA Studio. \
+The open design is reachable through the `forma-app` MCP server. Call each of its tools by exactly the name your tool list \
+gives it: in Claude Code that is the full name (`mcp__forma-app__inspect_design`, `mcp__forma-app__batch` and so on), \
 not the short name this note and the server's instructions use; where your list gives the short name, use that. Its tools (find_commands, call_command, batch, inspect_design, measure, \
 body_topology, screenshot, pending, skill_reference) read and change the design the user is looking at; verify with \
 measure or inspect_design. Before building anything beyond one primitive, read `skill_reference` for `solidcraft-modeling` (its \
@@ -384,7 +384,7 @@ walls, clearance, joint travel, manufacturability), then build, run them, fix an
 change and compare with what it did; after each step judge it (a refusal, a failing feature, or a wrong result that succeeded), \
 name the cause in one line and fix that. Report the results, say plainly what still fails, and never say done without a \
 passing check. Prefer one `batch` over many small calls. Saving, opening or exporting files waits for the user's approval in \
-the chat, and each message allows a limited number of changes. Don't use shell tools and don't write files: work through the SolidCraft \
+the chat, and each message allows a limited number of changes. Don't use shell tools and don't write files: work through the FORMA \
 tools. Read a file or folder with your own read tools only when the user attached it by path or allowed its folder in Preferences; to read another, ask the user to attach it. \
 For a simple Hole whose placement is uncertain, or if the user asks to review it before applying, use call_command with id `assistant.review_hole` \
 and params {target: exact body name, position: [x,y,z] on its face, diameter, depth?}. All numbers are in millimetres; omit depth for through all. \
@@ -413,18 +413,18 @@ pub fn system_note(instructions: &str) -> String {
     if text.is_empty() {
         return SYSTEM_NOTE.to_string();
     }
-    format!("{SYSTEM_NOTE}\n\nThe user's custom instructions, set in SolidCraft's preferences:\n{text}")
+    format!("{SYSTEM_NOTE}\n\nThe user's custom instructions, set in FORMA's preferences:\n{text}")
 }
 
 /// Note prepended to the next prompt of a running ACP session when the user edits or clears
-/// custom instructions in SolidCraft's preferences (#30782).
+/// custom instructions in FORMA's preferences (#30782).
 pub fn instructions_update_note(instructions: &str) -> String {
     let text = normalized_instructions(instructions);
     if text.is_empty() {
-        "[SolidCraft preferences update] The user cleared their custom instructions in SolidCraft's preferences. Disregard any earlier custom instructions for the rest of this conversation.".to_string()
+        "[FORMA preferences update] The user cleared their custom instructions in FORMA's preferences. Disregard any earlier custom instructions for the rest of this conversation.".to_string()
     } else {
         format!(
-            "[SolidCraft preferences update] The user updated their custom instructions in SolidCraft's preferences. Follow these updated custom instructions for the rest of this conversation (replacing any earlier custom instructions):\n{text}"
+            "[FORMA preferences update] The user updated their custom instructions in FORMA's preferences. Follow these updated custom instructions for the rest of this conversation (replacing any earlier custom instructions):\n{text}"
         )
     }
 }
@@ -448,7 +448,7 @@ pub fn prepend_instructions_update(parts: &[super::backend::PromptPart], instruc
 }
 
 /// The Claude Code adapter's own tools that reach the computer rather than the design: turned off
-/// for the session (`_meta.claudeCode.options.disallowedTools`), so it works through SolidCraft's.
+/// for the session (`_meta.claudeCode.options.disallowedTools`), so it works through FORMA's.
 /// Its read tools ([`CLAUDE_ASK_TOOLS`]) and write tools ([`CLAUDE_PLAN_TOOLS`]) are not among
 /// them when the session is for the adapter the chat recognises ([`is_claude_adapter`]): they ask
 /// instead, and it writes its plan with the write tools.
@@ -463,7 +463,7 @@ pub const CLAUDE_DISALLOWED_TOOLS: &[&str] = &["Bash", "BashOutput", "KillShell"
 pub const CLAUDE_PLAN_TOOLS: &[&str] = &["Write", "Edit"];
 
 /// Claude Code's plan folder (its `plansDirectory` setting), inside the agent's working folder,
-/// which is SolidCraft's own: not the user's `~/.claude/plans`.
+/// which is FORMA's own: not the user's `~/.claude/plans`.
 pub const PLANS_FOLDER: &str = "plans";
 
 /// The Claude Code adapter's settings for a session (`_meta.claudeCode.options.settings`): every
@@ -508,7 +508,7 @@ pub fn session_new_params(cwd: &std::path::Path, bridge: Option<&McpBridge>, ini
         "systemPrompt": {"append": note},
         // Hosts may opt a session out of "bypass permissions" (the Claude adapter reads it):
         // every tool call the agent asks about reaches the panel.
-        // Its own shell and web tools are off: the agent works through SolidCraft's tools. Its
+        // Its own shell and web tools are off: the agent works through FORMA's tools. Its
         // read and write tools ask, so the chat sees every read and write (it may write only its
         // plan), or are off too when the adapter wasn't recognised. Only the MCP servers given here
         // (`strictMcpConfig`): not the user's claude.ai connectors, nor the servers in their own
@@ -539,7 +539,7 @@ pub fn session_new_params(cwd: &std::path::Path, bridge: Option<&McpBridge>, ini
     params
 }
 
-/// The agent is Claude Code's ACP adapter, the one agent whose own tools SolidCraft turns off or
+/// The agent is Claude Code's ACP adapter, the one agent whose own tools FORMA turns off or
 /// limits: its program (or the package `npx` starts) is `claude-agent-acp` or the older
 /// `claude-code-acp`.
 pub fn is_claude_adapter(argv: &[String]) -> bool {
@@ -733,7 +733,7 @@ pub fn auth_methods(init: &Value) -> Vec<AuthMethod> {
                                 .map(|v| v.iter().take(16).filter_map(|x| x.get("name").and_then(Value::as_str).map(str::to_string)).collect())
                                 .unwrap_or_default(),
                         },
-                        // A key the agent would take from the client: SolidCraft never handles
+                        // A key the agent would take from the client: FORMA never handles
                         // keys, so this becomes "set it in your environment" instead.
                         _ if m.get("_meta").and_then(|x| x.get("api-key")).is_some() => {
                             let provider = m
@@ -1214,16 +1214,16 @@ mod tests {
         assert!(split_command("   ").is_empty());
     }
 
-    /// #2592: the bridge is not called `solidcraft`, the name a user's own MCP entry takes from
+    /// #2592: the bridge is not called `forma`, the name a user's own MCP entry takes from
     /// docs/mcp.md, and the note tells the agent the name it really has.
     #[test]
     fn the_bridge_has_a_name_of_its_own_and_the_note_uses_it() {
-        assert_ne!(BRIDGE_NAME, "solidcraft");
+        assert_ne!(BRIDGE_NAME, "forma");
         assert!(SYSTEM_NOTE.contains(&format!("`{BRIDGE_NAME}` MCP server")), "{SYSTEM_NOTE}");
-        assert!(!SYSTEM_NOTE.contains("`solidcraft` MCP server"));
-        // The panel still recognises the bridge's tools as SolidCraft's (agents name them after
-        // their server, e.g. `mcp__solidcraft-app__batch`).
-        assert!(BRIDGE_NAME.contains("solidcraft"));
+        assert!(!SYSTEM_NOTE.contains("`forma` MCP server"));
+        // The panel still recognises the bridge's tools as FORMA's (agents name them after
+        // their server, e.g. `mcp__forma-app__batch`).
+        assert!(BRIDGE_NAME.contains("forma"));
         assert!(is_bridge_tool(&format!("mcp__{BRIDGE_NAME}__batch"), Some("other")));
     }
 
@@ -1231,7 +1231,7 @@ mod tests {
     /// no tool of its list has. The note says to use exactly the name the agent's tool list gives:
     /// the full name in Claude Code, the short one where the list has it (an API endpoint's
     /// conversation gets the same note, and its tools are `inspect_design`, `batch`). It names
-    /// only tools the bridge lists (`solidcraft_mcp::CORE_TOOLS`): Claude Code calls nothing else.
+    /// only tools the bridge lists (`forma_mcp::CORE_TOOLS`): Claude Code calls nothing else.
     #[test]
     fn the_note_names_the_bridges_tools_as_the_agent_calls_them() {
         for tool in ["inspect_design", "batch"] {
@@ -1266,46 +1266,46 @@ mod tests {
     #[test]
     fn only_the_bridges_exact_tool_names_are_its_tools() {
         for tool in ["batch", "inspect_design", "set_parameter"] {
-            assert!(is_bridge_tool(&format!("mcp__solidcraft-app__{tool}"), None), "{tool}");
-            assert!(is_bridge_tool(&format!("mcp__solidcraft-app__{tool}"), Some("other")), "{tool}");
+            assert!(is_bridge_tool(&format!("mcp__forma-app__{tool}"), None), "{tool}");
+            assert!(is_bridge_tool(&format!("mcp__forma-app__{tool}"), Some("other")), "{tool}");
         }
         for title in [
             "",
-            "solidcraft",
-            "SolidCraft",
-            "run solidcraft-cli; ls",
-            "solidcraft-cli --version",
-            "Edit ~/.local/share/solidcraft/agent-chat/work/notes.txt",
-            // A user's own MCP server (docs/mcp.md), which SolidCraft's gate doesn't see.
-            "mcp__solidcraft__batch",
-            "mcp__solidcraft-live__batch",
-            "mcp__other__solidcraft-app",
-            "mcp__solidcraft-app__",
-            "mcp__solidcraft-app",
-            "solidcraft-app__batch",
-            "solidcraft-app: batch",
-            "Tool: solidcraft-app/batch",
+            "forma",
+            "FORMA",
+            "run forma; ls",
+            "forma --version",
+            "Edit ~/.local/share/forma/agent-chat/work/notes.txt",
+            // A user's own MCP server (docs/mcp.md), which FORMA's gate doesn't see.
+            "mcp__forma__batch",
+            "mcp__forma-live__batch",
+            "mcp__other__forma-app",
+            "mcp__forma-app__",
+            "mcp__forma-app",
+            "forma-app__batch",
+            "forma-app: batch",
+            "Tool: forma-app/batch",
             "mcp.solidcraft-app.batch",
-            " mcp__solidcraft-app__batch",
-            "mcp__solidcraft-app__batch ",
-            "mcp__solidcraft-app__batch; ls",
-            "mcp__solidcraft-app__batch && ls",
-            "mcp__solidcraft-app__batch\nls",
-            "mcp__solidcraft-app__../../tool",
-            "mcp__SOLIDCRAFT-APP__batch",
-            "MCP__solidcraft-app__batch",
-            "mcp__solidcraft-app__Batch",
+            " mcp__forma-app__batch",
+            "mcp__forma-app__batch ",
+            "mcp__forma-app__batch; ls",
+            "mcp__forma-app__batch && ls",
+            "mcp__forma-app__batch\nls",
+            "mcp__forma-app__../../tool",
+            "mcp__FORMA-APP__batch",
+            "MCP__forma-app__batch",
+            "mcp__forma-app__Batch",
         ] {
             assert!(!is_bridge_tool(title, None), "{title:?}");
         }
         for kind in ["execute", "edit", "delete", "move", "read", "search", "fetch", "think", ""] {
-            assert!(!is_bridge_tool("mcp__solidcraft-app__batch", Some(kind)), "{kind:?}");
+            assert!(!is_bridge_tool("mcp__forma-app__batch", Some(kind)), "{kind:?}");
         }
     }
 
     #[test]
     fn the_session_gets_the_bridged_mcp_server_without_a_token_or_any_path() {
-        let b = McpBridge { cli: "/opt/solidcraft/solidcraft-cli".into(), cli_args: Vec::new(), port: 41234, allow_paths: Vec::new() };
+        let b = McpBridge { cli: "/opt/forma/forma".into(), cli_args: Vec::new(), port: 41234, allow_paths: Vec::new() };
         let p = session_new_params(std::path::Path::new("/home/u/designs"), Some(&b), &json!({}), SYSTEM_NOTE, true);
         let s = &p["mcpServers"][0];
         assert_eq!(s["name"], BRIDGE_NAME);
@@ -1315,7 +1315,7 @@ mod tests {
         assert!(s.get("allow-any-path").is_none(), "{s}");
         // The env carries folders only, never a token or a token file.
         for e in s["env"].as_array().into_iter().flatten() {
-            assert!(matches!(e["name"].as_str(), Some("XDG_DATA_HOME" | "SOLIDCRAFT_CONTROL_DIR")), "{e}");
+            assert!(matches!(e["name"].as_str(), Some("XDG_DATA_HOME" | "FORMA_CONTROL_DIR")), "{e}");
             assert!(!e["value"].as_str().unwrap_or_default().ends_with(".token"), "{e}");
         }
         let text = p.to_string();
@@ -1327,7 +1327,7 @@ mod tests {
     #[test]
     fn the_bridged_mcp_server_forwards_configured_allow_paths() {
         let b = McpBridge {
-            cli: "/opt/solidcraft/solidcraft-cli".into(),
+            cli: "/opt/forma/forma".into(),
             cli_args: Vec::new(),
             port: 41234,
             allow_paths: vec![" /work/cad ".into(), "".into(), "/work/shared".into()],
@@ -1346,7 +1346,7 @@ mod tests {
     /// recognised (#16458).
     #[test]
     fn claude_code_gets_only_the_chats_server_and_named_tools() {
-        let b = McpBridge { cli: "/opt/solidcraft/solidcraft-cli".into(), cli_args: Vec::new(), port: 41234, allow_paths: Vec::new() };
+        let b = McpBridge { cli: "/opt/forma/forma".into(), cli_args: Vec::new(), port: 41234, allow_paths: Vec::new() };
         for (bridge, claude) in [(Some(&b), true), (None, true), (None, false)] {
             let p = session_new_params(std::path::Path::new("/tmp"), bridge, &json!({}), SYSTEM_NOTE, claude);
             let options = &p["_meta"]["claudeCode"]["options"];
@@ -1420,49 +1420,49 @@ mod tests {
         assert!(!runs_in_wsl(&[]));
 
         let wsl = |p: &str| wsl_path(std::path::Path::new(p)).to_string_lossy().into_owned();
-        assert_eq!(wsl(r"C:\Users\u\AppData\Local\SolidCraft\agent-chat\work"), "/mnt/c/Users/u/AppData/Local/SolidCraft/agent-chat/work");
-        assert_eq!(wsl(r"\\?\D:\Program Files\SolidCraft\solidcraft-cli.exe"), "/mnt/d/Program Files/SolidCraft/solidcraft-cli.exe");
+        assert_eq!(wsl(r"C:\Users\u\AppData\Local\FORMA\agent-chat\work"), "/mnt/c/Users/u/AppData/Local/FORMA/agent-chat/work");
+        assert_eq!(wsl(r"\\?\D:\Program Files\FORMA\forma.exe"), "/mnt/d/Program Files/FORMA/forma.exe");
         assert_eq!(wsl("E:/designs"), "/mnt/e/designs");
         assert_eq!(wsl("C:"), "/mnt/c/");
         assert_eq!(wsl("/home/u/designs"), "/home/u/designs");
         assert_eq!(wsl(r"\\server\share\x"), r"\\server\share\x");
 
         let b = McpBridge {
-            cli: r"C:\Program Files\SolidCraft\solidcraft.exe".into(),
+            cli: r"C:\Program Files\FORMA\forma-studio.exe".into(),
             cli_args: vec!["--cli".into()],
             port: 41234,
             allow_paths: vec![r"D:\Projects\CAD".into()],
         };
         let p = session_new_params(&wsl_path(std::path::Path::new(r"C:\Users\u\work")), Some(&b.in_wsl()), &json!({}), SYSTEM_NOTE, true);
         assert_eq!(p["cwd"], "/mnt/c/Users/u/work");
-        assert_eq!(p["mcpServers"][0]["command"], "/mnt/c/Program Files/SolidCraft/solidcraft.exe");
+        assert_eq!(p["mcpServers"][0]["command"], "/mnt/c/Program Files/FORMA/forma-studio.exe");
         assert_eq!(p["mcpServers"][0]["args"], json!(["--cli", "mcp", "--connect", "127.0.0.1:41234", "--allow-path", r"D:\Projects\CAD"]));
     }
 
     #[test]
     fn absolute_path_preserves_absolute_paths() {
         // `/tmp/...` has no drive letter, so Windows reads it as relative.
-        let path = std::env::temp_dir().join("solidcraft").join("control");
+        let path = std::env::temp_dir().join("forma").join("control");
         assert_eq!(absolute_path(path.clone()), Some(path));
     }
 
     #[test]
     fn absolute_path_resolves_relative_paths() {
-        let path = std::path::PathBuf::from("solidcraft/control");
+        let path = std::path::PathBuf::from("forma/control");
         let result = absolute_path(path).unwrap();
 
         assert!(result.is_absolute());
-        assert!(result.ends_with("solidcraft/control"));
+        assert!(result.ends_with("forma/control"));
     }
 
     #[test]
     fn bridge_environment_passes_data_root_and_effective_control_folder_without_secrets() {
-        let env = bridge_env(Some(std::ffi::OsString::from("/flatpak/data")), Some(std::path::PathBuf::from("/flatpak/data/solidcraft/control")));
+        let env = bridge_env(Some(std::ffi::OsString::from("/flatpak/data")), Some(std::path::PathBuf::from("/flatpak/data/forma/control")));
         assert_eq!(
             env,
             json!([
                 {"name": "XDG_DATA_HOME", "value": "/flatpak/data"},
-                {"name": "SOLIDCRAFT_CONTROL_DIR", "value": "/flatpak/data/solidcraft/control"},
+                {"name": "FORMA_CONTROL_DIR", "value": "/flatpak/data/forma/control"},
             ])
         );
         assert_eq!(bridge_env(None, None), json!([]));
@@ -1478,7 +1478,7 @@ mod tests {
 
         assert_eq!(
             bridge_env(Some(invalid.clone()), Some("/valid/control".into())),
-            json!([{"name": "SOLIDCRAFT_CONTROL_DIR", "value": "/valid/control"}])
+            json!([{"name": "FORMA_CONTROL_DIR", "value": "/valid/control"}])
         );
 
         assert_eq!(bridge_env(Some("/valid/data".into()), Some(invalid.into())), json!([{"name": "XDG_DATA_HOME", "value": "/valid/data"}]));
@@ -1765,7 +1765,7 @@ mod tests {
         assert_eq!(calls.update("t2", Some("Grep"), Some(ToolStatus::Pending)), None);
         assert_eq!(calls.update("t2", None, Some(ToolStatus::Completed)).as_deref(), Some("Grep"), "it never asked");
         assert_eq!(calls.update("t2", None, Some(ToolStatus::Completed)), None, "caught once");
-        assert_eq!(calls.update("t3", Some("mcp__solidcraft-app__batch"), Some(ToolStatus::Completed)), None, "not a read tool");
+        assert_eq!(calls.update("t3", Some("mcp__forma-app__batch"), Some(ToolStatus::Completed)), None, "not a read tool");
         assert_eq!(calls.update("t4", Some("Read"), Some(ToolStatus::Failed)), None, "a failed read read nothing");
         assert_eq!(calls.update("t5", None, Some(ToolStatus::Completed)), None, "another agent's call");
         assert_eq!(calls.update("t6", Some("Write"), Some(ToolStatus::Completed)).as_deref(), Some("Write"), "a write that never asked");

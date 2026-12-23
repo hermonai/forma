@@ -8,13 +8,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use forma_control::client::{CallError, Connection, MAX_REPLY, Request, WaitProgress, outcome};
+use forma_engine::control_pending;
+use forma_engine::panels::ActionSink;
+use forma_engine::panels::commands::LayoutCatalogue;
+use forma_engine::schema::ParamCheck;
+use forma_mcp_server::ProgressReporter;
 use serde_json::{Value, json};
-use solidcraft_control::client::{CallError, Connection, MAX_REPLY, Request, WaitProgress, outcome};
-use solidcraft_engine::control_pending;
-use solidcraft_engine::panels::ActionSink;
-use solidcraft_engine::panels::commands::LayoutCatalogue;
-use solidcraft_engine::schema::ParamCheck;
-use solidcraft_mcp_server::ProgressReporter;
 
 use super::{Backend, BatchCallError, ChangeEvent, DesignState, Headless, SubscribeOutcome, step_command};
 
@@ -35,15 +35,15 @@ const ASSISTANT_WAIT_MARGIN_MS: u64 = 5_000;
 
 /// How long to wait for a request still running (tests shorten them).
 #[cfg(test)]
-pub(crate) use solidcraft_control::client::Waits;
+pub(crate) use forma_control::client::Waits;
 
 /// The level a control reply says its request was checked at (#9184), if it says one.
 fn echoed(v: &Value) -> Option<ParamCheck> {
     v.get("param_check").and_then(Value::as_str).and_then(ParamCheck::parse)
 }
 
-/// A running SolidCraft app reached through its loopback control port
-/// (`solidcraft --control PORT`): the shared control client ([`Connection`]), with the agent's
+/// A running FORMA app reached through its loopback control port
+/// (`forma --control PORT`): the shared control client ([`Connection`]), with the agent's
 /// folders on every request and the calls checked against their commands' contracts.
 pub struct Remote {
     conn: Connection,
@@ -72,7 +72,7 @@ struct OptionalCapabilities {
 
 /// Whether `method` with `params` is a lightweight metadata/status read-only query that may run on
 /// the same connection without waiting behind an earlier pending request. Matches
-/// `SolidCraft::is_read_only` on the control server; design-content inspections (`document.inspect`,
+/// `StudioProtocol::is_read_only` on the control server; design-content inspections (`document.inspect`,
 /// `inspect.measure`, etc.) still wait for an earlier request on the same connection and only run
 /// concurrently when dispatched over a separate `server::side_call` connection.
 pub(crate) fn is_read_only_query(method: &str, params: &Value) -> bool {
@@ -90,12 +90,12 @@ pub(crate) fn is_read_only_query(method: &str, params: &Value) -> bool {
 
 /// A long wait for a request still running, on stderr.
 fn note(message: &str) {
-    solidcraft_engine::note!("solidcraft-mcp: {message}");
+    forma_engine::note!("forma-mcp: {message}");
 }
 
 impl Remote {
     /// Connect to the app at `addr`, with its control token found the usual way
-    /// (`SOLIDCRAFT_CONTROL_TOKEN`, else the app's token file for that port).
+    /// (`FORMA_CONTROL_TOKEN`, else the app's token file for that port).
     pub fn connect(addr: &str) -> std::io::Result<Self> {
         Self::connect_with_token(addr, None)
     }
@@ -121,7 +121,7 @@ impl Remote {
     /// before the app keeps its tools, and they reach the app once it runs.
     pub fn new(addr: &str, token: Option<&str>) -> Self {
         Self {
-            conn: Connection::new(solidcraft_engine::control_auth::APP, addr, token).with_client_name("solidcraft-mcp").with_progress(note),
+            conn: Connection::new(forma_engine::control_auth::APP, addr, token).with_client_name("forma-mcp").with_progress(note),
             cancel_target_owner: None,
             param_check: ParamCheck::Off,
             app_checks: None,
@@ -178,7 +178,7 @@ impl Remote {
     /// design's.
     fn scoped(params: Value) -> Value {
         let mut params = params;
-        if let (Some(scope), Some(o)) = (solidcraft_engine::io::vfs::current_scope(), params.as_object_mut()) {
+        if let (Some(scope), Some(o)) = (forma_engine::io::vfs::current_scope(), params.as_object_mut()) {
             o.insert("allow_paths".into(), json!(scope.roots().iter().map(|r| r.to_string_lossy()).collect::<Vec<_>>()));
             if !scope.design_roots().is_empty() {
                 o.insert("design_folders".into(), json!(scope.design_roots().iter().map(|r| r.to_string_lossy()).collect::<Vec<_>>()));
@@ -204,7 +204,7 @@ impl Remote {
             return Err(CallError::Refused(super::BODY_LABELS_NOT_ADVERTISED.into()));
         }
         // An older app ignores them and would draw what the design shows.
-        let picture_shown = method == "ui.render" && solidcraft_engine::view::picture_shown_asked(&params);
+        let picture_shown = method == "ui.render" && forma_engine::view::picture_shown_asked(&params);
         if picture_shown && !self.optional_capabilities()?.picture_shown {
             return Err(CallError::Refused(super::PICTURE_SHOWN_NOT_ADVERTISED.into()));
         }
@@ -237,7 +237,7 @@ impl Remote {
             self.conn.exchange_with_timeout(request, retry_busy, read_timeout)?
         };
         // Every connection the app serves is taken (#10967): it ran nothing and closed this one.
-        if reply.get("error").and_then(Value::as_str) == Some(solidcraft_control::auth::TOO_MANY_CONNECTIONS) {
+        if reply.get("error").and_then(Value::as_str) == Some(forma_control::auth::TOO_MANY_CONNECTIONS) {
             self.conn.disconnect();
             return Err(CallError::Refused(format_too_many_connections(self.conn.addr(), &reply)));
         }
@@ -249,7 +249,7 @@ impl Remote {
 /// What is wrong with `params` for `id` by this server's contracts, as messages; none when it has
 /// no contract for `id` (the app may have commands this server lacks).
 fn contract_issues(id: &str, params: &Value) -> Vec<String> {
-    solidcraft_engine::schema::issues(id, params).into_iter().map(|i| i.message).collect()
+    forma_engine::schema::issues(id, params).into_iter().map(|i| i.message).collect()
 }
 
 /// Give `reply` `issues` as its `param_warnings`, as a headless session at the warn level does; a
@@ -317,10 +317,10 @@ impl Remote {
     /// `strict` refuses a call that breaks its command's contract without sending it, and `warn`
     /// sends it and adds the issues to the app's reply.
     fn execute_checked(&mut self, params: Value) -> Result<Value, String> {
-        if let Some(id) = step_command(&params).filter(|id| solidcraft_engine::panels::commands::is_command(id)) {
+        if let Some(id) = step_command(&params).filter(|id| forma_engine::panels::commands::is_command(id)) {
             let empty = json!({});
-            solidcraft_engine::panels::commands::parse_command(id, params.get("params").filter(|p| !p.is_null()).unwrap_or(&empty))
-                .map_err(solidcraft_engine::panels::commands::error_text)?;
+            forma_engine::panels::commands::parse_command(id, params.get("params").filter(|p| !p.is_null()).unwrap_or(&empty))
+                .map_err(forma_engine::panels::commands::error_text)?;
         }
         if self.app_checks() {
             let params = self.at_level(params);
@@ -332,7 +332,7 @@ impl Remote {
         if self.param_check == ParamCheck::Strict
             && let Some(first) = issues.first()
         {
-            return Err(solidcraft_engine::params::bad(id, first.as_str()).to_string());
+            return Err(forma_engine::params::bad(id, first.as_str()).to_string());
         }
         let mut reply = self.call_once("engine.execute", params, true)?;
         add_param_warnings(&mut reply, issues);
@@ -355,7 +355,7 @@ impl Remote {
         }
         let steps = params.get("commands").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
         if self.param_check == ParamCheck::Strict {
-            if let Some(refusal) = solidcraft_engine::batch_preflight::contracts(steps) {
+            if let Some(refusal) = forma_engine::batch_preflight::contracts(steps) {
                 return Ok(refusal.reply(steps.len(), params.get("rollback").and_then(Value::as_bool).unwrap_or(true)));
             }
             return self.call_once_raw("engine.batch", params, true);
@@ -393,7 +393,7 @@ impl Remote {
                 body_labels: c["screenshot_labels"].as_array().is_some_and(|labels| labels.iter().any(|label| label == "bodies")),
                 picture_shown: c["screenshot_shown"]
                     .as_array()
-                    .is_some_and(|keys| solidcraft_engine::view::PICTURE_SHOWN_KEYS.iter().all(|k| keys.iter().any(|key| key == k))),
+                    .is_some_and(|keys| forma_engine::view::PICTURE_SHOWN_KEYS.iter().all(|k| keys.iter().any(|key| key == k))),
             },
             Err(CallError::Refused(e)) if e.starts_with("unknown method") => OptionalCapabilities::default(),
             Err(e) => return Err(e),
@@ -485,12 +485,12 @@ impl Backend for Remote {
     }
     fn describe(&self) -> String {
         if self.conn.is_connected() {
-            format!("connected to the SolidCraft app at {} (the user watches the viewport)", self.conn.addr())
+            format!("connected to the FORMA app at {} (the user watches the viewport)", self.conn.addr())
         } else {
-            // Still "connected to the SolidCraft app": the skills tell bridged from headless by it.
+            // Still "connected to the FORMA app": the skills tell bridged from headless by it.
             format!(
-                "connected to the SolidCraft app at {} once it runs (the user watches the viewport). It was not running \
-                 when this server started; until it is (`solidcraft --control {}`), tool calls say so",
+                "connected to the FORMA app at {} once it runs (the user watches the viewport). It was not running \
+                 when this server started; until it is (`forma --control {}`), tool calls say so",
                 self.conn.addr(),
                 self.conn.port()
             )
@@ -529,7 +529,7 @@ fn parse_subscription_event(msg: &Value) -> Option<ChangeEvent> {
 /// holding the current seats when the app reports them (#32652).
 fn format_too_many_connections(addr: &str, reply: &Value) -> String {
     let base = format!(
-        "the SolidCraft app at {addr} {}: it is serving as many connections as it takes (each \
+        "the FORMA app at {addr} {}: it is serving as many connections as it takes (each \
          MCP server, CLI run or script connected to it holds one)",
         super::REFUSED_UNRUN
     );
@@ -583,9 +583,9 @@ fn subscribe_control_stream(conn: &Connection, mut on_event: Box<dyn FnMut(Chang
         "id": 1,
         "method": "control.subscribe",
         "params": Remote::scoped(json!({})),
-        "client": {"pid": std::process::id(), "name": "solidcraft-mcp"},
+        "client": {"pid": std::process::id(), "name": "forma-mcp"},
     });
-    if let Some(t) = solidcraft_engine::control_auth::APP.client_token(conn.port(), conn.explicit_token()) {
+    if let Some(t) = forma_engine::control_auth::APP.client_token(conn.port(), conn.explicit_token()) {
         msg["token"] = json!(t.token);
     }
     if writeln!(stream, "{msg}").and_then(|()| stream.flush()).is_err() {
@@ -605,7 +605,7 @@ fn subscribe_control_stream(conn: &Connection, mut on_event: Box<dyn FnMut(Chang
     let Ok(reply) = serde_json::from_str::<Value>(&line) else {
         return SubscribeOutcome::Unavailable;
     };
-    if reply.get("error").and_then(Value::as_str) == Some(solidcraft_control::auth::TOO_MANY_CONNECTIONS) {
+    if reply.get("error").and_then(Value::as_str) == Some(forma_control::auth::TOO_MANY_CONNECTIONS) {
         return SubscribeOutcome::Unavailable;
     }
     let initial = match conn.outcome(&reply) {
@@ -651,7 +651,7 @@ fn subscribe_control_stream(conn: &Connection, mut on_event: Box<dyn FnMut(Chang
     SubscribeOutcome::Subscribed { initial: Some(initial), guard: Box::new(SubscriptionGuard { stop, socket: stream, thread: Some(thread) }) }
 }
 
-/// `solidcraft-cli mcp` with no `--connect`: a headless session while no app runs, which gives
+/// `forma mcp` with no `--connect`: a headless session while no app runs, which gives
 /// way to the app the moment one is found, as long as the session has no work of its own yet.
 /// Once it has, it stays headless (the work is not carried over) and every tool result says so.
 pub struct Auto {
@@ -674,8 +674,8 @@ impl Auto {
         if self.had_work || self.headless.as_ref().is_some_and(Self::headless_has_work) {
             "This session stays headless to keep the work started here. The user cannot see it in the app"
         } else {
-            "The user cannot see this headless session in the app. No SolidCraft control channel was found. \
-             To connect, ask the user to open SolidCraft if needed and enable Preferences > Assistant > Agents through MCP > Let AI agents connect. \
+            "The user cannot see this headless session in the app. No FORMA control channel was found. \
+             To connect, ask the user to open FORMA if needed and enable Preferences > Assistant > Agents through MCP > Let AI agents connect. \
              The next call can connect while no work has started here"
         }
     }
@@ -720,9 +720,9 @@ impl Auto {
             return;
         }
         if let Some(port) = (self.discover)() {
-            solidcraft_engine::note!("solidcraft mcp: the SolidCraft app is running now; bridged to 127.0.0.1:{port}");
+            forma_engine::note!("forma mcp: the FORMA app is running now; bridged to 127.0.0.1:{port}");
             if self.render_gpu {
-                solidcraft_engine::note!("solidcraft mcp: --render-gpu is ignored while bridged to the running app");
+                forma_engine::note!("forma mcp: --render-gpu is ignored while bridged to the running app");
             }
             self.bridge(port);
             self.headless = None;
@@ -744,7 +744,7 @@ impl Auto {
         let Some(old) = self.remote.as_ref().map(Remote::port) else { return false };
         match (self.discover)() {
             Some(port) if port != old => {
-                solidcraft_engine::note!("solidcraft mcp: the SolidCraft app moved from port {old} to {port}; bridged there");
+                forma_engine::note!("forma mcp: the FORMA app moved from port {old} to {port}; bridged there");
                 self.bridge(port);
                 true
             }
@@ -862,7 +862,7 @@ impl Backend for Auto {
     fn in_process(&self) -> bool {
         self.remote.is_none()
     }
-    fn step_state(&mut self) -> Option<std::sync::Arc<solidcraft_engine::step_delta::StepState>> {
+    fn step_state(&mut self) -> Option<std::sync::Arc<forma_engine::step_delta::StepState>> {
         match (&self.remote, &mut self.headless) {
             (None, Some(h)) => h.step_state(),
             _ => None,

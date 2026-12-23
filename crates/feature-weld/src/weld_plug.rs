@@ -2,7 +2,7 @@
 //! under it ([`plug_weld`]), flush, convex or concave, to the full depth or partly
 //! ([`PlugStyle`]).
 //!
-//! SolidCraft's own, as the spot welds (`weld_spot`): solidcore and solidcore-ops hold no weld
+//! FORMA's own, as the spot welds (`weld_spot`): solidcore and solidcore-ops hold no weld
 //! (jyviko and bherbruck on #18409). Every measurement and every body here is a kernel call through
 //! the kernel interface, which reads the parts and never changes them; this module adds the weld's
 //! rules. The `weld.plug` command and its storage come with #15131.
@@ -50,9 +50,9 @@
 use std::f64::consts::FRAC_PI_2;
 
 use cad_values::Vec3;
-use solidcraft_kernel::api::FaceHit;
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, BoolOp, DomeRefusal, DomeShape, KernelError, PointClass, affine};
+use forma_kernel::api::FaceHit;
+use forma_kernel::profiles::{self, ProfileCurve as Curve};
+use forma_kernel::{Body, BoolOp, DomeRefusal, DomeShape, KernelError, PointClass, affine};
 
 /// Why a plug or slot weld is refused.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -211,7 +211,7 @@ fn hits_below(b: &Body, at: [f64; 3], up: [f64; 3], tol: f64) -> Result<Vec<Face
 
 /// The point at the middle of record edge `edge`.
 fn edge_middle(b: &Body, edge: usize) -> Result<[f64; 3]> {
-    match solidcraft_kernel::edge_middle(b, edge)? {
+    match forma_kernel::edge_middle(b, edge)? {
         Some(p) => Ok(p.into()),
         None => Err(PlugRefusal::Invalid("an edge whose middle the kernel cannot find")),
     }
@@ -290,15 +290,15 @@ pub fn plug_weld(top: &Body, below: &Body, wall: usize, style: &PlugStyle) -> Re
 
     // the fill by the walls: the hole's faces and two caps, sewn
     let others: Vec<usize> = (0..top.face_count()).filter(|f| !hole.faces.contains(f)).collect();
-    let walls = solidcraft_kernel::remove_faces(top, &others)?;
+    let walls = forma_kernel::remove_faces(top, &others)?;
     let bottom_cap = profiles::planar_faces(&curves(top, &hole.bottom_loop)?)?;
     let top_cap = profiles::planar_faces(&curves(top, &hole.top_loop)?)?;
-    let sewn = solidcraft_kernel::stitch(&[&walls, &bottom_cap, &top_cap], tol)?;
+    let sewn = forma_kernel::stitch(&[&walls, &bottom_cap, &top_cap], tol)?;
     if sewn.open_edge_count()? > 0 {
         return Err(PlugRefusal::NotClosed);
     }
     // the clearance round a part standing in the hole (F12 ruling, 19 Dec)
-    let mut fill = if hole.standing { solidcraft_kernel::boolean(&sewn, below, BoolOp::Cut)?.ok_or(PlugRefusal::NotClosed)? } else { sewn };
+    let mut fill = if hole.standing { forma_kernel::boolean(&sewn, below, BoolOp::Cut)?.ok_or(PlugRefusal::NotClosed)? } else { sewn };
 
     let thickness = hole.thickness;
     let level = match style.fill {
@@ -306,7 +306,7 @@ pub fn plug_weld(top: &Body, below: &Body, wall: usize, style: &PlugStyle) -> Re
         PlugFill::Partial { depth } if depth >= thickness => return Err(PlugRefusal::TooDeep { max: thickness }),
         PlugFill::Partial { depth } => {
             let cutter = above(&fill, hole.up, hole.at, depth)?;
-            fill = solidcraft_kernel::boolean(&fill, &cutter, BoolOp::Cut)?.ok_or(PlugRefusal::NotClosed)?;
+            fill = forma_kernel::boolean(&fill, &cutter, BoolOp::Cut)?.ok_or(PlugRefusal::NotClosed)?;
             depth
         }
     };
@@ -332,7 +332,7 @@ pub fn plug_weld(top: &Body, below: &Body, wall: usize, style: &PlugStyle) -> Re
             let tool = profiles::extrude_curves(&curves(&fill, &outline)?, hole.up, thickness, true)?;
             let low = square_face_at(&tool, hole.up, hole.at, level)?.ok_or(PlugRefusal::NoTopFace)?;
             let dished = domed(&tool, low, depth, shape)?;
-            solidcraft_kernel::boolean(&fill, &dished, BoolOp::Cut)?.ok_or(PlugRefusal::NotClosed)?
+            forma_kernel::boolean(&fill, &dished, BoolOp::Cut)?.ok_or(PlugRefusal::NotClosed)?
         }
     };
     Ok(Plug { body, gap: (gap > tol).then_some(gap) })
@@ -528,7 +528,7 @@ fn stands_in(t: &Body, b: &Body, bottom_loop: &[usize], up: [f64; 3], at: [f64; 
         return Ok(false);
     }
     let prism = profiles::extrude_curves(&curves(t, bottom_loop)?, up, thickness, true)?;
-    let common = solidcraft_kernel::boolean(&prism, b, BoolOp::Intersect).ok().flatten();
+    let common = forma_kernel::boolean(&prism, b, BoolOp::Intersect).ok().flatten();
     Ok(common.is_some_and(|c| c.volume_at(1e-9).unwrap_or(0.0) > tol))
 }
 
@@ -592,14 +592,12 @@ fn above(fill: &Body, up: [f64; 3], at: [f64; 3], depth: f64) -> Result<Body> {
 /// face is a circle (the dome itself says when it is not) and elliptical otherwise.
 fn domed(body: &Body, face: usize, height: f64, shape: Option<DomeShape>) -> Result<Body> {
     let Some(shape) = shape else {
-        return match solidcraft_kernel::dome(body, face, height, DomeShape::Spherical, false) {
-            Err(KernelError::Dome(DomeRefusal::SphericalNeedsCircle)) => {
-                Ok(solidcraft_kernel::dome(body, face, height, DomeShape::Elliptical, false)?)
-            }
+        return match forma_kernel::dome(body, face, height, DomeShape::Spherical, false) {
+            Err(KernelError::Dome(DomeRefusal::SphericalNeedsCircle)) => Ok(forma_kernel::dome(body, face, height, DomeShape::Elliptical, false)?),
             r => Ok(r?),
         };
     };
-    Ok(solidcraft_kernel::dome(body, face, height, shape, false)?)
+    Ok(forma_kernel::dome(body, face, height, shape, false)?)
 }
 
 /// The face of `body` square to `up` at `level` above `at`.

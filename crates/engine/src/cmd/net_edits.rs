@@ -21,9 +21,9 @@
 
 use std::sync::Arc;
 
+use forma_doc::{BodyName, FacePick, FeatureKind, NetContinuity, NetCounts, NetData, NetKnots};
+use forma_kernel::api::record::Vec3;
 use serde_json::Value;
-use solidcraft_doc::{BodyName, FacePick, FeatureKind, NetContinuity, NetCounts, NetData, NetKnots};
-use solidcraft_kernel::api::record::Vec3;
 
 use super::CommandSpec;
 use super::features::{add_feature, add_feature_local, built_length, in_design_units};
@@ -94,14 +94,14 @@ fn net(shape: NetShape) -> RebuiltNet {
 
 /// The body with a face at `at` among `bodies`, decided on their exact faces, never their
 /// display meshes: a body with a face that holds the point (at the body's tolerance,
-/// [`solidcraft_doc::appearance::faces_within`]) first, the nearest by mesh among several such;
+/// [`forma_doc::appearance::faces_within`]) first, the nearest by mesh among several such;
 /// else the body whose exact faces come nearest it within its pick tolerance. A point on a
 /// curved face lies off that face's display triangles, so another body's mesh can be nearer it.
 /// The meshes only narrow the bodies looked at, to those within twice their pick tolerance (more
 /// than any mesh lies off its faces).
-pub(crate) fn face_near<'a>(bodies: impl Iterator<Item = &'a solidcraft_doc::ModelBody>, at: Vec3) -> Option<&'a solidcraft_doc::ModelBody> {
-    use solidcraft_doc::appearance::{faces_within, nearest_face, pick_tolerance};
-    let near: Vec<(f64, &solidcraft_doc::ModelBody)> = bodies
+pub(crate) fn face_near<'a>(bodies: impl Iterator<Item = &'a forma_doc::ModelBody>, at: Vec3) -> Option<&'a forma_doc::ModelBody> {
+    use forma_doc::appearance::{faces_within, nearest_face, pick_tolerance};
+    let near: Vec<(f64, &forma_doc::ModelBody)> = bodies
         .filter_map(|b| {
             let (d, _) = nearest_face(b, at)?;
             (d <= 2.0 * pick_tolerance(b)).then_some((d, b))
@@ -142,7 +142,7 @@ fn rebuild(s: &mut Session, p: &Value) -> Result<Value> {
     // name is looked up in the model, where `model.faces` lists it.
     let world = s.world_state()?;
     let model = s.model.state();
-    let scoped = |b: &solidcraft_doc::ModelBody| body.is_none_or(|n| b.name == n || b.definition_name() == n);
+    let scoped = |b: &forma_doc::ModelBody| body.is_none_or(|n| b.name == n || b.definition_name() == n);
     if let Some(name) = body
         && !world.bodies.iter().any(&scoped)
     {
@@ -166,9 +166,9 @@ fn rebuild(s: &mut Session, p: &Value) -> Result<Value> {
                 (b.name.clone(), b.definition_name().to_owned(), own)
             }
             RebuildFace::Name(name) => {
-                let hit = solidcraft_doc::naming::locate_one(&model, body, name).map_err(|why| bad(cmd, why))?;
+                let hit = forma_doc::naming::locate_one(&model, body, name).map_err(|why| bad(cmd, why))?;
                 let b = model.bodies.get(hit.body).ok_or_else(|| bad(cmd, format!("no face is named `{name}`")))?;
-                let at = solidcraft_doc::naming::named_face_point(&model, Some(b.name.as_str()), name).map_err(|why| bad(cmd, why))?;
+                let at = forma_doc::naming::named_face_point(&model, Some(b.name.as_str()), name).map_err(|why| bad(cmd, why))?;
                 (b.name.clone(), b.name.clone(), at)
             }
         };
@@ -208,8 +208,8 @@ fn rebuild(s: &mut Session, p: &Value) -> Result<Value> {
     let mb = model.body(&model_name).ok_or_else(|| bad(cmd, format!("no body `{model_name}`")))?.clone();
     // every pick on a face of the body, named in the command's own words before the feature runs
     for pick in local {
-        solidcraft_doc::appearance::one_face_at(&mb, pick.0)
-            .map_err(|held| bad(cmd, solidcraft_doc::appearance::one_face_problem(&model_name, pick.0, &held)))?;
+        forma_doc::appearance::one_face_at(&mb, pick.0)
+            .map_err(|held| bad(cmd, forma_doc::appearance::one_face_problem(&model_name, pick.0, &held)))?;
     }
     // The feature's own evaluation is the one edit: its report is read back from the evaluated
     // state, and a refusal is the feature's error.
@@ -220,7 +220,7 @@ fn rebuild(s: &mut Session, p: &Value) -> Result<Value> {
         .ok_or_else(|| bad(cmd, "the rebuild made no report"))?;
     let after = s.model.state();
     let rebuilt = after.body(&model_name).ok_or_else(|| bad(cmd, format!("no body `{model_name}` after the rebuild")))?;
-    let names = solidcraft_doc::naming::face_names(rebuilt);
+    let names = forma_doc::naming::face_names(rebuilt);
     let faces = report
         .faces
         .iter()
@@ -280,7 +280,7 @@ fn from_net(s: &mut Session, p: &Value) -> Result<Value> {
         .ok_or_else(|| bad(cmd, "the sheet made no body"))?;
     let after = s.model.state();
     let made = after.body(&name).ok_or_else(|| bad(cmd, format!("no body `{name}` after the sheet")))?;
-    let face_name = solidcraft_doc::naming::face_names(made).first().filter(|n| !n.is_empty()).cloned();
+    let face_name = forma_doc::naming::face_names(made).first().filter(|n| !n.is_empty()).cloned();
     let creases = sheet
         .creases
         .iter()

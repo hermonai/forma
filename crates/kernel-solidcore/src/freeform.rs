@@ -6,9 +6,9 @@
 //! Béziers (exact ellipses, parabolas and hyperbolas).
 
 use cad_geom::det::DetMath;
+use forma_geom::prelude::*;
 use solidcore_record::brep::{Curve, Curve2, Surface};
 use solidcore_record::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_geom::prelude::*;
 
 use crate::{KernelError, Result};
 

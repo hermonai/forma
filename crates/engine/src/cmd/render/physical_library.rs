@@ -3,12 +3,12 @@
 use crate::schema::TypedContract;
 use crate::schema::render_library::{PhysicalPlan, PhysicalPrepareParams, PlannedCommand, PlannedMaterial};
 use crate::{Result, Session, params::bad};
-use serde::Deserialize;
-use serde_json::{Value, json};
-use solidcraft_doc::{
+use forma_doc::{
     physical_material::{PropertyData, ValidatedCard},
     render_resources::HdrId,
 };
+use serde::Deserialize;
+use serde_json::{Value, json};
 use std::{collections::BTreeSet, sync::OnceLock};
 const PROFILES: &str = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/assets/render/physical/profiles.json"));
 const BINDINGS: &str = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/assets/render/physical/bindings.json"));

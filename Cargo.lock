@@ -2583,6 +2583,1110 @@ dependencies = [
 ]
 
 [[package]]
+name = "forma-3dx-client"
+version = "0.69.0"
+
+[[package]]
+name = "forma-bookmarks"
+version = "0.69.0"
+dependencies = [
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "forma-cadmpeg"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "cadmpeg-core",
+ "cadmpeg-ir",
+ "cadmpeg-registry",
+ "forma-color",
+ "forma-doc",
+ "forma-geom",
+ "forma-kernel",
+ "forma-profile",
+ "png",
+ "serde_json",
+ "solidcore-cadir",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-cli"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-engine",
+ "forma-engine-app",
+ "forma-exchange",
+ "forma-gpu",
+ "forma-kernel",
+ "forma-kernel-probe",
+ "forma-mcp",
+ "forma-viewport",
+ "forma-viewport-gpu",
+ "image",
+ "log",
+ "serde",
+ "serde_json",
+ "signal-hook",
+ "wat",
+ "zip",
+]
+
+[[package]]
+name = "forma-color"
+version = "0.69.0"
+
+[[package]]
+name = "forma-control"
+version = "0.69.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "forma-control-egui"
+version = "0.69.0"
+dependencies = [
+ "egui",
+ "forma-control",
+ "image",
+ "serde_json",
+]
+
+[[package]]
+name = "forma-derive"
+version = "0.69.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "forma-design-preview"
+version = "0.69.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "forma-display-units"
+version = "0.69.0"
+
+[[package]]
+name = "forma-doc"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "dhat",
+ "forma-color",
+ "forma-derive",
+ "forma-feature-cam",
+ "forma-feature-cell-grid",
+ "forma-feature-drawing",
+ "forma-feature-fabrication",
+ "forma-feature-forms",
+ "forma-feature-frames",
+ "forma-feature-holes",
+ "forma-feature-mesh-fit",
+ "forma-feature-plastic",
+ "forma-feature-route",
+ "forma-feature-shaft-spline",
+ "forma-feature-sheet-metal",
+ "forma-feature-weld",
+ "forma-format",
+ "forma-geom",
+ "forma-image-orientation",
+ "forma-kernel",
+ "forma-profile",
+ "forma-render",
+ "forma-sketch",
+ "forma-testkit",
+ "forma-viewport",
+ "getrandom 0.2.17",
+ "log",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "forma-dynamics"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "forma-geom",
+ "forma-kernel-api",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-engine"
+version = "0.69.0"
+dependencies = [
+ "backtrace",
+ "cad-geom",
+ "cad-values",
+ "craft-plugin",
+ "craft-plugin-wasm",
+ "craft-script",
+ "crc32fast",
+ "flate2",
+ "forma-bookmarks",
+ "forma-color",
+ "forma-control",
+ "forma-derive",
+ "forma-doc",
+ "forma-dynamics",
+ "forma-engine-app",
+ "forma-feature-cell-grid",
+ "forma-feature-contact",
+ "forma-feature-drawing",
+ "forma-feature-fabrication",
+ "forma-feature-forms",
+ "forma-feature-frames",
+ "forma-feature-holes",
+ "forma-feature-mesh-fit",
+ "forma-feature-plastic",
+ "forma-feature-route",
+ "forma-feature-shaft-spline",
+ "forma-feature-sheet-metal",
+ "forma-feature-weld",
+ "forma-geom",
+ "forma-icon-svg",
+ "forma-io",
+ "forma-kernel",
+ "forma-panel-layout",
+ "forma-profile",
+ "forma-render",
+ "forma-sketch",
+ "forma-testkit",
+ "forma-ui-text",
+ "forma-viewport",
+ "forma-views",
+ "forma-weld-curved",
+ "image",
+ "log",
+ "png",
+ "quick-xml",
+ "resvg",
+ "rustc-demangle",
+ "rustls",
+ "schemars",
+ "semver",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiny-skia",
+ "toml 1.1.8+spec-1.1.0",
+ "toml_edit",
+ "ureq",
+ "wat",
+ "web-time",
+ "zip",
+]
+
+[[package]]
+name = "forma-engine-app"
+version = "0.69.0"
+dependencies = [
+ "forma-engine",
+ "forma-engine-cam",
+]
+
+[[package]]
+name = "forma-engine-cam"
+version = "0.69.0"
+dependencies = [
+ "forma-engine",
+ "forma-feature-cam",
+ "forma-kernel",
+ "forma-sketch",
+ "serde_json",
+]
+
+[[package]]
+name = "forma-exchange"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-doc",
+ "forma-geom",
+ "forma-io",
+ "forma-kernel",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "forma-feature-cam"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-cell-grid"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-geom",
+ "forma-kernel",
+ "forma-kernel-api",
+ "forma-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-contact"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-kernel",
+ "forma-math",
+]
+
+[[package]]
+name = "forma-feature-drawing"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-geom",
+ "forma-kernel-api",
+ "forma-math",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-fabrication"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-feature-holes",
+ "forma-kernel",
+ "forma-kernel-api",
+ "forma-math",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-forms"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-geom",
+ "forma-kernel",
+ "forma-kernel-api",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-frames"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-kernel",
+ "forma-kernel-api",
+ "forma-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-holes"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-geom",
+ "forma-kernel",
+ "forma-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-mesh-fit"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-kernel",
+ "forma-kernel-api",
+ "forma-math",
+ "rayon",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-plastic"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-feature-sheet-metal",
+ "forma-geom",
+ "forma-kernel",
+ "forma-math",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-route"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-math",
+]
+
+[[package]]
+name = "forma-feature-shaft-spline"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-kernel",
+ "forma-kernel-api",
+ "forma-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-sheet-metal"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-kernel",
+ "forma-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-feature-weld"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-feature-sheet-metal",
+ "forma-geom",
+ "forma-kernel",
+ "forma-math",
+ "forma-profile",
+ "forma-weld-curved",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "forma-format"
+version = "0.69.0"
+dependencies = [
+ "crc32fast",
+ "serde_json",
+ "sha2 0.10.9",
+ "zip",
+]
+
+[[package]]
+name = "forma-geom"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-mesh",
+ "cad-values",
+ "forma-kernel-api",
+ "forma-kernel-services",
+ "forma-math",
+ "serde",
+ "serde_json",
+ "solidcore-nurbs",
+ "thiserror 2.0.21",
+ "unicode-general-category",
+]
+
+[[package]]
+name = "forma-gpu"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "forma-color",
+ "forma-engine",
+ "forma-engine-app",
+ "forma-geom",
+ "forma-io",
+ "forma-kernel",
+ "forma-kernel-api",
+ "forma-render",
+ "forma-viewport",
+ "forma-viewport-gpu",
+ "image",
+ "log",
+ "naga",
+ "pollster 0.4.0",
+ "rayon",
+ "robust",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "wgpu",
+]
+
+[[package]]
+name = "forma-icon-svg"
+version = "0.69.0"
+dependencies = [
+ "tiny-skia",
+]
+
+[[package]]
+name = "forma-image-orientation"
+version = "0.69.0"
+dependencies = [
+ "image",
+ "png",
+]
+
+[[package]]
+name = "forma-io"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "cavalier_contours",
+ "chardetng",
+ "ciborium",
+ "coset",
+ "ed25519-dalek",
+ "encoding_rs",
+ "flate2",
+ "forma-cadmpeg",
+ "forma-color",
+ "forma-doc",
+ "forma-feature-forms",
+ "forma-feature-holes",
+ "forma-feature-weld",
+ "forma-format",
+ "forma-geom",
+ "forma-kernel",
+ "forma-profile",
+ "forma-sketch",
+ "forma-testkit",
+ "gerber_parser",
+ "gethostname",
+ "gltf",
+ "log",
+ "pdf-writer",
+ "pgp",
+ "png",
+ "quick-xml",
+ "rand 0.8.8",
+ "rustix 1.1.6",
+ "ruzstd",
+ "same-file",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "sha2 0.10.9",
+ "sysinfo",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiny-skia",
+ "trash",
+ "unicode-normalization",
+ "unicode-properties",
+ "zip",
+]
+
+[[package]]
+name = "forma-kernel"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-kernel-api",
+ "forma-kernel-probe",
+ "forma-kernel-solidcore",
+ "log",
+ "serde",
+ "serde_json",
+ "solidcore-nurbs",
+]
+
+[[package]]
+name = "forma-kernel-api"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-mesh",
+ "cad-refusals",
+ "cad-values",
+ "serde",
+ "serde_json",
+ "solidcore-failure",
+ "solidcore-nurbs",
+ "solidcore-record",
+ "solidcore-weld-values",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-kernel-probe"
+version = "0.69.0"
+dependencies = [
+ "forma-kernel-api",
+]
+
+[[package]]
+name = "forma-kernel-services"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-mesh",
+ "cad-values",
+ "forma-kernel-api",
+ "forma-math",
+ "solidcore-ops",
+ "solidcore-record",
+ "solidcore-tess",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-kernel-solidcore"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "dhat",
+ "flate2",
+ "forma-feature-forms",
+ "forma-geom",
+ "forma-kernel-api",
+ "forma-kernel-probe",
+ "forma-kernel-services",
+ "forma-math",
+ "forma-profile",
+ "forma-smlib",
+ "log",
+ "occt-capi",
+ "proptest",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "solidcore-nurbs",
+ "solidcore-ops",
+ "solidcore-par",
+ "solidcore-record",
+ "solidcore-step",
+ "solidcore-tess",
+ "spade",
+ "sysinfo",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "forma-look"
+version = "0.69.0"
+dependencies = [
+ "egui",
+ "forma-color",
+ "forma-theme",
+ "forma-ui-kit",
+ "log",
+ "tiny-skia",
+ "toml 1.1.8+spec-1.1.0",
+]
+
+[[package]]
+name = "forma-math"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "either",
+ "memchr",
+ "num-traits",
+ "serde",
+ "smallvec",
+ "syn 2.0.119",
+ "syn 3.0.6",
+]
+
+[[package]]
+name = "forma-mcp"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "craft-script",
+ "forma-control",
+ "forma-engine",
+ "forma-engine-app",
+ "forma-gpu",
+ "forma-mcp-server",
+ "forma-viewport",
+ "forma-viewport-gpu",
+ "image",
+ "serde_json",
+ "tempfile",
+ "wat",
+]
+
+[[package]]
+name = "forma-mcp-server"
+version = "0.69.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "forma-panel-layout"
+version = "0.69.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-profile"
+version = "0.69.0"
+dependencies = [
+ "serde_json",
+ "web-time",
+]
+
+[[package]]
+name = "forma-quicklook"
+version = "0.69.0"
+dependencies = [
+ "block2 0.6.2",
+ "forma-design-preview",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "objc2-quick-look-thumbnailing",
+ "objc2-quick-look-ui",
+]
+
+[[package]]
+name = "forma-render"
+version = "0.69.0"
+dependencies = [
+ "cad-values",
+ "flate2",
+ "forma-color",
+ "forma-geom",
+ "forma-image-orientation",
+ "forma-kernel-api",
+ "forma-viewport",
+ "image",
+ "moxcms",
+ "png",
+ "rayon",
+ "robust",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sysinfo",
+ "web-time",
+ "weezl",
+]
+
+[[package]]
+name = "forma-sketch"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "forma-geom",
+ "forma-kernel",
+ "forma-testkit",
+ "harfrust 0.12.0",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "ttf-parser",
+ "unicode-bidi",
+ "winreg",
+]
+
+[[package]]
+name = "forma-smlib"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "flate2",
+ "forma-geom",
+ "forma-kernel-services",
+ "forma-profile",
+ "log",
+ "serde_json",
+ "solidcore",
+ "solidcore-ops",
+ "solidcore-record",
+]
+
+[[package]]
+name = "forma-space-mouse"
+version = "0.69.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "forma-studio"
+version = "0.69.0"
+dependencies = [
+ "block2 0.6.2",
+ "eframe",
+ "egui",
+ "forma-3dx-client",
+ "forma-bookmarks",
+ "forma-cli",
+ "forma-control",
+ "forma-engine",
+ "forma-engine-app",
+ "forma-gpu",
+ "forma-look",
+ "forma-mcp",
+ "forma-space-mouse",
+ "forma-theme",
+ "forma-ui-egui",
+ "forma-ui-kit",
+ "forma-ui-text",
+ "forma-viewport",
+ "forma-viewport-gpu",
+ "forma-window-gpu",
+ "hidapi",
+ "interprocess",
+ "keyring",
+ "libc",
+ "log",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "pollster 0.4.0",
+ "quick-xml",
+ "raw-window-handle",
+ "rfd",
+ "ron",
+ "rustix 1.1.6",
+ "rustls",
+ "serde",
+ "serde_json",
+ "signal-hook",
+ "smed-client",
+ "ureq",
+ "windows-sys 0.61.2",
+ "winit",
+ "winreg",
+ "x11rb",
+ "zbus 5.19.0",
+]
+
+[[package]]
+name = "forma-testkit"
+version = "0.69.0"
+dependencies = [
+ "rustix 1.1.6",
+]
+
+[[package]]
+name = "forma-theme"
+version = "0.69.0"
+dependencies = [
+ "egui",
+ "forma-color",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "forma-ui-egui"
+version = "0.69.0"
+dependencies = [
+ "arboard",
+ "cad-geom",
+ "cad-values",
+ "craft-plugin",
+ "craft-plugin-wasm",
+ "dhat",
+ "ed25519-dalek",
+ "eframe",
+ "egui",
+ "egui-wgpu",
+ "flate2",
+ "fontdb",
+ "forma-bookmarks",
+ "forma-color",
+ "forma-control",
+ "forma-control-egui",
+ "forma-engine",
+ "forma-engine-app",
+ "forma-feature-cell-grid",
+ "forma-feature-drawing",
+ "forma-feature-forms",
+ "forma-feature-frames",
+ "forma-feature-weld",
+ "forma-gpu",
+ "forma-io",
+ "forma-kernel",
+ "forma-look",
+ "forma-space-mouse",
+ "forma-theme",
+ "forma-ui-intent",
+ "forma-ui-kit",
+ "forma-ui-registry",
+ "forma-ui-text",
+ "forma-ui-text-macros",
+ "forma-viewport",
+ "forma-viewport-egui",
+ "forma-viewport-gpu",
+ "forma-views",
+ "forma-window-gpu",
+ "getrandom 0.2.17",
+ "image",
+ "log",
+ "minisign-verify",
+ "nix 0.31.3",
+ "pollster 0.4.0",
+ "proc-macro2",
+ "quote",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "syn 2.0.119",
+ "tiny-skia",
+ "ttf-parser",
+ "wat",
+ "web-time",
+ "winreg",
+ "zip",
+]
+
+[[package]]
+name = "forma-ui-intent"
+version = "0.69.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forma-ui-kit"
+version = "0.69.0"
+dependencies = [
+ "arboard",
+ "egui",
+ "egui-wgpu",
+ "forma-color",
+ "forma-icon-svg",
+ "forma-panel-layout",
+ "forma-space-mouse",
+ "forma-theme",
+ "forma-ui-intent",
+ "forma-ui-registry",
+ "forma-ui-text",
+ "forma-viewport-egui",
+ "forma-viewport-gpu",
+ "forma-window-gpu",
+ "image",
+ "log",
+ "muda",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
+ "tiny-skia",
+ "web-time",
+]
+
+[[package]]
+name = "forma-ui-registry"
+version = "0.69.0"
+dependencies = [
+ "egui",
+]
+
+[[package]]
+name = "forma-ui-text"
+version = "0.69.0"
+dependencies = [
+ "flate2",
+ "log",
+ "serde_json",
+ "sys-locale",
+ "unicode-bidi",
+]
+
+[[package]]
+name = "forma-ui-text-macros"
+version = "0.69.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde_json",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "forma-viewport"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "cad-mesh",
+ "cad-values",
+ "forma-color",
+ "image",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "forma-viewport-egui"
+version = "0.69.0"
+dependencies = [
+ "egui",
+ "egui-wgpu",
+ "forma-viewport-gpu",
+ "log",
+ "wgpu",
+]
+
+[[package]]
+name = "forma-viewport-gpu"
+version = "0.69.0"
+dependencies = [
+ "cad-mesh",
+ "cad-values",
+ "forma-color",
+ "forma-viewport",
+ "log",
+ "naga",
+ "pollster 0.4.0",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wgpu",
+]
+
+[[package]]
+name = "forma-views"
+version = "0.69.0"
+dependencies = [
+ "forma-viewport",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "forma-web"
+version = "0.69.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "forma-control",
+ "forma-engine",
+ "forma-engine-app",
+ "forma-look",
+ "forma-ui-egui",
+ "forma-ui-text",
+ "forma-viewport-gpu",
+ "js-sys",
+ "log",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "url",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "forma-weld-curved"
+version = "0.69.0"
+dependencies = [
+ "cad-geom",
+ "forma-geom",
+ "forma-kernel",
+ "forma-profile",
+]
+
+[[package]]
+name = "forma-window-gpu"
+version = "0.69.0"
+dependencies = [
+ "egui",
+ "egui-wgpu",
+ "egui-winit",
+ "log",
+ "pollster 0.4.0",
+ "thiserror 2.0.21",
+ "web-time",
+ "wgpu",
+ "winit",
+]
+
+[[package]]
 name = "fs-set-times"
 version = "0.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6674,1110 +7778,6 @@ name = "solidcore-weld-values"
 version = "0.1.0"
 
 [[package]]
-name = "solidcraft"
-version = "0.69.0"
-dependencies = [
- "block2 0.6.2",
- "eframe",
- "egui",
- "hidapi",
- "interprocess",
- "keyring",
- "libc",
- "log",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "pollster 0.4.0",
- "quick-xml",
- "raw-window-handle",
- "rfd",
- "ron",
- "rustix 1.1.6",
- "rustls",
- "serde",
- "serde_json",
- "signal-hook",
- "smed-client",
- "solidcraft-3dx-client",
- "solidcraft-bookmarks",
- "solidcraft-cli",
- "solidcraft-control",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-gpu",
- "solidcraft-look",
- "solidcraft-mcp",
- "solidcraft-space-mouse",
- "solidcraft-theme",
- "solidcraft-ui-egui",
- "solidcraft-ui-kit",
- "solidcraft-ui-text",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
- "solidcraft-window-gpu",
- "ureq",
- "windows-sys 0.61.2",
- "winit",
- "winreg",
- "x11rb",
- "zbus 5.19.0",
-]
-
-[[package]]
-name = "solidcraft-3dx-client"
-version = "0.69.0"
-
-[[package]]
-name = "solidcraft-bookmarks"
-version = "0.69.0"
-dependencies = [
- "objc2 0.6.5",
- "objc2-foundation 0.3.2",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "solidcraft-cadmpeg"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "cadmpeg-core",
- "cadmpeg-ir",
- "cadmpeg-registry",
- "png",
- "serde_json",
- "solidcore-cadir",
- "solidcraft-color",
- "solidcraft-doc",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-profile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-cli"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "image",
- "log",
- "serde",
- "serde_json",
- "signal-hook",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-exchange",
- "solidcraft-gpu",
- "solidcraft-kernel",
- "solidcraft-kernel-probe",
- "solidcraft-mcp",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
- "wat",
- "zip",
-]
-
-[[package]]
-name = "solidcraft-color"
-version = "0.69.0"
-
-[[package]]
-name = "solidcraft-control"
-version = "0.69.0"
-dependencies = [
- "getrandom 0.3.4",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "solidcraft-control-egui"
-version = "0.69.0"
-dependencies = [
- "egui",
- "image",
- "serde_json",
- "solidcraft-control",
-]
-
-[[package]]
-name = "solidcraft-derive"
-version = "0.69.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "solidcraft-design-preview"
-version = "0.69.0"
-dependencies = [
- "serde",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "solidcraft-display-units"
-version = "0.69.0"
-
-[[package]]
-name = "solidcraft-doc"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "dhat",
- "getrandom 0.2.17",
- "log",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "solidcraft-color",
- "solidcraft-derive",
- "solidcraft-feature-cam",
- "solidcraft-feature-cell-grid",
- "solidcraft-feature-drawing",
- "solidcraft-feature-fabrication",
- "solidcraft-feature-forms",
- "solidcraft-feature-frames",
- "solidcraft-feature-holes",
- "solidcraft-feature-mesh-fit",
- "solidcraft-feature-plastic",
- "solidcraft-feature-route",
- "solidcraft-feature-shaft-spline",
- "solidcraft-feature-sheet-metal",
- "solidcraft-feature-weld",
- "solidcraft-format",
- "solidcraft-geom",
- "solidcraft-image-orientation",
- "solidcraft-kernel",
- "solidcraft-profile",
- "solidcraft-render",
- "solidcraft-sketch",
- "solidcraft-testkit",
- "solidcraft-viewport",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "solidcraft-dynamics"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "serde",
- "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel-api",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-engine"
-version = "0.69.0"
-dependencies = [
- "backtrace",
- "cad-geom",
- "cad-values",
- "craft-plugin",
- "craft-plugin-wasm",
- "craft-script",
- "crc32fast",
- "flate2",
- "image",
- "log",
- "png",
- "quick-xml",
- "resvg",
- "rustc-demangle",
- "rustls",
- "schemars",
- "semver",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sha2 0.10.9",
- "solidcraft-bookmarks",
- "solidcraft-color",
- "solidcraft-control",
- "solidcraft-derive",
- "solidcraft-doc",
- "solidcraft-dynamics",
- "solidcraft-engine-app",
- "solidcraft-feature-cell-grid",
- "solidcraft-feature-contact",
- "solidcraft-feature-drawing",
- "solidcraft-feature-fabrication",
- "solidcraft-feature-forms",
- "solidcraft-feature-frames",
- "solidcraft-feature-holes",
- "solidcraft-feature-mesh-fit",
- "solidcraft-feature-plastic",
- "solidcraft-feature-route",
- "solidcraft-feature-shaft-spline",
- "solidcraft-feature-sheet-metal",
- "solidcraft-feature-weld",
- "solidcraft-geom",
- "solidcraft-icon-svg",
- "solidcraft-io",
- "solidcraft-kernel",
- "solidcraft-panel-layout",
- "solidcraft-profile",
- "solidcraft-render",
- "solidcraft-sketch",
- "solidcraft-testkit",
- "solidcraft-ui-text",
- "solidcraft-viewport",
- "solidcraft-views",
- "solidcraft-weld-curved",
- "tempfile",
- "thiserror 2.0.21",
- "tiny-skia",
- "toml 1.1.8+spec-1.1.0",
- "toml_edit",
- "ureq",
- "wat",
- "web-time",
- "zip",
-]
-
-[[package]]
-name = "solidcraft-engine-app"
-version = "0.69.0"
-dependencies = [
- "solidcraft-engine",
- "solidcraft-engine-cam",
-]
-
-[[package]]
-name = "solidcraft-engine-cam"
-version = "0.69.0"
-dependencies = [
- "serde_json",
- "solidcraft-engine",
- "solidcraft-feature-cam",
- "solidcraft-kernel",
- "solidcraft-sketch",
-]
-
-[[package]]
-name = "solidcraft-exchange"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-doc",
- "solidcraft-geom",
- "solidcraft-io",
- "solidcraft-kernel",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
-name = "solidcraft-feature-cam"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-cell-grid"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-contact"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "solidcraft-kernel",
- "solidcraft-math",
-]
-
-[[package]]
-name = "solidcraft-feature-drawing"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "solidcraft-geom",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-fabrication"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "solidcraft-feature-holes",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-forms"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-frames"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-holes"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-mesh-fit"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "rayon",
- "serde",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-plastic"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "solidcraft-feature-sheet-metal",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-route"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "solidcraft-math",
-]
-
-[[package]]
-name = "solidcraft-feature-shaft-spline"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-sheet-metal"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-kernel",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-weld"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-feature-sheet-metal",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-math",
- "solidcraft-profile",
- "solidcraft-weld-curved",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "solidcraft-format"
-version = "0.69.0"
-dependencies = [
- "crc32fast",
- "serde_json",
- "sha2 0.10.9",
- "zip",
-]
-
-[[package]]
-name = "solidcraft-geom"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-mesh",
- "cad-values",
- "serde",
- "serde_json",
- "solidcore-nurbs",
- "solidcraft-kernel-api",
- "solidcraft-kernel-services",
- "solidcraft-math",
- "thiserror 2.0.21",
- "unicode-general-category",
-]
-
-[[package]]
-name = "solidcraft-gpu"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "image",
- "log",
- "naga",
- "pollster 0.4.0",
- "rayon",
- "robust",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "solidcraft-color",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-geom",
- "solidcraft-io",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-render",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
- "thiserror 2.0.21",
- "wgpu",
-]
-
-[[package]]
-name = "solidcraft-icon-svg"
-version = "0.69.0"
-dependencies = [
- "tiny-skia",
-]
-
-[[package]]
-name = "solidcraft-image-orientation"
-version = "0.69.0"
-dependencies = [
- "image",
- "png",
-]
-
-[[package]]
-name = "solidcraft-io"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "cavalier_contours",
- "chardetng",
- "ciborium",
- "coset",
- "ed25519-dalek",
- "encoding_rs",
- "flate2",
- "gerber_parser",
- "gethostname",
- "gltf",
- "log",
- "pdf-writer",
- "pgp",
- "png",
- "quick-xml",
- "rand 0.8.8",
- "rustix 1.1.6",
- "ruzstd",
- "same-file",
- "serde",
- "serde_bytes",
- "serde_json",
- "sha2 0.10.9",
- "solidcraft-cadmpeg",
- "solidcraft-color",
- "solidcraft-doc",
- "solidcraft-feature-forms",
- "solidcraft-feature-holes",
- "solidcraft-feature-weld",
- "solidcraft-format",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-profile",
- "solidcraft-sketch",
- "solidcraft-testkit",
- "sysinfo",
- "tempfile",
- "thiserror 2.0.21",
- "tiny-skia",
- "trash",
- "unicode-normalization",
- "unicode-properties",
- "zip",
-]
-
-[[package]]
-name = "solidcraft-kernel"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "log",
- "serde",
- "serde_json",
- "solidcore-nurbs",
- "solidcraft-kernel-api",
- "solidcraft-kernel-probe",
- "solidcraft-kernel-solidcore",
-]
-
-[[package]]
-name = "solidcraft-kernel-api"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-mesh",
- "cad-refusals",
- "cad-values",
- "serde",
- "serde_json",
- "solidcore-failure",
- "solidcore-nurbs",
- "solidcore-record",
- "solidcore-weld-values",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-kernel-probe"
-version = "0.69.0"
-dependencies = [
- "solidcraft-kernel-api",
-]
-
-[[package]]
-name = "solidcraft-kernel-services"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-mesh",
- "cad-values",
- "solidcore-ops",
- "solidcore-record",
- "solidcore-tess",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-kernel-solidcore"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "dhat",
- "flate2",
- "log",
- "occt-capi",
- "proptest",
- "rayon",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "solidcore-nurbs",
- "solidcore-ops",
- "solidcore-par",
- "solidcore-record",
- "solidcore-step",
- "solidcore-tess",
- "solidcraft-feature-forms",
- "solidcraft-geom",
- "solidcraft-kernel-api",
- "solidcraft-kernel-probe",
- "solidcraft-kernel-services",
- "solidcraft-math",
- "solidcraft-profile",
- "solidcraft-smlib",
- "spade",
- "sysinfo",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "solidcraft-look"
-version = "0.69.0"
-dependencies = [
- "egui",
- "log",
- "solidcraft-color",
- "solidcraft-theme",
- "solidcraft-ui-kit",
- "tiny-skia",
- "toml 1.1.8+spec-1.1.0",
-]
-
-[[package]]
-name = "solidcraft-math"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "either",
- "memchr",
- "num-traits",
- "serde",
- "smallvec",
- "syn 2.0.119",
- "syn 3.0.6",
-]
-
-[[package]]
-name = "solidcraft-mcp"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "craft-script",
- "image",
- "serde_json",
- "solidcraft-control",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-gpu",
- "solidcraft-mcp-server",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
- "tempfile",
- "wat",
-]
-
-[[package]]
-name = "solidcraft-mcp-server"
-version = "0.69.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "solidcraft-panel-layout"
-version = "0.69.0"
-dependencies = [
- "schemars",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-profile"
-version = "0.69.0"
-dependencies = [
- "serde_json",
- "web-time",
-]
-
-[[package]]
-name = "solidcraft-quicklook"
-version = "0.69.0"
-dependencies = [
- "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
- "objc2-metal 0.3.2",
- "objc2-quartz-core 0.3.2",
- "objc2-quick-look-thumbnailing",
- "objc2-quick-look-ui",
- "solidcraft-design-preview",
-]
-
-[[package]]
-name = "solidcraft-render"
-version = "0.69.0"
-dependencies = [
- "cad-values",
- "flate2",
- "image",
- "moxcms",
- "png",
- "rayon",
- "robust",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "solidcraft-color",
- "solidcraft-geom",
- "solidcraft-image-orientation",
- "solidcraft-kernel-api",
- "solidcraft-viewport",
- "sysinfo",
- "web-time",
- "weezl",
-]
-
-[[package]]
-name = "solidcraft-sketch"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-values",
- "harfrust 0.12.0",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-testkit",
- "thiserror 2.0.21",
- "ttf-parser",
- "unicode-bidi",
- "winreg",
-]
-
-[[package]]
-name = "solidcraft-smlib"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "flate2",
- "log",
- "serde_json",
- "solidcore",
- "solidcore-ops",
- "solidcore-record",
- "solidcraft-geom",
- "solidcraft-kernel-services",
- "solidcraft-profile",
-]
-
-[[package]]
-name = "solidcraft-space-mouse"
-version = "0.69.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "solidcraft-testkit"
-version = "0.69.0"
-dependencies = [
- "rustix 1.1.6",
-]
-
-[[package]]
-name = "solidcraft-theme"
-version = "0.69.0"
-dependencies = [
- "egui",
- "serde",
- "serde_json",
- "solidcraft-color",
-]
-
-[[package]]
-name = "solidcraft-ui-egui"
-version = "0.69.0"
-dependencies = [
- "arboard",
- "cad-geom",
- "cad-values",
- "craft-plugin",
- "craft-plugin-wasm",
- "dhat",
- "ed25519-dalek",
- "eframe",
- "egui",
- "egui-wgpu",
- "flate2",
- "fontdb",
- "getrandom 0.2.17",
- "image",
- "log",
- "minisign-verify",
- "nix 0.31.3",
- "pollster 0.4.0",
- "proc-macro2",
- "quote",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "solidcraft-bookmarks",
- "solidcraft-color",
- "solidcraft-control",
- "solidcraft-control-egui",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-feature-cell-grid",
- "solidcraft-feature-drawing",
- "solidcraft-feature-forms",
- "solidcraft-feature-frames",
- "solidcraft-feature-weld",
- "solidcraft-gpu",
- "solidcraft-io",
- "solidcraft-kernel",
- "solidcraft-look",
- "solidcraft-space-mouse",
- "solidcraft-theme",
- "solidcraft-ui-intent",
- "solidcraft-ui-kit",
- "solidcraft-ui-registry",
- "solidcraft-ui-text",
- "solidcraft-ui-text-macros",
- "solidcraft-viewport",
- "solidcraft-viewport-egui",
- "solidcraft-viewport-gpu",
- "solidcraft-views",
- "solidcraft-window-gpu",
- "syn 2.0.119",
- "tiny-skia",
- "ttf-parser",
- "wat",
- "web-time",
- "winreg",
- "zip",
-]
-
-[[package]]
-name = "solidcraft-ui-intent"
-version = "0.69.0"
-dependencies = [
- "schemars",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-ui-kit"
-version = "0.69.0"
-dependencies = [
- "arboard",
- "egui",
- "egui-wgpu",
- "image",
- "log",
- "muda",
- "serde",
- "serde_json",
- "solidcraft-color",
- "solidcraft-icon-svg",
- "solidcraft-panel-layout",
- "solidcraft-space-mouse",
- "solidcraft-theme",
- "solidcraft-ui-intent",
- "solidcraft-ui-registry",
- "solidcraft-ui-text",
- "solidcraft-viewport-egui",
- "solidcraft-viewport-gpu",
- "solidcraft-window-gpu",
- "syn 2.0.119",
- "tiny-skia",
- "web-time",
-]
-
-[[package]]
-name = "solidcraft-ui-registry"
-version = "0.69.0"
-dependencies = [
- "egui",
-]
-
-[[package]]
-name = "solidcraft-ui-text"
-version = "0.69.0"
-dependencies = [
- "flate2",
- "log",
- "serde_json",
- "sys-locale",
- "unicode-bidi",
-]
-
-[[package]]
-name = "solidcraft-ui-text-macros"
-version = "0.69.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde_json",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "solidcraft-viewport"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "cad-mesh",
- "cad-values",
- "image",
- "serde",
- "serde_json",
- "solidcraft-color",
-]
-
-[[package]]
-name = "solidcraft-viewport-egui"
-version = "0.69.0"
-dependencies = [
- "egui",
- "egui-wgpu",
- "log",
- "solidcraft-viewport-gpu",
- "wgpu",
-]
-
-[[package]]
-name = "solidcraft-viewport-gpu"
-version = "0.69.0"
-dependencies = [
- "cad-mesh",
- "cad-values",
- "log",
- "naga",
- "pollster 0.4.0",
- "serde",
- "serde_json",
- "solidcraft-color",
- "solidcraft-viewport",
- "thiserror 2.0.21",
- "wgpu",
-]
-
-[[package]]
-name = "solidcraft-views"
-version = "0.69.0"
-dependencies = [
- "schemars",
- "serde",
- "serde_json",
- "solidcraft-viewport",
-]
-
-[[package]]
-name = "solidcraft-web"
-version = "0.69.0"
-dependencies = [
- "eframe",
- "egui",
- "js-sys",
- "log",
- "percent-encoding",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "solidcraft-control",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-look",
- "solidcraft-ui-egui",
- "solidcraft-ui-text",
- "solidcraft-viewport-gpu",
- "url",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "solidcraft-weld-curved"
-version = "0.69.0"
-dependencies = [
- "cad-geom",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-profile",
-]
-
-[[package]]
-name = "solidcraft-window-gpu"
-version = "0.69.0"
-dependencies = [
- "egui",
- "egui-wgpu",
- "egui-winit",
- "log",
- "pollster 0.4.0",
- "thiserror 2.0.21",
- "web-time",
- "wgpu",
- "winit",
-]
-
-[[package]]
 name = "spade"
 version = "2.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8316,13 +8316,13 @@ version = "0.69.0"
 dependencies = [
  "eframe",
  "egui",
+ "forma-look",
+ "forma-theme",
+ "forma-ui-intent",
+ "forma-ui-kit",
+ "forma-ui-text",
  "log",
  "serde_json",
- "solidcraft-look",
- "solidcraft-theme",
- "solidcraft-ui-intent",
- "solidcraft-ui-kit",
- "solidcraft-ui-text",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

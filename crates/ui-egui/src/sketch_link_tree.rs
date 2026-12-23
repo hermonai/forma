@@ -4,10 +4,10 @@
 //! is not current, an eye that hides it, and a menu to update, freeze, remove or break it. The
 //! rows read the stored document and run commands.
 
+use forma_engine::Sel;
+use forma_engine::sketch::{Link, LinkKind, LinkSource};
+use forma_theme::Tokens;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::sketch::{Link, LinkKind, LinkSource};
-use solidcraft_theme::Tokens;
 
 use crate::{
     SolveApp,
@@ -29,7 +29,7 @@ pub(crate) fn has_links(app: &SolveApp, sketch: u64) -> bool {
 /// A link's source in the interface language. The engine's `describe()` stays English (its text
 /// is part of command results and error messages); only this browser/history label is localized.
 fn source_label(app: &SolveApp, src: &LinkSource) -> String {
-    let locale = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+    let locale = forma_ui_text::Locale::for_language(&app.preferences.language);
     let name = |text: &str| locale.given_name(text);
     match src {
         LinkSource::Edge { body, .. } => {
@@ -127,14 +127,14 @@ fn source_label(app: &SolveApp, src: &LinkSource) -> String {
 fn label(app: &SolveApp, link: &Link) -> String {
     let what = source_label(app, &link.source);
     let mut label = match link.kind {
-        LinkKind::Intersect => format!("{}: {what}", solidcraft_ui_text::tr_label("Intersect")),
-        LinkKind::Include => format!("{}: {what}", solidcraft_ui_text::tr_label("Include 3D Geometry")),
+        LinkKind::Intersect => format!("{}: {what}", forma_ui_text::tr_label("Intersect")),
+        LinkKind::Include => format!("{}: {what}", forma_ui_text::tr_label("Include 3D Geometry")),
         _ => what,
     };
     if let Some(p) = &link.placement
         && !p.source.is_empty()
     {
-        label.push_str(&format!(" ({})", solidcraft_engine::doc::project::path_label(&app.session.doc, &p.source)));
+        label.push_str(&format!(" ({})", forma_engine::doc::project::path_label(&app.session.doc, &p.source)));
     }
     label
 }
@@ -175,7 +175,7 @@ fn entries(app: &SolveApp, sketch: u64) -> Vec<Entry> {
             let mut text = label(app, link);
             let state = status(app, sketch, link);
             if let Some(state) = state {
-                text.push_str(&format!(" — {}", solidcraft_ui_text::tr_label(state)));
+                text.push_str(&format!(" — {}", forma_ui_text::tr_label(state)));
             }
             let curves =
                 sk.link_curves(&link.id).into_iter().filter_map(|c| sk.curves.get(c)).map(|c| Sel::SketchCurve { id: c.id.clone(), sketch: None });
@@ -285,7 +285,7 @@ mod tests {
         let sk = h.app.session.doc.sketch(sketch).unwrap();
         let face_link = sk.link(&face).unwrap().clone();
         assert_eq!(label(&h.app, &face_link), "Face of Plate (A:2)");
-        let sketch_curve = solidcraft_engine::sketch::Link {
+        let sketch_curve = forma_engine::sketch::Link {
             id: "l_c4".into(),
             source: LinkSource::SketchCurve { sketch: 0, curve: "c4".into() },
             placement: None,
@@ -309,7 +309,7 @@ mod tests {
         assert_eq!(label(&h.app, &default_body), "Face of Body1");
 
         h.app.preferences.language = "zh".into();
-        let _scope = solidcraft_ui_text::scope("zh");
+        let _scope = forma_ui_text::scope("zh");
         assert_eq!(label(&h.app, &face_link), "Plate 的面 (A:2)");
         assert_eq!(label(&h.app, &sketch_curve), "草图曲线 c4");
         assert_eq!(label(&h.app, &lowercase_body), "plate 的面");
@@ -354,8 +354,8 @@ mod tests {
             let stored = h.app.session.doc.sketch(receiver).unwrap().link(link).unwrap();
             assert_eq!(stored.placement.as_ref().map(|p| p.source.clone()), expected);
             h.app.run("sketch.finish", json!({})).unwrap();
-            let mut reopened = solidcraft_engine::Session::default();
-            reopened.doc = solidcraft_engine::doc::format::read(&h.app.session.doc.to_json()).unwrap().into();
+            let mut reopened = forma_engine::Session::default();
+            reopened.doc = forma_engine::doc::format::read(&h.app.session.doc.to_json()).unwrap().into();
             reopened.refresh();
             let st = reopened.model.state();
             let l = st.sketch(receiver).unwrap().sketch.link(link).unwrap();
@@ -380,8 +380,7 @@ mod tests {
         h.app.run("sketch.finish", json!({})).unwrap();
         h.app.run("sketch.edit", json!({"sketch":sketch})).unwrap();
         let sk = h.app.session.doc.sketch(sketch).unwrap();
-        let victim =
-            sk.link_curves(&face).into_iter().find(|c| matches!(sk.curves[*c].kind, solidcraft_engine::sketch::CurveKind::Line { .. })).unwrap();
+        let victim = sk.link_curves(&face).into_iter().find(|c| matches!(sk.curves[*c].kind, forma_engine::sketch::CurveKind::Line { .. })).unwrap();
         let victim = sk.curves[victim].id.clone();
         let before = h.app.session.doc.to_json();
         crate::delete::request(&mut h.app, json!({"items":[{"type":"sketch_curve","id":victim},{"type":"feature","id":spare}]}));
@@ -393,8 +392,8 @@ mod tests {
         let sk = h.app.session.doc.sketch(sketch).unwrap();
         assert!(sk.curve_index(&victim).is_none());
         assert!(sk.link(&face).is_some(), "the remaining projection stays linked");
-        let mut reopened = solidcraft_engine::Session::default();
-        reopened.doc = solidcraft_engine::doc::format::read(&h.app.session.doc.to_json()).unwrap().into();
+        let mut reopened = forma_engine::Session::default();
+        reopened.doc = forma_engine::doc::format::read(&h.app.session.doc.to_json()).unwrap().into();
         reopened.refresh();
         assert!(reopened.doc.sketch(sketch).unwrap().link(&face).is_some());
         assert!(reopened.doc.sketch(sketch).unwrap().curve_index(&victim).is_none());
@@ -407,7 +406,7 @@ mod tests {
             h.app.run("sketch.edit", json!({"sketch":sketch})).unwrap();
             let sk = h.app.session.doc.sketch(sketch).unwrap();
             let victim =
-                sk.link_curves(&face).into_iter().find(|c| matches!(sk.curves[*c].kind, solidcraft_engine::sketch::CurveKind::Line { .. })).unwrap();
+                sk.link_curves(&face).into_iter().find(|c| matches!(sk.curves[*c].kind, forma_engine::sketch::CurveKind::Line { .. })).unwrap();
             let mut p = json!({"entities":[sk.curves[victim].id]});
             if let Some(policy) = policy {
                 p["preserve_projection_link"] = json!(policy);
@@ -471,7 +470,7 @@ mod tests {
     /// projections under their sketch, with its fold, as before; a second click takes them away.
     #[test]
     fn the_history_menu_option_lists_projections_under_their_sketch() {
-        use solidcraft_engine::panels::{ControlId, InstanceId};
+        use forma_engine::panels::{ControlId, InstanceId};
         let (mut h, sketch, face, edge, _) = harness();
         h.app.run("view.history_layout", json!({"dock":"left"})).unwrap();
         h.frames(6);

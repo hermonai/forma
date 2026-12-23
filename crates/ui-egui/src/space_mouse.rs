@@ -9,11 +9,11 @@
 
 use std::time::Duration;
 
-pub use solidcraft_space_mouse::ButtonSet;
+pub use forma_space_mouse::ButtonSet;
 
 use crate::SolveApp;
 
-pub use solidcraft_space_mouse::{AxisCalibration, Calibration, Kind, Settle};
+pub use forma_space_mouse::{AxisCalibration, Calibration, Kind, Settle};
 
 /// What a 3Dconnexion device reports at full deflection, in raw units, on every axis.
 pub const FULL_SCALE: i16 = 350;
@@ -61,9 +61,9 @@ pub struct Input {
     /// This frame's reading, before calibration.
     pub raw: Axes,
     /// The guided calibration while its window is open, and the device it is for.
-    pub calibrating: Option<(String, solidcraft_space_mouse::Wizard)>,
+    pub calibrating: Option<(String, forma_space_mouse::Wizard)>,
     /// Drops readings that have stopped changing close to the dead zone.
-    pub settle: solidcraft_space_mouse::Settle,
+    pub settle: forma_space_mouse::Settle,
     /// The buttons down as of the last frame, by number (3Dconnexion's button ids).
     pub buttons: ButtonSet,
     /// The buttons held past the long-press threshold as of the last frame, for a reader that tells
@@ -245,8 +245,8 @@ fn device_ids(device: &str) -> Option<(u16, u16)> {
 /// measured (`T`, `Esc`, `V1`; a symbol key in the user's language), else `Button 3`; a long press's
 /// row adds that it is held.
 pub fn button_name(device: &str, number: u8, long: bool) -> String {
-    use solidcraft_space_mouse::buttons::Printed;
-    let printed = device_ids(device).and_then(|(vendor, product)| solidcraft_space_mouse::buttons::printed(vendor, product, number));
+    use forma_space_mouse::buttons::Printed;
+    let printed = device_ids(device).and_then(|(vendor, product)| forma_space_mouse::buttons::printed(vendor, product, number));
     let printed = printed.map(|printed| match printed {
         Printed::Text(text) => text.to_owned(),
         Printed::Roll => tr!("ui.3d_mouse_view_roll").to_string(),
@@ -262,8 +262,8 @@ pub fn button_name(device: &str, number: u8, long: bool) -> String {
     }
 }
 
-fn job_of(action: solidcraft_space_mouse::buttons::Action) -> Option<ButtonJob> {
-    use solidcraft_space_mouse::buttons::Action;
+fn job_of(action: forma_space_mouse::buttons::Action) -> Option<ButtonJob> {
+    use forma_space_mouse::buttons::Action;
     Some(match action {
         Action::Menu => ButtonJob::Settings,
         Action::Fit => ButtonJob::View("fit".into()),
@@ -293,16 +293,16 @@ fn measured_ids(device: &str) -> Option<(u16, u16)> {
     (ids != (0x256f, 0xc633) || device.starts_with("smed ")).then_some(ids)
 }
 
-/// The printed keys' jobs on a device we have measured (`solidcraft_space_mouse::buttons`), from
+/// The printed keys' jobs on a device we have measured (`forma_space_mouse::buttons`), from
 /// its key (`hid 046d:c62b`, `web 046d:c62b`, `smed 256f:c633`). Only a key with vendor and product
 /// ids gets them: the `spacenavd` and `3dxware` keys carry no ids, and spacenavd numbers its buttons
 /// from 0, not by 3Dconnexion's ids as the table does. Keys with no job here (Roll, the rotation
 /// lock, which a driver that keeps one handles itself) start empty, and so does an Enterprise read
 /// without smed (`measured_ids`).
-/// The SpaceMouse Enterprise read through smed also starts with SolidCraft's commands on its keys
+/// The SpaceMouse Enterprise read through smed also starts with FORMA's commands on its keys
 /// 1–12 (`ENTERPRISE_COMMANDS`).
 pub fn default_button_jobs(device: &str) -> std::collections::BTreeMap<u8, ButtonJob> {
-    let table = measured_ids(device).and_then(|(vendor, product)| solidcraft_space_mouse::buttons::defaults(vendor, product));
+    let table = measured_ids(device).and_then(|(vendor, product)| forma_space_mouse::buttons::defaults(vendor, product));
     let mut jobs: std::collections::BTreeMap<u8, ButtonJob> =
         table.unwrap_or_default().into_iter().filter_map(|(number, action)| Some((number, job_of(action)?))).collect();
     if device.starts_with("smed ") && device_ids(device) == Some(ENTERPRISE) {
@@ -314,10 +314,10 @@ pub fn default_button_jobs(device: &str) -> std::collections::BTreeMap<u8, Butto
 /// The SpaceMouse Enterprise's vendor and product ids.
 const ENTERPRISE: (u16, u16) = (0x256f, 0xc633);
 
-/// SolidCraft's commands on the SpaceMouse Enterprise's keys 1–12 read through smed, by button
+/// FORMA's commands on the SpaceMouse Enterprise's keys 1–12 read through smed, by button
 /// number (13 to 22 are printed "1" to "10", 77 and 78 "11" and "12"). 3Dconnexion's driver gives
-/// these keys a job per application, so they are SolidCraft's choice rather than a measurement
-/// (`solidcraft_space_mouse::buttons` holds those): the display's top row sketches, its bottom row
+/// these keys a job per application, so they are FORMA's choice rather than a measurement
+/// (`forma_space_mouse::buttons` holds those): the display's top row sketches, its bottom row
 /// models, and 11 and 12 undo and redo. The views have keys of their own (T, R, F, ISO, Fit).
 const ENTERPRISE_COMMANDS: &[(u8, &str)] = &[
     (13, "sketch.create"),
@@ -338,12 +338,12 @@ const ENTERPRISE_COMMANDS: &[(u8, &str)] = &[
 /// measured on it, with or without a job. None for a device we haven't measured, or for an
 /// Enterprise read without smed (`measured_ids`), whose buttons show once pressed, as before.
 pub fn known_buttons(device: &str) -> Vec<u8> {
-    measured_ids(device).map(|(vendor, product)| solidcraft_space_mouse::buttons::measured(vendor, product)).unwrap_or_default()
+    measured_ids(device).map(|(vendor, product)| forma_space_mouse::buttons::measured(vendor, product)).unwrap_or_default()
 }
 
 /// The measured long-press jobs of `device` (the Enterprise's T, R and F give the opposite views).
 pub fn default_long_button_jobs(device: &str) -> std::collections::BTreeMap<u8, ButtonJob> {
-    let table = measured_ids(device).and_then(|(vendor, product)| solidcraft_space_mouse::buttons::long_defaults(vendor, product));
+    let table = measured_ids(device).and_then(|(vendor, product)| forma_space_mouse::buttons::long_defaults(vendor, product));
     table.unwrap_or_default().into_iter().filter_map(|(number, action)| Some((number, job_of(action)?))).collect()
 }
 
@@ -514,18 +514,18 @@ pub(crate) fn run_button_job(app: &mut SolveApp, job: &ButtonJob, modifiers: egu
 /// The display greys what this is false for, so it shows what the keys do.
 pub fn job_runs_now(app: &SolveApp, job: &ButtonJob) -> bool {
     match job {
-        ButtonJob::Command(id) => solidcraft_engine::find_command(id).is_some_and(|c| command_runs_now(app, c)),
+        ButtonJob::Command(id) => forma_engine::find_command(id).is_some_and(|c| command_runs_now(app, c)),
         ButtonJob::Settings | ButtonJob::View(_) | ButtonJob::Key(_) => true,
     }
 }
 
 /// Whether `command` would start now: the engine allows it in the current state, the check that
-/// decides whether the toolbar shows it enabled ([`solidcraft_engine::CommandSpec::allowed`]).
-fn command_runs_now(app: &SolveApp, command: &solidcraft_engine::CommandSpec) -> bool {
+/// decides whether the toolbar shows it enabled ([`forma_engine::CommandSpec::allowed`]).
+fn command_runs_now(app: &SolveApp, command: &forma_engine::CommandSpec) -> bool {
     command.allowed(&app.session).is_ok()
 }
 
-/// The commands of `watched` that would not start now, in the order given: one SolidCraft does not
+/// The commands of `watched` that would not start now, in the order given: one FORMA does not
 /// know, a planned one (it never runs), or one the engine does not let start in the current state
 /// ([`command_runs_now`], the toolbar's check). A device app on the navigation bridge names the
 /// commands on its keys and greys these.
@@ -533,7 +533,7 @@ pub fn commands_not_running_now<'a>(app: &SolveApp, watched: &'a [String]) -> Ve
     watched
         .iter()
         .map(String::as_str)
-        .filter(|id| !solidcraft_engine::find_command(id).is_some_and(|command| command.planned.is_none() && command_runs_now(app, command)))
+        .filter(|id| !forma_engine::find_command(id).is_some_and(|command| command.planned.is_none() && command_runs_now(app, command)))
         .collect()
 }
 
@@ -544,7 +544,7 @@ fn is_modifier_job(job: &ButtonJob) -> bool {
 
 /// 3DxWare turns a 3D mouse's side buttons into mouse-button clicks or menus for programs it has
 /// no profile for (its keyboard and mouse emulation, as it does for the wheel; #1380, #25764).
-/// While a SpaceMouse button with a non-modifier SolidCraft job is active and for [`WHEEL_QUIET_S`]
+/// While a SpaceMouse button with a non-modifier FORMA job is active and for [`WHEEL_QUIET_S`]
 /// after, drop emulated secondary, middle, and extra pointer-button events so the button runs its
 /// mapped job only without also opening a context or radial menu. Held modifier buttons
 /// (`Shift`, `Ctrl`, `Alt`) and real mouse buttons already held down keep their pointer events.
@@ -717,7 +717,7 @@ pub fn calibrated(axes: Axes, calibration: Option<Calibration>) -> Axes {
 /// frame's: a lean held still near rest drops to 0 ([`Settle`]). Any other reading as it is.
 fn settled(axes: Axes, calibration: Option<Calibration>, settle: &mut Settle, seconds: f64) -> Axes {
     match calibration {
-        Some(calibration) if calibration.kind == solidcraft_space_mouse::Kind::ReturnToCenter => settle.filter(axes.into(), seconds).into(),
+        Some(calibration) if calibration.kind == forma_space_mouse::Kind::ReturnToCenter => settle.filter(axes.into(), seconds).into(),
         _ => axes,
     }
 }
@@ -781,7 +781,7 @@ pub(crate) fn stories(language: &str, mapping: Option<DriverMapping>, source: [u
         let row = source.iter().position(|&s| s == motion);
         motion_story(mapping, source, motion)
             .zip(row)
-            .map(|(label, row)| solidcraft_ui_text::Locale::for_language(language).format(label, &[("n", &(row + 1).to_string())]))
+            .map(|(label, row)| forma_ui_text::Locale::for_language(language).format(label, &[("n", &(row + 1).to_string())]))
             .unwrap_or_default()
     })
 }
@@ -1154,9 +1154,9 @@ mod tests {
     use super::*;
     use crate::Services;
     use cad_geom::det::DetMath;
-    use solidcraft_engine::Session;
-    use solidcraft_engine::geom::prelude::*;
-    use solidcraft_viewport::Camera;
+    use forma_engine::Session;
+    use forma_engine::geom::prelude::*;
+    use forma_viewport::Camera;
 
     /// The camera math the page applies the motion with (`navigation::device`): `sketch` keeps
     /// the orientation, as editing a sketch does.
@@ -1186,7 +1186,7 @@ mod tests {
     /// same readings as a kept value end the step.
     #[test]
     fn the_calibration_window_is_told_whether_the_reading_is_fresh() {
-        use solidcraft_space_mouse::{Kind, Stage, Wizard};
+        use forma_space_mouse::{Kind, Stage, Wizard};
         for (retained, step_done) in [(false, false), (true, true)] {
             let mut app = app();
             app.space_mouse.device = Some("hid 046d:c62b".into());
@@ -1339,7 +1339,7 @@ mod tests {
     /// false".
     #[test]
     fn a_button_set_to_show_hide_toggles_the_selected_body() {
-        use solidcraft_engine::Sel;
+        use forma_engine::Sel;
         let device = "hid 046d:c62b";
         let mut app = app();
         app.space_mouse.device = Some(device.into());
@@ -1441,7 +1441,7 @@ mod tests {
         raw.events.iter().filter(|e| matches!(e, egui::Event::Key { key: k, pressed: true, .. } if *k == key)).count()
     }
 
-    /// The Enterprise read through smed starts with SolidCraft's commands on its keys 1–12, each a
+    /// The Enterprise read through smed starts with FORMA's commands on its keys 1–12, each a
     /// command the app has, by the key printed on it; no other device or reader gets them.
     #[test]
     fn an_enterprise_through_smed_starts_with_commands_on_keys_1_to_12() {
@@ -1456,7 +1456,7 @@ mod tests {
         assert_eq!(printed("11"), command("edit.undo"));
         assert_eq!(printed("12"), command("edit.redo"));
         for &(number, id) in ENTERPRISE_COMMANDS {
-            assert!(solidcraft_engine_app::find_command(id).is_some(), "{id} is a command");
+            assert!(forma_engine_app::find_command(id).is_some(), "{id} is a command");
             assert!(button_name("smed 256f:c633", number, false).parse::<u8>().is_ok_and(|key| (1..=12).contains(&key)), "{number}");
         }
         for device in ["hid 256f:c633", "web 256f:c633", "hid 046d:c62b", "smed 046d:c62b", "spacenavd"] {
@@ -1486,7 +1486,7 @@ mod tests {
     /// A command job runs only when the engine lets its command start now; the other jobs always do.
     #[test]
     fn a_job_runs_now_unless_its_command_cannot_start() {
-        let app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let app = SolveApp::new(forma_engine::Session::default(), crate::Services::default());
         assert!(!job_runs_now(&app, &ButtonJob::Command("sketch.line".into())), "no sketch is open");
         assert!(job_runs_now(&app, &ButtonJob::Command("edit.undo".into())), "the engine lets Undo start");
         assert!(!job_runs_now(&app, &ButtonJob::Command("no.such.command".into())));
@@ -1496,13 +1496,13 @@ mod tests {
     }
 
     /// Of the commands a device app names, the ones that would not start now: the sketch tools
-    /// without a sketch, an id SolidCraft does not know and a planned command; not one that can
+    /// without a sketch, an id FORMA does not know and a planned command; not one that can
     /// start, also when no ribbon shows it.
     #[test]
     fn the_commands_not_running_now_are_the_named_ones_a_key_would_not_run() {
-        let app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
-        let specs = solidcraft_engine::command_specs();
-        let off_ribbon = |command: &&solidcraft_engine::CommandSpec| command.tab.is_empty() && crate::workspace::destination(command).is_none();
+        let app = SolveApp::new(forma_engine::Session::default(), crate::Services::default());
+        let specs = forma_engine::command_specs();
+        let off_ribbon = |command: &&forma_engine::CommandSpec| command.tab.is_empty() && crate::workspace::destination(command).is_none();
         let hidden_runs = specs.iter().find(|c| off_ribbon(c) && c.planned.is_none() && command_runs_now(&app, c)).map(|c| c.id);
         let planned = specs.iter().find(|c| c.planned.is_some()).map(|c| c.id);
         let mut watched: Vec<String> = ["sketch.line", "edit.undo", "no.such.command", "sketch.line"].map(String::from).to_vec();
@@ -1511,7 +1511,7 @@ mod tests {
         let mut want = vec!["sketch.line", "no.such.command", "sketch.line"];
         want.extend(planned);
         assert_eq!(off, want, "in the order named, each as often as named");
-        for id in off.iter().filter(|id| solidcraft_engine::find_command(id).is_some_and(|c| c.planned.is_none())) {
+        for id in off.iter().filter(|id| forma_engine::find_command(id).is_some_and(|c| c.planned.is_none())) {
             assert!(!job_runs_now(&app, &ButtonJob::Command((*id).into())), "{id}: a key would not run it either");
         }
         assert!(commands_not_running_now(&app, &[]).is_empty());
@@ -1551,7 +1551,7 @@ mod tests {
             assert!(default_button_jobs(direct).is_empty() && default_long_button_jobs(direct).is_empty(), "{direct}");
         }
         // Each view job is one the camera knows (the ISO key turns the view isometric).
-        assert_eq!(solidcraft_viewport::StandardView::parse("iso"), Some(solidcraft_viewport::StandardView::Iso));
+        assert_eq!(forma_viewport::StandardView::parse("iso"), Some(forma_viewport::StandardView::Iso));
         let long = default_long_button_jobs(device);
         assert_eq!(long, [(3, view("bottom")), (5, view("left")), (6, view("back"))].into());
         assert!(default_long_button_jobs("hid 046d:c62b").is_empty(), "a device without long presses has no long jobs");
@@ -1600,16 +1600,10 @@ mod tests {
         let (direct, smed) = ("hid 256f:c633", "smed 256f:c633");
         let mut prefs = crate::prefs::Prefs::default();
         assert!(!adopt_direct_settings(&mut prefs, smed), "nothing saved, nothing to carry over");
-        let calibration = solidcraft_space_mouse::Calibration {
+        let calibration = forma_space_mouse::Calibration {
             dead_zone_share: 0.07,
-            kind: solidcraft_space_mouse::Kind::ReturnToCenter,
-            axes: std::array::from_fn(|source| solidcraft_space_mouse::AxisCalibration {
-                source,
-                reversed: false,
-                rest: 3,
-                dead_zone: 9,
-                full: [340; 2],
-            }),
+            kind: forma_space_mouse::Kind::ReturnToCenter,
+            axes: std::array::from_fn(|source| forma_space_mouse::AxisCalibration { source, reversed: false, rest: 3, dead_zone: 9, full: [340; 2] }),
         };
         prefs.space_mouse_calibrations.insert(direct.into(), calibration);
         prefs.space_mouse_buttons.insert(direct.into(), [(3, ButtonJob::View("front".into()))].into());
@@ -1662,7 +1656,7 @@ mod tests {
         }
         // Its own calibration is kept too; only what it lacks carries over.
         let (direct_pro, smed_pro) = ("hid 046d:c62b", "smed 046d:c62b");
-        let own = solidcraft_space_mouse::Calibration { dead_zone_share: 0.2, ..calibration };
+        let own = forma_space_mouse::Calibration { dead_zone_share: 0.2, ..calibration };
         prefs.space_mouse_calibrations.insert(direct_pro.into(), calibration);
         prefs.space_mouse_buttons.insert(direct_pro.into(), [(1, ButtonJob::Settings)].into());
         prefs.space_mouse_calibrations.insert(smed_pro.into(), own);
@@ -2109,8 +2103,8 @@ mod tests {
     fn only_a_calibrated_cap_settles() {
         let axes = std::array::from_fn(|source| AxisCalibration { source, reversed: false, rest: 0, dead_zone: 0, full: [350; 2] });
         let calibration = |kind| Calibration { dead_zone_share: 0.0, kind, axes };
-        assert!(!still_moving_after_a_steady_lean(Some(calibration(solidcraft_space_mouse::Kind::ReturnToCenter))), "a leaning hand on a cap");
-        assert!(still_moving_after_a_steady_lean(Some(calibration(solidcraft_space_mouse::Kind::Trackball))), "a slow steady roll");
+        assert!(!still_moving_after_a_steady_lean(Some(calibration(forma_space_mouse::Kind::ReturnToCenter))), "a leaning hand on a cap");
+        assert!(still_moving_after_a_steady_lean(Some(calibration(forma_space_mouse::Kind::Trackball))), "a slow steady roll");
         assert!(still_moving_after_a_steady_lean(None), "a device read as it reports");
     }
 
@@ -2122,7 +2116,7 @@ mod tests {
         let axes = std::array::from_fn(|source| AxisCalibration { source, reversed: false, rest: 0, dead_zone: 0, full: [350; 2] });
         app.preferences
             .space_mouse_calibrations
-            .insert("hid 046d:c62b".into(), Calibration { dead_zone_share: 0.0, kind: solidcraft_space_mouse::Kind::ReturnToCenter, axes });
+            .insert("hid 046d:c62b".into(), Calibration { dead_zone_share: 0.0, kind: forma_space_mouse::Kind::ReturnToCenter, axes });
         let lean = Axes { translation: [60, 0, 0], rotation: [0; 3] };
         for _ in 0..30 {
             frame(&mut app, &ctx, DriverMapping::default(), lean, 0.02);
@@ -2141,7 +2135,7 @@ mod tests {
         app.space_mouse.device = Some("hid 046d:c62b".into());
         let ctx = window(true);
         let axes = std::array::from_fn(|source| AxisCalibration { source, reversed: false, rest: 0, dead_zone: 0, full: [350; 2] });
-        let calibration = Calibration { dead_zone_share: 0.0, kind: solidcraft_space_mouse::Kind::ReturnToCenter, axes };
+        let calibration = Calibration { dead_zone_share: 0.0, kind: forma_space_mouse::Kind::ReturnToCenter, axes };
         app.preferences.space_mouse_calibrations.insert("hid 046d:c62b".into(), calibration);
         let device = app.space_mouse.device.clone();
         let lean = Axes { translation: [14, 0, 0], rotation: [0; 3] };
@@ -2220,7 +2214,7 @@ mod tests {
     #[test]
     fn a_calibrated_reading_has_only_its_calibrations_dead_zone() {
         let axes = std::array::from_fn(|source| AxisCalibration { source, reversed: false, rest: 0, dead_zone: 12, full: [350; 2] });
-        let calibration = Calibration { dead_zone_share: 0.0, kind: solidcraft_space_mouse::Kind::ReturnToCenter, axes };
+        let calibration = Calibration { dead_zone_share: 0.0, kind: forma_space_mouse::Kind::ReturnToCenter, axes };
         assert_eq!(reading_dead_zone(Some(calibration), Some("hid 046d:c62b")), 0.0);
         assert_eq!(reading_dead_zone(None, Some("hid 046d:c62b")), DEAD_ZONE);
         // A device app's motion is placed past the dead zone, so its calibration keeps it.
@@ -2468,9 +2462,9 @@ mod tests {
 
     /// A homemade device that sends push forward/back as its fifth axis, the other way round, at
     /// ten times 3Dconnexion's range.
-    fn homemade() -> solidcraft_space_mouse::Calibration {
-        let axis = |source, reversed| solidcraft_space_mouse::AxisCalibration { source, reversed, rest: 0, dead_zone: 0, full: [3500; 2] };
-        solidcraft_space_mouse::Calibration {
+    fn homemade() -> forma_space_mouse::Calibration {
+        let axis = |source, reversed| forma_space_mouse::AxisCalibration { source, reversed, rest: 0, dead_zone: 0, full: [3500; 2] };
+        forma_space_mouse::Calibration {
             dead_zone_share: 0.0,
             kind: Default::default(),
             axes: [axis(0, false), axis(4, true), axis(2, false), axis(3, false), axis(1, false), axis(5, false)],
@@ -2506,8 +2500,8 @@ mod tests {
         crate::space_mouse_calibration::start(&mut app);
         // It asks what kind of device it is first.
         let Some((_, wizard)) = &mut app.space_mouse.calibrating else { panic!("calibration didn't start") };
-        assert_eq!(wizard.stage(), solidcraft_space_mouse::Stage::Choose);
-        wizard.choose(solidcraft_space_mouse::Kind::ReturnToCenter);
+        assert_eq!(wizard.stage(), forma_space_mouse::Stage::Choose);
+        wizard.choose(forma_space_mouse::Kind::ReturnToCenter);
         let before = app.cam;
         assert!(!frame(&mut app, &ctx, DriverMapping::default(), PUSH, 0.02));
         assert_eq!(app.cam, before);
@@ -2733,7 +2727,7 @@ mod tests {
         app.preferences.space_mouse_axis_source = [0, 2, 1, 3, 4, 5];
         crate::space_mouse_calibration::start(&mut app);
         // The calibration asks what kind of device it is first.
-        app.space_mouse.calibrating.as_mut().unwrap().1.choose(solidcraft_space_mouse::Kind::ReturnToCenter);
+        app.space_mouse.calibrating.as_mut().unwrap().1.choose(forma_space_mouse::Kind::ReturnToCenter);
         let feed = |app: &mut SolveApp, axes: Axes, seconds: f64| {
             for _ in 0..(seconds / 0.02).round() as usize {
                 frame(app, &ctx, DriverMapping::default(), axes, 0.02);
@@ -2742,7 +2736,7 @@ mod tests {
         feed(&mut app, Axes::default(), 1.6);
         // And a hand resting on the cap, before the steps.
         feed(&mut app, Axes::default(), 2.6);
-        for step in solidcraft_space_mouse::STEPS {
+        for step in forma_space_mouse::STEPS {
             let mut raw = [0_i16; 6];
             raw[step.axis] = if step.positive { 300 } else { -300 };
             feed(&mut app, raw.into(), 0.5);
@@ -2899,7 +2893,7 @@ mod tests {
         let target = |app: &SolveApp| app.cam_anim.map_or(app.cam, |a| a.to);
         assert_eq!(target(&app), target(&key), "the same view as the key's");
         let mut top = Camera::default();
-        top.set_view(solidcraft_viewport::StandardView::Top);
+        top.set_view(forma_viewport::StandardView::Top);
         assert_eq!((target(&app).yaw, target(&app).pitch), (top.yaw, top.pitch));
         // Names it doesn't know are no view, nor is a window without focus.
         let still = app.cam;

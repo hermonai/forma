@@ -1,9 +1,9 @@
 //! Contracts for managing the windows of the active design. The command engine validates the
 //! request. A host with design tabs applies it and returns the resulting window state.
 
+use forma_views::{CardHeaders, InterfaceSize, TopBar, WindowOptions};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use solidcraft_views::{CardHeaders, InterfaceSize, TopBar, WindowOptions};
 
 /// The destination can be a new pop-out or the id of an open window.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, JsonSchema)]

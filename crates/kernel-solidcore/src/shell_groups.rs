@@ -1,8 +1,8 @@
 //! Shared direction normalisation.
 
+use forma_geom::Aabb3;
+use forma_geom::prelude::*;
 use solidcore_record::Vec3;
-use solidcraft_geom::Aabb3;
-use solidcraft_geom::prelude::*;
 
 pub(crate) fn unit(v: Vec3) -> Option<Vec3> {
     let scale = v.x.abs().max(v.y.abs()).max(v.z.abs());

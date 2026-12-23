@@ -1,7 +1,7 @@
 //! Saved-job adapters. HDR payloads are captured by the engine; paths and body identities stay local.
-use solidcraft_engine::doc::render_resources::{CpuHdrEnvironment, GpuHdrEnvironment};
-use solidcraft_engine::doc::render_settings::{CpuJob, GpuJob, RenderJob, RenderSetup, SkyEnvironment};
-use solidcraft_engine::render::job::{AreaLights, RaytraceEnvironmentOptions, RaytraceOptions, StudioLighting};
+use forma_engine::doc::render_resources::{CpuHdrEnvironment, GpuHdrEnvironment};
+use forma_engine::doc::render_settings::{CpuJob, GpuJob, RenderJob, RenderSetup, SkyEnvironment};
+use forma_engine::render::job::{AreaLights, RaytraceEnvironmentOptions, RaytraceOptions, StudioLighting};
 
 use super::{ImageMethod, cpu, hdr, materials, studio};
 use crate::SolveApp;
@@ -52,11 +52,11 @@ pub(super) fn snapshot(app: &SolveApp) -> Result<RenderSetup, String> {
 
 /// Validate a prospective lens edit without changing the live draft first. In particular,
 /// removing an authored lens remains possible after navigating to orthographic.
-pub(super) fn snapshot_with_lens(app: &SolveApp, lens: Option<solidcraft_engine::render::job::ThinLens>) -> Result<RenderSetup, String> {
+pub(super) fn snapshot_with_lens(app: &SolveApp, lens: Option<forma_engine::render::job::ThinLens>) -> Result<RenderSetup, String> {
     snapshot_with_lens_override(app, Some(lens))
 }
 
-fn snapshot_with_lens_override(app: &SolveApp, lens: Option<Option<solidcraft_engine::render::job::ThinLens>>) -> Result<RenderSetup, String> {
+fn snapshot_with_lens_override(app: &SolveApp, lens: Option<Option<forma_engine::render::job::ThinLens>>) -> Result<RenderSetup, String> {
     cpu::validate_progressive_image(app)?;
     if has_unportable_bindings(app) {
         return Err(tr!(app, "render.setup_runtime_unsupported").to_string());
@@ -467,7 +467,7 @@ fn load_values(view: &mut super::ViewState, setup: RenderSetup) {
 /// group can skip undone IDs in `start..later.next_id`; require the highest allocated ID to belong
 /// to a newly allocated parameter group (possibly deleted before refresh) and every newly added group in the span to be absent in
 /// `earlier`, while still rejecting unrelated `next_id` advances.
-fn group_only_next_id_change(source: &solidcraft_engine::doc::Document, current: &solidcraft_engine::doc::Document) -> bool {
+fn group_only_next_id_change(source: &forma_engine::doc::Document, current: &forma_engine::doc::Document) -> bool {
     let (earlier, later) = match source.next_id.cmp(&current.next_id) {
         std::cmp::Ordering::Equal => return true,
         std::cmp::Ordering::Less => (source, current),
@@ -497,7 +497,7 @@ fn group_only_next_id_change(source: &solidcraft_engine::doc::Document, current:
 /// Compare the complete authoring source, excluding saved Render settings, drawings, review
 /// pictures and user parameter groups.
 /// Stable body labels alone do not prove that geometry or its material is unchanged.
-pub(super) fn same_model_source(app: &SolveApp, document: &std::sync::Weak<solidcraft_engine::doc::Document>) -> bool {
+pub(super) fn same_model_source(app: &SolveApp, document: &std::sync::Weak<forma_engine::doc::Document>) -> bool {
     if app.session.model.is_stale() {
         return false;
     }
@@ -509,7 +509,7 @@ pub(super) fn same_model_source(app: &SolveApp, document: &std::sync::Weak<solid
     // deleted features only label error messages.
     macro_rules! compare_authoring_fields {
         ($($field:ident),* $(,)?) => {{
-            let solidcraft_engine::doc::Document {
+            let forma_engine::doc::Document {
                 render: _,
                 drawings: _,
                 markup_images: _,
@@ -594,10 +594,10 @@ pub(super) fn same_model_source(app: &SolveApp, document: &std::sync::Weak<solid
 
 /// A single refresh's source comparisons. Targets are still checked per binding.
 #[derive(Default)]
-pub(super) struct SourceCache(Vec<(std::sync::Weak<solidcraft_engine::doc::Document>, bool)>);
+pub(super) struct SourceCache(Vec<(std::sync::Weak<forma_engine::doc::Document>, bool)>);
 
 impl SourceCache {
-    pub(super) fn same_model_source(&mut self, app: &SolveApp, document: &std::sync::Weak<solidcraft_engine::doc::Document>) -> bool {
+    pub(super) fn same_model_source(&mut self, app: &SolveApp, document: &std::sync::Weak<forma_engine::doc::Document>) -> bool {
         if let Some((_, same)) = self.0.iter().find(|(source, _)| std::sync::Weak::ptr_eq(source, document)) {
             return *same && !app.session.model.is_stale() && document.upgrade().is_some();
         }

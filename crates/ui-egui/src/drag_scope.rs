@@ -4,8 +4,8 @@
 //! moves, free or jointed, and the drag draws a selection box as a drag from empty space does.
 //! The window keeps the choice for the session, as it keeps the selection mode.
 
-use solidcraft_engine::doc::joints::ReachScope;
-use solidcraft_engine::schema::drag_scope::DragScope;
+use forma_engine::doc::joints::ReachScope;
+use forma_engine::schema::drag_scope::DragScope;
 
 use crate::SolveApp;
 

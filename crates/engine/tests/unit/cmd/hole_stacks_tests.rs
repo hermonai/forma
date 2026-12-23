@@ -1,8 +1,8 @@
 //! Tests for `inspect.hole_stacks`: holes that line up through touching bodies. The expected
 //! values are derived by hand from each fixture's geometry.
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -341,7 +341,7 @@ fn a_hole_near_a_sheet_metal_bend_is_still_a_bore() {
 /// are found as before.
 #[test]
 fn a_mesh_body_is_listed_as_not_checked() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-hole-stacks-mesh-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-hole-stacks-mesh-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("plate.stl");

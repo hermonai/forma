@@ -10,9 +10,9 @@
 //! The pick goes into the frame of the body under it as Rebuild Surface's do (`frames`), and the
 //! moves are displacements in that body's frame.
 
+use forma_doc::{BodyName, EditFaceBase, EditField, EditKnots, FacePick, FeatureKind, NetCounts};
+use forma_kernel::api::record::Vec3;
 use serde_json::Value;
-use solidcraft_doc::{BodyName, EditFaceBase, EditField, EditKnots, FacePick, FeatureKind, NetCounts};
-use solidcraft_kernel::api::record::Vec3;
 
 use super::CommandSpec;
 use super::features::add_feature;
@@ -91,7 +91,7 @@ pub(super) fn edit_face(s: &mut Session, p: &Value) -> Result<Value> {
 fn edit_picked(
     s: &mut Session,
     p: &Value,
-    (model_name, at, mb, fi): (String, Vec3, solidcraft_doc::ModelBody, usize),
+    (model_name, at, mb, fi): (String, Vec3, forma_doc::ModelBody, usize),
     moves: &[crate::kernel::nets::PointMove],
     locks: crate::kernel::nets::FieldLocks,
 ) -> Result<Value> {
@@ -122,7 +122,7 @@ fn edit_picked(
     let mut out = add_feature(s, p, kind)?;
     let after = s.model.state();
     let edited = after.body(&model_name).ok_or_else(|| bad(cmd, format!("no body `{model_name}` after the edit")))?;
-    let names = solidcraft_doc::naming::face_names(edited);
+    let names = forma_doc::naming::face_names(edited);
     let json = |v: serde_json::Result<Value>| v.map_err(|e| EngineError::Other(e.to_string()));
     if let Some(o) = out.as_object_mut() {
         o.insert("body".into(), Value::String(model_name));
@@ -213,8 +213,8 @@ fn open_in_form(s: &mut Session, p: &Value) -> Result<Value> {
         profile: None,
         matching: None,
         placement: frame.clone(),
-        cage: solidcraft_feature_forms::Cage { points, faces, ..Default::default() },
-        parameters: solidcraft_feature_forms::primitives::Parameters { kind: "face".into(), ..Default::default() },
+        cage: forma_feature_forms::Cage { points, faces, ..Default::default() },
+        parameters: forma_feature_forms::primitives::Parameters { kind: "face".into(), ..Default::default() },
         symmetry: None,
         hierarchy: None,
         frozen: Default::default(),
@@ -284,8 +284,8 @@ pub(super) fn finish_in_form(s: &mut Session, name: Option<&Value>) -> Result<Va
     let locks = field_locks(params.get("locks")).ok_or_else(|| bad("form.prototype.commit", LOCKS))?;
     let model = s.model.state();
     let mb = model.body(&body).ok_or_else(|| bad("form.prototype.commit", format!("no body `{body}`")))?.clone();
-    let fi = solidcraft_doc::appearance::one_face_at(&mb, at)
-        .map_err(|held| bad("form.prototype.commit", solidcraft_doc::appearance::one_face_problem(&body, at, &held)))?;
+    let fi = forma_doc::appearance::one_face_at(&mb, at)
+        .map_err(|held| bad("form.prototype.commit", forma_doc::appearance::one_face_problem(&body, at, &held)))?;
     let reply = edit_picked(s, &params, (body, at, mb, fi), &moves, locks)?;
     s.forms_prototype = None;
     Ok(reply)
@@ -299,10 +299,10 @@ pub(super) fn picked_face(
     cmd: &str,
     body: Option<&str>,
     face: &RebuildFace,
-) -> Result<((String, Vec3, solidcraft_doc::ModelBody, usize), String)> {
+) -> Result<((String, Vec3, forma_doc::ModelBody, usize), String)> {
     let world = s.world_state()?;
     let model = s.model.state();
-    let scoped = |b: &solidcraft_doc::ModelBody| body.is_none_or(|n| b.name == n || b.definition_name() == n);
+    let scoped = |b: &forma_doc::ModelBody| body.is_none_or(|n| b.name == n || b.definition_name() == n);
     if let Some(name) = body
         && !world.bodies.iter().any(&scoped)
     {
@@ -334,22 +334,21 @@ pub(super) fn picked_face(
                 (b.definition_name().to_owned(), own, b.name.clone())
             }
             RebuildFace::Name(name) => {
-                let hit = solidcraft_doc::naming::locate_one(&model, body, name).map_err(|why| bad(cmd, why))?;
+                let hit = forma_doc::naming::locate_one(&model, body, name).map_err(|why| bad(cmd, why))?;
                 let b = model.bodies.get(hit.body).ok_or_else(|| bad(cmd, format!("no face is named `{name}`")))?;
-                let at = solidcraft_doc::naming::named_face_point(&model, Some(b.name.as_str()), name).map_err(|why| bad(cmd, why))?;
+                let at = forma_doc::naming::named_face_point(&model, Some(b.name.as_str()), name).map_err(|why| bad(cmd, why))?;
                 (b.name.clone(), at, b.name.clone())
             }
         }
     };
     let mb = model.body(&model_name).ok_or_else(|| bad(cmd, format!("no body `{model_name}`")))?.clone();
-    let fi = solidcraft_doc::appearance::one_face_at(&mb, at)
-        .map_err(|held| bad(cmd, solidcraft_doc::appearance::one_face_problem(&model_name, at, &held)))?;
+    let fi = forma_doc::appearance::one_face_at(&mb, at).map_err(|held| bad(cmd, forma_doc::appearance::one_face_problem(&model_name, at, &held)))?;
     Ok(((model_name, at, mb, fi), shown))
 }
 
 /// An analytic face (plane, cylinder, cone, sphere, torus) is edited only after Convert to
 /// freeform (`freeform: true`), never converted behind the user's back.
-fn needs_freeform(cmd: &str, mb: &solidcraft_doc::ModelBody, face: usize, freeform: bool) -> Result<()> {
+fn needs_freeform(cmd: &str, mb: &forma_doc::ModelBody, face: usize, freeform: bool) -> Result<()> {
     match crate::kernel::nets::face_net(&mb.body, face, usize::MAX) {
         Err(crate::kernel::nets::NetRefused::NotSpline { kind }) if !freeform => Err(bad(
             cmd,

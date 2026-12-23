@@ -25,13 +25,13 @@ pub(crate) fn placing(app: &mut SolveApp, ctx: &egui::Context, picked: Option<&s
             text: picked.unwrap_or(tr!("dialog.select")),
             active: picked.is_none(),
             filled: picked.is_some(),
-            tip: solidcraft_ui_text::tr_by_id(step),
+            tip: forma_ui_text::tr_by_id(step),
             clear_tip: "",
             handles: ["drawing:balloon:edge", ""],
             pick: &mut pick,
             clear: &mut clear,
         };
-        body.fields(vec![Field::control("drawing:balloon:edge", edge), Field::hint(step, solidcraft_ui_text::tr_by_id(step))]);
+        body.fields(vec![Field::control("drawing:balloon:edge", edge), Field::hint(step, forma_ui_text::tr_by_id(step))]);
     });
     (clear, answer)
 }

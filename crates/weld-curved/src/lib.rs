@@ -22,10 +22,10 @@ use std::cell::{Cell, RefCell};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::Instant;
 
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::bead::End;
-use solidcraft_kernel::{Body, BoolOp, EdgeSpec, FaceSpec, PointClass};
+use forma_geom::prelude::*;
+use forma_kernel::api::Vec3;
+use forma_kernel::bead::End;
+use forma_kernel::{Body, BoolOp, EdgeSpec, FaceSpec, PointClass};
 
 use fit::{MOST_PIECES, fair, leg_edge, off_surface};
 use section::{Flaw, Leg, Section, Sig, THIN, Tracer};
@@ -207,7 +207,7 @@ impl Cover {
             let kept = SKINS.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some((_, skin)) = kept.iter().find(|(part, _)| part.same_shape(&self.body)) {
                 // (as the closing marks it: a Delete Face is of the offset family)
-                solidcraft_kernel::result_versions::mark_family(solidcraft_kernel::result_versions::Family::Offset);
+                forma_kernel::result_versions::mark_family(forma_kernel::result_versions::Family::Offset);
                 return skin.clone();
             }
             // (not held while the hollow is closed: other threads close other parts meanwhile)
@@ -315,7 +315,7 @@ fn closed(part: &Part<'_>, surfs: &[Option<Surf>]) -> Result<Body, String> {
             }
         }
     }
-    solidcraft_kernel::delete_faces(body, &bore).or_else(|e| {
+    forma_kernel::delete_faces(body, &bore).or_else(|e| {
         // A round tube whose bore will not heal over: the bar of its outer skin, as long as the
         // skin's faces reach along the axis. (It runs on past a coped end, into the parts the
         // tube is coped to: no bead is laid there.)
@@ -332,7 +332,7 @@ fn closed(part: &Part<'_>, surfs: &[Option<Surf>]) -> Result<Body, String> {
             }
         }
         if round && reach[1] > reach[0] {
-            solidcraft_kernel::cylinder(origin + along * reach[0], along, radius, reach[1] - reach[0]).map_err(|_| e.to_string())
+            forma_kernel::cylinder(origin + along * reach[0], along, radius, reach[1] - reach[0]).map_err(|_| e.to_string())
         } else {
             Err(e.to_string())
         }
@@ -451,7 +451,7 @@ impl Sewn {
     /// simplest ring takes the kernel 0.2 s (the limit probe): they are a step of their own so
     /// that a bead need not wait for them to be shown.
     pub fn trimmed(&self, others: &[&Cover]) -> Bead {
-        let _span = solidcraft_profile::span("weld", "bead cut at the other parts");
+        let _span = forma_profile::span("weld", "bead cut at the other parts");
         let trimming = Instant::now();
         let mut notices = self.bead.notices.clone();
         let bodies = trimmed(self.bead.bodies.clone(), others, &self.samples, &self.roots, &mut notices);
@@ -489,7 +489,7 @@ impl Ends {
 /// one 1.4, each shorter where the root is. Where the joint runs out to flush the bead keeps its
 /// width to its end, and a square end stops short of the flat. A root that closes has no ends.
 pub fn fillet_sewn_ended(joint: &Joint<'_>, size: Size, ends: &Ends) -> Result<Sewn, Refusal> {
-    let _span = solidcraft_profile::span("weld", "bead read, fitted and sewn");
+    let _span = forma_profile::span("weld", "bead read, fitted and sewn");
     let started = Instant::now();
     if !size.legs.iter().all(|z| z.is_finite() && *z > THIN) {
         return Err(Refusal::Size);
@@ -706,7 +706,7 @@ pub fn fillet_sewn_ended(joint: &Joint<'_>, size: Size, ends: &Ends) -> Result<S
             Ok(faces) => {
                 stats.trace = started.elapsed().as_secs_f64() - stats.sew;
                 let sewing = Instant::now();
-                let sewn = solidcraft_kernel::sew(&faces);
+                let sewn = forma_kernel::sew(&faces);
                 stats.sew += sewing.elapsed().as_secs_f64();
                 match sewn {
                     Ok(body) => {
@@ -1443,7 +1443,7 @@ fn trimmed(mut bodies: Vec<Body>, others: &[&Cover], samples: &[Vec3], roots: &[
         let mut cut_any = false;
         for bead in bodies {
             let cutting = Instant::now();
-            let made = solidcraft_kernel::boolean(&bead, skin, BoolOp::Cut);
+            let made = forma_kernel::boolean(&bead, skin, BoolOp::Cut);
             save_slow_cut(&bead, skin, cutting.elapsed().as_secs_f64() * 1e3);
             match made {
                 Ok(Some(cut)) => {

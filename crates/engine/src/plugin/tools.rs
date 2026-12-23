@@ -219,7 +219,7 @@ fn explain(error: HostError, manifest: &Manifest, grants: &Grants, entry: &str) 
                     let Some(grant) = grants.folders.iter().find(|g| g.name == name && if write { g.write } else { g.read }) else {
                         return missing_grant(id, permission);
                     };
-                    if let Some(scope) = solidcraft_io::vfs::current_scope()
+                    if let Some(scope) = forma_io::vfs::current_scope()
                         && scope.check(&grant.folder.to_string_lossy()).is_err()
                     {
                         return refused(format!("plugin `{id}` has approval for `{permission}`, but this session cannot access the approved folder"));

@@ -3,12 +3,12 @@
 use crate::dialogs::tool_body::{ToolBody, render};
 use crate::tool_form::{Control, Field};
 use cad_values::{Plane, Vec3};
+use forma_engine::Sel;
+use forma_engine::doc::expr::Kind;
+use forma_engine::doc::face_anchor::plane_face_anchor;
+use forma_engine::doc::{Document, EmbossFace, FaceAttachmentStatus, FeatureKind, PlaneRef, mat_inverse};
+use forma_engine::geom::prelude::*;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::expr::Kind;
-use solidcraft_engine::doc::face_anchor::plane_face_anchor;
-use solidcraft_engine::doc::{Document, EmbossFace, FaceAttachmentStatus, FeatureKind, PlaneRef, mat_inverse};
-use solidcraft_engine::geom::prelude::*;
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -186,7 +186,7 @@ fn current_plane(app: &SolveApp, sketch: u64) -> Vec<Sel> {
             };
             vec![Sel::Plane { name: drawn.into(), feature: None }]
         }
-        PlaneRef::Construction { feature: id, .. } => solidcraft_engine::view::construction_planes(&app.session)
+        PlaneRef::Construction { feature: id, .. } => forma_engine::view::construction_planes(&app.session)
             .into_iter()
             .find(|(plane, _, _)| *plane == id.0)
             .map(|(plane, name, _)| Sel::Plane { name, feature: Some(plane) })
@@ -199,13 +199,13 @@ fn current_plane(app: &SolveApp, sketch: u64) -> Vec<Sel> {
 
 /// The faces an exact attachment holds on the bodies of its own placement, found by the
 /// attachment's identity as the model is now, as the sketch finds them
-/// ([`solidcraft_engine::doc::Document::anchored_body`]): on the body it was attached on while
+/// ([`forma_engine::doc::Document::anchored_body`]): on the body it was attached on while
 /// that body has the face, else on the one piece a join split off that took it. The whole model,
 /// not the bodies meshed so far while a design opens. That lookup includes the cap an edit of
-/// its sketch replaced ([`solidcraft_engine::doc::Document::anchored_face_indices`]'s note),
+/// its sketch replaced ([`forma_engine::doc::Document::anchored_face_indices`]'s note),
 /// which the sketch is placed on too, so it is lit. Empty when the sketch keeps only its saved
 /// plane: no face holds it then, and nothing is lit rather than a guess.
-fn anchored_faces(app: &SolveApp, anchor: &solidcraft_engine::doc::FaceAnchor) -> Vec<Sel> {
+fn anchored_faces(app: &SolveApp, anchor: &forma_engine::doc::FaceAnchor) -> Vec<Sel> {
     let doc = app.session.placed_document();
     let placement: std::collections::HashSet<String> = doc
         .body_frames_with_source(&app.session.model.state())
@@ -215,8 +215,8 @@ fn anchored_faces(app: &SolveApp, anchor: &solidcraft_engine::doc::FaceAnchor) -
         .collect();
     let world = crate::open_meshing::session_world(&app.session);
     let target = &anchor.target;
-    let faces = |body: &solidcraft_engine::doc::ModelBody| doc.anchored_face_indices(&world, body, target).ok().map(|(indices, _)| indices);
-    let ours: Vec<&solidcraft_engine::doc::ModelBody> = world.bodies.iter().filter(|body| placement.contains(&body.name)).collect();
+    let faces = |body: &forma_engine::doc::ModelBody| doc.anchored_face_indices(&world, body, target).ok().map(|(indices, _)| indices);
+    let ours: Vec<&forma_engine::doc::ModelBody> = world.bodies.iter().filter(|body| placement.contains(&body.name)).collect();
     let found = ours.iter().filter(|body| body.definition_name() == target.body).find_map(|body| Some((*body, faces(body)?))).or_else(|| {
         let mut pieces = ours.iter().filter(|body| body.definition_name() != target.body).filter_map(|body| Some((*body, faces(body)?)));
         match (pieces.next(), pieces.next()) {
@@ -228,7 +228,7 @@ fn anchored_faces(app: &SolveApp, anchor: &solidcraft_engine::doc::FaceAnchor) -
     indices
         .into_iter()
         .map(|index| {
-            let point = solidcraft_engine::doc::face_anchor::face_centroid(body, &[index]).unwrap_or(Vec3::ZERO);
+            let point = forma_engine::doc::face_anchor::face_centroid(body, &[index]).unwrap_or(Vec3::ZERO);
             Sel::Face { body: body.name.clone(), index, point }
         })
         .collect()
@@ -299,8 +299,8 @@ pub fn face_plane(app: &SolveApp, selection: &Sel) -> Option<Value> {
 
 /// What a sketch's plane is, for the Redefine Sketch Plane panel: `XY`, a construction plane's
 /// name, or the plane it's offset from, turned from or flipped from (#5103).
-pub(crate) fn plane_description(doc: &solidcraft_engine::doc::Document, plane: &PlaneRef) -> String {
-    fn describe(doc: &solidcraft_engine::doc::Document, plane: &PlaneRef, depth: usize) -> String {
+pub(crate) fn plane_description(doc: &forma_engine::doc::Document, plane: &PlaneRef) -> String {
+    fn describe(doc: &forma_engine::doc::Document, plane: &PlaneRef, depth: usize) -> String {
         let base = |b: &PlaneRef| if depth < 8 { describe(doc, b, depth + 1) } else { tr!("sketch_panel.plane_fixed").to_owned() };
         match plane {
             PlaneRef::Origin { name } => tr!("sketch_panel.plane_origin", plane = name),
@@ -321,7 +321,7 @@ pub(crate) fn plane_description(doc: &solidcraft_engine::doc::Document, plane: &
             // is inside a component (#30297).
             PlaneRef::Face { anchor: Some(anchor), .. } if anchor.path.is_empty() => tr!("sketch_panel.plane_face", body = &anchor.target.body),
             PlaneRef::Face { anchor: Some(anchor), .. } => {
-                tr!("sketch_panel.plane_face_in", body = &anchor.target.body, path = &solidcraft_engine::doc::project::path_label(doc, &anchor.path))
+                tr!("sketch_panel.plane_face_in", body = &anchor.target.body, path = &forma_engine::doc::project::path_label(doc, &anchor.path))
             }
             _ => tr!("sketch_panel.plane_fixed").to_owned(),
         }
@@ -331,7 +331,7 @@ pub(crate) fn plane_description(doc: &solidcraft_engine::doc::Document, plane: &
 
 /// The name of the construction plane `candidate` names when it comes after `sketch` in the
 /// timeline: Redefine then moves the sketch to just after it (#14675).
-pub(crate) fn later_plane(doc: &solidcraft_engine::doc::Document, sketch: u64, candidate: Option<&Value>) -> Option<String> {
+pub(crate) fn later_plane(doc: &forma_engine::doc::Document, sketch: u64, candidate: Option<&Value>) -> Option<String> {
     let name = candidate?.as_str()?;
     let here = doc.feature_index(sketch)?;
     let at = doc.features.iter().position(|f| f.name == name && matches!(f.kind, FeatureKind::ConstructionPlane { .. }))?;
@@ -367,7 +367,7 @@ pub fn panel(app: &mut SolveApp, ctx: &egui::Context) {
         return;
     }
     let mut draft = app.tree.redefine_draft.take().filter(|draft| draft.sketch == sketch).unwrap_or_else(|| Draft::new(app, sketch));
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = forma_ui_text::scope(&app.preferences.language);
     let name = app.session.doc.feature(sketch).map(|feature| feature.name.as_str()).unwrap_or("Sketch");
     // A face or plane picked in the view while the panel is open fills the Plane field (#12540).
     let picked = picked_plane(app);
@@ -401,8 +401,8 @@ pub fn panel(app: &mut SolveApp, ctx: &egui::Context) {
     let card_room = by_bar.filter(|_| moved == egui::Vec2::ZERO).map_or(drag_bounds, |b| b.room);
     let anchor = crate::frame::offset_anchor(docked, moved, drag_bounds, side);
     let frame = ui_kit::Panel::feature_frame(ctx, app.ui.layout, side);
-    let spec = solidcraft_engine::find_command("sketch.redefine");
-    let command = spec.as_ref().map_or("", |s| solidcraft_ui_text::tr_command(s.id, s.label));
+    let spec = forma_engine::find_command("sketch.redefine");
+    let command = spec.as_ref().map_or("", |s| forma_ui_text::tr_command(s.id, s.label));
     let title = tr!("sketch_panel.redefine_title", command = command, name = name);
     let panel = ui_kit::Panel::new(&title, egui::Id::unique("sc_redefine"), anchor, card_room, side, frame);
     use crate::tool_form::host::{ToolActions, ToolHeader, ToolHost};
@@ -461,7 +461,7 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
     let name = app.session.doc.feature(sketch).map(|feature| feature.name.as_str()).unwrap_or("Sketch");
     let selected = app.session.selection.iter().find(|selection| matches!(selection, Sel::Face { .. })).cloned();
     const HELP: &str = "Choose a new plane. Sketch geometry and dimensions stay unchanged in its two-dimensional coordinates.";
-    render(host, [Field::hint("tool", solidcraft_ui_text::tr_label(HELP))]);
+    render(host, [Field::hint("tool", forma_ui_text::tr_label(HELP))]);
     let saved_plane = match &status {
         // Where the sketch is, in the words the other planes get: "A face of Body1, offset by
         // 10 mm" (#30297), instead of the body and its placement path.
@@ -480,9 +480,9 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
             render(
                 host,
                 [
-                    Field::error_status("attachment_error", solidcraft_ui_text::tr_label("Face attachment lost")),
+                    Field::error_status("attachment_error", forma_ui_text::tr_label("Face attachment lost")),
                     Field::hint("attachment_reason", message),
-                    Field::hint("repair", solidcraft_ui_text::tr_label(repair_hint)),
+                    Field::hint("repair", forma_ui_text::tr_label(repair_hint)),
                 ],
             );
             *repair_plane
@@ -492,7 +492,7 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
                 host,
                 [Field::hint(
                     "legacy_attachment",
-                    solidcraft_ui_text::tr_label("Legacy face attachment. Rebinding to a certified face creates an exact attachment."),
+                    forma_ui_text::tr_label("Legacy face attachment. Rebinding to a certified face creates an exact attachment."),
                 )],
             );
             *plane
@@ -501,14 +501,14 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
             if let Some(FeatureKind::Sketch { plane: on, .. }) = app.session.doc.feature(sketch).map(|f| &f.kind) {
                 render(host, [Field::value("current_plane", "Current plane", &plane_description(&app.session.doc, on))]);
             }
-            render(host, [Field::hint("fixed_attachment", solidcraft_ui_text::tr_label("Sketch plane has no body-face attachment."))]);
+            render(host, [Field::hint("fixed_attachment", forma_ui_text::tr_label("Sketch plane has no body-face attachment."))]);
             *plane
         }
     };
     if matches!(&status, FaceAttachmentStatus::Lost { repair_plane: None, .. }) {
         let available = app.session.doc.feature(sketch).map(|feature| feature.component) == Some(app.session.active_component);
         let mut choose_author = false;
-        render(host, [Field::action("choose_author", solidcraft_ui_text::tr_label("Use active author placement"), available, &mut choose_author)]);
+        render(host, [Field::action("choose_author", forma_ui_text::tr_label("Use active author placement"), available, &mut choose_author)]);
         if choose_author {
             draft.author_path = Some(app.session.active_occurrence_path.clone().unwrap_or_default());
             draft.error = None;
@@ -529,7 +529,7 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
                 text,
                 active: true,
                 filled,
-                tip: solidcraft_ui_text::tr_label(HELP),
+                tip: forma_ui_text::tr_label(HELP),
                 clear_tip: "",
                 handles: ["dialog:Plane", ""],
                 pick: &mut pick_plane,
@@ -585,9 +585,9 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
     render(
         host,
         [
-            Field::action("reattach", solidcraft_ui_text::tr_label("Reattach selected face"), selected.is_some(), &mut attach),
-            Field::action("saved", solidcraft_ui_text::tr_label("Use saved fixed plane"), saved_plane.is_some(), &mut saved),
-            Field::action("fixed", solidcraft_ui_text::tr_label("Use selected face as fixed plane"), selected.is_some(), &mut fixed),
+            Field::action("reattach", forma_ui_text::tr_label("Reattach selected face"), selected.is_some(), &mut attach),
+            Field::action("saved", forma_ui_text::tr_label("Use saved fixed plane"), saved_plane.is_some(), &mut saved),
+            Field::action("fixed", forma_ui_text::tr_label("Use selected face as fixed plane"), selected.is_some(), &mut fixed),
         ],
     );
     if attach
@@ -610,7 +610,7 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
         draft.choose(plane, "Fixed plane: independent of the selected body".into());
     }
     if draft.candidate.is_some() {
-        render(host, [Field::value("preview", "Preview", solidcraft_ui_text::tr_label(&draft.label))]);
+        render(host, [Field::value("preview", "Preview", forma_ui_text::tr_label(&draft.label))]);
         if let Some(plane) = later_plane(&app.session.doc, sketch, draft.candidate.as_ref()) {
             render(host, [Field::hint("moves_sketch", &tr!("sketch_panel.redefine_moves_sketch", sketch = name, plane = &plane))]);
         }
@@ -622,7 +622,7 @@ pub(crate) fn fields(app: &SolveApp, draft: &mut Draft, host: &mut impl ToolBody
 
 /// Only a lost reference's explicit saved author frame supplies a guide. It is
 /// absent from ModelState, selection, snapping and all downstream evaluation.
-pub fn lost_guide(app: &SolveApp) -> Option<(Plane, &solidcraft_engine::sketch::Sketch)> {
+pub fn lost_guide(app: &SolveApp) -> Option<(Plane, &forma_engine::sketch::Sketch)> {
     let sketch = app.tree.redefine?;
     let FaceAttachmentStatus::Lost { repair_plane: Some(plane), .. } = attachment(app, sketch) else { return None };
     let FeatureKind::Sketch { sketch, .. } = &app.session.doc.feature(sketch)?.kind else { return None };
@@ -639,7 +639,7 @@ pub fn guide_lines(app: &SolveApp) -> Vec<Vec<Vec3>> {
 
 pub fn display_guide_lines(app: &SolveApp, proj: &crate::viewport::Proj) -> Vec<Vec<Vec3>> {
     let Some((plane, sketch)) = lost_guide(app) else { return Vec::new() };
-    let mut budget = solidcraft_engine::render::SamplingBudget::new(65_536, 262_144);
+    let mut budget = forma_engine::render::SamplingBudget::new(65_536, 262_144);
     (0..sketch.curves.len())
         .flat_map(|index| crate::sketch_display::curve_with_budget(sketch, index, &plane, proj, app.viewport.pixels_per_point(), &mut budget).parts)
         .collect()

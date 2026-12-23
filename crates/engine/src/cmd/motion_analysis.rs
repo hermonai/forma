@@ -3,13 +3,13 @@
 //! joint values and a point's path with their velocities and accelerations; `motion.interference`
 //! answers the pairs of parts that pass through each other along the way.
 
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use cad_values::Vec3;
+use forma_doc::motion::MotionStudy;
+use forma_doc::{Document, FeatureKind, apply_point};
 use serde_json::{Map, Value, json};
-use solidcraft_doc::motion::MotionStudy;
-use solidcraft_doc::{Document, FeatureKind, apply_point};
 
 use super::contact_sweep::{ContactGeometry, Exclude, MemberKey, TOO_FINELY_MESHED};
 use super::{drive_with_contact, joint_id, keyed, occurrences_with_root, path_world, study_index, traced_point, values_at};

@@ -18,9 +18,9 @@ mod send;
 
 use std::io::Cursor;
 
+use forma_doc::Document;
+use forma_io::{DesignContainerReader, Format, StepAssemblyRoot};
 use serde_json::{Value, json};
-use solidcraft_doc::Document;
-use solidcraft_io::{DesignContainerReader, Format, StepAssemblyRoot};
 
 use super::CommandSpec;
 use super::print_face;
@@ -75,7 +75,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .output(output_schema_for::<OpenReply>)
         .params(concat!(
             "path: .sc design, a .scprt part or .scasm assembly (the same design file under another name; or a .solidcraft design from an earlier release), a .scdwg drawing file (opens the design it draws with the drawing open, as drawing.open_file; the reply's drawing_file names it), .dxf/.svg drawing (opens as a new, unsaved design with an XY sketch, using sketch.insert_dxf/sketch.insert_svg units and defaults), or a .step/.stp/.igs/.fcstd/.3dm/.3mf/.stl/.obj/.glb/.gltf/.kicad_pro/.kicad_pcb file (STEP, IGES, FreeCAD, Rhino, 3MF, STL, OBJ, glTF or KiCad PCB; opens as a new design holding the file as a component named after it, as file.insert_step and file.insert_mesh make), or a .ply/.pcd/.e57/.xyz/.pts/.asc point cloud (opens as a new design holding it, as pointcloud.insert makes; its `units` and `max_points` as there); ",
-            "svg_placement?: {at?, scale?, angle?, align?, dpi?, simplify?} for SolidCraft's SVG reader (see sketch.insert_svg); ",
+            "svg_placement?: {at?, scale?, angle?, align?, dpi?, simplify?} for FORMA's SVG reader (see sketch.insert_svg); ",
             "new_tab?: bool (true opens the file in a tab of its own after the active one and shows it, even when the active design is empty, so the design that was open stays open; default false: a design that is not empty is kept in its tab and the file gets one, an empty one is replaced; a design already open in a tab is shown instead; a person in the middle of a dialog or tool at the window gets the tab behind the active one, so check document.list; sent by the in-app Assistant while Follow tabs opened by the Assistant is off, the design opens behind the one shown and the reply adds background: true and a note: the turn goes on with it there; the desktop window only); ",
             "tab?: whole number (the desktop app: open it as a design in a new tab at this place among the tabs, 0 the first, past the last at the end, never in place of the design shown; a design already open shows its tab instead; given with `new_tab`, the place wins; elsewhere ignored); ",
             "up?: z|y for a STEP, IGES, FreeCAD, Rhino or glTF file (see file.insert_step and file.insert_mesh); ",
@@ -90,7 +90,7 @@ pub static COMMANDS: &[CommandSpec] = &[
             "reuse_import?: bool (STEP/IGES: reuse an unchanged import from the local saved-model cache, default true; false recomputes without reading or writing the cache; → import_reused: bool, content_sha256: exact source digest. A design whose file keeps no model this build takes: false rebuilds it without reading or writing the model this build kept for it); ",
             "history?: features|solids for a FreeCAD file (see file.insert_step); ",
             "reader?: solidcraft|cadmpeg for a STEP, IGES, FreeCAD or Rhino file (see file.insert_step); ",
-            "body_index?: zero-based body occurrence of a .step/.stp file, in the reader's order (SolidCraft reader only; see file.insert_step); ",
+            "body_index?: zero-based body occurrence of a .step/.stp file, in the reader's order (FORMA reader only; see file.insert_step); ",
             "geometry?: meshes|exact for an OpenUSD file (see file.insert_mesh); ",
             "for a KiCad PCB: thickness?: board thickness in mm (default from the board); ",
             "components?: bool (default true); ",
@@ -103,8 +103,8 @@ pub static COMMANDS: &[CommandSpec] = &[
             "representation?: mesh|brep (the board itself; default brep: a solid whose faces can be picked); ",
             "read_only?: bool (a design: saving to its own file is refused, file.save_as keeps the changes elsewhere; read_only: true sets a clean already-open tab read-only when reused, or opens a separate tab if it has unsaved edits); ",
             "linked_bodies?: all|folder (a design saved without the bodies of its linked designs and STEP files, file.save's `linked_bodies: false`: which linked files are read for them as it opens; default all; folder: only files in the design's own folder or below it, and the other links have no bodies until component.update_links reads them; warnings name each link not read); ",
-            "verify?: bool (default false: a design's signature is checked and reported, `signature`) → open_elsewhere: {host, user, app, opened} when another SolidCraft has the design open (its lock file is fresh); ",
-            "newer_file: {format, reads_up_to, unknown_changes, not_understood, notice} and warnings when a newer SolidCraft saved it: it opens all the same, and what this version can't read is named there and kept by saving; ",
+            "verify?: bool (default false: a design's signature is checked and reported, `signature`) → open_elsewhere: {host, user, app, opened} when another FORMA has the design open (its lock file is fresh); ",
+            "newer_file: {format, reads_up_to, unknown_changes, not_understood, notice} and warnings when a newer FORMA saved it: it opens all the same, and what this version can't read is named there and kept by saving; ",
             "print_faces_left_out: the bodies the opened design shows, by their shown names, whose print faces (body.print_face) the file held and the design opened without, because they are not kept (the app's Keep print faces preference, off by default); empty otherwise. ",
             "When the desktop window reuses a tab it returns already_open: true, reloaded: false and dirty (whether the tab has unsaved changes). The counts describe the open design, which may differ from the file on disk.",
         )),
@@ -125,7 +125,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&INSERT_STEP_CONTRACT)
         .output(output_schema_for::<crate::schema::insert_step::InsertPartResult>)
         .params(concat!(
-            "path: STEP, IGES, FreeCAD .FCStd or Rhino .3dm file, or a file an installed, enabled importer plugin reads (routed to component.insert_design with format?, options?, name?, parent?, translate?, matrix?, tolerance?, axis?, angle?, origin?; importer files require a link and refuse STEP-only options). Built-in files (its bodies join the design as an Import base feature in a new component named after the file, placed in the active component; an assembly's products become nested components, a repeated part one component with an occurrence per placement, all held as one rigid group until component.unlock → path, feature: the Import feature's id, name: its name (a FreeCAD file with only sketches: feature is its first sketch's id, name is the component's name, and history is \"sketches\"), bodies: the bodies it made, by name (created_bodies: the same names), warnings: what the file reader noticed and put right, then each part SMLib's check of the parts finds needs repair (a script's, the CLI's or an agent's call waits for that check; a window's own insert does not), system: the program the file's header names, content_sha256: the SHA-256 of the file's exact bytes, exporter? and exporter_up?: the exporter and which way up its files are, only when the file's header names a program whose up direction is known (SolidCraft's own files: z), transform?: with `matrix` and without `split_to_files`, the placement as the design stores it, step_import?: the STEP header (a STEP file read by SolidCraft's own reader), pmi?: with `pmi: true`, what of the file's semantic PMI came in, profile?: while the profiler records, component, component_name, occurrence, subcomponents?, rigid_members?: the occurrences its rigid group holds, group?: the folder, surface_bodies?: [{name, reason?}] the bodies that came in as open surfaces because no closed solid could be made of them (no volume, so clearance and interference checks cannot see them; the reason says why, and the warnings name any face left out; omitted when every body is a solid); ",
+            "path: STEP, IGES, FreeCAD .FCStd or Rhino .3dm file, or a file an installed, enabled importer plugin reads (routed to component.insert_design with format?, options?, name?, parent?, translate?, matrix?, tolerance?, axis?, angle?, origin?; importer files require a link and refuse STEP-only options). Built-in files (its bodies join the design as an Import base feature in a new component named after the file, placed in the active component; an assembly's products become nested components, a repeated part one component with an occurrence per placement, all held as one rigid group until component.unlock → path, feature: the Import feature's id, name: its name (a FreeCAD file with only sketches: feature is its first sketch's id, name is the component's name, and history is \"sketches\"), bodies: the bodies it made, by name (created_bodies: the same names), warnings: what the file reader noticed and put right, then each part SMLib's check of the parts finds needs repair (a script's, the CLI's or an agent's call waits for that check; a window's own insert does not), system: the program the file's header names, content_sha256: the SHA-256 of the file's exact bytes, exporter? and exporter_up?: the exporter and which way up its files are, only when the file's header names a program whose up direction is known (FORMA's own files: z), transform?: with `matrix` and without `split_to_files`, the placement as the design stores it, step_import?: the STEP header (a STEP file read by FORMA's own reader), pmi?: with `pmi: true`, what of the file's semantic PMI came in, profile?: while the profiler records, component, component_name, occurrence, subcomponents?, rigid_members?: the occurrences its rigid group holds, group?: the folder, surface_bodies?: [{name, reason?}] the bodies that came in as open surfaces because no closed solid could be made of them (no volume, so clearance and interference checks cannot see them; the reason says why, and the warnings name any face left out; omitted when every body is a solid); ",
             "folder?: bool (default false; true: an assembly's import, which has subcomponents, goes into a new history folder named `Group #N`); ",
             "flatten?: bool (default false; true: every solid comes in as a body of the import's own component, with no subcomponents, occurrences, joints or rigid group: a part placed several times is one body per placement where the file places it, and, as no component says which part a body belongs to, its name is prefixed with the outermost named part holding it (`R63: Terminal`), a placeholder name (empty, a bare number, or an exporter's `… STEP translator …`) giving way to its nearest named product's); refused with `split_to_files`); ",
             "split_to_files?: bool (default false; a STEP `.step`/`.stp` file: true writes each leaf product once as a `.sc` and each assembly node as a `.sc` that links its children, under `split_folder`, then insert the top assembly; mutually exclusive with `flatten` → split_root, split_files); ",
@@ -136,8 +136,8 @@ pub static COMMANDS: &[CommandSpec] = &[
             "up?: z|y (default z: the file's axes are kept; y: the file has Y up, so the import's component is turned a quarter turn about X, Y becoming Z → stand_up: its occurrence); ",
             "names?: auto|solid|product|instance (default auto: keep meaningful solid names, replace placeholders with the nearest named product, else instance; solid: the solid's own name; product: the part's name; instance: the occurrence's name, else the product's); ",
             "history?: features|solids for a FreeCAD file (default features: its sketches and the Pad, Pocket, Revolution, Groove, Fillet, Chamfer and primitive features that use them are rebuilt as features in the new component, when every one can be and they build what the file holds → features_added, history: \"features\"; else, or with solids, the file's solids come in as an Import feature, and a warning says why the history was not rebuilt; with features, the file's sketches then come in beside the solids as editable sketches → features_added, history: \"sketches\"; a file with no solid or surface, only sketches, brings its sketches alone in the new component, with no bodies and a warning that it has no solids → features_added, history: \"sketches\"; with solids, such a file is refused, saying so); ",
-            "reader?: solidcraft|cadmpeg for a .step/.stp, .igs/.iges, FreeCAD or Rhino file (default solidcraft: SolidCraft's own STEP or IGES reader, which keeps the STEP text (an IGES file restated as STEP), a FreeCAD or Rhino file's solids restated as STEP by cadmpeg's STEP writer first; cadmpeg: cadmpeg's model read straight into B-rep records, with no STEP text in between, a STEP or IGES file decoded by cadmpeg's STEP or IGES decoder, to compare the two; `flatten` works with either); ",
-            "body_index?: zero-based STEP body occurrence in the reader's order, counting a body that cannot be read and each placement of a repeated part (.step/.stp, SolidCraft reader only); only that body is converted, with its placement and product names, and the design keeps the choice; an index past the last body, or a file or reader that cannot select, is refused; default: every body; ",
+            "reader?: solidcraft|cadmpeg for a .step/.stp, .igs/.iges, FreeCAD or Rhino file (default forma: FORMA's own STEP or IGES reader, which keeps the STEP text (an IGES file restated as STEP), a FreeCAD or Rhino file's solids restated as STEP by cadmpeg's STEP writer first; cadmpeg: cadmpeg's model read straight into B-rep records, with no STEP text in between, a STEP or IGES file decoded by cadmpeg's STEP or IGES decoder, to compare the two; `flatten` works with either); ",
+            "body_index?: zero-based STEP body occurrence in the reader's order, counting a body that cannot be read and each placement of a repeated part (.step/.stp, FORMA reader only); only that body is converted, with its placement and product names, and the design keeps the choice; an index past the last body, or a file or reader that cannot select, is refused; default: every body; ",
             "matrix?: [12 or 16 numbers] (where the new component's occurrence sits in the active component, after `up`: a rigid row-major 3x4 rotation-and-translation or 4x4 matrix, flat or as rows, as occurrence.move takes it, its translation column (entries 4, 8 and 12) numbers or length expressions: one that names a parameter is kept, and the import follows the parameter when it changes (a grounded one stays); a scale, shear or mirror is refused before the file is read); ",
             "tolerance? (see occurrence.move); envelope?: \"box\" (also add the import's envelope, a hidden box around every body it placed, in its component, as solid.bounding_solid with `component` makes it → envelope: the body; inspect.clearance and inspect.interference check it instead of the parts with `envelopes: true`); ",
             "link?: bool (default true: keep a STEP source link for Update Links; false keeps an independent copy; without a disk path the web app keeps a copy); ",
@@ -252,7 +252,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .noundo()
         .contract(&EXPORT_CONTRACT)
         .output(crate::schema::output_schema_for::<crate::schema::file::FileExportResult>)
-        .params("path; format?: stl|stla|obj|step|3mf|3mf-tagged|glb|usd|3dm|urdf|mjcf|sdf|json, or plugin_id.entry for an installed exporter plugin (plugin.list exporters), which writes the whole design with options?: the slot's declared options (output files: a .zip path keeps the archive, otherwise path is a folder; overwrite?: bool, default false, permits replacing files in that folder; reply files lists written paths; default from extension; an extension SolidCraft doesn't write goes to the exporter plugin that claims it; mjcf: the whole assembly as a MuJoCo model, as file.export_mjcf, named by format (a `.xml` path alone is not MJCF); sdf: a Gazebo model folder (model.config, model.sdf, meshes/, textures/), as file.export_sdf (the path is the folder, a `.sdf` ending dropped; name?, static?, gravity?, model_uris?, quality?); docs/sdf.md; 3mf-tagged: 3MF whose triangles carry their B-rep face, at full precision, for meshing and analysis tools; docs/formats/3mf-face-tags.md; obj: the colours of the bodies go in a material library (`.mtl`) written next to the mesh file; glb: binary glTF in metres with Y up, each body placed and named, its colours, metallic, roughness and opacity as materials (a look that is not opaque is alpha blended), and the Glass a render setup gives a body as glTF transmission; Glass with subsurface scattering, Glass two setups give a body differently, or a body a render setup gives an image texture, is refused; urdf: the whole assembly as a robot, with STL meshes written next to it, or where mesh_prefix points with place_meshes; docs/urdf.md; 3dm: Rhino 8, written by cadmpeg: each body where the design shows it (no components), named and in its colour, as its exact shape when every face is planar and every edge straight, else as its mesh, with warnings for what the file leaves out; fcstd is refused, as cadmpeg cannot write a new FreeCAD file yet); bodies?: [names] (JSON, URDF and MJCF export the complete design); visible_only?: bool (default false: true writes only the bodies the view shows, leaving hidden bodies out, and a design with components exports flat when a body is hidden; refused with bodies, when no body is visible, for exporter plugins, and for JSON, URDF, MJCF and SDF); writer?: solidcraft|cadmpeg (STEP and IGES only, refused for the other formats; default solidcraft: SolidCraft's own writers; cadmpeg: written from the design by cadmpeg, STEP AP242 with the components and colours but no solid names, IGES 5.3 with each body where the design shows it, named and coloured; warnings say what the file leaves out); urdf only: mesh_prefix? (before each mesh file name, e.g. package://robot/meshes/), place_meshes? (default false: the meshes next to the .urdf whatever mesh_prefix says; true: written where mesh_prefix points, its folder made), effort? (default 1000), velocity? (default 10), mimic? (default false; true: motion links as <mimic>), images?: bool (URDF and OpenUSD, default false, true for OpenUSD with purpose: distribution; true: each shown canvas and decal is written as a textured quad, its image next to the URDF or, for OpenUSD, in the .usdz package, a .usda or .usdc file leaving them out with a warning; an OpenUSD export of chosen bodies writes none, with a warning); quality?: standard|fine|finest (STL, OBJ, 3MF, GLB, OpenUSD, Rhino, URDF and SDF: how closely the mesh follows curved faces, a chord tolerance of 2e-4, 5e-5 or 1e-5 of each body's size; default standard); chord?: mm, 0.001 to 1000 (instead of quality, for the same formats: one chord tolerance for every body; coarser gives fewer triangles); objects?: body|component (3MF only: one object per body, the default, or one object for each placed component with two or more bodies, with those bodies as its parts, so a slicer loads them as one object with parts); lay_on_print_faces?: bool (STL and 3MF only, default false: each body with a print face (body.print_face) is written laid on it, as a slicer export lays it → print_faces: the bodies laid, warnings: each body that has a print face but was written as it lies); solids?: body|face (ASCII STL, format stla only, default body: face writes one `solid <name>` block per B-rep face, named by the face's persistent name, for CFD meshers; docs/formats/stl-face-solids.md); physics?: bool (OpenUSD only, default false: true also writes the joints, gears and racks as PhysX couplings of their joints, the grounded placements, each placement as a rigid body and each component's mass as OpenUSD physics, for a simulator, for the whole design with its components only, else none with a warning; a jointed placement moved without capturing the move is written where its joints place it, with a warning); render_setup?: name (OpenUSD only, default none: the saved render setup whose image textures (base colour, roughness, metallic, and a normal map the file can show as the renderer does) a .usdz package holds on each body's mesh; a .usda or .usdc file is written without them, with a warning; and the optics it gives bodies, written as glass in every encoding: the index of refraction, and full transmission on the MaterialX OpenPBR shader); purpose?: interchange|distribution (OpenUSD only, default interchange: each body's exact shape beside its mesh, for another CAD program; distribution: meshes only, with the pictures shown on the model, for a viewer or a game engine); exact_brep?: bool (OpenUSD only, default true for interchange, false for distribution: each body's exact shape beside its mesh); a given images or exact_brep overrides the purpose's default; urdf, mjcf and sdf: expand_linked?: bool (default false: each linked component stays one welded block; true: the links, joints, motion links, joint dynamics and mass overrides of the designs linked components name are read through the folders you may use and put in the robot, every element named behind its placement path, a design that cannot be read, links back to one being expanded or is nested more than 8 levels deep staying welded with its reason in report; SDF: implies kinematics), pose?: current|reference (default current: the file's joints as the design has them now; reference: every joint at its zero moved into its limits; a URDF always has its joints at their zero, so it is the same file), stamp?: bool (STEP with SolidCraft's own writer only, default false: true adds the design's provenance stamp to the header's FILE_DESCRIPTION, for file.verify_export; the reply then holds stamp: {design, design_hash, provenance_head?, signer?, signer_fingerprint?, version}); model_threads?: none|all|[thread or tapped hole feature names] (default none: the cosmetic threads named, or all of them, are written modelled into the file only, from a scratch copy of the design, which keeps them cosmetic; a thread that cannot be modelled stays cosmetic in the file with a warning; refused for json → modelled_threads: how many thread features were modelled in the copy, those on bodies `bodies` leaves out included: a thread does not always record its body); kinematics?: bool (sdf only, default false: true writes every link and joint of the assembly, limits and dynamics, in model.sdf instead of one link, each copy of a sub-assembly with joints of its own, each mesh once, the decals on their links, as File > Export SDF Model does; static then defaults to false; not with bodies) → report: {expanded, skipped, welded}: the joints that came out of expanded linked designs, the joints left out with their reasons, and the components held as one welded block"),
+        .params("path; format?: stl|stla|obj|step|3mf|3mf-tagged|glb|usd|3dm|urdf|mjcf|sdf|json, or plugin_id.entry for an installed exporter plugin (plugin.list exporters), which writes the whole design with options?: the slot's declared options (output files: a .zip path keeps the archive, otherwise path is a folder; overwrite?: bool, default false, permits replacing files in that folder; reply files lists written paths; default from extension; an extension FORMA doesn't write goes to the exporter plugin that claims it; mjcf: the whole assembly as a MuJoCo model, as file.export_mjcf, named by format (a `.xml` path alone is not MJCF); sdf: a Gazebo model folder (model.config, model.sdf, meshes/, textures/), as file.export_sdf (the path is the folder, a `.sdf` ending dropped; name?, static?, gravity?, model_uris?, quality?); docs/sdf.md; 3mf-tagged: 3MF whose triangles carry their B-rep face, at full precision, for meshing and analysis tools; docs/formats/3mf-face-tags.md; obj: the colours of the bodies go in a material library (`.mtl`) written next to the mesh file; glb: binary glTF in metres with Y up, each body placed and named, its colours, metallic, roughness and opacity as materials (a look that is not opaque is alpha blended), and the Glass a render setup gives a body as glTF transmission; Glass with subsurface scattering, Glass two setups give a body differently, or a body a render setup gives an image texture, is refused; urdf: the whole assembly as a robot, with STL meshes written next to it, or where mesh_prefix points with place_meshes; docs/urdf.md; 3dm: Rhino 8, written by cadmpeg: each body where the design shows it (no components), named and in its colour, as its exact shape when every face is planar and every edge straight, else as its mesh, with warnings for what the file leaves out; fcstd is refused, as cadmpeg cannot write a new FreeCAD file yet); bodies?: [names] (JSON, URDF and MJCF export the complete design); visible_only?: bool (default false: true writes only the bodies the view shows, leaving hidden bodies out, and a design with components exports flat when a body is hidden; refused with bodies, when no body is visible, for exporter plugins, and for JSON, URDF, MJCF and SDF); writer?: solidcraft|cadmpeg (STEP and IGES only, refused for the other formats; default forma: FORMA's own writers; cadmpeg: written from the design by cadmpeg, STEP AP242 with the components and colours but no solid names, IGES 5.3 with each body where the design shows it, named and coloured; warnings say what the file leaves out); urdf only: mesh_prefix? (before each mesh file name, e.g. package://robot/meshes/), place_meshes? (default false: the meshes next to the .urdf whatever mesh_prefix says; true: written where mesh_prefix points, its folder made), effort? (default 1000), velocity? (default 10), mimic? (default false; true: motion links as <mimic>), images?: bool (URDF and OpenUSD, default false, true for OpenUSD with purpose: distribution; true: each shown canvas and decal is written as a textured quad, its image next to the URDF or, for OpenUSD, in the .usdz package, a .usda or .usdc file leaving them out with a warning; an OpenUSD export of chosen bodies writes none, with a warning); quality?: standard|fine|finest (STL, OBJ, 3MF, GLB, OpenUSD, Rhino, URDF and SDF: how closely the mesh follows curved faces, a chord tolerance of 2e-4, 5e-5 or 1e-5 of each body's size; default standard); chord?: mm, 0.001 to 1000 (instead of quality, for the same formats: one chord tolerance for every body; coarser gives fewer triangles); objects?: body|component (3MF only: one object per body, the default, or one object for each placed component with two or more bodies, with those bodies as its parts, so a slicer loads them as one object with parts); lay_on_print_faces?: bool (STL and 3MF only, default false: each body with a print face (body.print_face) is written laid on it, as a slicer export lays it → print_faces: the bodies laid, warnings: each body that has a print face but was written as it lies); solids?: body|face (ASCII STL, format stla only, default body: face writes one `solid <name>` block per B-rep face, named by the face's persistent name, for CFD meshers; docs/formats/stl-face-solids.md); physics?: bool (OpenUSD only, default false: true also writes the joints, gears and racks as PhysX couplings of their joints, the grounded placements, each placement as a rigid body and each component's mass as OpenUSD physics, for a simulator, for the whole design with its components only, else none with a warning; a jointed placement moved without capturing the move is written where its joints place it, with a warning); render_setup?: name (OpenUSD only, default none: the saved render setup whose image textures (base colour, roughness, metallic, and a normal map the file can show as the renderer does) a .usdz package holds on each body's mesh; a .usda or .usdc file is written without them, with a warning; and the optics it gives bodies, written as glass in every encoding: the index of refraction, and full transmission on the MaterialX OpenPBR shader); purpose?: interchange|distribution (OpenUSD only, default interchange: each body's exact shape beside its mesh, for another CAD program; distribution: meshes only, with the pictures shown on the model, for a viewer or a game engine); exact_brep?: bool (OpenUSD only, default true for interchange, false for distribution: each body's exact shape beside its mesh); a given images or exact_brep overrides the purpose's default; urdf, mjcf and sdf: expand_linked?: bool (default false: each linked component stays one welded block; true: the links, joints, motion links, joint dynamics and mass overrides of the designs linked components name are read through the folders you may use and put in the robot, every element named behind its placement path, a design that cannot be read, links back to one being expanded or is nested more than 8 levels deep staying welded with its reason in report; SDF: implies kinematics), pose?: current|reference (default current: the file's joints as the design has them now; reference: every joint at its zero moved into its limits; a URDF always has its joints at their zero, so it is the same file), stamp?: bool (STEP with FORMA's own writer only, default false: true adds the design's provenance stamp to the header's FILE_DESCRIPTION, for file.verify_export; the reply then holds stamp: {design, design_hash, provenance_head?, signer?, signer_fingerprint?, version}); model_threads?: none|all|[thread or tapped hole feature names] (default none: the cosmetic threads named, or all of them, are written modelled into the file only, from a scratch copy of the design, which keeps them cosmetic; a thread that cannot be modelled stays cosmetic in the file with a warning; refused for json → modelled_threads: how many thread features were modelled in the copy, those on bodies `bodies` leaves out included: a thread does not always record its body); kinematics?: bool (sdf only, default false: true writes every link and joint of the assembly, limits and dynamics, in model.sdf instead of one link, each copy of a sub-assembly with joints of its own, each mesh once, the decals on their links, as File > Export SDF Model does; static then defaults to false; not with bodies) → report: {expanded, skipped, welded}: the joints that came out of expanded linked designs, the joints left out with their reasons, and the components held as one welded block"),
     // One command per format, so each File › Export item can have a key of its own; started
     // from a key or command search, the app opens the save picker (the mesh dialog for STL and
     // 3MF). Each takes `file.export`'s parameters for its format, without `format`.
@@ -467,31 +467,31 @@ pub fn use_import_cache_dir(dir: std::path::PathBuf) {
     let _ = IMPORT_CACHE_DIR.set(dir);
 }
 
-pub(super) fn import_cache() -> Option<solidcraft_io::ImportCache> {
+pub(super) fn import_cache() -> Option<forma_io::ImportCache> {
     if cfg!(target_arch = "wasm32") {
         return None;
     }
     if let Some(dir) = IMPORT_CACHE_DIR.get() {
-        return Some(solidcraft_io::ImportCache::new(dir.clone()));
+        return Some(forma_io::ImportCache::new(dir.clone()));
     }
-    if let Some(dir) = solidcraft_geom::env::var_os("IMPORT_CACHE_DIR").filter(|dir| !dir.is_empty()) {
-        return Some(solidcraft_io::ImportCache::new(dir.into()));
+    if let Some(dir) = forma_geom::env::var_os("IMPORT_CACHE_DIR").filter(|dir| !dir.is_empty()) {
+        return Some(forma_io::ImportCache::new(dir.into()));
     }
     if cfg!(test) {
-        return Some(solidcraft_io::ImportCache::new(std::env::temp_dir().join(format!("solidcraft-test-imports-{}", std::process::id()))));
+        return Some(forma_io::ImportCache::new(std::env::temp_dir().join(format!("forma-test-imports-{}", std::process::id()))));
     }
     // The stable per-user data folder is adopted across app-id updates with the other data.
-    crate::recovery::data_dir().map(|dir| solidcraft_io::ImportCache::new(dir.join("imports")))
+    crate::recovery::data_dir().map(|dir| forma_io::ImportCache::new(dir.join("imports")))
 }
 
 /// Keep the STEP imports of the designs this process opens, once converted and checked, in its
-/// import cache ([`import_cache`], [`solidcraft_io::ImportCache::step_store`]): a design that holds
+/// import cache ([`import_cache`], [`forma_io::ImportCache::step_store`]): a design that holds
 /// a STEP file then opens without reading it again while its bytes, the import's settings, the
 /// kernel and the evaluation source are the same, even when the file kept no model cache. For the
-/// app and the CLI at start, after the kernel is chosen; `SOLIDCRAFT_NO_MODEL_CACHE` keeps none.
+/// app and the CLI at start, after the kernel is chosen; `FORMA_NO_MODEL_CACHE` keeps none.
 pub fn use_step_import_store() {
-    let store = import_cache().filter(|_| solidcraft_geom::env::var_os("NO_MODEL_CACHE").is_none()).and_then(|cache| cache.step_store());
-    solidcraft_kernel::set_import_store(store);
+    let store = import_cache().filter(|_| forma_geom::env::var_os("NO_MODEL_CACHE").is_none()).and_then(|cache| cache.step_store());
+    forma_kernel::set_import_store(store);
 }
 
 fn clear_import_cache(_: &mut Session, _: &Value) -> Result<Value> {
@@ -579,13 +579,13 @@ pub(crate) fn up_form(v: &Value) -> Option<bool> {
 }
 
 /// `names` as a STEP or IGES file is read with it, `None` for anything that is not a word of it.
-pub(crate) fn names_form(v: &Value) -> Option<solidcraft_io::StepNames> {
-    v.as_str().and_then(solidcraft_io::StepNames::parse)
+pub(crate) fn names_form(v: &Value) -> Option<forma_io::StepNames> {
+    v.as_str().and_then(forma_io::StepNames::parse)
 }
 
 /// What `reader` says when it is neither reader, as `step_options` and the command schemas have it.
 pub(crate) const READER_MESSAGE: &str =
-    "`reader` must be \"solidcraft\" (SolidCraft's own STEP and IGES readers) or \"cadmpeg\" (cadmpeg's model read into records)";
+    "`reader` must be \"forma\" (FORMA's own STEP and IGES readers) or \"cadmpeg\" (cadmpeg's model read into records)";
 
 /// What `geometry` says when it is neither choice, as `usd_geometry` and the command schemas have it.
 pub(crate) const GEOMETRY_MESSAGE: &str =
@@ -594,11 +594,11 @@ pub(crate) const GEOMETRY_MESSAGE: &str =
 /// `geometry` for an OpenUSD file: `meshes` (the default, its meshes as mesh bodies) or `exact`
 /// (its B-reps as B-rep bodies and only its other meshes as mesh bodies). Any other file is
 /// refused it.
-fn usd_geometry(p: &Value, path: &str, cmd: &str) -> Result<solidcraft_io::UsdGeometry> {
+fn usd_geometry(p: &Value, path: &str, cmd: &str) -> Result<forma_io::UsdGeometry> {
     match p.get("geometry") {
-        None | Some(Value::Null) => Ok(solidcraft_io::UsdGeometry::default()),
-        Some(_) if !solidcraft_io::is_usd_path(path) => Err(bad(cmd, "`geometry` applies to OpenUSD files only")),
-        Some(v) => v.as_str().and_then(solidcraft_io::UsdGeometry::parse).ok_or_else(|| bad(cmd, GEOMETRY_MESSAGE)),
+        None | Some(Value::Null) => Ok(forma_io::UsdGeometry::default()),
+        Some(_) if !forma_io::is_usd_path(path) => Err(bad(cmd, "`geometry` applies to OpenUSD files only")),
+        Some(v) => v.as_str().and_then(forma_io::UsdGeometry::parse).ok_or_else(|| bad(cmd, GEOMETRY_MESSAGE)),
     }
 }
 
@@ -609,7 +609,7 @@ pub(super) struct StepOptions {
     /// `up: "y"`: the file has Y up, so the bodies it brings are turned a quarter turn about X
     /// (Y becomes Z), as the app's "Stand it up" offer does. `z` (the default) keeps the file's axes.
     y_up: bool,
-    names: solidcraft_io::StepNames,
+    names: forma_io::StepNames,
     /// `folder: true`: an import that brings more than one item gets a `Group #N` history folder
     /// (`import_folder`). `false` (the default) makes none, as before the option.
     folder: bool,
@@ -622,10 +622,10 @@ pub(super) struct StepOptions {
     flatten: bool,
     /// `reader: "cadmpeg"`: the file is read by cadmpeg into records, a STEP or IGES file by
     /// cadmpeg's STEP or IGES decoder and a FreeCAD or Rhino file's solids straight from cadmpeg's
-    /// model; `solidcraft` (the default) is SolidCraft's own STEP or IGES reader (for FreeCAD and
+    /// model; `solidcraft` (the default) is FORMA's own STEP or IGES reader (for FreeCAD and
     /// Rhino, of the STEP that cadmpeg's writer restates them as).
-    reader: solidcraft_io::StepReader,
-    /// `body_index`: read only this zero-based body occurrence of a STEP file (SolidCraft reader).
+    reader: forma_io::StepReader,
+    /// `body_index`: read only this zero-based body occurrence of a STEP file (FORMA reader).
     body_index: Option<usize>,
     /// Write each leaf product and each assembly node as its own `.sc` under `split_folder`.
     split_to_files: bool,
@@ -640,7 +640,7 @@ pub(super) struct StepOptions {
     /// ordinary import leaves the design's and components' metadata alone).
     seed_metadata: bool,
     /// `pmi: true`: the STEP file's semantic PMI comes in as model annotations
-    /// (`annotation::add_step_pmi`). SolidCraft's own reader only.
+    /// (`annotation::add_step_pmi`). FORMA's own reader only.
     pmi: bool,
 }
 
@@ -650,7 +650,7 @@ fn step_options(p: &Value, cmd: &str) -> Result<StepOptions> {
         Some(v) => up_form(v).ok_or_else(|| bad(cmd, UP_MESSAGE))?,
     };
     let names = match p.get("names") {
-        None | Some(Value::Null) => solidcraft_io::StepNames::default(),
+        None | Some(Value::Null) => forma_io::StepNames::default(),
         Some(v) => names_form(v).ok_or_else(|| bad(cmd, NAMES_MESSAGE))?,
     };
     let folder = match p.get("folder") {
@@ -678,8 +678,8 @@ fn step_options(p: &Value, cmd: &str) -> Result<StepOptions> {
         },
     };
     let reader = match p.get("reader") {
-        None | Some(Value::Null) => solidcraft_io::StepReader::default(),
-        Some(v) => v.as_str().and_then(solidcraft_io::StepReader::parse).ok_or_else(|| bad(cmd, READER_MESSAGE))?,
+        None | Some(Value::Null) => forma_io::StepReader::default(),
+        Some(v) => v.as_str().and_then(forma_io::StepReader::parse).ok_or_else(|| bad(cmd, READER_MESSAGE))?,
     };
     let body_index = match p.get("body_index") {
         None | Some(Value::Null) => None,
@@ -690,8 +690,8 @@ fn step_options(p: &Value, cmd: &str) -> Result<StepOptions> {
         Some(Value::Bool(pmi)) => *pmi,
         Some(_) => return Err(bad(cmd, crate::schema::insert_step::PMI_MESSAGE)),
     };
-    if pmi && reader != solidcraft_io::StepReader::SolidCraft {
-        return Err(bad(cmd, "`pmi` is read by SolidCraft's own STEP reader: leave `reader` out or set it to solidcraft"));
+    if pmi && reader != forma_io::StepReader::SolidCraft {
+        return Err(bad(cmd, "`pmi` is read by FORMA's own STEP reader: leave `reader` out or set it to forma"));
     }
     Ok(StepOptions {
         y_up,
@@ -711,7 +711,7 @@ fn step_options(p: &Value, cmd: &str) -> Result<StepOptions> {
 }
 
 const BODY_INDEX_NUMBER_MESSAGE: &str = "`body_index` must be a whole number, 0 or more";
-const BODY_INDEX_FILE_MESSAGE: &str = "`body_index` selects a body of a STEP file read by SolidCraft's own reader";
+const BODY_INDEX_FILE_MESSAGE: &str = "`body_index` selects a body of a STEP file read by FORMA's own reader";
 
 /// The selection of a staged read of a raw STEP file, checked as the open or insert will check it.
 pub fn staged_step_body_index(p: &Value, cmd: &str) -> Result<Option<usize>> {
@@ -728,8 +728,8 @@ fn check_step_body_index(path: &str, options: &StepOptions, cmd: &str) -> Result
 /// The warning, logged, for a STEP file that may need more memory than the machine can spare,
 /// before it is read (#15588). The file is opened all the same: a valid file is never refused.
 fn memory_warning(path: &str) -> Option<String> {
-    let size = solidcraft_io::vfs::len(path).ok()?;
-    solidcraft_io::limits::memory_warning(path, size)
+    let size = forma_io::vfs::len(path).ok()?;
+    forma_io::limits::memory_warning(path, size)
 }
 
 /// Put a [`memory_warning`] first in a reply's `warnings`.
@@ -744,21 +744,21 @@ fn with_memory_warning(mut reply: Value, warning: Option<String>) -> Value {
 }
 
 /// Which way is up in a STEP or IGES file, from the program its header names: `("y", name)` for
-/// an exporter whose files have Y up, `("z", name)` for SolidCraft's own (its STEP and IGES exports both name it), else `None`. Only
+/// an exporter whose files have Y up, `("z", name)` for FORMA's own (its STEP and IGES exports both name it), else `None`. Only
 /// SolidWorks is listed as Y up: its STEP and IGES writers are well known to keep that program's
 /// Y-up front view, and its name is in FILE_NAME (originating system, preprocessor version) and
 /// often FILE_DESCRIPTION. Programs we aren't sure of stay unknown, so the file is only offered.
-fn exporter_up(import: &solidcraft_kernel::StepImport) -> Option<(&'static str, &'static str)> {
-    if import.system.trim().starts_with("SolidCraft") {
-        return Some(("z", "SolidCraft"));
+fn exporter_up(import: &forma_kernel::StepImport) -> Option<(&'static str, &'static str)> {
+    if import.system.trim().starts_with("FORMA") {
+        return Some(("z", "FORMA"));
     }
     let named = [&import.system, &import.preprocessor, &import.description].iter().any(|h| h.to_ascii_lowercase().contains("solidworks"));
     named.then_some(("y", "SolidWorks"))
 }
 
 /// A quarter turn about X through the origin: a file's Y up becomes Z up.
-pub(super) fn quarter_turn_x() -> solidcraft_doc::Mat {
-    solidcraft_doc::rigid(cad_values::Vec3::ZERO, cad_values::Vec3::ZERO, cad_values::Vec3::X, std::f64::consts::FRAC_PI_2)
+pub(super) fn quarter_turn_x() -> forma_doc::Mat {
+    forma_doc::rigid(cad_values::Vec3::ZERO, cad_values::Vec3::ZERO, cad_values::Vec3::X, std::f64::consts::FRAC_PI_2)
 }
 
 /// The design state a rebuilt-history insert may change: the document, its evaluated model, and
@@ -766,7 +766,7 @@ pub(super) fn quarter_turn_x() -> solidcraft_doc::Mat {
 /// the file's solids import into the design exactly as it was.
 struct DesignSnapshot {
     doc: std::sync::Arc<Document>,
-    model: solidcraft_doc::Model,
+    model: forma_doc::Model,
     revision: u64,
     evaluations: usize,
     active_sketch: Option<u64>,
@@ -802,30 +802,30 @@ impl DesignSnapshot {
 /// building the solids in SMLib, placing, meshing and evaluating them), as
 /// `diagnostics.profile` reports it.
 pub(super) fn add_step(s: &mut Session, path: &str, name: Option<&str>, options: &StepOptions, keep_link: bool) -> Result<Value> {
-    let profiled = solidcraft_profile::enabled().then(solidcraft_profile::mark);
+    let profiled = forma_profile::enabled().then(forma_profile::mark);
     let keep_link = keep_link && !cfg!(target_arch = "wasm32") && super::component_link::is_step_source(path);
     let warning = memory_warning(path);
-    let bytes = solidcraft_io::limits::read(path, solidcraft_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes = forma_io::limits::read(path, forma_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let reply = add_step_bytes(s, path, name, options, &bytes, profiled)?;
     if keep_link {
         let (Some(component), Some(feature)) = (reply["component"].as_u64(), reply["feature"].as_u64()) else {
             return Err(EngineError::Other(format!("{path}: the import has no component to link")));
         };
         let names = match options.names {
-            solidcraft_io::StepNames::Auto => "auto",
-            solidcraft_io::StepNames::Solid => "solid",
-            solidcraft_io::StepNames::Product => "product",
-            solidcraft_io::StepNames::Instance => "instance",
+            forma_io::StepNames::Auto => "auto",
+            forma_io::StepNames::Solid => "solid",
+            forma_io::StepNames::Product => "product",
+            forma_io::StepNames::Instance => "instance",
         };
         let source_names = s.doc.feature(feature).map(|f| f.body_names.clone()).unwrap_or_default();
         s.doc_mut().links.insert(
             component,
-            solidcraft_doc::DesignLink {
+            forma_doc::DesignLink {
                 path: super::design_link::absolute(std::path::Path::new(path)).to_string_lossy().into_owned(),
                 feature,
                 source_names,
                 step_names: Some(names.into()),
-                file_sha256: Some(solidcraft_doc::DesignLink::file_digest(&bytes)),
+                file_sha256: Some(forma_doc::DesignLink::file_digest(&bytes)),
                 ..Default::default()
             },
         );
@@ -841,11 +841,11 @@ fn add_step_bytes(
     name: Option<&str>,
     options: &StepOptions,
     bytes: &[u8],
-    profiled: Option<solidcraft_profile::Mark>,
+    profiled: Option<forma_profile::Mark>,
 ) -> Result<Value> {
     let mut not_rebuilt = None;
-    if options.history && solidcraft_io::is_freecad_path(path) {
-        match solidcraft_io::native_cad_design(bytes, path) {
+    if options.history && forma_io::is_freecad_path(path) {
+        match forma_io::native_cad_design(bytes, path) {
             // Inserting the rebuilt design can still fail: the target design may be at its
             // feature limit, or a rebuilt feature may not build beside what it holds. The
             // file's solids then come in as before, with the reason, and the design stays as
@@ -863,10 +863,10 @@ fn add_step_bytes(
             Err(why) => not_rebuilt = Some(format!("the feature history was not rebuilt, so the file's solids were imported instead: {why}")),
         }
     }
-    let mut sf = match solidcraft_io::step_import_feature_selection(bytes, path, options.names, options.reader, options.body_index) {
+    let mut sf = match forma_io::step_import_feature_selection(bytes, path, options.names, options.reader, options.body_index) {
         Ok(sf) => sf,
         // A FreeCAD file with no solid or surface to import, only sketches (#26882).
-        Err(e) => match solidcraft_io::is_freecad_path(path).then(|| solidcraft_io::native_cad_shapeless_sketches(bytes, path)).flatten() {
+        Err(e) => match forma_io::is_freecad_path(path).then(|| forma_io::native_cad_shapeless_sketches(bytes, path)).flatten() {
             Some(sketches) => return add_sketches_alone(s, path, name, options, sketches, bytes),
             None => return Err(EngineError::Other(format!("{path}: {e}"))),
         },
@@ -887,7 +887,7 @@ fn add_step_bytes(
 /// the solids alone.
 fn add_freecad_sketches(s: &mut Session, path: &str, bytes: &[u8], reply: &mut Value) {
     let Some(component) = reply["component"].as_u64() else { return };
-    let warnings = match solidcraft_io::native_cad_sketches(bytes, path) {
+    let warnings = match forma_io::native_cad_sketches(bytes, path) {
         Err(why) => vec![format!("the file's sketches were not imported: {why}")],
         Ok(design) => {
             let before = DesignSnapshot::of(s);
@@ -914,17 +914,17 @@ fn add_read_step(
     path: &str,
     name: Option<&str>,
     options: &StepOptions,
-    sf: solidcraft_io::StepFeature,
+    sf: forma_io::StepFeature,
     bytes: &[u8],
-    profiled: Option<solidcraft_profile::Mark>,
+    profiled: Option<forma_profile::Mark>,
 ) -> Result<Value> {
     // The evaluator already certifies the STEP payload with SHA-256. Reuse that digest only
     // when it is exactly the source bytes (IGES conversion and legacy encodings differ).
-    let unchanged = matches!(&sf.kind, solidcraft_doc::FeatureKind::Import { step, .. } if step.as_bytes() == bytes);
+    let unchanged = matches!(&sf.kind, forma_doc::FeatureKind::Import { step, .. } if step.as_bytes() == bytes);
     let fname = name.filter(|n| !n.trim().is_empty()).unwrap_or(&sf.name).to_string();
     let cname = import::component_name(path, name);
     let (body_names, tree) = if options.flatten {
-        (solidcraft_io::flat_body_names(&sf.import, &sf.body_names), import::Tree::StepFlat(&sf.import))
+        (forma_io::flat_body_names(&sf.import, &sf.body_names), import::Tree::StepFlat(&sf.import))
     } else {
         (sf.body_names, import::Tree::Step(&sf.import))
     };
@@ -932,10 +932,10 @@ fn add_read_step(
     let layers: Vec<Option<String>> = sf.import.bodies.iter().map(|b| b.layer.clone()).collect();
     let surface_bodies = surfaced_bodies(&sf.import, &body_names);
     // And the physical materials it states become theirs.
-    let materials: Vec<Option<solidcraft_kernel::FileMaterial>> = sf.import.bodies.iter().map(|b| b.material.clone()).collect();
+    let materials: Vec<Option<forma_kernel::FileMaterial>> = sf.import.bodies.iter().map(|b| b.material.clone()).collect();
     // With `pmi`, the STEP text its records are read from and the names the bodies are given.
     let pmi_source = match &sf.kind {
-        solidcraft_doc::FeatureKind::Import { step, .. } if options.pmi => Some((step.clone(), body_names.clone())),
+        forma_doc::FeatureKind::Import { step, .. } if options.pmi => Some((step.clone(), body_names.clone())),
         _ => None,
     };
     let (id, placed) =
@@ -944,7 +944,7 @@ fn add_read_step(
         .then(|| {
             s.model.state().bodies.iter().filter(|b| b.feature == id).find_map(|b| {
                 b.body.face_sources()?.iter().flatten().find_map(|source| match source {
-                    solidcraft_kernel::FaceSource::Imported { payload_sha256: Some(digest), producer: Some(producer), .. } if *producer == id => {
+                    forma_kernel::FaceSource::Imported { payload_sha256: Some(digest), producer: Some(producer), .. } if *producer == id => {
                         Some(digest.clone())
                     }
                     _ => None,
@@ -994,7 +994,7 @@ fn add_read_step(
         split_root: None,
         split_files: None,
         surface_bodies,
-        step_import: matches!(options.reader, solidcraft_io::StepReader::SolidCraft).then(|| StepImportHeader {
+        step_import: matches!(options.reader, forma_io::StepReader::SolidCraft).then(|| StepImportHeader {
             file_name: sf.import.file_name.clone(),
             time_stamp: sf.import.time_stamp.clone(),
             authors: sf.import.authors.clone(),
@@ -1013,7 +1013,7 @@ fn add_read_step(
 /// The bodies of `import` that came in as open surfaces because no closed solid could be made of
 /// them, each named as `names` names the import's bodies (by index), with the reason the import
 /// gives.
-fn surfaced_bodies(import: &solidcraft_kernel::StepImport, names: &[String]) -> Vec<SurfaceBody> {
+fn surfaced_bodies(import: &forma_kernel::StepImport, names: &[String]) -> Vec<SurfaceBody> {
     import
         .bodies
         .iter()
@@ -1029,7 +1029,7 @@ fn surfaced_bodies(import: &solidcraft_kernel::StepImport, names: &[String]) -> 
 /// its own, named `Group #N`, holding its Import feature, so it stands apart from the features
 /// before and after it. The folder sits in the folder the feature was put in, if any. Returns the
 /// folder.
-fn import_folder(s: &mut Session, feature: u64, placed: &import::Placed) -> Result<Option<solidcraft_doc::ids::ObjectId>> {
+fn import_folder(s: &mut Session, feature: u64, placed: &import::Placed) -> Result<Option<forma_doc::ids::ObjectId>> {
     if placed.rigid_group.is_none() {
         return Ok(None);
     }
@@ -1045,14 +1045,14 @@ fn next_group_name(doc: &Document) -> String {
 }
 
 /// The options of a STEP `doc.open` that change the imported design, as the import cache keys
-/// them ([`solidcraft_io::ImportCache::key`]).
+/// them ([`forma_io::ImportCache::key`]).
 fn import_key_options(options: &StepOptions) -> Value {
     let mut key =
         json!({"y_up": options.y_up, "names": format!("{:?}", options.names), "folder": options.folder, "reader": format!("{:?}", options.reader)});
     if let Some(index) = options.body_index {
         key["body_index"] = json!(index);
     }
-    if !solidcraft_kernel::heals_tolerance_defects() {
+    if !forma_kernel::heals_tolerance_defects() {
         key["tolerance_heal"] = json!(false);
     }
     // The file's PMI comes in as annotations of the opened design. Named only when asked for, so
@@ -1065,13 +1065,8 @@ fn import_key_options(options: &StepOptions) -> Value {
 
 /// Cache only a fresh open, never a live design, insert, or later edit. Read the source once:
 /// the bytes hashed here are exactly the bytes imported on a miss.
-fn open_step(
-    path: &str,
-    p: &Value,
-    cache: Option<&solidcraft_io::ImportCache>,
-    validation: solidcraft_kernel::Validation,
-) -> Result<(Session, Value)> {
-    let profiled = solidcraft_profile::enabled().then(solidcraft_profile::mark);
+fn open_step(path: &str, p: &Value, cache: Option<&forma_io::ImportCache>, validation: forma_kernel::Validation) -> Result<(Session, Value)> {
+    let profiled = forma_profile::enabled().then(forma_profile::mark);
     let options = step_options(p, "doc.open")?;
     check_step_body_index(path, &options, "doc.open")?;
     let reuse = match p.get("reuse_import") {
@@ -1079,13 +1074,13 @@ fn open_step(
         Some(Value::Bool(reuse)) => *reuse,
         _ => return Err(bad("doc.open", "`reuse_import` must be a boolean")),
     };
-    let cache = cache.filter(|_| reuse && !solidcraft_io::is_native_cad_path(path) && solidcraft_geom::env::var_os("NO_MODEL_CACHE").is_none());
+    let cache = cache.filter(|_| reuse && !forma_io::is_native_cad_path(path) && forma_geom::env::var_os("NO_MODEL_CACHE").is_none());
     let warning = memory_warning(path);
-    let bytes = solidcraft_io::limits::read(path, solidcraft_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes = forma_io::limits::read(path, forma_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     // Every `doc.open` option that changes the imported design is in the key: a reused import is
     // the one this open asks for. The tolerance heal preference too, named only when it is off
     // (the default on keeps the keys written before it).
-    let key = solidcraft_io::ImportCache::key(&bytes, path, &import_key_options(&options));
+    let key = forma_io::ImportCache::key(&bytes, path, &import_key_options(&options));
     let stem = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| "Untitled".into());
     if let Some((doc, saved, mut reply)) = cache.and_then(|cache| cache.read(&key)) {
         // The cache holds an import template. A fresh session owns its tracking
@@ -1120,13 +1115,13 @@ fn open_step(
 
 /// Cache an opened import. While SMLib's check of its parts runs on (after the design shows),
 /// the write waits for it on a thread of its own, so the cached import says what the check found
-/// ([`solidcraft_io::ImportCache::write_after`]).
+/// ([`forma_io::ImportCache::write_after`]).
 pub(super) fn write_import_cache(
-    cache: &solidcraft_io::ImportCache,
+    cache: &forma_io::ImportCache,
     key: String,
     doc: &Document,
-    saved: solidcraft_doc::SavedModel,
-    pending: solidcraft_doc::PendingChecks,
+    saved: forma_doc::SavedModel,
+    pending: forma_doc::PendingChecks,
     reply: &Value,
 ) {
     if pending.is_empty() {
@@ -1144,7 +1139,7 @@ fn add_rebuilt(
     path: &str,
     name: Option<&str>,
     options: &StepOptions,
-    design: &solidcraft_io::NativeDesign,
+    design: &forma_io::NativeDesign,
     bytes: &[u8],
 ) -> Result<Value> {
     let cname = import::component_name(path, name);
@@ -1203,7 +1198,7 @@ fn add_sketches_alone(
     path: &str,
     name: Option<&str>,
     options: &StepOptions,
-    sketches: std::result::Result<solidcraft_io::NativeDesign, String>,
+    sketches: std::result::Result<forma_io::NativeDesign, String>,
     bytes: &[u8],
 ) -> Result<Value> {
     let design = match sketches {
@@ -1285,37 +1280,37 @@ fn add_mesh(
     origin: bool,
     crease_angle: Option<f64>,
 ) -> Result<Value> {
-    let err = |e: solidcraft_io::IoError| EngineError::Other(format!("{path}: {e}"));
-    let gltf = solidcraft_io::is_gltf_path(path);
-    let usd = solidcraft_io::is_usd_path(path);
+    let err = |e: forma_io::IoError| EngineError::Other(format!("{path}: {e}"));
+    let gltf = forma_io::is_gltf_path(path);
+    let usd = forma_io::is_usd_path(path);
     // An OpenUSD file says which axis is up (Y when it says nothing).
     let mut file_y_up = gltf;
     // A mesh file is read up to the limit for STEP and import files, which Preferences raise
     // (#17446, #14548).
-    let bytes = solidcraft_io::limits::read(path, solidcraft_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes = forma_io::limits::read(path, forma_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let (mut mf, plan, looks, mut prepared) = if gltf {
         let dir = std::path::Path::new(path).parent().map(std::path::Path::to_path_buf).unwrap_or_default();
         let mut load =
-            |name: &str| solidcraft_io::limits::read(&dir.join(name).to_string_lossy(), solidcraft_io::limits::Kind::Step).map_err(|e| e.to_string());
-        let mut g = solidcraft_io::read_gltf(&bytes, path, &mut load).map_err(err)?;
+            |name: &str| forma_io::limits::read(&dir.join(name).to_string_lossy(), forma_io::limits::Kind::Step).map_err(|e| e.to_string());
+        let mut g = forma_io::read_gltf(&bytes, path, &mut load).map_err(err)?;
         if !import::mesh_plan_fits(&g.plan) {
             g.flatten();
         }
         (g.feature, Some(g.plan), g.looks, None)
     } else if usd {
-        let (mut g, y_up) = solidcraft_io::read_usd(&bytes, path).map_err(err)?;
+        let (mut g, y_up) = forma_io::read_usd(&bytes, path).map_err(err)?;
         file_y_up = y_up;
         if !import::mesh_plan_fits(&g.plan) {
             g.flatten();
         }
         (g.feature, Some(g.plan), g.looks, None)
     } else {
-        let (feature, prepared) = solidcraft_io::mesh_import_feature_in_prepared(&bytes, path, unit.map_or(1.0, |(_, mm)| mm)).map_err(err)?;
+        let (feature, prepared) = forma_io::mesh_import_feature_in_prepared(&bytes, path, unit.map_or(1.0, |(_, mm)| mm)).map_err(err)?;
         (feature, None, Vec::new(), prepared)
     };
     drop(bytes);
     if let Some(angle) = crease_angle
-        && let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &mut mf.kind
+        && let forma_doc::FeatureKind::MeshImport { meshes, .. } = &mut mf.kind
     {
         if angle != 0.0 || meshes.iter().any(|mesh| !mesh.corner_normals.is_empty()) {
             // Smoothing or removing authored normals changes the input to the evaluator.
@@ -1398,24 +1393,24 @@ struct ExactInserted {
     stand_up: Option<u64>,
 }
 
-/// Add an OpenUSD file's exact geometry ([`solidcraft_io::UsdGeometry::Exact`]) as an Import
+/// Add an OpenUSD file's exact geometry ([`forma_io::UsdGeometry::Exact`]) as an Import
 /// feature keeping records, in a new component named after the file, as a FreeCAD or Rhino file
 /// read by cadmpeg comes in: its prims a product tree, a prim placed again another occurrence.
 /// The file says which axis is up (Y when it says nothing), and a Y-up file is turned to Z up
 /// unless `y_up` says otherwise, as its meshes are. With `origin`, the import is moved to the
 /// origin once stood up. Returns `file.insert_step`'s reply.
 fn add_usd_exact(s: &mut Session, path: &str, name: Option<&str>, y_up: Option<bool>, origin: bool) -> Result<Value> {
-    let profiled = solidcraft_profile::enabled().then(solidcraft_profile::mark);
-    let bytes = solidcraft_io::limits::read(path, solidcraft_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    let (sf, file_y_up) = solidcraft_io::usd_import_feature(&bytes, path, solidcraft_io::StepNames::default())
-        .map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let profiled = forma_profile::enabled().then(forma_profile::mark);
+    let bytes = forma_io::limits::read(path, forma_io::limits::Kind::Step).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let (sf, file_y_up) =
+        forma_io::usd_import_feature(&bytes, path, forma_io::StepNames::default()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let options = StepOptions {
         y_up: y_up.unwrap_or(file_y_up),
-        names: solidcraft_io::StepNames::default(),
+        names: forma_io::StepNames::default(),
         folder: false,
         history: false,
         flatten: false,
-        reader: solidcraft_io::StepReader::Cadmpeg,
+        reader: forma_io::StepReader::Cadmpeg,
         body_index: None,
         split_to_files: false,
         split_folder: None,
@@ -1447,7 +1442,7 @@ fn add_usd_exact(s: &mut Session, path: &str, name: Option<&str>, y_up: Option<b
 fn turn_up(s: &mut Session, placed: &import::Placed) -> Result<Option<u64>> {
     let occ = placed.occurrence.ok_or_else(|| EngineError::Other("the import has no placement to turn".into()))?;
     if let Some(o) = s.doc_mut().occurrences.iter_mut().find(|o| o.id == occ) {
-        o.transform = solidcraft_doc::mat_mul(&quarter_turn_x(), &o.transform);
+        o.transform = forma_doc::mat_mul(&quarter_turn_x(), &o.transform);
     }
     s.refresh();
     Ok(Some(occ))
@@ -1460,28 +1455,28 @@ fn mesh_up(p: &Value, path: &str, cmd: &str) -> Result<Option<bool>> {
     if p.get("up").is_none_or(Value::is_null) {
         return Ok(None);
     }
-    if !solidcraft_io::is_gltf_path(path) && !solidcraft_io::is_usd_path(path) {
+    if !forma_io::is_gltf_path(path) && !forma_io::is_usd_path(path) {
         return Err(bad(cmd, "`up` applies to STEP, IGES, glTF and OpenUSD files only"));
     }
     Ok(Some(step_options(p, cmd)?.y_up))
 }
 
 /// `units` for an STL, OBJ or PLY file: the unit its coordinates are in (one of
-/// `solidcraft_doc::point_cloud::UNITS`, the same as a point cloud's), which they are scaled from
+/// `forma_doc::point_cloud::UNITS`, the same as a point cloud's), which they are scaled from
 /// to millimetres as the file is read. The design keeps the millimetre mesh and not the unit, so
 /// importing again is how a different unit is tried. A 3MF or glTF file states its own.
 fn mesh_units(p: &Value, path: &str, cmd: &str) -> Result<Option<(&'static str, f64)>> {
-    let names = || solidcraft_doc::point_cloud::UNITS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ");
+    let names = || forma_doc::point_cloud::UNITS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ");
     let unit = match p.get("units") {
         None | Some(Value::Null) => return Ok(None),
-        Some(Value::String(u)) => solidcraft_doc::point_cloud::UNITS
+        Some(Value::String(u)) => forma_doc::point_cloud::UNITS
             .iter()
             .find(|(name, _)| name.eq_ignore_ascii_case(u))
             .map(|(name, mm)| (*name, *mm))
             .ok_or_else(|| bad(cmd, format!("`units` must be one of {} (not `{u}`)", names())))?,
         Some(_) => return Err(bad(cmd, format!("`units` must be one of {}", names()))),
     };
-    if solidcraft_io::is_gltf_path(path) || solidcraft_io::is_usd_path(path) || path.to_ascii_lowercase().ends_with(".3mf") {
+    if forma_io::is_gltf_path(path) || forma_io::is_usd_path(path) || path.to_ascii_lowercase().ends_with(".3mf") {
         return Err(bad(cmd, "`units` applies to STL, OBJ and PLY files only: a 3MF, glTF or OpenUSD file states its own"));
     }
     Ok(Some(unit))
@@ -1490,7 +1485,7 @@ fn mesh_units(p: &Value, path: &str, cmd: &str) -> Result<Option<(&'static str, 
 fn insert_mesh(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.insert_mesh";
     let path = path_arg(p, cmd)?;
-    if !solidcraft_io::is_mesh_path(path) && !solidcraft_io::is_ply_path(path) {
+    if !forma_io::is_mesh_path(path) && !forma_io::is_ply_path(path) {
         return Err(bad(
             cmd,
             "only 3MF, STL, OBJ, PLY, glTF and OpenUSD files (.3mf, .stl, .obj, .ply, .glb, .gltf, .usd, .usda, .usdc, .usdz) can be inserted as meshes",
@@ -1499,7 +1494,7 @@ fn insert_mesh(s: &mut Session, p: &Value) -> Result<Value> {
     let up = mesh_up(p, path, cmd)?;
     let unit = mesh_units(p, path, cmd)?;
     let crease_angle = mesh_crease_angle(p.get("crease_angle_degrees")).map_err(|message| bad(cmd, message))?;
-    if usd_geometry(p, path, cmd)? == solidcraft_io::UsdGeometry::Exact {
+    if usd_geometry(p, path, cmd)? == forma_io::UsdGeometry::Exact {
         if crease_angle.is_some() {
             return Err(bad(cmd, "`crease_angle_degrees` applies to meshes: with `geometry: \"exact\"` an OpenUSD file's B-reps come in exact"));
         }
@@ -1594,7 +1589,7 @@ fn mesh_origin(p: &Value, cmd: &str) -> Result<bool> {
 fn insert_step(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.insert_step";
     let path = path_arg(p, cmd)?;
-    if !solidcraft_io::is_step_path(path) {
+    if !forma_io::is_step_path(path) {
         if crate::plugin::importer_for(s, path, str_(p, "format"))?.is_some() {
             match p.get("link") {
                 None | Some(Value::Null) | Some(Value::Bool(true)) => {}
@@ -1616,7 +1611,7 @@ fn insert_step(s: &mut Session, p: &Value) -> Result<Value> {
             }
             return super::component_link::insert_design(s, &Value::Object(mapped));
         }
-        let design = solidcraft_io::is_design_path(path);
+        let design = forma_io::is_design_path(path);
         let message = "only STEP, IGES, FreeCAD and Rhino files (.step, .stp, .igs, .iges, .fcstd, .3dm) can be inserted";
         return Err(bad(
             cmd,
@@ -1647,7 +1642,7 @@ fn insert_step(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(m) => {
             let (numbers, names) =
-                super::component::matrix::with_exprs(m, |e| s.doc.eval(e, solidcraft_doc::expr::Kind::Length).map_err(|err| err.to_string()), cmd)?;
+                super::component::matrix::with_exprs(m, |e| s.doc.eval(e, forma_doc::expr::Kind::Length).map_err(|err| err.to_string()), cmd)?;
             kept = names;
             Some(super::component::matrix::rigid(&numbers, super::component::matrix::tolerance(p, cmd)?, cmd)?)
         }
@@ -1682,14 +1677,14 @@ fn insert_step(s: &mut Session, p: &Value) -> Result<Value> {
             && let Some(m) = placement
         {
             let at = [m[3][0], m[3][1], m[3][2]];
-            o.expressed_moves.push(solidcraft_doc::ExpressedMove {
+            o.expressed_moves.push(forma_doc::ExpressedMove {
                 translate: kept,
                 at,
-                frame: solidcraft_doc::IDENTITY,
+                frame: forma_doc::IDENTITY,
                 world: false,
                 origin: Default::default(),
                 origin_at: [0.0; 3],
-                rotation: solidcraft_doc::IDENTITY,
+                rotation: forma_doc::IDENTITY,
                 grounded_ok: false,
             });
         }
@@ -1702,21 +1697,21 @@ fn insert_step(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(m) = placement {
         let occ = out["occurrence"].as_u64().ok_or_else(|| EngineError::Other("the import has no placement to move".into()))?;
         if let Some(o) = s.doc_mut().occurrences.iter_mut().find(|o| o.id == occ) {
-            let placed = solidcraft_doc::mat_mul(&m, &o.transform);
-            if !solidcraft_doc::is_placement(&placed) {
+            let placed = forma_doc::mat_mul(&m, &o.transform);
+            if !forma_doc::is_placement(&placed) {
                 return Err(bad(cmd, "`matrix` moves the import out of a rigid placement within 1e9 mm"));
             }
             o.transform = placed;
             if kept.iter().any(Option::is_some) {
                 let at = [m[3][0], m[3][1], m[3][2]];
-                o.expressed_moves.push(solidcraft_doc::ExpressedMove {
+                o.expressed_moves.push(forma_doc::ExpressedMove {
                     translate: kept,
                     at,
-                    frame: solidcraft_doc::IDENTITY,
+                    frame: forma_doc::IDENTITY,
                     world: false,
                     origin: Default::default(),
                     origin_at: [0.0; 3],
-                    rotation: solidcraft_doc::IDENTITY,
+                    rotation: forma_doc::IDENTITY,
                     grounded_ok: false,
                 });
             }
@@ -1747,11 +1742,11 @@ fn add_import_check_warnings(s: &mut Session, out: &mut Value) {
     let Some(feature) = out["feature"].as_u64() else { return };
     let Some(report) = s.model.result(feature).and_then(|r| r.import_report.clone()) else { return };
     let stop = s.stop_token();
-    match report.checks.wait_until(|| stop.is_stopped() || solidcraft_doc::progress::cancelled()) {
-        solidcraft_kernel::ImportCheckWait::Finished(_) => {}
+    match report.checks.wait_until(|| stop.is_stopped() || forma_doc::progress::cancelled()) {
+        forma_kernel::ImportCheckWait::Finished(_) => {}
         // A check a token stopped (Cancel) keeps nothing it found: the import stays as read.
-        solidcraft_kernel::ImportCheckWait::Cancelled => return,
-        solidcraft_kernel::ImportCheckWait::Stopped => {
+        forma_kernel::ImportCheckWait::Cancelled => return,
+        forma_kernel::ImportCheckWait::Stopped => {
             if let Some(warnings) = out.get_mut("warnings").and_then(Value::as_array_mut) {
                 warnings.push(Value::from(IMPORT_CHECK_WAIT_STOPPED));
             }
@@ -1761,7 +1756,7 @@ fn add_import_check_warnings(s: &mut Session, out: &mut Value) {
     s.settle_import_checks();
     let Some(report) = s.model.result(feature).and_then(|r| r.import_report.clone()) else { return };
     let Some(warnings) = out.get_mut("warnings").and_then(Value::as_array_mut) else { return };
-    for issue in report.issues.iter().filter(|issue| issue.kind == solidcraft_kernel::IssueKind::NeedsRepair) {
+    for issue in report.issues.iter().filter(|issue| issue.kind == forma_kernel::IssueKind::NeedsRepair) {
         if !warnings.iter().any(|w| w.as_str() == Some(issue.detail.as_str())) {
             warnings.push(Value::from(issue.detail.clone()));
         }
@@ -1784,8 +1779,8 @@ fn import_envelope(s: &mut Session, out: &Value) -> Result<String> {
 }
 
 /// The KiCad import options a command's parameters name.
-pub(super) fn kicad_options(p: &Value, cmd: &str) -> Result<solidcraft_io::KicadOptions> {
-    let mut options = solidcraft_io::KicadOptions::default();
+pub(super) fn kicad_options(p: &Value, cmd: &str) -> Result<forma_io::KicadOptions> {
+    let mut options = forma_io::KicadOptions::default();
     if let Some(v) = p.get("thickness").filter(|v| !v.is_null()) {
         let value = v.as_f64().ok_or_else(|| bad(cmd, "`thickness` must be a finite number"))?;
         if !value.is_finite() || value <= 0.0 || value > 1000.0 {
@@ -1800,32 +1795,32 @@ pub(super) fn kicad_options(p: &Value, cmd: &str) -> Result<solidcraft_io::Kicad
     }
     if let Some(v) = p.get("copper").filter(|v| !v.is_null()) {
         options.copper = match v.as_bool() {
-            Some(true) => solidcraft_io::KicadCopper::Mesh,
-            Some(false) => solidcraft_io::KicadCopper::None,
+            Some(true) => forma_io::KicadCopper::Mesh,
+            Some(false) => forma_io::KicadCopper::None,
             None => {
                 let name = v.as_str().ok_or_else(|| bad(cmd, "`copper` must be true, false, \"none\", \"overlay\" or \"mesh\""))?;
-                solidcraft_io::KicadCopper::parse(name).ok_or_else(|| bad(cmd, "`copper` must be \"none\", \"overlay\" or \"mesh\""))?
+                forma_io::KicadCopper::parse(name).ok_or_else(|| bad(cmd, "`copper` must be \"none\", \"overlay\" or \"mesh\""))?
             }
         };
     }
     if let Some(v) = p.get("solder_mask").filter(|v| !v.is_null()) {
         let refused = || bad(cmd, "`solder_mask` must be \"none\" or \"mesh\"");
-        options.solder_mask = solidcraft_io::KicadSolderMask::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
+        options.solder_mask = forma_io::KicadSolderMask::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
     }
     if let Some(v) = p.get("component_bodies").filter(|v| !v.is_null()) {
         let refused = || bad(cmd, "`component_bodies` must be \"mesh\" or \"solid\"");
-        options.component_bodies = solidcraft_io::KicadComponentBodies::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
+        options.component_bodies = forma_io::KicadComponentBodies::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
     }
     if let Some(v) = p.get("holes").filter(|v| !v.is_null()) {
         let refused = || bad(cmd, "`holes` must be \"none\", \"mounting\", \"pads\" or \"all\"");
-        options.holes = solidcraft_io::KicadHoles::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
+        options.holes = forma_io::KicadHoles::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
     }
     if let Some(v) = p.get("color").filter(|v| !v.is_null()) {
         options.color = Some(parse_kicad_color(v).ok_or_else(|| bad(cmd, "`color` must be \"#rrggbb\" or [r, g, b] with values 0-255"))?);
     }
     if let Some(v) = p.get("representation").or(p.get("mode")).filter(|v| !v.is_null()) {
         let refused = || bad(cmd, "`representation` must be \"brep\" or \"mesh\"");
-        options.representation = solidcraft_io::KicadRepresentation::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
+        options.representation = forma_io::KicadRepresentation::parse(v.as_str().ok_or_else(refused)?).ok_or_else(refused)?;
     }
     Ok(options)
 }
@@ -1865,7 +1860,7 @@ fn parse_kicad_color(v: &Value) -> Option<[u8; 3]> {
 
 /// The options a KiCad link keeps, as `doc.open` takes them, so the board is read again with the
 /// same ones.
-fn kicad_options_record(options: &solidcraft_io::KicadOptions) -> Value {
+fn kicad_options_record(options: &forma_io::KicadOptions) -> Value {
     let mut record = json!({
         "components": options.components,
         "copper": options.copper.as_str(),
@@ -1881,7 +1876,7 @@ fn kicad_options_record(options: &solidcraft_io::KicadOptions) -> Value {
         record["color"] = json!(color);
     }
     // The default (a solid board) is left out; a board opened as meshes is read again as meshes.
-    if options.representation == solidcraft_io::KicadRepresentation::Mesh {
+    if options.representation == forma_io::KicadRepresentation::Mesh {
         record["representation"] = json!("mesh");
     }
     record
@@ -1890,23 +1885,22 @@ fn kicad_options_record(options: &solidcraft_io::KicadOptions) -> Value {
 /// A KiCad board read: its contents, the `.kicad_pcb` it came from, that file's bytes, and the
 /// folders of the models an agent's folders refused.
 struct KicadRead {
-    imported: solidcraft_io::KicadImport,
+    imported: forma_io::KicadImport,
     board_path: String,
     bytes: Vec<u8>,
     refused: Vec<String>,
 }
 
-fn read_board(path: &str, options: &solidcraft_io::KicadOptions, paths: &KicadPaths) -> Result<KicadRead> {
-    let board_path = solidcraft_io::kicad_board_path(std::path::Path::new(path)).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+fn read_board(path: &str, options: &forma_io::KicadOptions, paths: &KicadPaths) -> Result<KicadRead> {
+    let board_path = forma_io::kicad_board_path(std::path::Path::new(path)).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let board_path = board_path.to_string_lossy().into_owned();
-    let bytes =
-        solidcraft_io::vfs::read(&board_path, solidcraft_io::MAX_KICAD_BYTES).map_err(|e| EngineError::Other(format!("{board_path}: {e}")))?;
+    let bytes = forma_io::vfs::read(&board_path, forma_io::MAX_KICAD_BYTES).map_err(|e| EngineError::Other(format!("{board_path}: {e}")))?;
     board_from_bytes(board_path, bytes, options, paths)
 }
 
 /// A KiCad board from the `bytes` of the `.kicad_pcb` at `board_path`, already read (and, for a
 /// link, already judged) by the caller: the board file is not opened again.
-fn board_from_bytes(board_path: String, bytes: Vec<u8>, options: &solidcraft_io::KicadOptions, paths: &KicadPaths) -> Result<KicadRead> {
+fn board_from_bytes(board_path: String, bytes: Vec<u8>, options: &forma_io::KicadOptions, paths: &KicadPaths) -> Result<KicadRead> {
     let model_dir = std::path::Path::new(&board_path).parent().map(std::path::Path::to_path_buf).unwrap_or_default();
     let libraries = paths.libraries();
     let paths = paths.for_board(&board_path);
@@ -1932,12 +1926,11 @@ fn board_from_bytes(board_path: String, bytes: Vec<u8>, options: &solidcraft_io:
             e.to_string()
         })
     };
-    let imported =
-        solidcraft_io::read_kicad(&bytes, &board_path, options, &mut load).map_err(|e| EngineError::Other(format!("{board_path}: {e}")))?;
+    let imported = forma_io::read_kicad(&bytes, &board_path, options, &mut load).map_err(|e| EngineError::Other(format!("{board_path}: {e}")))?;
     Ok(KicadRead { imported, board_path, bytes, refused: refused_folders.take() })
 }
 
-pub(super) fn add_kicad(s: &mut Session, path: &str, name: Option<&str>, options: &solidcraft_io::KicadOptions, keep_link: bool) -> Result<Value> {
+pub(super) fn add_kicad(s: &mut Session, path: &str, name: Option<&str>, options: &forma_io::KicadOptions, keep_link: bool) -> Result<Value> {
     add_kicad_with(s, path, name, options, keep_link, &KicadPaths::current())
 }
 
@@ -1948,7 +1941,7 @@ fn add_kicad_with(
     s: &mut Session,
     path: &str,
     name: Option<&str>,
-    options: &solidcraft_io::KicadOptions,
+    options: &forma_io::KicadOptions,
     keep_link: bool,
     paths: &KicadPaths,
 ) -> Result<Value> {
@@ -1977,13 +1970,13 @@ fn add_kicad_with(
         let source_names = s.doc.feature(id).map(|f| f.body_names.clone()).unwrap_or_default();
         s.doc_mut().links.insert(
             placed.component,
-            solidcraft_doc::DesignLink {
+            forma_doc::DesignLink {
                 path: super::design_link::absolute(std::path::Path::new(&board_path)).to_string_lossy().into_owned(),
                 feature: id,
                 source_names,
-                file_sha256: Some(solidcraft_doc::DesignLink::file_digest(&bytes)),
-                importer: Some(solidcraft_doc::LinkImporter {
-                    format: solidcraft_doc::LinkImporter::KICAD.into(),
+                file_sha256: Some(forma_doc::DesignLink::file_digest(&bytes)),
+                importer: Some(forma_doc::LinkImporter {
+                    format: forma_doc::LinkImporter::KICAD.into(),
                     plugin: None,
                     version: None,
                     options: kicad_options_record(options),
@@ -2022,10 +2015,10 @@ fn add_kicad_component_steps(s: &mut Session, placed: &import::Placed, steps: st
     let mut features = Vec::new();
     for (slot, step) in steps {
         let component = placed.slot_components.get(slot).copied().ok_or_else(|| EngineError::Other("KiCad: missing model component".into()))?;
-        let imp = solidcraft_kernel::step_import_shared(&step).map_err(|e| EngineError::Other(e.to_string()))?;
+        let imp = forma_kernel::step_import_shared(&step).map_err(|e| EngineError::Other(e.to_string()))?;
         let names = imp.bodies.iter().map(|b| b.name.clone()).collect();
         let name = s.doc.components.iter().find(|c| c.id == component).map(|c| c.name.clone()).unwrap_or_default();
-        let kind = solidcraft_doc::FeatureKind::Import {
+        let kind = forma_doc::FeatureKind::Import {
             file: name.clone(),
             step: step.into(),
             components: imp.tree.clone(),
@@ -2084,7 +2077,7 @@ pub(super) fn replace_kicad(s: &mut Session, comp: u64, board: &str, bytes: Vec<
                 let folders = refused.iter().map(|f| format!("`{f}`")).collect::<Vec<_>>().join(", ");
                 warnings.push(format!("component models in {folders} are outside the folders this agent may use, so those components have no model"));
             }
-            Ok(KicadReplaced { digest: solidcraft_doc::DesignLink::file_digest(&bytes), warnings })
+            Ok(KicadReplaced { digest: forma_doc::DesignLink::file_digest(&bytes), warnings })
         }
         Err(e) => {
             before.restore(s);
@@ -2097,7 +2090,7 @@ pub(super) fn replace_kicad(s: &mut Session, comp: u64, board: &str, bytes: Vec<
 /// contents and all: the occurrence takes the shift, so the design's Z = 0 stays the board's top.
 fn at_origin(s: &mut Session, placed: &import::Placed, corner: [f64; 2]) {
     let Some(occurrence) = placed.occurrence else { return };
-    let shift = solidcraft_doc::rigid(cad_values::Vec3::new(-corner[0], -corner[1], 0.0), cad_values::Vec3::ZERO, cad_values::Vec3::Z, 0.0);
+    let shift = forma_doc::rigid(cad_values::Vec3::new(-corner[0], -corner[1], 0.0), cad_values::Vec3::ZERO, cad_values::Vec3::Z, 0.0);
     if let Some(o) = s.doc_mut().occurrences.iter_mut().find(|o| o.id == occurrence) {
         o.transform = shift;
     }
@@ -2135,13 +2128,10 @@ impl KicadPaths {
         let board = std::path::Path::new(board_path);
         let upper = board.extension().is_some_and(|e| e.to_str().is_some_and(|e| e.eq_ignore_ascii_case("kicad_pcb") && e != "kicad_pcb"));
         let names = if upper { ["KICAD_PRO", "kicad_pro"] } else { ["kicad_pro", "KICAD_PRO"] };
-        let project = names
-            .iter()
-            .map(|extension| board.with_extension(extension).to_string_lossy().into_owned())
-            .find(|path| solidcraft_io::vfs::is_file(path));
-        let bytes = project.map(|project| {
-            solidcraft_io::vfs::check_design_path(&project, Some(board_path)).and_then(|()| solidcraft_io::vfs::read(&project, 16 << 20))
-        });
+        let project =
+            names.iter().map(|extension| board.with_extension(extension).to_string_lossy().into_owned()).find(|path| forma_io::vfs::is_file(path));
+        let bytes = project
+            .map(|project| forma_io::vfs::check_design_path(&project, Some(board_path)).and_then(|()| forma_io::vfs::read(&project, 16 << 20)));
         Self { project: bytes.and_then(std::result::Result::ok).map(|bytes| kicad_project_variables_of(&bytes)).unwrap_or_default(), ..self.clone() }
     }
 
@@ -2331,7 +2321,7 @@ fn kicad_configured_variables() -> Vec<(String, String)> {
         versions.push((0, 0, root));
         let mut variables: Vec<(String, String)> = Vec::new();
         for (_, _, dir) in versions {
-            let Ok(bytes) = solidcraft_io::vfs::read(&dir.join("kicad_common.json").to_string_lossy(), 16 << 20) else { continue };
+            let Ok(bytes) = forma_io::vfs::read(&dir.join("kicad_common.json").to_string_lossy(), 16 << 20) else { continue };
             for (key, value) in kicad_variables_of(&bytes) {
                 if !variables.iter().any(|(name, _)| name.eq_ignore_ascii_case(&key)) {
                     variables.push((key, value));
@@ -2362,10 +2352,10 @@ fn kicad_variables_of(bytes: &[u8]) -> Vec<(String, String)> {
 /// KiCad 10 packages have no VRML at all, while a board drawn with older footprints still names
 /// `….wrl` — so a reference to a file that is not here is answered by the model of the same name
 /// in another format we can read, which is what KiCad's own 3D viewer does.
-fn read_kicad_model(path: &str, access: &KicadModelAccess) -> std::io::Result<solidcraft_io::KicadModelFile> {
+fn read_kicad_model(path: &str, access: &KicadModelAccess) -> std::io::Result<forma_io::KicadModelFile> {
     let named = std::path::Path::new(path);
     let missing = match read_kicad_model_file(named, access) {
-        Ok(bytes) => return Ok(solidcraft_io::KicadModelFile { path: path.to_string(), bytes }),
+        Ok(bytes) => return Ok(forma_io::KicadModelFile { path: path.to_string(), bytes }),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => error,
         Err(error) => return Err(error),
     };
@@ -2384,7 +2374,7 @@ fn read_kicad_model(path: &str, access: &KicadModelAccess) -> std::io::Result<so
         name.push(other);
         let candidate = dir.join(name);
         if let Ok(bytes) = read_kicad_model_file(&candidate, access) {
-            return Ok(solidcraft_io::KicadModelFile { path: candidate.to_string_lossy().into_owned(), bytes });
+            return Ok(forma_io::KicadModelFile { path: candidate.to_string_lossy().into_owned(), bytes });
         }
     }
     Err(missing)
@@ -2403,14 +2393,14 @@ const KICAD_MODEL_EXTENSIONS: &[&str] = &["wrl", "wrz", "step", "stp", "stpz"];
 
 fn read_kicad_model_file(path: &std::path::Path, access: &KicadModelAccess) -> std::io::Result<Vec<u8>> {
     let text = path.to_string_lossy();
-    let limit = if solidcraft_io::is_vrml_path(&text) { solidcraft_io::MAX_VRML_BYTES } else { solidcraft_io::MAX_STEP_BYTES };
+    let limit = if forma_io::is_vrml_path(&text) { forma_io::MAX_VRML_BYTES } else { forma_io::MAX_STEP_BYTES };
     // A board names its models; they follow the same rule as any other path a document names,
     // except that a model of KiCad's own 3D library is readable when the agent opened the board:
     // the agent was handed the board, the library is public and read-only, and nothing but model
     // files can be reached that way. Any other folder stays refused (`--allow-path` adds it).
-    match solidcraft_io::vfs::check_design_path(&text, Some(access.board)) {
-        Ok(()) => solidcraft_io::vfs::read(&text, limit),
-        Err(refused) => solidcraft_io::vfs::read_in_library(&text, access.libraries, KICAD_MODEL_EXTENSIONS, limit).unwrap_or(Err(refused)),
+    match forma_io::vfs::check_design_path(&text, Some(access.board)) {
+        Ok(()) => forma_io::vfs::read(&text, limit),
+        Err(refused) => forma_io::vfs::read_in_library(&text, access.libraries, KICAD_MODEL_EXTENSIONS, limit).unwrap_or(Err(refused)),
     }
 }
 
@@ -2480,20 +2470,20 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let path = path_arg(p, "doc.open")?;
     if p.get("body_index").is_some_and(|v| !v.is_null())
-        && (!solidcraft_io::StepReader::SolidCraft.supports_body_selection(path) || str_(p, "format").is_some())
+        && (!forma_io::StepReader::SolidCraft.supports_body_selection(path) || str_(p, "format").is_some())
     {
         return Err(bad("doc.open", BODY_INDEX_FILE_MESSAGE));
     }
     if p.get("tab").is_some_and(|v| !v.is_null() && v.as_u64().is_none()) {
         return Err(bad("doc.open", "`tab` must be a whole number, 0 or more"));
     }
-    // A file SolidCraft does not read itself opens with the installed importer that claims its
-    // extension; `format` picks an importer even for a file SolidCraft reads.
+    // A file FORMA does not read itself opens with the installed importer that claims its
+    // extension; `format` picks an importer even for a file FORMA reads.
     let format = str_(p, "format");
     let drawing = super::drawing_import_command(path);
     let svg_placement = p.get("svg_placement").filter(|v| !v.is_null());
     if svg_placement.is_some() && (drawing != Some("sketch.insert_svg") || format.is_some()) {
-        return Err(bad("doc.open", "`svg_placement` applies to SolidCraft's SVG reader only"));
+        return Err(bad("doc.open", "`svg_placement` applies to FORMA's SVG reader only"));
     }
     if format.is_some() || !reads_natively(path) {
         if let Some(importer) = crate::plugin::importer_for(s, path, format)? {
@@ -2503,18 +2493,18 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
     } else if p.get("options").is_some_and(|v| !v.is_null()) {
         return Err(bad("doc.open", "`options` applies to files an importer plugin opens"));
     }
-    if !solidcraft_io::is_step_path(path) && p.get("names").is_some_and(|v| !v.is_null()) {
+    if !forma_io::is_step_path(path) && p.get("names").is_some_and(|v| !v.is_null()) {
         return Err(bad("doc.open", "`names` applies to STEP and IGES files only"));
     }
-    let gltf_or_usd = solidcraft_io::is_gltf_path(path) || solidcraft_io::is_usd_path(path);
-    if !solidcraft_io::is_step_path(path) && !gltf_or_usd && p.get("up").is_some_and(|v| !v.is_null()) {
+    let gltf_or_usd = forma_io::is_gltf_path(path) || forma_io::is_usd_path(path);
+    if !forma_io::is_step_path(path) && !gltf_or_usd && p.get("up").is_some_and(|v| !v.is_null()) {
         return Err(bad("doc.open", "`up` applies to STEP, IGES, glTF and OpenUSD files only"));
     }
-    if !solidcraft_io::is_mesh_path(path) && p.get("origin").is_some_and(|v| !v.is_null()) {
+    if !forma_io::is_mesh_path(path) && p.get("origin").is_some_and(|v| !v.is_null()) {
         return Err(bad("doc.open", "`origin` applies to 3MF, STL, OBJ and glTF files only"));
     }
     let geometry = usd_geometry(p, path, "doc.open")?;
-    if solidcraft_io::is_drawing_path(path) {
+    if forma_io::is_drawing_path(path) {
         return open_drawing_file(s, p, path);
     }
     if let Some(command) = drawing {
@@ -2546,7 +2536,7 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
             param_warnings: Vec::new(),
         }));
     }
-    if solidcraft_io::is_point_cloud_path(path) {
+    if forma_io::is_point_cloud_path(path) {
         // A new, unsaved design holding the points.
         let stem = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| "Untitled".into());
         let mut fresh = Session::new(Document::new(&stem));
@@ -2572,7 +2562,7 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
             param_warnings: Vec::new(),
         }));
     }
-    if solidcraft_io::is_step_path(path) || solidcraft_io::is_mesh_path(path) || solidcraft_io::is_kicad_path(path) {
+    if forma_io::is_step_path(path) || forma_io::is_mesh_path(path) || forma_io::is_kicad_path(path) {
         // Split a STEP assembly to linked `.sc` files, then open the top assembly as a design.
         if split_step::is_step_file(path) {
             let mut options = step_options(p, "doc.open")?;
@@ -2596,7 +2586,7 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
         }
         // A new, unsaved design holding the file's bodies.
         let stem = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| "Untitled".into());
-        let (mut fresh, r) = if solidcraft_io::is_kicad_path(path) {
+        let (mut fresh, r) = if forma_io::is_kicad_path(path) {
             // KiCad is read into a fresh design here, as a mesh file is.
             let mut fresh = Session::new(Document::new(&stem));
             fresh.set_validation(s.validation());
@@ -2606,14 +2596,14 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
                 super::component_link::allow_linked_file(s, std::path::Path::new(board));
             }
             (fresh, r)
-        } else if solidcraft_io::is_step_path(path) {
+        } else if forma_io::is_step_path(path) {
             open_step(path, p, import_cache().as_ref(), s.validation())?
         } else {
             let mut fresh = Session::new(Document::new(&stem));
             fresh.set_validation(s.validation());
             // `units` is checked on either route: an OpenUSD file states its own.
             let units = mesh_units(p, path, "doc.open")?;
-            let r = if geometry == solidcraft_io::UsdGeometry::Exact {
+            let r = if geometry == forma_io::UsdGeometry::Exact {
                 add_usd_exact(&mut fresh, path, None, mesh_up(p, path, "doc.open")?, mesh_origin(p, "doc.open")?)?
             } else {
                 add_mesh(&mut fresh, path, None, mesh_up(p, path, "doc.open")?, units, mesh_origin(p, "doc.open")?, None)?
@@ -2734,8 +2724,8 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
     // compare again. A model taken as it is is compared when its rebuild ends
     // ([`Session::settle_recheck`]).
     let compare = !rebuild && !kept_taken;
-    // Nor with a model saved while its checks ran ([`solidcraft_doc::SavedModel::is_unchecked`]).
-    linked.extend(solidcraft_doc::occurrence_mirror::moving_after_open(&opened.doc, Some(&opened.model.state())));
+    // Nor with a model saved while its checks ran ([`forma_doc::SavedModel::is_unchecked`]).
+    linked.extend(forma_doc::occurrence_mirror::moving_after_open(&opened.doc, Some(&opened.model.state())));
     let reply = opened_design(s, opened, path, read_only, disk, checked, linked, file.stale.as_ref().filter(|m| compare && !m.is_unchecked()))?;
     super::component_link::settle_old_links(s);
     if let Some(keep) = keep {
@@ -2757,9 +2747,9 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
 /// next: the cache's format and producer, the kernel's name, the document. A feature that failed
 /// in that build is tried again by that rebuild. A design with an imported file too: this
 /// version's reader may number its bodies otherwise (#13382), which the rebuild settles before it
-/// evaluates, as an open that rebuilds first does. `SOLIDCRAFT_NO_MODEL_CACHE` takes none.
+/// evaluates, as an open that rebuilds first does. `FORMA_NO_MODEL_CACHE` takes none.
 pub(super) fn stale_model_taken() -> bool {
-    solidcraft_geom::env::var_os("NO_MODEL_CACHE").is_none()
+    forma_geom::env::var_os("NO_MODEL_CACHE").is_none()
 }
 
 /// `doc.open`'s `reuse_import` for a design: false neither takes nor keeps the model this build
@@ -2781,12 +2771,12 @@ const OPENED_DESIGNS: &str = "opened-designs";
 /// disposable application data) the first time an open rebuilds the design, so every later open
 /// of the same design in this build takes it instead of rebuilding again. The design file is
 /// never written and the design is not changed: a save writes the model cache into the file as
-/// it always has. `SOLIDCRAFT_NO_MODEL_CACHE` keeps and takes none.
+/// it always has. `FORMA_NO_MODEL_CACHE` keeps and takes none.
 pub(super) struct OpenedEvaluation {
-    cache: solidcraft_io::ImportCache,
+    cache: forma_io::ImportCache,
     key: String,
     /// The model kept, when there is one the open takes.
-    pub(super) model: Option<solidcraft_doc::SavedModel>,
+    pub(super) model: Option<forma_doc::SavedModel>,
     /// Whether this build computed it; else an earlier one did, and a window takes it while
     /// this build rebuilds the design beside it ([`Session::settle_recheck`]).
     pub(super) current: bool,
@@ -2794,7 +2784,7 @@ pub(super) struct OpenedEvaluation {
 
 impl OpenedEvaluation {
     /// The kept evaluation of the design read from `path`, named by what its file holds
-    /// (`content`, [`solidcraft_io::DesignFile::content`]): the design is never written out
+    /// (`content`, [`forma_io::DesignFile::content`]): the design is never written out
     /// again for it, an imported file with it (#29795). `None` when the file keeps a model this
     /// build takes (`has_model`, or a signed file, whose signature covers no cache), or no local
     /// cache is kept. One an earlier build kept is taken only in a window (`windowed`) and as
@@ -2803,9 +2793,9 @@ impl OpenedEvaluation {
         if has_model {
             return None;
         }
-        let cache = import_cache().filter(|_| solidcraft_geom::env::var_os("NO_MODEL_CACHE").is_none())?.within(OPENED_DESIGNS);
+        let cache = import_cache().filter(|_| forma_geom::env::var_os("NO_MODEL_CACHE").is_none())?.within(OPENED_DESIGNS);
         let file = super::design_link::absolute(std::path::Path::new(path));
-        let key = solidcraft_io::ImportCache::design_key(content?, &file.to_string_lossy());
+        let key = forma_io::ImportCache::design_key(content?, &file.to_string_lossy());
         let (model, current) = match cache.read_design(&key) {
             Some((model, true)) => (Some(model), true),
             Some((model, false)) if windowed && stale_model_taken() => (Some(model), false),
@@ -2818,7 +2808,7 @@ impl OpenedEvaluation {
     /// another build's: the caller does not ask for one), taken before anything changes it. Not one whose evaluation was cancelled: it may have been cut
     /// short.
     pub(super) fn prepare(self, opened: &Session) -> Option<KeepOpened> {
-        if self.model.is_some() || opened.model.recomputed == 0 || solidcraft_doc::progress::cancelled() {
+        if self.model.is_some() || opened.model.recomputed == 0 || forma_doc::progress::cancelled() {
             return None;
         }
         let (saved, pending) = saved_geometry_now(opened, &opened.doc)?;
@@ -2828,11 +2818,11 @@ impl OpenedEvaluation {
 
 /// A model an open evaluated, to keep ([`OpenedEvaluation::prepare`]).
 pub(super) struct KeepOpened {
-    cache: solidcraft_io::ImportCache,
+    cache: forma_io::ImportCache,
     key: String,
     doc: Document,
-    saved: solidcraft_doc::SavedModel,
-    pending: solidcraft_doc::PendingChecks,
+    saved: forma_doc::SavedModel,
+    pending: forma_doc::PendingChecks,
 }
 
 impl KeepOpened {
@@ -2863,15 +2853,15 @@ fn open_drawing_file(s: &mut Session, p: &Value, path: &str) -> Result<Value> {
     let cmd = "doc.open";
     let drawing = super::drawing_file::read(cmd, path)?;
     let design = super::drawing_file::drawn_design(&drawing, path)
-        .filter(|design| solidcraft_io::is_design_path(design))
+        .filter(|design| forma_io::is_design_path(design))
         .ok_or_else(|| bad(cmd, format!("{path}: the drawing names no design file to draw")))?;
     // The design path is stored in the file, so it is judged like a linked design's before it is
     // opened: as stored and as resolved against the drawing file, from its text, before any disk
     // or network call. A network location not allowed or a device is refused.
     let stored = drawing.sources.iter().find_map(|source| source.path.as_deref()).unwrap_or_default();
     for named in [stored, design.as_str()] {
-        if solidcraft_io::vfs::design_path_refusal(named, Some(path)).is_some() {
-            solidcraft_io::vfs::check_design_path(named, Some(path)).map_err(|e| bad(cmd, format!("{path}: the design it draws: {e}")))?;
+        if forma_io::vfs::design_path_refusal(named, Some(path)).is_some() {
+            forma_io::vfs::check_design_path(named, Some(path)).map_err(|e| bad(cmd, format!("{path}: the design it draws: {e}")))?;
         }
     }
     let mut again = p.clone();
@@ -2888,14 +2878,14 @@ fn open_drawing_file(s: &mut Session, p: &Value, path: &str) -> Result<Value> {
 
 /// Whether running `command` with `params` runs an installed importer plugin's code:
 /// `file.import` always does; `doc.open` does for a file an installed, enabled importer opens
-/// (one SolidCraft doesn't read itself, or any file with `format`). Reads manifests only.
+/// (one FORMA doesn't read itself, or any file with `format`). Reads manifests only.
 pub fn runs_plugin_importer(s: &Session, command: &str, params: &Value) -> bool {
     if command.eq_ignore_ascii_case("file.import") {
         return true;
     }
     if command.eq_ignore_ascii_case("file.insert_step") {
         let Some(path) = params.get("path").and_then(Value::as_str) else { return false };
-        return !solidcraft_io::is_step_path(path) && !matches!(crate::plugin::importer_for(s, path, str_(params, "format")), Ok(None));
+        return !forma_io::is_step_path(path) && !matches!(crate::plugin::importer_for(s, path, str_(params, "format")), Ok(None));
     }
     if command.eq_ignore_ascii_case("component.insert_design") {
         let Some(path) = params.get("path").and_then(Value::as_str) else { return false };
@@ -2929,29 +2919,29 @@ pub fn runs_plugin_exporter(s: &Session, command: &str, params: &Value) -> bool 
     }
 }
 
-/// SolidCraft opens this file with its own readers (a design, drawing, CAD, mesh or point cloud file).
+/// FORMA opens this file with its own readers (a design, drawing, CAD, mesh or point cloud file).
 fn reads_natively(path: &str) -> bool {
     let extension = std::path::Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
     super::drawing_import_command(path).is_some()
-        || solidcraft_io::is_kicad_path(path)
-        || solidcraft_io::formats::open_extensions(true).iter().any(|e| e.eq_ignore_ascii_case(&extension))
+        || forma_io::is_kicad_path(path)
+        || forma_io::formats::open_extensions(true).iter().any(|e| e.eq_ignore_ascii_case(&extension))
         || extension == "json"
-        || solidcraft_io::is_design_ext(&extension)
-        || solidcraft_io::is_drawing_path(path)
+        || forma_io::is_design_ext(&extension)
+        || forma_io::is_drawing_path(path)
 }
 
-/// For SolidCraft's own lock file (`.~<design>.lock`, #5467): what it is and which design to open,
+/// For FORMA's own lock file (`.~<design>.lock`, #5467): what it is and which design to open,
 /// with the computer that has that design open while the lock is fresh (#22924). `None` for any
 /// other file, one only named like a lock, or a path this caller may not read.
 fn lock_file_advice(path: &str) -> Option<EngineError> {
-    solidcraft_io::vfs::check(path).ok()?;
+    forma_io::vfs::check(path).ok()?;
     let file = std::path::Path::new(path);
     let name = file.file_name()?.to_str()?.strip_prefix(".~")?.strip_suffix(".lock")?;
-    let lock = solidcraft_io::design_lock::read(&file.with_file_name(name))?;
-    let now = solidcraft_io::design_lock::now_secs();
-    let held = !lock.is_stale(now) && !matches!(lock.status(now), solidcraft_io::design_lock::LockStatus::Stale(_));
-    let holder = if held { format!(" (open in SolidCraft on {})", lock.host) } else { String::new() };
-    Some(EngineError::Other(format!("{path}: this is SolidCraft's lock file for {name}{holder}. Open {name} instead.")))
+    let lock = forma_io::design_lock::read(&file.with_file_name(name))?;
+    let now = forma_io::design_lock::now_secs();
+    let held = !lock.is_stale(now) && !matches!(lock.status(now), forma_io::design_lock::LockStatus::Stale(_));
+    let holder = if held { format!(" (open in FORMA on {})", lock.host) } else { String::new() };
+    Some(EngineError::Other(format!("{path}: this is FORMA's lock file for {name}{holder}. Open {name} instead.")))
 }
 
 /// Whether `path`, one the caller may read, names nothing at all: not a file that is there and
@@ -2960,17 +2950,17 @@ fn nothing_at(path: &str) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     return matches!(std::fs::metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound);
     #[cfg(target_arch = "wasm32")]
-    return !solidcraft_io::vfs::exists(path);
+    return !forma_io::vfs::exists(path);
 }
 
 /// Why a file read as a design could not be: with a design's own extension, what the reader said;
-/// with any other, that SolidCraft does not open that kind of file (#18465). A file of another
+/// with any other, that FORMA does not open that kind of file (#18465). A file of another
 /// CAD program reaches the design reader because nothing else claims it, and its words about a
 /// "design container" or an environment resource say nothing of that. An importer plugin can add
 /// support for the format (Preferences › Plugins) (#19238). A path that names no file is said to
 /// be not found, whatever its extension (#28160). The reader's words follow only where they say
 /// something of the file: not for one that is no design at all (#33751).
-fn unreadable_design(path: &str, error: &solidcraft_io::IoError) -> EngineError {
+fn unreadable_design(path: &str, error: &forma_io::IoError) -> EngineError {
     if let Some(error) = lock_file_advice(path) {
         return error;
     }
@@ -2978,29 +2968,29 @@ fn unreadable_design(path: &str, error: &solidcraft_io::IoError) -> EngineError 
     // this caller may read: outside its folders the reader's refusal stands, and inside them a
     // folder that is not there is named by the check. A file that is there and cannot be
     // reached (no permission) keeps the reader's words.
-    match solidcraft_io::vfs::check(path) {
+    match forma_io::vfs::check(path) {
         Ok(()) if nothing_at(path) => return EngineError::Other(format!("{path}: file not found")),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return EngineError::Other(error.to_string()),
         _ => {}
     }
     let extension = std::path::Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or_default();
-    if solidcraft_io::is_design_path(path) || solidcraft_io::is_drawing_path(path) {
+    if forma_io::is_design_path(path) || forma_io::is_drawing_path(path) {
         return EngineError::Other(format!("{path}: {error}"));
     }
-    let reason = if matches!(error, solidcraft_io::IoError::NotADesign(_)) { String::new() } else { format!(" ({error})") };
+    let reason = if matches!(error, forma_io::IoError::NotADesign(_)) { String::new() } else { format!(" ({error})") };
     let kind = if extension.is_empty() { "this file".to_string() } else { format!(".{extension} files") };
     EngineError::Other(format!(
-        "{path}: SolidCraft can't open {kind}; export STEP (or another format it opens) from the program that made it, or an importer plugin can add this format (Preferences › Plugins){reason}"
+        "{path}: FORMA can't open {kind}; export STEP (or another format it opens) from the program that made it, or an importer plugin can add this format (Preferences › Plugins){reason}"
     ))
 }
 
 /// Read the design file at `path` for `doc.open`, under its file's name if it has none of its own.
 /// With `show`, for a window: a signed file's model cache is read too, to show
-/// ([`solidcraft_io::DesignFile::shown`]). Another build's model cache comes unread, for the open
+/// ([`forma_io::DesignFile::shown`]). Another build's model cache comes unread, for the open
 /// to read where it uses it ([`read_stale`]).
-fn read_design(s: &mut Session, path: &str, verify: bool, show: bool) -> Result<(solidcraft_io::DesignFile, Option<solidcraft_io::UnreadStale>)> {
+fn read_design(s: &mut Session, path: &str, verify: bool, show: bool) -> Result<(forma_io::DesignFile, Option<forma_io::UnreadStale>)> {
     let preview = s.open_preview.take();
-    let file = solidcraft_io::read_design_file_to_open(path, preview, verify, show);
+    let file = forma_io::read_design_file_to_open(path, preview, verify, show);
     let (mut file, unread) = file.map_err(|e| unreadable_design(path, &e))?;
     if let Some(stem) = default_name_for(&file.doc.name, path) {
         file.doc.name = stem;
@@ -3010,7 +3000,7 @@ fn read_design(s: &mut Session, path: &str, verify: bool, show: bool) -> Result<
 
 /// Read another build's model cache the open left unread into `stale`, as reading the file at
 /// once would have given it (#29815).
-fn read_stale(stale: &mut Option<solidcraft_doc::SavedModel>, unread: &mut Option<solidcraft_io::UnreadStale>) {
+fn read_stale(stale: &mut Option<forma_doc::SavedModel>, unread: &mut Option<forma_io::UnreadStale>) {
     if let Some(unread) = unread.take() {
         #[cfg(test)]
         STALE_READS.with(|n| n.set(n.get() + 1));
@@ -3026,8 +3016,8 @@ thread_local! {
 
 /// The checks performed on the staged open worker before the design lands in the session.
 struct OpenChecks {
-    report: Option<solidcraft_io::ProvenanceReport>,
-    chain: Option<solidcraft_io::ProvenanceChain>,
+    report: Option<forma_io::ProvenanceReport>,
+    chain: Option<forma_io::ProvenanceChain>,
     link_warning: Option<String>,
 }
 
@@ -3039,10 +3029,10 @@ fn opened_design(
     opened: Session,
     path: &str,
     read_only: bool,
-    disk: Option<solidcraft_io::design_lock::FileStamp>,
+    disk: Option<forma_io::design_lock::FileStamp>,
     checked: OpenChecks,
     linked: Vec<String>,
-    saved: Option<&solidcraft_doc::SavedModel>,
+    saved: Option<&forma_doc::SavedModel>,
 ) -> Result<Value> {
     s.replace_design(opened);
     s.disk = disk;
@@ -3066,13 +3056,13 @@ fn opened_design(
     let kept = saved.map(|saved| super::open_saved_model::keep_saved_model(s, saved)).unwrap_or_default();
     // Built on another kernel route than this run's: what differs here (`kernel_stamp`). It opens
     // all the same.
-    let kernel = solidcraft_doc::kernel_stamp::differences(s.doc.kernel.as_ref(), &s.model);
+    let kernel = forma_doc::kernel_stamp::differences(s.doc.kernel.as_ref(), &s.model);
     let errors = s.model.results.iter().filter(|r| r.error.is_some()).count();
-    let now = solidcraft_io::design_lock::now_secs();
+    let now = forma_io::design_lock::now_secs();
     // A lock left behind by an app that is gone is cleared before the question of who has the
     // design open, and the reply says so (#24214).
     let stale_lock = stale_lock_warning(path, read_only, now);
-    let open_elsewhere = solidcraft_io::design_lock::held_elsewhere(std::path::Path::new(path), now).map(|lock| OpenElsewhere {
+    let open_elsewhere = forma_io::design_lock::held_elsewhere(std::path::Path::new(path), now).map(|lock| OpenElsewhere {
         host: lock.host,
         user: lock.user,
         app: lock.app,
@@ -3132,7 +3122,7 @@ pub(super) fn lost_imported_bodies(s: &Session, features: impl IntoIterator<Item
     for feature in features {
         let Some(report) = s.model.result(feature).and_then(|r| r.import_report.as_deref()) else { continue };
         let name = s.doc.feature(feature).map_or("", |f| f.name.as_str());
-        for issue in report.issues.iter().filter(|i| solidcraft_doc::import_defects::lost_kind(i.kind)) {
+        for issue in report.issues.iter().filter(|i| forma_doc::import_defects::lost_kind(i.kind)) {
             let said = format!("{name}: {}", issue.detail);
             if !out.contains(&said) {
                 out.push(said);
@@ -3149,7 +3139,7 @@ pub(super) fn lost_imported_bodies(s: &Session, features: impl IntoIterator<Item
 /// or the caller may not change that file; the desktop app writes its own lock next, replacing a
 /// file atomically.
 fn stale_lock_warning(path: &str, read_only: bool, now: u64) -> Option<String> {
-    use solidcraft_io::design_lock as lock;
+    use forma_io::design_lock as lock;
     let design = std::path::Path::new(path);
     let (found, reason) = lock::stale_lock(design, now)?;
     let who = if found.user.is_empty() { found.host.clone() } else { format!("{} ({})", found.host, found.user) };
@@ -3158,7 +3148,7 @@ fn stale_lock_warning(path: &str, read_only: bool, now: u64) -> Option<String> {
         return Some(format!("{description}; it was left in place because the design is open read-only"));
     }
     let lock_file = lock::lock_path(design);
-    if let Err(e) = solidcraft_io::vfs::check_design_path(&lock_file.to_string_lossy(), Some(path)) {
+    if let Err(e) = forma_io::vfs::check_design_path(&lock_file.to_string_lossy(), Some(path)) {
         return Some(format!("{description}; it was not removed ({e})"));
     }
     match lock::reclaim_stale(design, now) {
@@ -3194,7 +3184,7 @@ struct DrawingInserted {
 /// What `pointcloud.insert` replies, as far as `doc.open` passes it on.
 #[derive(serde::Deserialize)]
 struct CloudInserted {
-    cloud: solidcraft_doc::ids::ObjectId,
+    cloud: forma_doc::ids::ObjectId,
     points: usize,
     source_points: u64,
     #[serde(default)]
@@ -3285,7 +3275,7 @@ fn rename_design(s: &mut Session, from: &str, to: &str) {
     s.doc_mut().name = to.to_string();
     // An open sketch's entry finds its place in the history by these states' addresses
     // (Finish folds the edit, Cancel checks the history): it follows the renamed copies.
-    let mut renamed: Vec<(*const solidcraft_doc::Document, std::sync::Arc<solidcraft_doc::Document>)> = Vec::new();
+    let mut renamed: Vec<(*const forma_doc::Document, std::sync::Arc<forma_doc::Document>)> = Vec::new();
     for snap in s.undo.iter_mut().chain(s.redo.iter_mut()) {
         if snap.doc.name == from {
             let old = std::sync::Arc::as_ptr(&snap.doc);
@@ -3297,7 +3287,7 @@ fn rename_design(s: &mut Session, from: &str, to: &str) {
             }
         }
     }
-    let follow = |doc: &mut std::sync::Arc<solidcraft_doc::Document>| match renamed.iter().find(|(old, _)| *old == std::sync::Arc::as_ptr(doc)) {
+    let follow = |doc: &mut std::sync::Arc<forma_doc::Document>| match renamed.iter().find(|(old, _)| *old == std::sync::Arc::as_ptr(doc)) {
         Some((_, new)) => *doc = new.clone(),
         None if doc.name == from => std::sync::Arc::make_mut(doc).name = to.to_string(),
         None => {}
@@ -3329,18 +3319,18 @@ fn rename_design(s: &mut Session, from: &str, to: &str) {
 /// The kind of file `doc.open` reads `path` as when that is not a design, by its extension. A
 /// design saved under such a name would not open again as the design (#9745).
 fn other_file_kind(path: &str) -> Option<&'static str> {
-    if solidcraft_io::is_step_path(path) {
+    if forma_io::is_step_path(path) {
         Some("a STEP or other CAD exchange file")
-    } else if solidcraft_io::is_mesh_path(path) {
+    } else if forma_io::is_mesh_path(path) {
         Some("a mesh")
     } else if super::drawing_import_command(path).is_some() {
         Some("a 2D drawing")
-    } else if solidcraft_io::is_point_cloud_path(path) {
+    } else if forma_io::is_point_cloud_path(path) {
         Some("a point cloud")
-    } else if solidcraft_io::is_drawing_path(path) {
-        Some("a SolidCraft drawing")
-    } else if solidcraft_io::is_template_path(path) {
-        Some("a SolidCraft drawing template")
+    } else if forma_io::is_drawing_path(path) {
+        Some("a FORMA drawing")
+    } else if forma_io::is_template_path(path) {
+        Some("a FORMA drawing template")
     } else {
         None
     }
@@ -3351,8 +3341,8 @@ fn other_file_kind(path: &str) -> Option<&'static str> {
 fn check_design_name(cmd: &str, path: &str) -> Result<()> {
     let Some(kind) = other_file_kind(path) else { return Ok(()) };
     let ext = std::path::Path::new(path).extension().map(|e| e.to_string_lossy().to_string()).unwrap_or_default();
-    let export = if solidcraft_io::Format::from_name(&ext).is_ok() { format!(", or write a .{ext} file with file.export") } else { String::new() };
-    Err(bad(cmd, format!("{path}: a .{ext} file opens as {kind}, not as a design; save the design as .{}{export}", solidcraft_io::DESIGN_EXT)))
+    let export = if forma_io::Format::from_name(&ext).is_ok() { format!(", or write a .{ext} file with file.export") } else { String::new() };
+    Err(bad(cmd, format!("{path}: a .{ext} file opens as {kind}, not as a design; save the design as .{}{export}", forma_io::DESIGN_EXT)))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3371,7 +3361,7 @@ fn write(
     signing_key: Option<&str>,
 ) -> Result<Value> {
     // A path outside the agent's folders says so first, whatever its name.
-    solidcraft_io::vfs::check(path).map_err(|e| EngineError::Other(e.to_string()))?;
+    forma_io::vfs::check(path).map_err(|e| EngineError::Other(e.to_string()))?;
     if s.forms_prototype.is_some() {
         return Err(bad(cmd, "finish or cancel the active Form before saving the design"));
     }
@@ -3390,7 +3380,7 @@ fn write(
         )));
     }
     // The design's own file however it is spelt (`dir/./part.sc`, `PART.sc` where case is ignored).
-    if s.path.as_deref().is_some_and(|own| solidcraft_io::vfs::same_file(own, path)) {
+    if s.path.as_deref().is_some_and(|own| forma_io::vfs::same_file(own, path)) {
         if s.read_only {
             return Err(EngineError::Other(format!("{path}: the design was opened read-only; save it to another file with file.save_as")));
         }
@@ -3410,7 +3400,7 @@ fn write(
         )?
     {
         let name = std::path::Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or(path);
-        link_warning = Some(solidcraft_ui_text::format_with_shared_english("document.link_check_incomplete", &[("name", name)]));
+        link_warning = Some(forma_ui_text::format_with_shared_english("document.link_check_incomplete", &[("name", name)]));
     }
     // Saving an unnamed or borrowed-named design to a new file names it after that file
     // (not an undoable edit); a name the user chose is kept (#4907).
@@ -3423,8 +3413,8 @@ fn write(
     s.linked_bodies = linked_bodies.unwrap_or(kept);
     // The save's own level, else the design's, else the default; a level given here is this
     // save's alone, and nothing is shown or asked about it (#19988).
-    let level = solidcraft_io::saved_model_level(cache_level, s.doc.metadata.cache_level(), None);
-    let mut r = solidcraft_io::with_saved_model_level(Some(level), || write_file(s, path, format, compression, preview, cache, sign, signing_key));
+    let level = forma_io::saved_model_level(cache_level, s.doc.metadata.cache_level(), None);
+    let mut r = forma_io::with_saved_model_level(Some(level), || write_file(s, path, format, compression, preview, cache, sign, signing_key));
     if let (Ok(reply), Some(warning)) = (r.as_mut(), link_warning)
         && let Some(reply) = reply.as_object_mut()
     {
@@ -3457,8 +3447,8 @@ fn write_file(
     signing_key: Option<&str>,
 ) -> Result<Value> {
     let compression = match compression {
-        "fast" => solidcraft_io::DesignCompression::Fast,
-        "compact" => solidcraft_io::DesignCompression::Compact,
+        "fast" => forma_io::DesignCompression::Fast,
+        "compact" => forma_io::DesignCompression::Compact,
         _ => return Err(bad("file.save", "compression must be fast or compact")),
     };
     write_bytes(s, path, format, compression, preview, cache, sign, signing_key)
@@ -3466,7 +3456,7 @@ fn write_file(
 
 /// Report a requested model cache missing from the file just written. Inspecting the
 /// container directory avoids decoding the large model a second time (#18815). `skip_reason`:
-/// why [`solidcraft_doc::Model::saved_if_checked`] skipped building a cache when the save began
+/// why [`forma_doc::Model::saved_if_checked`] skipped building a cache when the save began
 /// (taken beforehand, since a background check may have ended since, #20133).
 fn missing_save_cache(
     s: &Session,
@@ -3501,7 +3491,7 @@ fn missing_save_cache(
         "a component was moved and its position not captured yet".into()
     } else if s.model.state().bodies.is_empty() {
         first_error().unwrap_or_else(|| "there are no evaluated bodies to cache".into())
-    } else if let Some(refusal) = solidcraft_io::take_last_cache_refusal() {
+    } else if let Some(refusal) = forma_io::take_last_cache_refusal() {
         refusal
     } else if let Some(reason) = skip_reason.or_else(|| s.model.cache_skip_reason(&s.doc)) {
         reason.into()
@@ -3519,7 +3509,7 @@ fn missing_save_cache(
 /// the cache, and only the failing features were left out so reopening re-evaluates them (#18815).
 fn partial_save_cache_note(s: &Session, cache: bool, reader: Option<&DesignContainerReader<Cursor<&[u8]>>>) -> Option<String> {
     // Also taken when no note is due, so one never outlives its save.
-    let unstorable = solidcraft_io::take_last_cache_partial();
+    let unstorable = forma_io::take_last_cache_partial();
     if !cache || !reader.is_some_and(DesignContainerReader::has_model_cache) {
         return None;
     }
@@ -3535,7 +3525,7 @@ fn partial_save_cache_note(s: &Session, cache: bool, reader: Option<&DesignConta
 }
 
 /// The part of [`partial_save_cache_note`] for features with errors left out of the cache: a
-/// failing feature is kept with its error ([`solidcraft_doc::FeatureResult::failure_saved`]), except
+/// failing feature is kept with its error ([`forma_doc::FeatureResult::failure_saved`]), except
 /// a kernel panic and a repair's report.
 fn errored_cache_note(s: &Session) -> Option<String> {
     let mut errored = s.model.results.iter().filter(|r| r.error.is_some() && !r.failure_saved());
@@ -3567,7 +3557,7 @@ fn temp_folder_save_warning(temp: &std::path::Path) -> String {
 
 /// A successful save can exceed the opening limit on disk or when its contents are unpacked.
 fn save_limit_warning(bytes: usize, over_expanded_limit: bool) -> Option<String> {
-    let limit = solidcraft_io::limits::max_design_bytes();
+    let limit = forma_io::limits::max_design_bytes();
     let reason = if bytes > limit {
         format!("Saved, but the design is {} MB, over the {} MB \"Largest file to open\" limit:", bytes >> 20, limit >> 20)
     } else if over_expanded_limit {
@@ -3575,7 +3565,7 @@ fn save_limit_warning(bytes: usize, over_expanded_limit: bool) -> Option<String>
     } else {
         return None;
     };
-    Some(format!("{reason} {}", solidcraft_io::limits::how_to_raise()))
+    Some(format!("{reason} {}", forma_io::limits::how_to_raise()))
 }
 
 /// Whether a host's save of `s` (a browser's) is under way: the host writes the bytes.
@@ -3594,10 +3584,10 @@ pub(super) fn files_to_write(s: &Session, path: &str) -> Option<Vec<std::path::P
     for given in drawings.chain([path]) {
         let given = std::path::Path::new(given);
         files.push(given.to_path_buf());
-        files.push(solidcraft_io::safe_write::atomic_write_path(given).ok()?);
+        files.push(forma_io::safe_write::atomic_write_path(given).ok()?);
     }
     // The design's own file came last.
-    let backup = solidcraft_io::safe_write::backup_path(files.last()?);
+    let backup = forma_io::safe_write::backup_path(files.last()?);
     files.push(backup);
     Some(files)
 }
@@ -3618,7 +3608,7 @@ fn check_plugin_data_destination(s: &Session, path: &str, design_save: bool) -> 
         files
     } else {
         let given = std::path::Path::new(path);
-        vec![given.to_path_buf(), solidcraft_io::safe_write::atomic_write_path(given).map_err(|e| EngineError::Other(e.to_string()))?]
+        vec![given.to_path_buf(), forma_io::safe_write::atomic_write_path(given).map_err(|e| EngineError::Other(e.to_string()))?]
     };
     // Only resolve write targets. Persisted origins are untrusted metadata: looking them up
     // could access an unrelated file or network share. The opening binder records absolute and
@@ -3642,7 +3632,7 @@ fn protect_plugin_data_source(session: &mut Session, path: Option<&str>) {
     if let Some(path) = path.filter(|_| session.doc.plugin_data.save_error().is_some()) {
         let given = std::path::Path::new(path);
         let mut paths = vec![super::design_link::absolute(given).to_string_lossy().into_owned()];
-        if let Ok(physical) = given.canonicalize().or_else(|_| solidcraft_io::safe_write::atomic_write_path(given)) {
+        if let Ok(physical) = given.canonicalize().or_else(|_| forma_io::safe_write::atomic_write_path(given)) {
             paths.push(super::design_link::absolute(&physical).to_string_lossy().into_owned());
         }
         session.doc_mut().plugin_data.protect_sources(paths);
@@ -3653,14 +3643,14 @@ fn protect_plugin_data_source(session: &mut Session, path: Option<&str>) {
 /// can't be measured, as for the first save of a new file, which has no `.bak` yet: then every
 /// digest is forgotten.
 pub(super) fn measure_written(files: Option<Vec<std::path::PathBuf>>) -> Option<Vec<(std::path::PathBuf, u64)>> {
-    files?.into_iter().map(|file| solidcraft_io::vfs::len(&file.to_string_lossy()).ok().map(|len| (file, len))).collect()
+    files?.into_iter().map(|file| forma_io::vfs::len(&file.to_string_lossy()).ok().map(|len| (file, len))).collect()
 }
 
 fn write_bytes(
     s: &mut Session,
     path: &str,
     format: &str,
-    compression: solidcraft_io::DesignCompression,
+    compression: forma_io::DesignCompression,
     preview: bool,
     cache: bool,
     sign: bool,
@@ -3715,18 +3705,17 @@ fn write_bytes(
         // as covering an earlier version instead of the chain being destroyed.
         if format != "container" {
             match format {
-                "json" => solidcraft_io::write_design(&s.design_saved(Some(path))).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
+                "json" => forma_io::write_design(&s.design_saved(Some(path))).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
                 _ => return Err(bad("file.save", "format must be container or json")),
             }
         } else {
-            let save =
-                solidcraft_io::ProvenanceSave { source: None, chain: &chain, author: None, tool: Some("SolidCraft"), note: None, created: None };
+            let save = forma_io::ProvenanceSave { source: None, chain: &chain, author: None, tool: Some("FORMA"), note: None, created: None };
             s.design_container_signed(Some(path), compression, preview, cache, &save).map_err(|e| EngineError::Other(format!("{path}: {e}")))?
         }
     } else {
         match format {
             "container" => s.container_bytes(Some(path), compression, preview, cache, None, true)?,
-            "json" => solidcraft_io::write_design(&s.design_saved(Some(path))).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
+            "json" => forma_io::write_design(&s.design_saved(Some(path))).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
             _ => return Err(bad("file.save", "format must be container or json")),
         }
     };
@@ -3736,7 +3725,7 @@ fn write_bytes(
         notes.extend(super::component_link::kept_linked_bodies(s));
     }
     // Cancelled while the design was being prepared (a watched save): nothing is written.
-    if solidcraft_kernel::watch::current().is_some_and(|w| w.cancelled()) {
+    if forma_kernel::watch::current().is_some_and(|w| w.cancelled()) {
         return Err(EngineError::Other(format!("{path}: save cancelled")));
     }
     // Atomic, keeping the version being replaced as `<file>.bak`; a watched save reports how far
@@ -3752,13 +3741,9 @@ fn write_bytes(
     let disk = if host_save {
         None
     } else {
-        solidcraft_io::safe_write::write_design_atomic(std::path::Path::new(path), &bytes).map_err(|e| {
+        forma_io::safe_write::write_design_atomic(std::path::Path::new(path), &bytes).map_err(|e| {
             // A refused write already names the file.
-            if solidcraft_io::safe_write::is_write_denied(&e) {
-                EngineError::Other(e.to_string())
-            } else {
-                EngineError::Other(format!("{path}: {e}"))
-            }
+            if forma_io::safe_write::is_write_denied(&e) { EngineError::Other(e.to_string()) } else { EngineError::Other(format!("{path}: {e}")) }
         })?
     };
     super::component_link::forget_file_digests(measure_written(to_write).as_deref());
@@ -3790,10 +3775,10 @@ fn write_bytes(
         signature,
         also_exported: None,
     };
-    // A newer SolidCraft's file keeps what this version can't read, and its format number. What
+    // A newer FORMA's file keeps what this version can't read, and its format number. What
     // couldn't go back, because the design was changed around it, is said.
     if s.doc.newer_file.is_some() {
-        let mut lost = solidcraft_doc::newer_file::not_kept(&s.doc);
+        let mut lost = forma_doc::newer_file::not_kept(&s.doc);
         if format == "json" && s.doc.newer_file.as_ref().is_some_and(|file| file.needs_container()) {
             lost.push("the parts of the file beside the design, which plain JSON has no room for: save as .sc to keep them".to_string());
         }
@@ -3808,7 +3793,7 @@ fn write_bytes(
         }
     }
     notes.extend(s.doc.plugin_data.summary_warning());
-    if !host_save && let Some(temp) = solidcraft_io::vfs::agent_path_in_temp_dir(path) {
+    if !host_save && let Some(temp) = forma_io::vfs::agent_path_in_temp_dir(path) {
         notes.insert(0, temp_folder_save_warning(&temp));
     }
     if !notes.is_empty() {
@@ -3833,22 +3818,22 @@ fn write_bytes(
 #[cfg(not(target_arch = "wasm32"))]
 fn write_signed_container(
     s: &Session,
-    chain: &solidcraft_io::ProvenanceChain,
+    chain: &forma_io::ProvenanceChain,
     path: &str,
-    compression: solidcraft_io::DesignCompression,
+    compression: forma_io::DesignCompression,
     preview: bool,
     cache: bool,
     signing_key: Option<&str>,
 ) -> Result<std::result::Result<(Vec<u8>, Option<SignedSave>), String>> {
     let Some(gpg) = crate::gpg::Gpg::find() else { return Ok(Err("GnuPG was not found on this computer".to_owned())) };
     let signer = crate::gpg::Signer::new(&gpg, signing_key.map(str::trim).filter(|key| !key.is_empty()));
-    let save = solidcraft_io::ProvenanceSave {
-        source: Some(solidcraft_io::SignatureSource::OpenPgp(&signer)),
+    let save = forma_io::ProvenanceSave {
+        source: Some(forma_io::SignatureSource::OpenPgp(&signer)),
         chain,
         author: None,
-        tool: Some("SolidCraft"),
+        tool: Some("FORMA"),
         note: None,
-        created: Some(solidcraft_io::design_lock::now_secs()),
+        created: Some(forma_io::design_lock::now_secs()),
     };
     let bytes = s.design_container_signed(Some(path), compression, preview, cache, &save).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let info = signer.signing_info().ok_or_else(|| EngineError::Other(format!("{path}: GnuPG signed the design but named no key")))?;
@@ -3859,9 +3844,9 @@ fn write_signed_container(
 #[cfg(target_arch = "wasm32")]
 fn write_signed_container(
     _s: &Session,
-    _chain: &solidcraft_io::ProvenanceChain,
+    _chain: &forma_io::ProvenanceChain,
     _path: &str,
-    _compression: solidcraft_io::DesignCompression,
+    _compression: forma_io::DesignCompression,
     _preview: bool,
     _cache: bool,
     _signing_key: Option<&str>,
@@ -3875,7 +3860,7 @@ fn verify(s: &mut Session, p: &Value) -> Result<Value> {
         Some(path) if !path.trim().is_empty() => path.to_owned(),
         _ => s.path.clone().ok_or_else(|| bad("file.verify", "the design has no file yet: give a `path`"))?,
     };
-    let report = solidcraft_io::read_design_provenance_file_checked(&path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let report = forma_io::read_design_provenance_file_checked(&path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     // An explicit file that is not the design in front is checked without replacing the active
     // design's report: a tab must not show another file's verification as its own.
     if s.path.as_deref().is_some_and(|own| super::design_link::same_file(std::path::Path::new(own), std::path::Path::new(&path))) {
@@ -3912,27 +3897,25 @@ fn gpg_keys_result() -> Result<Value> {
 }
 
 /// [`signature_report`] for `file.verify_export`.
-pub(super) fn signature_report_for(report: &solidcraft_io::ProvenanceReport) -> SignatureReport {
+pub(super) fn signature_report_for(report: &forma_io::ProvenanceReport) -> SignatureReport {
     signature_report(report)
 }
 
 /// A provenance report as the UI and scripts read it.
-fn signature_report(report: &solidcraft_io::ProvenanceReport) -> SignatureReport {
+fn signature_report(report: &forma_io::ProvenanceReport) -> SignatureReport {
     let (status, reason) = match &report.status {
-        solidcraft_io::ProvenanceStatus::Valid => ("valid", None),
-        solidcraft_io::ProvenanceStatus::NotCovered => ("not_covered", None),
-        solidcraft_io::ProvenanceStatus::Invalid(why) => ("invalid", Some(why.clone())),
-        solidcraft_io::ProvenanceStatus::Unsupported(version) => {
-            ("unsupported", Some(format!("a newer SolidCraft wrote this signature (format {version})")))
-        }
+        forma_io::ProvenanceStatus::Valid => ("valid", None),
+        forma_io::ProvenanceStatus::NotCovered => ("not_covered", None),
+        forma_io::ProvenanceStatus::Invalid(why) => ("invalid", Some(why.clone())),
+        forma_io::ProvenanceStatus::Unsupported(version) => ("unsupported", Some(format!("a newer FORMA wrote this signature (format {version})"))),
     };
     let records = report
         .records
         .iter()
         .map(|record| {
             let (method, key_id, user_id) = match &record.signer {
-                solidcraft_io::ProvenanceSigner::Ed25519 { key_id, .. } => ("ed25519", hex(key_id), None),
-                solidcraft_io::ProvenanceSigner::OpenPgp { fingerprint, user_id } => ("openpgp", fingerprint.clone(), user_id.clone()),
+                forma_io::ProvenanceSigner::Ed25519 { key_id, .. } => ("ed25519", hex(key_id), None),
+                forma_io::ProvenanceSigner::OpenPgp { fingerprint, user_id } => ("openpgp", fingerprint.clone(), user_id.clone()),
             };
             SignatureRecord {
                 method: method.to_owned(),
@@ -3990,16 +3973,16 @@ impl Session {
 
     /// Open a design with its file location, resolving component links before history keeps
     /// them. Absolute in-memory targets survive Save As, undo, redo and recovery unchanged.
-    pub fn opened_at(doc: Document, saved: Option<&solidcraft_doc::SavedModel>, path: Option<&str>) -> Self {
-        Self::opened_at_validating(doc, saved, path, solidcraft_kernel::Validation::default())
+    pub fn opened_at(doc: Document, saved: Option<&forma_doc::SavedModel>, path: Option<&str>) -> Self {
+        Self::opened_at_validating(doc, saved, path, forma_kernel::Validation::default())
     }
 
     /// [`Self::opened_at`], its features evaluated under `validation` ([`Session::set_validation`]).
     pub fn opened_at_validating(
         doc: Document,
-        saved: Option<&solidcraft_doc::SavedModel>,
+        saved: Option<&forma_doc::SavedModel>,
         path: Option<&str>,
-        validation: solidcraft_kernel::Validation,
+        validation: forma_kernel::Validation,
     ) -> Self {
         Self::opened_at_validating_with_repairs(doc, saved, path, validation).0
     }
@@ -4007,9 +3990,9 @@ impl Session {
     /// Open while returning only linked source repairs; other warnings remain logged.
     pub(crate) fn opened_at_validating_with_repairs(
         doc: Document,
-        saved: Option<&solidcraft_doc::SavedModel>,
+        saved: Option<&forma_doc::SavedModel>,
         path: Option<&str>,
-        validation: solidcraft_kernel::Validation,
+        validation: forma_kernel::Validation,
     ) -> (Self, Vec<String>) {
         Self::opened_at_validating_inner(doc, saved, path, validation, false, true)
     }
@@ -4019,9 +4002,9 @@ impl Session {
     /// and skips provenance chain disk reads that linked-design loading does not use.
     pub(crate) fn opened_at_validating_with_repairs_final_only(
         doc: Document,
-        saved: Option<&solidcraft_doc::SavedModel>,
+        saved: Option<&forma_doc::SavedModel>,
         path: Option<&str>,
-        validation: solidcraft_kernel::Validation,
+        validation: forma_kernel::Validation,
     ) -> (Self, Vec<String>) {
         Self::opened_at_validating_inner(doc, saved, path, validation, true, false)
     }
@@ -4031,18 +4014,18 @@ impl Session {
     /// whose session is discarded without saving.
     pub(crate) fn opened_at_validating_with_repairs_no_provenance(
         doc: Document,
-        saved: Option<&solidcraft_doc::SavedModel>,
+        saved: Option<&forma_doc::SavedModel>,
         path: Option<&str>,
-        validation: solidcraft_kernel::Validation,
+        validation: forma_kernel::Validation,
     ) -> (Self, Vec<String>) {
         Self::opened_at_validating_inner(doc, saved, path, validation, false, false)
     }
 
     fn opened_at_validating_inner(
         mut doc: Document,
-        saved: Option<&solidcraft_doc::SavedModel>,
+        saved: Option<&forma_doc::SavedModel>,
         path: Option<&str>,
-        validation: solidcraft_kernel::Validation,
+        validation: forma_kernel::Validation,
         final_only: bool,
         read_provenance: bool,
     ) -> (Self, Vec<String>) {
@@ -4094,9 +4077,9 @@ impl Session {
     /// user of the links not read.
     pub(crate) fn opened_at_reading(
         mut doc: Document,
-        saved: Option<&solidcraft_doc::SavedModel>,
+        saved: Option<&forma_doc::SavedModel>,
         path: Option<&str>,
-        validation: solidcraft_kernel::Validation,
+        validation: forma_kernel::Validation,
         which: super::component_link::LinkedRead,
     ) -> (Self, Vec<String>) {
         super::component_link::resolve_design_links(&mut doc, path);
@@ -4108,12 +4091,12 @@ impl Session {
     pub(crate) fn located(self, path: Option<&str>) -> Self {
         // A saved design keeps its provenance for the next save to append to, whichever path
         // opened it (the UI, the CLI, recovery, a linked design).
-        let chain = path.and_then(solidcraft_io::read_design_provenance_chain_file);
+        let chain = path.and_then(forma_io::read_design_provenance_chain_file);
         self.located_with(path, chain)
     }
 
     /// [`Self::located`] with the provenance records `chain` already read with the design.
-    pub(crate) fn located_with(self, path: Option<&str>, chain: Option<solidcraft_io::ProvenanceChain>) -> Self {
+    pub(crate) fn located_with(self, path: Option<&str>, chain: Option<forma_io::ProvenanceChain>) -> Self {
         let mut session = self;
         session.path = path.map(str::to_owned);
         protect_plugin_data_source(&mut session, path);
@@ -4157,7 +4140,7 @@ impl Session {
                 return true;
             }
             let skip: Option<&[u64]> = match &f.kind {
-                solidcraft_doc::FeatureKind::Import { skip, .. } if !skip.is_empty() => Some(skip.as_slice()),
+                forma_doc::FeatureKind::Import { skip, .. } if !skip.is_empty() => Some(skip.as_slice()),
                 _ => None,
             };
             for (slot, name) in f.body_names.iter().enumerate() {
@@ -4285,7 +4268,7 @@ impl Session {
 
     /// Why plain JSON cannot carry the design this save would write.
     pub fn json_save_refusal(&self, path: &str) -> Option<String> {
-        solidcraft_io::json_refusal(&self.design_saved(Some(path)))
+        forma_io::json_refusal(&self.design_saved(Some(path)))
     }
 
     /// [`Self::design_at`] as `file.save` and `file.save_as` write it: without the bodies of
@@ -4303,7 +4286,7 @@ impl Session {
         }
         // The kernel route it is saved on, when not all solidcore (`kernel_stamp`): what the
         // design records, never what it was opened with.
-        let kernel = solidcraft_doc::kernel_stamp::stamp(&self.model);
+        let kernel = forma_doc::kernel_stamp::stamp(&self.model);
         if design.kernel != kernel {
             design.to_mut().kernel = kernel;
         }
@@ -4382,24 +4365,24 @@ impl Session {
     /// saving to it would replace that work (#5467). A file that is gone has not changed.
     pub fn disk_changed(&self) -> bool {
         match (&self.path, &self.disk) {
-            (Some(path), Some(known)) => solidcraft_io::design_lock::changed_since(path, known),
+            (Some(path), Some(known)) => forma_io::design_lock::changed_since(path, known),
             _ => false,
         }
     }
 
     /// Container bytes for desktop and browser saves. Only already evaluated bodies
     /// and warm meshes are eligible; saving never forces evaluation or tessellation.
-    pub fn design_container(&self, compression: solidcraft_io::DesignCompression, preview: bool, cache: bool) -> solidcraft_io::Result<Vec<u8>> {
+    pub fn design_container(&self, compression: forma_io::DesignCompression, preview: bool, cache: bool) -> forma_io::Result<Vec<u8>> {
         self.design_container_at(self.path.as_deref(), compression, preview, cache)
     }
 
     fn design_container_at(
         &self,
         path: Option<&str>,
-        compression: solidcraft_io::DesignCompression,
+        compression: forma_io::DesignCompression,
         preview: bool,
         cache: bool,
-    ) -> solidcraft_io::Result<Vec<u8>> {
+    ) -> forma_io::Result<Vec<u8>> {
         self.container_bytes(path, compression, preview, cache, None, false)
     }
 
@@ -4407,25 +4390,25 @@ impl Session {
     pub fn design_container_signed(
         &self,
         path: Option<&str>,
-        compression: solidcraft_io::DesignCompression,
+        compression: forma_io::DesignCompression,
         preview: bool,
         cache: bool,
-        save: &solidcraft_io::ProvenanceSave<'_>,
-    ) -> solidcraft_io::Result<Vec<u8>> {
+        save: &forma_io::ProvenanceSave<'_>,
+    ) -> forma_io::Result<Vec<u8>> {
         self.container_bytes(path, compression, preview, cache, Some(save), true)
     }
 
     pub(crate) fn container_bytes(
         &self,
         path: Option<&str>,
-        compression: solidcraft_io::DesignCompression,
+        compression: forma_io::DesignCompression,
         preview: bool,
         cache: bool,
-        provenance: Option<&solidcraft_io::ProvenanceSave<'_>>,
+        provenance: Option<&forma_io::ProvenanceSave<'_>>,
         saving: bool,
-    ) -> solidcraft_io::Result<Vec<u8>> {
+    ) -> forma_io::Result<Vec<u8>> {
         if self.forms_prototype.is_some() {
-            return Err(solidcraft_io::IoError::Invalid("finish or cancel the active Form before saving the design".into()));
+            return Err(forma_io::IoError::Invalid("finish or cancel the active Form before saving the design".into()));
         }
         let design = if saving { self.design_saved(path) } else { self.design_at(path) };
         // The saved model and the thumbnail hold the linked bodies too: a file saved without
@@ -4435,7 +4418,7 @@ impl Session {
         let preview = preview.then(|| saved_preview(self)).flatten();
         let thumbnail = cache.then(|| crate::thumbnail::png(self)).flatten();
         match provenance {
-            Some(save) => solidcraft_io::write_design_container_with_provenance(
+            Some(save) => forma_io::write_design_container_with_provenance(
                 &design,
                 compression,
                 preview.as_ref(),
@@ -4448,21 +4431,12 @@ impl Session {
             // copied only when its name (the SHA-256 of its content), length and CRC-32 match what
             // this save writes, so the file reads back the same either way.
             None => match self.reuse_container().as_deref() {
-                Some(bytes) => solidcraft_io::write_design_container_reusing(
-                    &design,
-                    compression,
-                    preview.as_ref(),
-                    geometry.as_ref(),
-                    thumbnail.as_deref(),
-                    bytes,
-                ),
-                None => solidcraft_io::write_design_container_with_thumbnail(
-                    &design,
-                    compression,
-                    preview.as_ref(),
-                    geometry.as_ref(),
-                    thumbnail.as_deref(),
-                ),
+                Some(bytes) => {
+                    forma_io::write_design_container_reusing(&design, compression, preview.as_ref(), geometry.as_ref(), thumbnail.as_deref(), bytes)
+                }
+                None => {
+                    forma_io::write_design_container_with_thumbnail(&design, compression, preview.as_ref(), geometry.as_ref(), thumbnail.as_deref())
+                }
             },
         }
     }
@@ -4475,25 +4449,25 @@ impl Session {
     /// from either. Read here and dropped when the save returns, so nothing is kept between saves.
     fn reuse_container(&self) -> Option<Vec<u8>> {
         let path = self.path.as_deref()?;
-        let imported = self.doc.features.iter().any(|f| matches!(&f.kind, solidcraft_doc::FeatureKind::Import { .. }));
+        let imported = self.doc.features.iter().any(|f| matches!(&f.kind, forma_doc::FeatureKind::Import { .. }));
         if !imported {
             return None;
         }
         let known = self.disk.as_ref()?;
-        if solidcraft_io::design_lock::changed_since(path, known) {
+        if forma_io::design_lock::changed_since(path, known) {
             return None;
         }
-        solidcraft_io::read_container_bytes(path)
+        forma_io::read_container_bytes(path)
     }
 }
 
 /// Whether `nodes` mentions any body slot in the file's product tree.
-fn step_nodes_have_bodies(nodes: &[solidcraft_kernel::StepNode]) -> bool {
+fn step_nodes_have_bodies(nodes: &[forma_kernel::StepNode]) -> bool {
     nodes.iter().any(|node| !node.bodies.is_empty() || step_nodes_have_bodies(&node.children))
 }
 
 /// Whether any non-skipped body slot in `nodes` is missing or blank in `body_names`.
-fn step_node_has_unpinned_body(nodes: &[solidcraft_kernel::StepNode], skip: &[u64], body_names: &[String]) -> bool {
+fn step_node_has_unpinned_body(nodes: &[forma_kernel::StepNode], skip: &[u64], body_names: &[String]) -> bool {
     nodes.iter().any(|node| {
         node.bodies.iter().any(|&slot| !skip.contains(&(slot as u64)) && body_names.get(slot).is_none_or(|n| n.trim().is_empty()))
             || step_node_has_unpinned_body(&node.children, skip, body_names)
@@ -4502,8 +4476,8 @@ fn step_node_has_unpinned_body(nodes: &[solidcraft_kernel::StepNode], skip: &[u6
 
 /// Whether a non-suppressed rolled-back feature past the history marker still lacks pinned
 /// `body_names` for bodies it produces (e.g. an import saved with empty `body_names`).
-fn rolled_back_feature_needs_body_names(f: &solidcraft_doc::Feature) -> bool {
-    use solidcraft_doc::{FeatureKind, Operation};
+fn rolled_back_feature_needs_body_names(f: &forma_doc::Feature) -> bool {
+    use forma_doc::{FeatureKind, Operation};
     let has_no_names = f.body_names.iter().all(|n| n.trim().is_empty());
     match &f.kind {
         FeatureKind::Import { step, components, skip, records, .. } => {
@@ -4558,16 +4532,16 @@ fn rolled_back_feature_needs_body_names(f: &solidcraft_doc::Feature) -> bool {
 /// its parts or a feature's check still runs, the save does not wait for it (#20133): it keeps
 /// the model as it stands, marked unchecked, which no build takes as the design's model but a
 /// window shows at once while it rebuilds the design
-/// ([`solidcraft_doc::Model::saved_unchecked`]).
-fn saved_geometry(s: &Session, design: &Document) -> Option<solidcraft_doc::SavedModel> {
+/// ([`forma_doc::Model::saved_unchecked`]).
+fn saved_geometry(s: &Session, design: &Document) -> Option<forma_doc::SavedModel> {
     if s.active_sketch.is_some() || s.moved_uncaptured() || s.model.state().bodies.is_empty() {
         return None;
     }
     s.model.saved_if_checked(design).or_else(|| s.model.saved_unchecked(design))
 }
 
-/// [`saved_geometry`] without waiting for the imports' checks ([`solidcraft_doc::Model::saved_now`]).
-pub(super) fn saved_geometry_now(s: &Session, design: &Document) -> Option<(solidcraft_doc::SavedModel, solidcraft_doc::PendingChecks)> {
+/// [`saved_geometry`] without waiting for the imports' checks ([`forma_doc::Model::saved_now`]).
+pub(super) fn saved_geometry_now(s: &Session, design: &Document) -> Option<(forma_doc::SavedModel, forma_doc::PendingChecks)> {
     if s.active_sketch.is_some() || s.moved_uncaptured() || s.model.state().bodies.is_empty() {
         return None;
     }
@@ -4575,7 +4549,7 @@ pub(super) fn saved_geometry_now(s: &Session, design: &Document) -> Option<(soli
 }
 
 /// Cache only warm display geometry. A save never waits for an unevaluated mesh.
-fn saved_preview(s: &Session) -> Option<solidcraft_io::DesignPreview> {
+fn saved_preview(s: &Session) -> Option<forma_io::DesignPreview> {
     // Nor while a joint drag shows a frame, or a motion preview shows its poses: the world
     // placed for them is not the design's.
     if s.active_sketch.is_some()
@@ -4590,13 +4564,13 @@ fn saved_preview(s: &Session) -> Option<solidcraft_io::DesignPreview> {
     if world.bodies.is_empty() || world.bodies.len() > 1024 {
         return None;
     }
-    let mut preview = solidcraft_io::DesignPreview::default();
+    let mut preview = forma_io::DesignPreview::default();
     let mut bytes = 0usize;
     let mut triangles = 0usize;
     // The bodies kept in full so far, by the feature that made them and their mesh's size: a part
     // placed again is one of them, moved, and is kept as its placement (#31607). The budget above
     // counts every body's whole mesh all the same, so the same designs keep a preview.
-    type Full<'a> = (usize, &'a solidcraft_doc::ModelBody, std::sync::Arc<solidcraft_geom::Mesh>);
+    type Full<'a> = (usize, &'a forma_doc::ModelBody, std::sync::Arc<forma_geom::Mesh>);
     let mut full: std::collections::HashMap<(u64, usize, usize), Vec<Full<'_>>> = std::collections::HashMap::new();
     for body in &world.bodies {
         let mesh = body.cached_mesh()?;
@@ -4609,7 +4583,7 @@ fn saved_preview(s: &Session) -> Option<solidcraft_io::DesignPreview> {
         let alike = full.entry((body.feature, mesh.positions.len(), mesh.triangle_count())).or_default();
         let copy = alike.iter().find_map(|(of, shown, shown_mesh)| placed_copy(*of, shown, shown_mesh, body, &mesh));
         match copy {
-            Some(_) => preview.meshes.push(solidcraft_doc::MeshData {
+            Some(_) => preview.meshes.push(forma_doc::MeshData {
                 name: body.name.clone(),
                 positions: Default::default(),
                 triangles: Default::default(),
@@ -4635,22 +4609,22 @@ fn saved_preview(s: &Session) -> Option<solidcraft_io::DesignPreview> {
 /// is drawn as the body it shows.
 fn placed_copy(
     of: usize,
-    shown: &solidcraft_doc::ModelBody,
-    shown_mesh: &solidcraft_geom::Mesh,
-    body: &solidcraft_doc::ModelBody,
-    mesh: &solidcraft_geom::Mesh,
-) -> Option<solidcraft_io::PreviewInstance> {
+    shown: &forma_doc::ModelBody,
+    shown_mesh: &forma_geom::Mesh,
+    body: &forma_doc::ModelBody,
+    mesh: &forma_geom::Mesh,
+) -> Option<forma_io::PreviewInstance> {
     if shown.body.fan_diagonals() != body.body.fan_diagonals() {
         return None;
     }
-    let back = solidcraft_doc::mat_inverse(&shown.source_transform)?;
-    let placement = solidcraft_doc::mat_mul(&body.source_transform, &back);
-    cad_geom::placed_copy::mesh_is_placed_copy(shown_mesh, mesh, &placement).then_some(solidcraft_io::PreviewInstance { of, placement })
+    let back = forma_doc::mat_inverse(&shown.source_transform)?;
+    let placement = forma_doc::mat_mul(&body.source_transform, &back);
+    cad_geom::placed_copy::mesh_is_placed_copy(shown_mesh, mesh, &placement).then_some(forma_io::PreviewInstance { of, placement })
 }
 
 /// `body`'s mesh `mesh`, in the design's coordinates, as mesh data with the body's name and colour.
-pub(super) fn mesh_data(doc: &Document, body: &solidcraft_doc::ModelBody, mesh: &solidcraft_geom::Mesh) -> solidcraft_doc::MeshData {
-    solidcraft_doc::MeshData {
+pub(super) fn mesh_data(doc: &Document, body: &forma_doc::ModelBody, mesh: &forma_geom::Mesh) -> forma_doc::MeshData {
+    forma_doc::MeshData {
         name: body.name.clone(),
         positions: mesh.positions.iter().flat_map(|p| [p.x, p.y, p.z]).collect(),
         triangles: mesh.triangles.iter().flatten().copied().collect(),
@@ -4666,7 +4640,7 @@ pub(super) fn mesh_data(doc: &Document, body: &solidcraft_doc::ModelBody, mesh: 
 /// `mesh` holding exactly those coordinates is the mark's end there. One corner per end is
 /// enough: reopening welds a mesh by exact coordinates, so the pair converges onto the welded
 /// vertices it named (#26924).
-fn fan_diagonal_data(body: &solidcraft_doc::ModelBody, mesh: &solidcraft_geom::Mesh) -> std::sync::Arc<[u32]> {
+fn fan_diagonal_data(body: &forma_doc::ModelBody, mesh: &forma_geom::Mesh) -> std::sync::Arc<[u32]> {
     let Some(marks) = body.body.fan_diagonals().filter(|m| !m.is_empty()) else { return Default::default() };
     let Some((welded, _)) = body.body.triangle_mesh() else { return Default::default() };
     let mut corner: std::collections::HashMap<[u64; 3], u32> = std::collections::HashMap::with_capacity(mesh.positions.len());
@@ -4725,7 +4699,7 @@ fn also_export(s: &mut Session, path: &str, formats: &[&str], mut reply: Value) 
 /// A save's `cache_level`: the Deflate level of the saved model, for that save. Left out, the
 /// save uses the design's own level, else the default. Like the other words of a save, the message names `file.save`.
 fn cache_level(p: &Value) -> Result<Option<u8>> {
-    let levels = solidcraft_io::SAVED_MODEL_LEVELS;
+    let levels = forma_io::SAVED_MODEL_LEVELS;
     match p.get("cache_level") {
         None | Some(Value::Null) => Ok(None),
         Some(v) => v
@@ -4821,7 +4795,7 @@ pub fn save_all_skip_reason(s: &Session) -> Option<&'static str> {
     let Some(path) = s.path.as_deref() else {
         return Some("untitled");
     };
-    if solidcraft_io::vfs::check(path).is_err() {
+    if forma_io::vfs::check(path).is_err() {
         return Some("outside_allowed_paths");
     }
     if s.read_only {
@@ -4850,7 +4824,7 @@ fn save_all(s: &mut Session, p: &Value) -> Result<Value> {
     let mut skipped = Vec::new();
     if s.is_dirty() && !s.unchanged_import() {
         if let Some(reason) = save_all_skip_reason(s) {
-            let path = s.path.clone().filter(|path| solidcraft_io::vfs::check(path).is_ok());
+            let path = s.path.clone().filter(|path| forma_io::vfs::check(path).is_ok());
             skipped.push(SaveAllSkipped {
                 document_id: s.document_id.clone(),
                 name: s.doc.name.clone(),
@@ -4865,7 +4839,7 @@ fn save_all(s: &mut Session, p: &Value) -> Result<Value> {
                     saved.push(result);
                 }
                 Err(e) => {
-                    let path = s.path.clone().filter(|path| solidcraft_io::vfs::check(path).is_ok());
+                    let path = s.path.clone().filter(|path| forma_io::vfs::check(path).is_ok());
                     skipped.push(SaveAllSkipped {
                         document_id: s.document_id.clone(),
                         name: s.doc.name.clone(),
@@ -4883,32 +4857,33 @@ fn save_all(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// A mesh export's `quality`: standard (as every export was) unless asked for (#4747), or one
 /// chord tolerance in mm for every body when `chord` is given (#20393). Both given are refused.
-fn chord_quality(p: &Value, cmd: &str) -> Result<solidcraft_io::MeshQuality> {
-    let chord = match p.get("chord") {
-        None | Some(Value::Null) => None,
-        Some(v) => Some(v.as_f64().and_then(solidcraft_io::MeshQuality::from_chord).ok_or_else(|| {
-            bad(cmd, format!("`chord` must be a number of mm from {} to {}, not {v}", solidcraft_io::MIN_CHORD, solidcraft_io::MAX_CHORD))
-        })?),
-    };
+fn chord_quality(p: &Value, cmd: &str) -> Result<forma_io::MeshQuality> {
+    let chord =
+        match p.get("chord") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(v.as_f64().and_then(forma_io::MeshQuality::from_chord).ok_or_else(|| {
+                bad(cmd, format!("`chord` must be a number of mm from {} to {}, not {v}", forma_io::MIN_CHORD, forma_io::MAX_CHORD))
+            })?),
+        };
     match (p.get("quality"), chord) {
         (None | Some(Value::Null), Some(chord)) => Ok(chord),
-        (None | Some(Value::Null), None) => Ok(solidcraft_io::MeshQuality::default()),
+        (None | Some(Value::Null), None) => Ok(forma_io::MeshQuality::default()),
         (Some(_), Some(_)) => Err(bad(cmd, "give `quality` or `chord`, not both: `chord` sets the tolerance `quality` would")),
         (Some(v), None) => v
             .as_str()
-            .and_then(solidcraft_io::MeshQuality::from_name)
+            .and_then(forma_io::MeshQuality::from_name)
             .ok_or_else(|| bad(cmd, format!("`quality` must be standard, fine or finest, not {v}"))),
     }
 }
 
 /// A mesh export's `flat_faces`: `shaped` (the default, as every export was) or `compact`, each
 /// face on a plane meshed from its boundary alone, so a box is 12 triangles (#24520).
-fn flat_faces(p: &Value, cmd: &str) -> Result<solidcraft_kernel::PlanarFaces> {
+fn flat_faces(p: &Value, cmd: &str) -> Result<forma_kernel::PlanarFaces> {
     match p.get("flat_faces") {
-        None | Some(Value::Null) => Ok(solidcraft_kernel::PlanarFaces::Shaped),
+        None | Some(Value::Null) => Ok(forma_kernel::PlanarFaces::Shaped),
         Some(v) => match v.as_str() {
-            Some("shaped") => Ok(solidcraft_kernel::PlanarFaces::Shaped),
-            Some("compact") => Ok(solidcraft_kernel::PlanarFaces::Compact),
+            Some("shaped") => Ok(forma_kernel::PlanarFaces::Shaped),
+            Some("compact") => Ok(forma_kernel::PlanarFaces::Compact),
             _ => Err(bad(cmd, format!("`flat_faces` must be shaped or compact, not {v}"))),
         },
     }
@@ -4916,12 +4891,12 @@ fn flat_faces(p: &Value, cmd: &str) -> Result<solidcraft_kernel::PlanarFaces> {
 
 /// A mesh export's `curved_faces`: `shaped` (the default, as every export was) or `chord`, each
 /// curved face refined to the chord alone, with no shaping to an angle (#25950).
-fn curved_faces(p: &Value, cmd: &str) -> Result<solidcraft_kernel::CurvedFaces> {
+fn curved_faces(p: &Value, cmd: &str) -> Result<forma_kernel::CurvedFaces> {
     match p.get("curved_faces") {
-        None | Some(Value::Null) => Ok(solidcraft_kernel::CurvedFaces::Shaped),
+        None | Some(Value::Null) => Ok(forma_kernel::CurvedFaces::Shaped),
         Some(v) => match v.as_str() {
-            Some("shaped") => Ok(solidcraft_kernel::CurvedFaces::Shaped),
-            Some("chord") => Ok(solidcraft_kernel::CurvedFaces::Chord),
+            Some("shaped") => Ok(forma_kernel::CurvedFaces::Shaped),
+            Some("chord") => Ok(forma_kernel::CurvedFaces::Chord),
             _ => Err(bad(cmd, format!("`curved_faces` must be shaped or chord, not {v}"))),
         },
     }
@@ -4931,18 +4906,18 @@ fn curved_faces(p: &Value, cmd: &str) -> Result<solidcraft_kernel::CurvedFaces> 
 /// mesh, rather than ignored (#24520, #25950): `file.export` for formats other than STL, 3MF and
 /// OBJ, and the SDF and URDF exports, which `file.export_sdf` and `file.export_urdf` also reach.
 fn refuse_compact(p: &Value, cmd: &str) -> Result<()> {
-    if flat_faces(p, cmd)? == solidcraft_kernel::PlanarFaces::Compact {
+    if flat_faces(p, cmd)? == forma_kernel::PlanarFaces::Compact {
         return Err(bad(cmd, "`flat_faces: compact` is for STL, 3MF and OBJ: the other formats do not write this mesh"));
     }
-    if curved_faces(p, cmd)? == solidcraft_kernel::CurvedFaces::Chord {
+    if curved_faces(p, cmd)? == forma_kernel::CurvedFaces::Chord {
         return Err(bad(cmd, "`curved_faces: chord` is for STL, 3MF and OBJ: the other formats do not write this mesh"));
     }
     Ok(())
 }
 
 /// A mesh export's [`chord_quality`], [`flat_faces`] and [`curved_faces`].
-fn mesh_quality(p: &Value, cmd: &str) -> Result<solidcraft_io::MeshOptions> {
-    Ok(solidcraft_io::MeshOptions { quality: chord_quality(p, cmd)?, planar: flat_faces(p, cmd)?, curved: curved_faces(p, cmd)? })
+fn mesh_quality(p: &Value, cmd: &str) -> Result<forma_io::MeshOptions> {
+    Ok(forma_io::MeshOptions { quality: chord_quality(p, cmd)?, planar: flat_faces(p, cmd)?, curved: curved_faces(p, cmd)? })
 }
 
 /// The 3MF parts a mesh export's `objects` asks for (#8139): none for `body` (the default, one
@@ -4970,7 +4945,7 @@ fn component_parts(s: &Session) -> Vec<(String, Vec<String>)> {
     }
     let st = s.model.state();
     let owners = doc.model_body_components(&st);
-    let names = solidcraft_doc::WorldNames::new(doc, &st);
+    let names = forma_doc::WorldNames::new(doc, &st);
     doc.placements()
         .into_iter()
         .filter(|(comp, _, _)| *comp != 0)
@@ -4990,14 +4965,14 @@ fn export_to(
     format: Format,
     bodies: &[String],
     parts: &[(String, Vec<String>)],
-    quality: solidcraft_io::MeshOptions,
+    quality: forma_io::MeshOptions,
     hierarchy: bool,
 ) -> Result<Value> {
     export_to_stamped(s, cmd, path, format, bodies, parts, quality, hierarchy, false, true)
 }
 
 /// The STEP text `bytes` with the design's provenance stamp in its FILE_DESCRIPTION
-/// (`solidcraft_io::export_stamp`), and the stamp as the reply reports it.
+/// (`forma_io::export_stamp`), and the stamp as the reply reports it.
 fn stamp_step(s: &Session, cmd: &str, bytes: Vec<u8>) -> Result<(Vec<u8>, Option<crate::schema::export_stamp::StampReport>)> {
     // a copy exporting for its design carries the design's stamp (`Session::stamp_as`)
     let stamp = match &s.stamp_as {
@@ -5012,10 +4987,9 @@ fn stamp_step(s: &Session, cmd: &str, bytes: Vec<u8>) -> Result<(Vec<u8>, Option
 fn export_step_assembly(s: &Session, cmd: &str, path: &str, stamp: bool, root: StepAssemblyRoot, instance_suffix: bool) -> Result<Value> {
     let name = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| s.doc.name.clone());
     let proof_notes = prove_for_export(s, &[])?;
-    let options = solidcraft_io::StepAssemblyOptions { instance_suffix };
-    let painted = solidcraft_profile::scope("export", "painted", || s.doc.painted(&s.model.state()));
-    let (bytes, mut warnings) =
-        solidcraft_profile::scope("export", "write", || solidcraft_io::step_assembly_from(&s.doc, &painted, &name, root, options))?;
+    let options = forma_io::StepAssemblyOptions { instance_suffix };
+    let painted = forma_profile::scope("export", "painted", || s.doc.painted(&s.model.state()));
+    let (bytes, mut warnings) = forma_profile::scope("export", "write", || forma_io::step_assembly_from(&s.doc, &painted, &name, root, options))?;
     if s.moved_uncaptured() {
         warnings.push("a moved component is written where it was before the move: component.capture_position keeps the move".into());
     }
@@ -5032,7 +5006,7 @@ fn export_to_stamped(
     format: Format,
     bodies: &[String],
     parts: &[(String, Vec<String>)],
-    quality: solidcraft_io::MeshOptions,
+    quality: forma_io::MeshOptions,
     hierarchy: bool,
     stamp: bool,
     instance_suffix: bool,
@@ -5064,16 +5038,16 @@ fn export_to_stamped(
         if !bodies.is_empty() {
             return Err(bad(cmd, "design JSON exports the complete document; omit bodies"));
         }
-        solidcraft_io::write_design(&s.design()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?
+        forma_io::write_design(&s.design()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?
     } else {
         // Bodies carry the colour they are shown in (appearance, material or imported), and the
         // file the design's properties where the format has a place for them.
         let bytes;
-        let world = solidcraft_profile::scope("export", "world_state", || s.world_state())?;
-        let painted = solidcraft_profile::scope("export", "painted", || s.doc.painted(&world));
+        let world = forma_profile::scope("export", "world_state", || s.world_state())?;
+        let painted = forma_profile::scope("export", "painted", || s.doc.painted(&world));
         let thumbnail = export_thumbnail(s, format, bodies);
-        (bytes, warnings) = solidcraft_profile::scope("export", "write", || {
-            solidcraft_io::export_with_parts_noted(&painted, bodies, parts, format, &name, &s.doc.metadata, quality, thumbnail.as_deref())
+        (bytes, warnings) = forma_profile::scope("export", "write", || {
+            forma_io::export_with_parts_noted(&painted, bodies, parts, format, &name, &s.doc.metadata, quality, thumbnail.as_deref())
         })?;
         bytes
     };
@@ -5108,7 +5082,7 @@ fn write_export_reply(
 
 /// The folder `path` is written into, made when it is missing: an export to `out/new/part.step`
 /// makes `out/new` instead of failing with "No such file or directory" (#31724). It is
-/// authorized as a new destination ([`solidcraft_io::vfs::create_new_dir_all`]), so a folder
+/// authorized as a new destination ([`forma_io::vfs::create_new_dir_all`]), so a folder
 /// outside the folders an agent may use is refused, as a file there is.
 fn make_export_folder(path: &str) -> Result<()> {
     let Some(folder) = std::path::Path::new(path).parent().filter(|folder| !folder.as_os_str().is_empty()) else {
@@ -5117,23 +5091,23 @@ fn make_export_folder(path: &str) -> Result<()> {
     let at = folder.to_string_lossy();
     // Authorize the folder before asking the filesystem about it: on Windows a UNC path
     // would connect to the host before the VFS refuses it.
-    solidcraft_io::vfs::check_new(&at).map_err(|e| EngineError::Other(format!("{at}: {e}")))?;
+    forma_io::vfs::check_new(&at).map_err(|e| EngineError::Other(format!("{at}: {e}")))?;
     if folder.is_dir() {
         return Ok(());
     }
-    solidcraft_io::vfs::create_new_dir_all(&at).map_err(|e| EngineError::Other(format!("{at}: {e}")))
+    forma_io::vfs::create_new_dir_all(&at).map_err(|e| EngineError::Other(format!("{at}: {e}")))
 }
 
 /// A cancelled mesh worker may have produced only some bodies. Check before replacing the file.
 fn write_export_file(path: &str, bytes: &[u8]) -> Result<()> {
-    let _span = solidcraft_profile::span("export", "write_file");
+    let _span = forma_profile::span("export", "write_file");
     refuse_cancelled_export()?;
     make_export_folder(path)?;
-    solidcraft_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    solidcraft_io::write_atomic(std::path::Path::new(path), bytes, false).map_err(|e| {
-        if e.kind() == std::io::ErrorKind::Interrupted && solidcraft_kernel::watch::cancelled() {
+    forma_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    forma_io::write_atomic(std::path::Path::new(path), bytes, false).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::Interrupted && forma_kernel::watch::cancelled() {
             EngineError::Cancelled("export".into())
-        } else if solidcraft_io::safe_write::is_write_denied(&e) {
+        } else if forma_io::safe_write::is_write_denied(&e) {
             EngineError::Other(e.to_string())
         } else {
             EngineError::Other(format!("{path}: {e}"))
@@ -5144,17 +5118,17 @@ fn write_export_file(path: &str, bytes: &[u8]) -> Result<()> {
 /// An export cancelled while its files were made writes none of them: the reply says it was
 /// cancelled, and nothing is left at the paths it was given.
 fn refuse_cancelled_export() -> Result<()> {
-    if solidcraft_doc::progress::cancelled() {
+    if forma_doc::progress::cancelled() {
         return Err(EngineError::Cancelled("export".into()));
     }
     Ok(())
 }
 
 /// For a design with Certify Geometry on: proves the unchecked blend faces of the bodies an exact
-/// export writes (`bodies`, or every body) ([`solidcraft_kernel::Body::prove`], which answers at
+/// export writes (`bodies`, or every body) ([`forma_kernel::Body::prove`], which answers at
 /// once for a body with none), with one warning for each body with faces the proof could not
 /// hold, written as they were built, and one for each body two of whose faces cross
-/// ([`solidcraft_kernel::crossing`]). Nothing is refused: the geometry is what was built either
+/// ([`forma_kernel::crossing`]). Nothing is refused: the geometry is what was built either
 /// way. With the setting off (the default) nothing is proved and the bodies are written as
 /// built, as other CAD programs write theirs; a check on request (`diagnostics.validation` with
 /// `prove`) still proves them.
@@ -5162,14 +5136,14 @@ fn prove_for_export(s: &Session, bodies: &[String]) -> Result<Vec<String>> {
     if !s.doc.certify_geometry {
         return Ok(Vec::new());
     }
-    let _span = solidcraft_profile::span("export", "prove");
+    let _span = forma_profile::span("export", "prove");
     let state = s.model.state();
     let mut notes = Vec::new();
     for b in state.bodies.iter().filter(|b| bodies.is_empty() || bodies.contains(&b.name)) {
         #[cfg(test)]
         EXPORT_PROOFS.with(|n| n.set(n.get() + 1));
         let proof = b.body.prove(None).map_err(|e| EngineError::Other(format!("{}: {e}", b.name)))?;
-        let unchecked = proof.count(solidcraft_kernel::rigor::Certainty::Unchecked);
+        let unchecked = proof.count(forma_kernel::rigor::Certainty::Unchecked);
         if unchecked > 0 {
             notes.push(format!(
                 "{}: {unchecked} of its blend faces built with Certify Geometry off could not be proved within their bounds; they are written as built",
@@ -5177,10 +5151,10 @@ fn prove_for_export(s: &Session, bodies: &[String]) -> Result<Vec<String>> {
             ));
         }
         // (a check that could not run is a note too: the export refuses nothing but a cancel)
-        match solidcraft_kernel::crossing(&b.body) {
+        match forma_kernel::crossing(&b.body) {
             Ok(None) => {}
             Ok(Some(c)) => notes.push(format!("{}: two of its faces cross ({c}); it is written as built", b.name)),
-            Err(_) if solidcraft_doc::progress::cancelled() => return Err(EngineError::Cancelled("export".into())),
+            Err(_) if forma_doc::progress::cancelled() => return Err(EngineError::Cancelled("export".into())),
             Err(e) => notes.push(format!("{}: whether two of its faces cross could not be checked ({e}); it is written as built", b.name)),
         }
     }
@@ -5189,7 +5163,7 @@ fn prove_for_export(s: &Session, bodies: &[String]) -> Result<Vec<String>> {
 
 #[cfg(test)]
 thread_local! {
-    /// How many bodies an export on this thread asked [`solidcraft_kernel::Body::prove`] about.
+    /// How many bodies an export on this thread asked [`forma_kernel::Body::prove`] about.
     static EXPORT_PROOFS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -5247,15 +5221,14 @@ fn write_laid(
     format: Format,
     bodies: &[String],
     parts: &[(String, Vec<String>)],
-    quality: solidcraft_io::MeshOptions,
+    quality: forma_io::MeshOptions,
 ) -> Result<(usize, print_face::Laid)> {
     let name = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| s.doc.name.clone());
     let mut state = s.doc.painted(&*s.world_state()?);
     let laid = print_face::lay_on_print_faces(s, &mut state, bodies, parts);
     let thumbnail = export_thumbnail(s, format, bodies);
     let mut laid = laid;
-    let (bytes, notes) =
-        solidcraft_io::export_with_parts_noted(&state, bodies, parts, format, &name, &s.doc.metadata, quality, thumbnail.as_deref())?;
+    let (bytes, notes) = forma_io::export_with_parts_noted(&state, bodies, parts, format, &name, &s.doc.metadata, quality, thumbnail.as_deref())?;
     laid.warnings.extend(notes);
     write_export_file(path, &bytes)?;
     Ok((bytes.len(), laid))
@@ -5269,7 +5242,7 @@ fn export_laid(
     format: Format,
     bodies: &[String],
     parts: &[(String, Vec<String>)],
-    quality: solidcraft_io::MeshOptions,
+    quality: forma_io::MeshOptions,
 ) -> Result<Value> {
     let (bytes, laid) = write_laid(s, path, format, bodies, parts, quality)?;
     let skipped = skipped_from_warnings(&laid.warnings);
@@ -5293,7 +5266,7 @@ fn export_laid_to(
     format: Format,
     bodies: &[String],
     parts: &[(String, Vec<String>)],
-    quality: solidcraft_io::MeshOptions,
+    quality: forma_io::MeshOptions,
 ) -> Result<Value> {
     let (bytes, laid) = write_laid(s, path, format, bodies, parts, quality)?;
     let reply = SaveMeshResult {
@@ -5313,7 +5286,7 @@ fn export_laid_to(
 /// A named feature that is not a thread or a tapped hole is refused, as is a name no feature has;
 /// one already modelled is left as it is.
 fn cosmetic_threads(s: &Session, which: &crate::schema::file::ModelThreads) -> Result<Vec<(u64, String)>> {
-    use solidcraft_doc::FeatureKind;
+    use forma_doc::FeatureKind;
     let thread = |k: &FeatureKind| match k {
         FeatureKind::Thread { modeled, .. } => Some(*modeled),
         FeatureKind::Hole { thread: Some(_), modeled, .. } => Some(*modeled),
@@ -5523,7 +5496,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         return export_with_threads_modelled(s, p, &which);
     }
     // An installed exporter id takes precedence over native file-name formats such as `part.step`.
-    // Without a named format, only extensions SolidCraft does not write go to a plugin.
+    // Without a named format, only extensions FORMA does not write go to a plugin.
     let named = str_(p, "format");
     let exporter = match named {
         Some(format) if format.contains('.') => crate::plugin::exporters(s).into_iter().find(|e| e.id == format),
@@ -5542,7 +5515,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     if format == Format::Usd
         && let Some(f) = str_(p, "format")
         && !f.eq_ignore_ascii_case("usd")
-        && solidcraft_io::is_usd_path(path)
+        && forma_io::is_usd_path(path)
         && usd_encoding(f) != usd_encoding(path)
     {
         return Err(bad("file.export", format!("`format: {f}` disagrees with the path's extension, which picks the OpenUSD encoding")));
@@ -5582,7 +5555,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         }
     };
     let exact_brep = usd_flag("exact_brep")?;
-    // STEP and IGES: SolidCraft's own writer unless `writer: cadmpeg` asks for cadmpeg's.
+    // STEP and IGES: FORMA's own writer unless `writer: cadmpeg` asks for cadmpeg's.
     let writer = crate::schema::file::export_writer(p.get("writer"), format).map_err(|e| bad(cmd, e))?;
     let stamp = crate::schema::file::step_stamp(p.get("stamp"), format, writer).map_err(|e| bad(cmd, e))?.unwrap_or(false);
     let instance_suffix = step_instance_suffix(p, cmd, format)?;
@@ -5648,7 +5621,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// `hierarchy` (GLB only, not read for the other formats): true, the default, writes each
 /// occurrence as a named node holding its part's bodies; false writes every body under the root
-/// in world coordinates, as SolidCraft 0.40 did.
+/// in world coordinates, as FORMA 0.40 did.
 fn hierarchy(p: &Value, cmd: &str, format: Format) -> Result<bool> {
     match p.get("hierarchy") {
         _ if format != Format::Glb => Ok(true),
@@ -5686,7 +5659,7 @@ fn export_with_plugin(s: &mut Session, cmd: &str, path: &str, exporter: &crate::
         "velocity",
     ] {
         if p.get(key).is_some_and(|v| !v.is_null()) {
-            return Err(bad(cmd, format!("`{key}` is for SolidCraft's own formats; an exporter plugin writes the whole design with its `options`")));
+            return Err(bad(cmd, format!("`{key}` is for FORMA's own formats; an exporter plugin writes the whole design with its `options`")));
         }
     }
     let options = p.get("options").filter(|o| !o.is_null()).cloned().unwrap_or_else(|| json!({}));
@@ -5707,9 +5680,9 @@ fn export_step(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => false,
         Some(value) => value.as_bool().ok_or_else(|| bad(cmd, "`pmi` must be true or false"))?,
     };
-    let mut names: solidcraft_io::StepFaceNames = match p.get("face_names").filter(|value| !value.is_null()) {
+    let mut names: forma_io::StepFaceNames = match p.get("face_names").filter(|value| !value.is_null()) {
         Some(value) => serde_json::from_value(value.clone()).map_err(|e| bad(cmd, format!("face_names: {e}")))?,
-        None => solidcraft_io::StepFaceNames::new(),
+        None => forma_io::StepFaceNames::new(),
     };
     let persistent = match p.get("persistent_face_names") {
         None | Some(Value::Null) => false,
@@ -5772,7 +5745,7 @@ fn export_step(s: &mut Session, p: &Value) -> Result<Value> {
             plane.sketch.constraints.retain(|c| !fresh.lost.contains(&c.id));
         }
         let (bytes, warnings, mut report) =
-            solidcraft_io::export_step_with_pmi(&state, &bodies, Some(&names), persistent, &name, &s.doc.metadata, &now, &s.doc.units)?;
+            forma_io::export_step_with_pmi(&state, &bodies, Some(&names), persistent, &name, &s.doc.metadata, &now, &s.doc.units)?;
         report.not_written.extend(gone);
         // Notes are personal documentation (#1631), not PMI, so none is written; the reply says
         // how many were left out, so an instruction kept as a note is never dropped unseen (#34415).
@@ -5793,7 +5766,7 @@ fn export_step(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(reply);
     }
     if !products && names.is_empty() && !persistent {
-        let quality = solidcraft_io::MeshQuality::default().into();
+        let quality = forma_io::MeshQuality::default().into();
         return export_to_stamped(s, cmd, path, Format::Step, &bodies, &[], quality, true, stamp, instance_suffix);
     }
     // Named faces are written in a flat file. A design with components otherwise exports as an
@@ -5817,9 +5790,9 @@ fn export_step(s: &mut Session, p: &Value) -> Result<Value> {
     let name = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| s.doc.name.clone());
     let proof_notes = prove_for_export(s, &bodies)?;
     let (bytes, warnings) = if products {
-        solidcraft_io::export_step_products(&state, &bodies, &name, &s.doc.metadata)?
+        forma_io::export_step_products(&state, &bodies, &name, &s.doc.metadata)?
     } else {
-        solidcraft_io::export_named_step(&state, &bodies, &names, persistent, &name, &s.doc.metadata)?
+        forma_io::export_named_step(&state, &bodies, &names, persistent, &name, &s.doc.metadata)?
     };
     let (bytes, stamped) = if stamp { stamp_step(s, cmd, bytes)? } else { (bytes, None) };
     write_export_reply(path, Format::Step, &bytes, warnings, proof_notes, stamped)
@@ -5862,13 +5835,13 @@ fn stl_solids(p: &Value, cmd: &str, format: Format) -> Result<bool> {
 /// The ASCII STL export with `solids: face` (docs/formats/stl-face-solids.md): one named solid for
 /// each B-rep face, from the same mesh as the plain STL export. With `lay` each body with a print
 /// face is laid on it, as [`write_laid`] does.
-fn export_face_solids(s: &Session, path: &str, bodies: &[String], quality: solidcraft_io::MeshOptions, lay: bool) -> Result<Value> {
+fn export_face_solids(s: &Session, path: &str, bodies: &[String], quality: forma_io::MeshOptions, lay: bool) -> Result<Value> {
     make_export_folder(path)?;
-    solidcraft_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    forma_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let mut state = s.doc.painted(&*s.world_state()?);
     let laid = if lay { print_face::lay_on_print_faces(s, &mut state, bodies, &[]) } else { print_face::Laid::default() };
-    let (bytes, notes) = solidcraft_io::export_stl_face_solids(&state, bodies, quality)?;
-    solidcraft_io::vfs::write(path, &bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let (bytes, notes) = forma_io::export_stl_face_solids(&state, bodies, quality)?;
+    forma_io::vfs::write(path, &bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let mut warnings = laid.warnings;
     warnings.extend(notes);
     let skipped = skipped_from_warnings(&warnings);
@@ -5924,7 +5897,7 @@ fn export_sdf_cmd(s: &mut Session, p: &Value) -> Result<Value> {
 /// The OBJ export: the mesh file and the material library beside it, with the colours of the
 /// bodies. Every path is checked before anything is written; the library goes first and the
 /// mesh file last, so a mesh file never names a library that is not there.
-fn export_obj(s: &Session, path: &str, bodies: &[String], quality: solidcraft_io::MeshOptions) -> Result<Value> {
+fn export_obj(s: &Session, path: &str, bodies: &[String], quality: forma_io::MeshOptions) -> Result<Value> {
     // Only an `.obj` extension is replaced: the `.2` of `rev 1.2` is part of the name.
     let mesh = std::path::Path::new(path);
     let mtl_path = if mesh.extension().is_some_and(|e| e.eq_ignore_ascii_case("obj")) {
@@ -5933,7 +5906,7 @@ fn export_obj(s: &Session, path: &str, bodies: &[String], quality: solidcraft_io
         std::path::PathBuf::from(format!("{path}.mtl"))
     };
     let mtl_name = mtl_path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| String::from("model.mtl"));
-    let files = solidcraft_io::export_obj(&s.doc.painted(&*s.world_state()?), bodies, &mtl_name, quality)?;
+    let files = forma_io::export_obj(&s.doc.painted(&*s.world_state()?), bodies, &mtl_name, quality)?;
     let mut targets: Vec<(String, &[u8])> = Vec::new();
     if !files.mtl.is_empty() {
         targets.push((mtl_path.to_string_lossy().to_string(), files.mtl.as_bytes()));
@@ -5941,11 +5914,11 @@ fn export_obj(s: &Session, path: &str, bodies: &[String], quality: solidcraft_io
     targets.push((path.to_string(), files.obj.as_bytes()));
     for (t, _) in &targets {
         make_export_folder(t)?;
-        solidcraft_io::vfs::check(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
+        forma_io::vfs::check(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
     }
     let mut written: Vec<String> = Vec::new();
     for (t, bytes) in &targets {
-        if let Err(e) = solidcraft_io::vfs::write(t, bytes) {
+        if let Err(e) = forma_io::vfs::write(t, bytes) {
             let before = if written.is_empty() { "none".to_string() } else { written.join(", ") };
             return Err(EngineError::Other(format!("{t}: {e} (this file may be incomplete; written before it: {before})")));
         }
@@ -5969,8 +5942,8 @@ fn export_obj(s: &Session, path: &str, bodies: &[String], quality: solidcraft_io
 /// a render setup gives a body is written as glTF transmission (#5296). A body a render setup
 /// gives an image texture is refused: the file has no place for it, and writing the body without
 /// it would show it wrongly.
-fn export_glb(s: &Session, cmd: &str, path: &str, bodies: &[String], quality: solidcraft_io::MeshOptions, hierarchy: bool) -> Result<Value> {
-    solidcraft_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+fn export_glb(s: &Session, cmd: &str, path: &str, bodies: &[String], quality: forma_io::MeshOptions, hierarchy: bool) -> Result<Value> {
+    forma_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let name = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| s.doc.name.clone());
     let world = s.world_state()?;
     let textured = super::render::textured_bodies(s, cmd)?;
@@ -6001,15 +5974,9 @@ fn export_glb(s: &Session, cmd: &str, path: &str, bodies: &[String], quality: so
         moved = d;
         &moved
     };
-    let bytes = solidcraft_io::export_glb(
-        doc,
-        &s.model.state(),
-        &world,
-        bodies,
-        &name,
-        &solidcraft_io::GlbOptions { quality: quality.quality, hierarchy, glass },
-    )?;
-    solidcraft_io::write_atomic(std::path::Path::new(path), &bytes, false).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let bytes =
+        forma_io::export_glb(doc, &s.model.state(), &world, bodies, &name, &forma_io::GlbOptions { quality: quality.quality, hierarchy, glass })?;
+    forma_io::write_atomic(std::path::Path::new(path), &bytes, false).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     Ok(json!({"path": path, "bytes": bytes.len(), "format": format!("{:?}", Format::Glb)}))
 }
 
@@ -6018,15 +5985,15 @@ fn export_glb(s: &Session, cmd: &str, path: &str, bodies: &[String], quality: so
 struct ShownDecal {
     name: String,
     component: u64,
-    local: solidcraft_doc::canvas::CanvasCorners,
-    corners: solidcraft_doc::canvas::CanvasCorners,
+    local: forma_doc::canvas::CanvasCorners,
+    corners: forma_doc::canvas::CanvasCorners,
     image: Vec<u8>,
 }
 
 /// The images the design shows, canvases and decals alike, for an export. A hidden image is left
 /// out; one that can't be placed or whose image is damaged is left out with a warning; one whose
 /// sketch can't place it is written where its own centre, width and angle do, with a warning.
-fn shown_decals(doc: &solidcraft_doc::Document, st: &solidcraft_doc::ModelState, warnings: &mut Vec<String>) -> Vec<ShownDecal> {
+fn shown_decals(doc: &forma_doc::Document, st: &forma_doc::ModelState, warnings: &mut Vec<String>) -> Vec<ShownDecal> {
     let (vals, _) = doc.param_values();
     let mut decals = Vec::new();
     for c in doc.canvases.iter().filter(|c| c.visible) {
@@ -6047,11 +6014,11 @@ fn shown_decals(doc: &solidcraft_doc::Document, st: &solidcraft_doc::ModelState,
             warnings.push(format!("decal `{}`: {e}: exported where its own centre, width and angle place it", c.name));
         }
         if c.opacity < 1.0 {
-            warnings.push(format!("decal `{}` is partly transparent in SolidCraft: exported opaque", c.name));
+            warnings.push(format!("decal `{}` is partly transparent in FORMA: exported opaque", c.name));
         }
         let image = exported_image(c, warnings);
         let m = doc.component_transform(owner);
-        let corners = if solidcraft_doc::is_identity(&m) { local } else { local.map(|p| solidcraft_doc::apply_point(&m, p)) };
+        let corners = if forma_doc::is_identity(&m) { local } else { local.map(|p| forma_doc::apply_point(&m, p)) };
         decals.push(ShownDecal { name: c.name.clone(), component: owner, local, corners, image });
     }
     decals
@@ -6059,10 +6026,10 @@ fn shown_decals(doc: &solidcraft_doc::Document, st: &solidcraft_doc::ModelState,
 
 /// `c`'s picture as an export writes it: its own bytes, or, when its orientation turns or mirrors
 /// it, the pixels as it shows them, as a PNG. A reader that ignores the EXIF tag would show the
-/// bytes on their side on a quad of the shape SolidCraft shows (#19112). The picture is read under
+/// bytes on their side on a quad of the shape FORMA shows (#19112). The picture is read under
 /// the limits the view reads it with (`image::load_from_memory`'s defaults), so a picture the view
 /// shows is exported upright. One that can't be turned is written as stored, with a warning.
-fn exported_image(c: &solidcraft_doc::canvas::Canvas, warnings: &mut Vec<String>) -> Vec<u8> {
+fn exported_image(c: &forma_doc::canvas::Canvas, warnings: &mut Vec<String>) -> Vec<u8> {
     let bytes = c.bytes();
     if !(2..=8).contains(&c.orientation) {
         return bytes.to_vec();
@@ -6090,35 +6057,35 @@ struct CadmpegChoices<'a> {
 }
 
 /// The design's shown decals for an OpenUSD export, each in its component's frame and the world.
-fn usd_decals(doc: &solidcraft_doc::Document, st: &solidcraft_doc::ModelState, warnings: &mut Vec<String>) -> Vec<solidcraft_io::DecalPlan> {
+fn usd_decals(doc: &forma_doc::Document, st: &forma_doc::ModelState, warnings: &mut Vec<String>) -> Vec<forma_io::DecalPlan> {
     let mut decals = Vec::new();
     for d in shown_decals(doc, st, warnings) {
-        let Ok(to_component) = solidcraft_kernel::affine::inverse(&doc.component_transform(d.component)) else {
+        let Ok(to_component) = forma_kernel::affine::inverse(&doc.component_transform(d.component)) else {
             warnings.push(format!("decal `{}`: its component's placement is degenerate: left out", d.name));
             continue;
         };
         let world = d.corners.map(|p| [p.x, p.y, p.z]);
-        let local = world.map(|p| solidcraft_kernel::affine::apply_point(&to_component, p));
-        let sha256 = solidcraft_doc::render_resources::HdrId::of(&d.image).to_string();
-        let image = solidcraft_io::SurfaceMap { sha256, bytes: std::sync::Arc::from(d.image) };
-        decals.push(solidcraft_io::DecalPlan { name: d.name, component: d.component, local, world, image });
+        let local = world.map(|p| forma_kernel::affine::apply_point(&to_component, p));
+        let sha256 = forma_doc::render_resources::HdrId::of(&d.image).to_string();
+        let image = forma_io::SurfaceMap { sha256, bytes: std::sync::Arc::from(d.image) };
+        decals.push(forma_io::DecalPlan { name: d.name, component: d.component, local, world, image });
     }
     decals
 }
 
 /// The design's shown decals for a URDF export, each in its component's frame.
-fn urdf_decals(doc: &solidcraft_doc::Document, st: &solidcraft_doc::ModelState, warnings: &mut Vec<String>) -> Vec<solidcraft_io::urdf::UrdfDecal> {
+fn urdf_decals(doc: &forma_doc::Document, st: &forma_doc::ModelState, warnings: &mut Vec<String>) -> Vec<forma_io::urdf::UrdfDecal> {
     let mut decals = Vec::new();
     for d in shown_decals(doc, st, warnings) {
-        let Ok(to_component) = solidcraft_kernel::affine::inverse(&doc.component_transform(d.component)) else {
+        let Ok(to_component) = forma_kernel::affine::inverse(&doc.component_transform(d.component)) else {
             warnings.push(format!("decal `{}`: its component's placement is degenerate: left out", d.name));
             continue;
         };
         let corners = d.corners.map(|p| {
-            let [x, y, z] = solidcraft_kernel::affine::apply_point(&to_component, [p.x, p.y, p.z]);
+            let [x, y, z] = forma_kernel::affine::apply_point(&to_component, [p.x, p.y, p.z]);
             cad_values::Vec3::new(x, y, z)
         });
-        decals.push(solidcraft_io::urdf::UrdfDecal { name: d.name, component: d.component, corners, image: d.image });
+        decals.push(forma_io::urdf::UrdfDecal { name: d.name, component: d.component, corners, image: d.image });
     }
     decals
 }
@@ -6144,7 +6111,7 @@ fn export_sdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
     // `kinematics` writes every link and joint; expanding linked designs needs them, so it implies it.
     let robot = robot_options(s, cmd, p)?;
     let kinematic = flag("kinematics", false)? || robot.expand.is_some();
-    if !kinematic && robot.pose != solidcraft_io::urdf::Pose::Current {
+    if !kinematic && robot.pose != forma_io::urdf::Pose::Current {
         return Err(bad(cmd, "`pose` needs `kinematics: true` (or `expand_linked: true`): a model of one link has no joints to pose"));
     }
     let (is_static, model_uris) = (flag("static", !kinematic)?, flag("model_uris", false)?);
@@ -6182,12 +6149,12 @@ fn export_sdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
                 if *comp != d.component {
                     continue;
                 }
-                let corners = if solidcraft_doc::is_identity(m) { d.local } else { d.local.map(|p| solidcraft_doc::apply_point(m, p)) };
-                decals.push(solidcraft_io::SdfDecal { name: d.name.clone(), corners, image: d.image.clone() });
+                let corners = if forma_doc::is_identity(m) { d.local } else { d.local.map(|p| forma_doc::apply_point(m, p)) };
+                decals.push(forma_io::SdfDecal { name: d.name.clone(), corners, image: d.image.clone() });
             }
         }
     }
-    let options = solidcraft_io::SdfOptions {
+    let options = forma_io::SdfOptions {
         name: name.clone(),
         gravity,
         is_static,
@@ -6197,18 +6164,18 @@ fn export_sdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
         bodies,
         decals,
         component_decals,
-        description: format!("Exported by SolidCraft from the design {}", s.doc.name),
+        description: format!("Exported by FORMA from the design {}", s.doc.name),
     };
     let pkg = if kinematic {
         warnings.extend(held.iter().map(|name| held_warning(name)));
-        solidcraft_io::sdf_robot(&jointed, &jointed.painted(&st), &options, &robot)?
+        forma_io::sdf_robot(&jointed, &jointed.painted(&st), &options, &robot)?
     } else {
-        let world = solidcraft_doc::world_state(&s.doc, &st)?;
-        solidcraft_io::sdf_model(&s.doc, &st, &s.doc.painted(&world), &options)?
+        let world = forma_doc::world_state(&s.doc, &st)?;
+        forma_io::sdf_model(&s.doc, &st, &s.doc.painted(&world), &options)?
     };
     warnings.extend(pkg.warnings);
     let dir = folder.to_string_lossy().to_string();
-    if solidcraft_io::vfs::is_file(&dir) {
+    if forma_io::vfs::is_file(&dir) {
         return Err(bad(cmd, format!("{dir} is a file: the model is written as a folder")));
     }
     // The model folder's subfolders that get a file (`meshes/`, and `textures/` when there are
@@ -6222,21 +6189,21 @@ fn export_sdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
             }
         }
     }
-    if let Some(sub) = subfolders.iter().find(|sub| solidcraft_io::vfs::is_file(sub)) {
+    if let Some(sub) = subfolders.iter().find(|sub| forma_io::vfs::is_file(sub)) {
         return Err(bad(cmd, format!("{sub} is a file: the model's files are written in a folder of that name")));
     }
     let targets: Vec<(String, &[u8])> = pkg.files.iter().map(|(n, b)| (folder.join(n).to_string_lossy().to_string(), b.as_slice())).collect();
     for t in std::iter::once(&dir).chain(&subfolders).chain(targets.iter().map(|(t, _)| t)) {
-        solidcraft_io::vfs::check_new(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
+        forma_io::vfs::check_new(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
     }
     // Missing folders above the model folder are made too: checked as a new destination, as the
     // files were above, so an allowed folder's new subfolders are in scope.
     for d in std::iter::once(&dir).chain(&subfolders) {
-        solidcraft_io::vfs::create_new_dir_all(d).map_err(|e| EngineError::Other(format!("{d}: {e}")))?;
+        forma_io::vfs::create_new_dir_all(d).map_err(|e| EngineError::Other(format!("{d}: {e}")))?;
     }
     let mut written: Vec<String> = Vec::new();
     for (t, bytes) in &targets {
-        if let Err(e) = solidcraft_io::vfs::write(t, bytes) {
+        if let Err(e) = forma_io::vfs::write(t, bytes) {
             let before = if written.is_empty() { "none".to_string() } else { written.join(", ") };
             return Err(EngineError::Other(format!("{t}: {e} (this file may be incomplete; written before it: {before})")));
         }
@@ -6263,8 +6230,8 @@ fn export_sdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
 /// joint values the file is written at, and whether the designs linked components name are read
 /// and expanded into it. Both are optional, and leaving both out writes what the export always
 /// wrote. The designs are read by [`robot_links::RobotDesigns`], through the folder scope.
-fn robot_options(s: &Session, cmd: &str, p: &Value) -> Result<solidcraft_io::urdf::RobotOptions> {
-    use solidcraft_io::urdf::{LinkedExpansion, Pose, RobotOptions};
+fn robot_options(s: &Session, cmd: &str, p: &Value) -> Result<forma_io::urdf::RobotOptions> {
+    use forma_io::urdf::{LinkedExpansion, Pose, RobotOptions};
     let pose = match p.get("pose") {
         None | Some(Value::Null) => Pose::Current,
         Some(Value::String(v)) if v == "current" => Pose::Current,
@@ -6282,7 +6249,7 @@ fn robot_options(s: &Session, cmd: &str, p: &Value) -> Result<solidcraft_io::urd
 
 /// The URDF or MJCF export report a reply carries: only when the call gave `expand_linked` or
 /// `pose`, so a plain export replies as it always has. (SDF's comes with `kinematics` too.)
-fn robot_report(p: &Value, report: &solidcraft_io::urdf::RobotReport) -> Option<crate::schema::file::RobotExportReport> {
+fn robot_report(p: &Value, report: &forma_io::urdf::RobotReport) -> Option<crate::schema::file::RobotExportReport> {
     let given = |k: &str| !matches!(p.get(k), None | Some(Value::Null));
     (given("expand_linked") || given("pose")).then(|| crate::schema::file::RobotExportReport::from(report))
 }
@@ -6318,12 +6285,12 @@ fn export_cadmpeg(
     cmd: &str,
     path: &str,
     bodies: &[String],
-    quality: solidcraft_io::MeshOptions,
+    quality: forma_io::MeshOptions,
     format: Format,
     choices: CadmpegChoices<'_>,
 ) -> Result<Value> {
     let CadmpegChoices { physics, setup, images, meshes_only, omit_instance_suffix } = choices;
-    solidcraft_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    forma_io::vfs::check(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let world = s.world_state()?;
     // The placements the world has, uncaptured moves included, so the assembly is written where
     // the design shows it, as chosen bodies are; with physics written, as URDF has them, a
@@ -6332,10 +6299,10 @@ fn export_cadmpeg(
     // rigid) is written where the design shows it, and says nothing of joints.
     let jointed = if physics { Some(jointed_document(s)) } else { None };
     let (doc, held) = match jointed {
-        Some((doc, held)) if solidcraft_io::CadmpegOptions::physics_fits(&doc, bodies) => (doc, held),
+        Some((doc, held)) if forma_io::CadmpegOptions::physics_fits(&doc, bodies) => (doc, held),
         _ => (s.placed_document(), Vec::new()),
     };
-    let hidden = solidcraft_io::Hidden {
+    let hidden = forma_io::Hidden {
         bodies: world.bodies.iter().filter(|b| !s.body_visible(&b.name)).map(|b| b.name.clone()).collect(),
         placements: s.visibility.hidden_occurrences.clone(),
     };
@@ -6348,9 +6315,9 @@ fn export_cadmpeg(
         None => (Vec::new(), Vec::new()),
     };
     let decals = if images { usd_decals(&doc, &s.model.state(), &mut warnings) } else { Vec::new() };
-    let options = solidcraft_io::CadmpegOptions { hidden, physics, surfaces, decals, optics, meshes_only, omit_instance_suffix };
+    let options = forma_io::CadmpegOptions { hidden, physics, surfaces, decals, optics, meshes_only, omit_instance_suffix };
     let (bytes, written) =
-        solidcraft_io::cadmpeg_export(&doc, &s.model.state(), &world, bodies, &options, path, quality.quality, format).map_err(EngineError::Other)?;
+        forma_io::cadmpeg_export(&doc, &s.model.state(), &world, bodies, &options, path, quality.quality, format).map_err(EngineError::Other)?;
     warnings.extend(written);
     warnings.extend(held.iter().map(|name| held_warning(name)));
     let label = match format {
@@ -6374,7 +6341,7 @@ fn export_cadmpeg(
             }
         }
     }
-    solidcraft_io::write_atomic(std::path::Path::new(path), &bytes, false).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    forma_io::write_atomic(std::path::Path::new(path), &bytes, false).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let reply = ExportResult { path: path.to_string(), bytes: bytes.len(), format: format!("{format:?}"), warnings, ..ExportResult::default() };
     serde_json::to_value(reply).map_err(|e| EngineError::Other(e.to_string()))
 }
@@ -6382,12 +6349,12 @@ fn export_cadmpeg(
 /// The design with its uncaptured moves (not the exploded view, which is shown only), except
 /// for the occurrences the joint solver places: it puts them back as soon as a joint moves, so
 /// they stay where their joints place them. With the names of those left so.
-fn jointed_document(s: &Session) -> (std::borrow::Cow<'_, solidcraft_doc::Document>, Vec<String>) {
+fn jointed_document(s: &Session) -> (std::borrow::Cow<'_, forma_doc::Document>, Vec<String>) {
     let moves = s.uncaptured_moves();
     if moves.is_empty() {
         return (std::borrow::Cow::Borrowed(&*s.doc), Vec::new());
     }
-    let placed = solidcraft_doc::joints::solve(&s.doc, &s.model.state()).world;
+    let placed = forma_doc::joints::solve(&s.doc, &s.model.state()).world;
     let mut held = Vec::new();
     let mut doc = (*s.doc).clone();
     for o in &mut doc.occurrences {
@@ -6407,12 +6374,12 @@ fn write_package(path: &str, meshes: &[(String, Vec<u8>)], main: &[u8]) -> Resul
     let mut targets: Vec<(String, &[u8])> = meshes.iter().map(|(n, b)| (dir.join(n).to_string_lossy().to_string(), b.as_slice())).collect();
     targets.push((path.to_string(), main));
     for (t, _) in &targets {
-        solidcraft_io::vfs::check(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
+        forma_io::vfs::check(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
     }
     refuse_cancelled_export()?;
     let mut written: Vec<String> = Vec::new();
     for (t, bytes) in &targets {
-        if let Err(e) = solidcraft_io::vfs::write(t, bytes) {
+        if let Err(e) = forma_io::vfs::write(t, bytes) {
             let before = if written.is_empty() { "none".to_string() } else { written.join(", ") };
             return Err(EngineError::Other(format!("{t}: {e} (this file may be incomplete; written before it: {before})")));
         }
@@ -6495,7 +6462,7 @@ fn export_urdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
     };
     // `io::urdf` refuses a prefix XML cannot hold.
     let mesh_prefix = str_(p, "mesh_prefix").unwrap_or("").to_string();
-    let mut options = solidcraft_io::UrdfOptions {
+    let mut options = forma_io::UrdfOptions {
         mesh_prefix,
         effort: positive("effort")?,
         velocity: positive("velocity")?,
@@ -6526,7 +6493,7 @@ fn export_urdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
     if images {
         options.decals = urdf_decals(&doc, &st, &mut decal_warnings);
     }
-    let mut pkg = solidcraft_io::urdf(&doc, &doc.painted(&st), &stem, &options)?;
+    let mut pkg = forma_io::urdf(&doc, &doc.painted(&st), &stem, &options)?;
     pkg.warnings.extend(decal_warnings);
     pkg.warnings.extend(held.iter().map(|name| held_warning(name)));
     let dir = file.parent().unwrap_or(std::path::Path::new(""));
@@ -6542,19 +6509,19 @@ fn export_urdf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
         pkg.meshes.iter().map(|(n, b)| (folder.join(format!("{name_start}{n}")).to_string_lossy().to_string(), b.as_slice())).collect();
     targets.push((path.to_string(), pkg.xml.as_bytes()));
     for (t, _) in &targets {
-        solidcraft_io::vfs::check(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
+        forma_io::vfs::check(t).map_err(|e| EngineError::Other(format!("{t}: {e}")))?;
     }
-    if !pkg.meshes.is_empty() && solidcraft_io::safe_write::is_document_portal_grant_parent(&folder) {
-        return Err(bad(cmd, "Save the URDF in Documents or give SolidCraft access to the export folder so it can write the meshes."));
+    if !pkg.meshes.is_empty() && forma_io::safe_write::is_document_portal_grant_parent(&folder) {
+        return Err(bad(cmd, "Save the URDF in Documents or give FORMA access to the export folder so it can write the meshes."));
     }
     refuse_cancelled_export()?;
     if folder != dir && !pkg.meshes.is_empty() {
         let at = folder.to_string_lossy();
-        solidcraft_io::vfs::create_dir_all(&at).map_err(|e| EngineError::Other(format!("{at}: {e}")))?;
+        forma_io::vfs::create_dir_all(&at).map_err(|e| EngineError::Other(format!("{at}: {e}")))?;
     }
     let mut written: Vec<String> = Vec::new();
     for (t, bytes) in &targets {
-        if let Err(e) = solidcraft_io::vfs::write(t, bytes) {
+        if let Err(e) = forma_io::vfs::write(t, bytes) {
             let before = if written.is_empty() { "none".to_string() } else { written.join(", ") };
             return Err(EngineError::Other(format!("{t}: {e} (this file may be incomplete; written before it: {before})")));
         }
@@ -6586,11 +6553,11 @@ fn export_mjcf(s: &Session, cmd: &str, path: &str, p: &Value) -> Result<Value> {
         ),
         Some(_) => return Err(bad(cmd, "`tendons` must be true, false or a list of route names")),
     };
-    let options = solidcraft_io::MjcfOptions { robot: robot_options(s, cmd, p)?, tendons };
+    let options = forma_io::MjcfOptions { robot: robot_options(s, cmd, p)?, tendons };
     let stem = std::path::Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| s.doc.name.clone());
     let st = s.model.state();
     let (doc, held) = jointed_document(s);
-    let mut pkg = solidcraft_io::mjcf_with(&doc, &doc.painted(&st), &stem, &options)?;
+    let mut pkg = forma_io::mjcf_with(&doc, &doc.painted(&st), &stem, &options)?;
     pkg.warnings.extend(held.iter().map(|n| held_warning(n)));
     let written = write_package(path, &pkg.meshes, pkg.xml.as_bytes())?;
     let mut reply = json!({
@@ -6730,7 +6697,7 @@ fn copy_param(p: &Value, cmd: &str) -> Result<Option<send::Copy>> {
         None => Ok(None),
         Some(dir) if dir.len() < 4096 => {
             // It may not exist yet: its nearest folder that does is checked.
-            solidcraft_io::vfs::check_new(dir).map_err(|e| EngineError::Other(e.to_string()))?;
+            forma_io::vfs::check_new(dir).map_err(|e| EngineError::Other(e.to_string()))?;
             Ok(Some(send::Copy { dir: dir.into(), overwrite: bool_(p, "copy_overwrite").unwrap_or(false) }))
         }
         Some(_) => Err(bad(cmd, "`copy_to` is too long")),
@@ -6752,7 +6719,7 @@ fn design_copy_bytes(s: &Session, cmd: &str, at: &str) -> Result<Vec<u8>> {
             "a component was moved and not captured yet; component.capture_position keeps the move and component.revert_position puts it back, then send",
         ));
     }
-    s.container_bytes(Some(at), solidcraft_io::DesignCompression::Fast, false, true, None, true).map_err(|e| EngineError::Other(format!("{at}: {e}")))
+    s.container_bytes(Some(at), forma_io::DesignCompression::Fast, false, true, None, true).map_err(|e| EngineError::Other(format!("{at}: {e}")))
 }
 
 /// Send the design, or some bodies of it, to an app the user added, and start it with the file.
@@ -6842,7 +6809,7 @@ fn recovery_dir(p: &Value, cmd: &str) -> Result<std::path::PathBuf> {
         None => crate::recovery::default_dir().ok_or_else(|| bad(cmd, "no recovery folder on this system (give `dir`)"))?,
     };
     // An agent's commands reach the recovery folder only when it is one of their folders.
-    solidcraft_io::vfs::check(&dir.to_string_lossy()).map_err(|e| EngineError::Other(e.to_string()))?;
+    forma_io::vfs::check(&dir.to_string_lossy()).map_err(|e| EngineError::Other(e.to_string()))?;
     Ok(dir)
 }
 
@@ -6859,7 +6826,7 @@ fn recover(s: &mut Session, p: &Value) -> Result<Value> {
     let id = str_(p, "id").ok_or_else(|| bad(cmd, "`id` is required (see doc.recovery_list)"))?;
     let which = super::component_link::LinkedRead::read(p, cmd)?;
     let (bytes, entry) = crate::recovery::load_package(&dir, id)?;
-    let (mut doc, draft) = solidcraft_io::read_recovery_container(&bytes)?;
+    let (mut doc, draft) = forma_io::read_recovery_container(&bytes)?;
     if let Some(stem) = entry.path.as_deref().and_then(|path| default_name_for(&doc.name, path)) {
         doc.name = stem;
     }
@@ -6923,7 +6890,7 @@ mod robot_links_tests;
 /// saved with the view hidden and no cache, which rebuilds its model from the design when it opens.
 #[cfg(test)]
 pub(crate) fn assert_a_shown_view_saves_the_assembled_cache(s: &mut Session, name: &str) {
-    let dir = std::env::temp_dir().join(format!("solidcraft-shown-view-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-shown-view-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = |n: &str| dir.join(n).to_string_lossy().to_string();
     assert!(!s.pending_moves.is_empty() && !s.moved_uncaptured(), "{name}: placements shown, none to capture");
@@ -6934,12 +6901,12 @@ pub(crate) fn assert_a_shown_view_saves_the_assembled_cache(s: &mut Session, nam
     assert!(saved.get("cache_not_saved").is_none() && saved.get("warnings").is_none(), "{name}: {saved}");
     let bytes = std::fs::read(path("shown.sc")).unwrap();
     assert!(DesignContainerReader::new(Cursor::new(&bytes[..])).unwrap().has_model_cache(), "{name}");
-    let boxes = |bodies: &[solidcraft_doc::ModelBody]| {
+    let boxes = |bodies: &[forma_doc::ModelBody]| {
         let r = |x: f64| (x * 1e4).round() / 1e4;
         let mut out: Vec<_> = bodies
             .iter()
             .map(|b| {
-                let bb = solidcraft_geom::MeshGeom::bounds(&*b.mesh());
+                let bb = forma_geom::MeshGeom::bounds(&*b.mesh());
                 (b.name.clone(), [r(bb.min.x), r(bb.min.y), r(bb.min.z), r(bb.max.x), r(bb.max.y), r(bb.max.z)])
             })
             .collect();
@@ -6983,14 +6950,14 @@ mod tests {
             let _ = std::fs::remove_file(&path);
             let before = s.doc.clone();
             let error = s.execute(command, &json!({"path":path,"format":"json"})).unwrap_err().to_string();
-            assert!(error.contains("images") && error.contains(solidcraft_io::JSON_CANT_CARRY) && error.contains(".sc"), "{error}");
+            assert!(error.contains("images") && error.contains(forma_io::JSON_CANT_CARRY) && error.contains(".sc"), "{error}");
             assert!(!path.exists(), "a refused save must not write incomplete JSON");
             assert_eq!(s.doc, before, "a refused save must keep the design");
         }
         let path = dir.join("decal.sc");
         s.execute("file.save_as", &json!({"path":path,"format":"container"})).unwrap();
         assert!(path.is_file());
-        let reopened = solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
+        let reopened = forma_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
         assert_eq!(reopened.canvases[0].bytes(), png.as_slice());
         assert!(reopened.canvases[0].on_face());
     }
@@ -7004,7 +6971,7 @@ mod tests {
         s.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
         let dir = std::env::temp_dir();
         let has_thumbnail = |s: &mut Session, name: &str| {
-            let path = dir.join(format!("solidcraft-3mf-thumbnail-{}-{name}", std::process::id()));
+            let path = dir.join(format!("forma-3mf-thumbnail-{}-{name}", std::process::id()));
             s.execute("file.export", &json!({"path": path})).unwrap();
             let bytes = std::fs::read(&path).unwrap();
             std::fs::remove_file(&path).unwrap();
@@ -7018,7 +6985,7 @@ mod tests {
     /// the STL and OBJ commands, and writes its file; a folder that is there is left as it is.
     #[test]
     fn an_export_makes_the_folder_it_writes_into() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-export-folder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-export-folder-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let at = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::default();
@@ -7041,7 +7008,7 @@ mod tests {
     /// refused with the design left as it was.
     #[test]
     fn revert_saved_reads_the_design_again_from_its_file() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-revert-saved-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-revert-saved-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("block.sc").to_string_lossy().to_string();
         let mut s = Session::default();
@@ -7065,7 +7032,7 @@ mod tests {
 
     #[test]
     fn revert_saved_preserves_read_only() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-revert-ro-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-revert-ro-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("locked.sc").to_string_lossy().to_string();
@@ -7084,7 +7051,7 @@ mod tests {
 
     #[test]
     fn save_all_saves_dirty_saved_session_and_skips_untitled_read_only_and_changed() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-save-all-cmd-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-save-all-cmd-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("part.sc").to_string_lossy().to_string();
@@ -7108,7 +7075,7 @@ mod tests {
         let reply = s.execute("file.save_all", &json!({})).unwrap();
         assert_eq!((reply["saved_count"].as_u64(), reply["skipped_count"].as_u64()), (Some(1), Some(0)));
         assert!(!s.is_dirty());
-        assert_eq!(solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap().features.len(), 2);
+        assert_eq!(forma_io::read_design(&std::fs::read(&path).unwrap()).unwrap().features.len(), 2);
 
         // Read-only session: skipped cleanly.
         s.read_only = true;
@@ -7126,8 +7093,8 @@ mod tests {
     #[cfg(all(unix, not(target_arch = "wasm32")))]
     #[test]
     fn an_agent_reads_the_models_of_kicads_library_beside_the_board_it_opened() {
-        use solidcraft_io::vfs::{PathScope, scoped};
-        let base = std::env::temp_dir().join(format!("solidcraft-kicad-library-{}", std::process::id()));
+        use forma_io::vfs::{PathScope, scoped};
+        let base = std::env::temp_dir().join(format!("forma-kicad-library-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (project, library, elsewhere) = (base.join("project"), base.join("kicad").join("3dmodels"), base.join("elsewhere"));
         for dir in [&project, &library, &elsewhere] {
@@ -7154,7 +7121,7 @@ mod tests {
             let scope = PathScope::new([]).with_design_file(&board.to_string_lossy());
             let mut s = Session::default();
             let reply = scoped(Some(scope), || {
-                add_kicad_with(&mut s, &board.to_string_lossy(), None, &solidcraft_io::KicadOptions::default(), false, &paths).unwrap()
+                add_kicad_with(&mut s, &board.to_string_lossy(), None, &forma_io::KicadOptions::default(), false, &paths).unwrap()
             });
             reply["warnings"].as_array().cloned().unwrap_or_default().iter().filter_map(|w| w.as_str().map(str::to_owned)).collect::<Vec<_>>()
         };
@@ -7181,7 +7148,7 @@ mod tests {
     /// variables (`${KIPRJMOD}/..` is the usual one).
     #[test]
     fn a_models_path_may_use_the_projects_text_variables() {
-        let base = std::env::temp_dir().join(format!("solidcraft-kicad-project-vars-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-kicad-project-vars-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (project, library) = (base.join("hw").join("board"), base.join("hw").join("lib"));
         for dir in [&project, &library] {
@@ -7205,7 +7172,7 @@ Shape { geometry Box { size 2 2 2 } }",
         std::fs::write(base.join("hw").join("board").join("board.kicad_pro"), r#"{"text_variables": {"SC_TEST_PROJECT_LIB": "${KIPRJMOD}/../lib"}}"#)
             .unwrap();
         let mut s = Session::default();
-        let options = solidcraft_io::KicadOptions::default();
+        let options = forma_io::KicadOptions::default();
         let reply = add_kicad_with(&mut s, &board.to_string_lossy(), None, &options, false, &KicadPaths::default()).unwrap();
         let warnings = reply["warnings"].to_string();
         assert!(!warnings.contains("part.wrl") && !warnings.contains("SC_TEST_PROJECT_LIB"), "{warnings}");
@@ -7216,7 +7183,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// filesystem has `BOARD.KICAD_PRO` there, not `BOARD.kicad_pro` (#26309).
     #[test]
     fn an_uppercase_project_supplies_its_variables_to_its_board() {
-        let base = std::env::temp_dir().join(format!("solidcraft-kicad-upper-project-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-kicad-upper-project-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (project, library) = (base.join("hw"), base.join("hw").join("lib"));
         for dir in [&project, &library] {
@@ -7234,7 +7201,7 @@ Shape { geometry Box { size 2 2 2 } }",
         .unwrap();
         std::fs::write(project.join("BOARD.KICAD_PRO"), r#"{"text_variables": {"SC_TEST_UPPER_LIB": "${KIPRJMOD}/lib"}}"#).unwrap();
         let mut s = Session::default();
-        let options = solidcraft_io::KicadOptions::default();
+        let options = forma_io::KicadOptions::default();
         let reply = add_kicad_with(&mut s, &board.to_string_lossy(), None, &options, false, &KicadPaths::default()).unwrap();
         let warnings = reply["warnings"].to_string();
         assert!(!warnings.contains("part.wrl") && !warnings.contains("SC_TEST_UPPER_LIB"), "{warnings}");
@@ -7279,7 +7246,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// model that names the variable has such a warning.
     #[test]
     fn a_long_variable_name_does_not_make_the_warnings_grow() {
-        let base = std::env::temp_dir().join(format!("solidcraft-kicad-long-variable-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("forma-kicad-long-variable-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         let board = base.join("board.kicad_pcb");
@@ -7293,7 +7260,7 @@ Shape { geometry Box { size 2 2 2 } }",
         for length in [1 << 20, 4000] {
             let project = json!({"text_variables": {"SC_TEST_LONG": format!("${{{}}}", "x".repeat(length))}});
             std::fs::write(base.join("board.kicad_pro"), project.to_string()).unwrap();
-            let options = solidcraft_io::KicadOptions::default();
+            let options = forma_io::KicadOptions::default();
             let reply = add_kicad_with(&mut Session::default(), &board.to_string_lossy(), None, &options, false, &KicadPaths::default()).unwrap();
             let warnings = reply["warnings"].to_string();
             assert!(warnings.contains("unresolved environment variable"), "{}", &warnings[..warnings.len().min(500)]);
@@ -7305,7 +7272,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// The KiCad options of `doc.open`'s schema are the ones the format table offers for a board.
     #[test]
     fn the_open_schema_names_the_kicad_options_the_format_table_does() {
-        use solidcraft_io::formats;
+        use forma_io::formats;
         let mut table: Vec<&str> = formats::FORMATS
             .iter()
             .filter_map(|f| f.import.as_ref())
@@ -7335,16 +7302,16 @@ Shape { geometry Box { size 2 2 2 } }",
     #[test]
     fn a_step_import_reports_its_profile_while_the_profiler_records() {
         let _serial = crate::schema::diagnostics::PROFILE_TESTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let dir = std::env::temp_dir().join(format!("solidcraft-import-profile-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-import-profile-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("block.step").to_string_lossy().to_string();
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5})).unwrap();
         s.execute("file.export", &json!({"path": path})).unwrap();
         // The first read of the file (a second one finds it in the import cache).
-        solidcraft_profile::set_enabled(true);
+        forma_profile::set_enabled(true);
         let out = Session::default().execute("file.insert_step", &json!({"path": path})).unwrap();
-        solidcraft_profile::set_enabled(false);
+        forma_profile::set_enabled(false);
         let plain = Session::default().execute("file.insert_step", &json!({"path": path})).unwrap();
         assert!(plain.get("profile").is_none(), "nothing recorded, nothing reported: {plain}");
         let p = &out["profile"];
@@ -7385,7 +7352,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// Stop after the writer has put bytes on disk, before it replaces the old STEP file (#30930).
     #[test]
     fn cancelling_a_step_export_during_the_write_preserves_the_previous_file() {
-        use solidcraft_kernel::watch::{Watch, watching};
+        use forma_kernel::watch::{Watch, watching};
         use std::sync::atomic::{AtomicBool, Ordering};
 
         struct CancelOnWrite(AtomicBool);
@@ -7442,7 +7409,7 @@ Shape { geometry Box { size 2 2 2 } }",
             assert!(text.contains(&format!("'solidcraft:design-hash={hash}'")));
             assert_eq!(text.matches("PRODUCT(").count(), count + 1);
             assert_eq!(text.matches("NEXT_ASSEMBLY_USAGE_OCCURRENCE(").count(), count);
-            let imported = solidcraft_kernel::step_import(&text).unwrap();
+            let imported = forma_kernel::step_import(&text).unwrap();
             assert_eq!(imported.tree.len(), 1);
             let root = &imported.tree[0];
             assert_eq!(root.name, "parts");
@@ -7454,7 +7421,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 assert_eq!(child.bodies.len(), 1);
                 let body = &imported.bodies[child.bodies[0]];
                 assert_eq!(body.name, name);
-                let measure = solidcraft_kernel::measure(&body.body).unwrap();
+                let measure = forma_kernel::measure(&body.body).unwrap();
                 assert!((measure.bbox.min.x - x).abs() < 1e-6);
                 assert!((measure.volume - 1000.0).abs() < 1e-6);
                 if name == "Gamma" {
@@ -7475,11 +7442,11 @@ Shape { geometry Box { size 2 2 2 } }",
         s.execute("component.activate", &json!({"component": 0})).unwrap();
         s.execute("occurrence.move", &json!({"occurrence": arm["occurrence"], "translate": [0, 50, 0]})).unwrap();
         s.execute("file.export_step", &json!({"path": path, "structure": "products"})).unwrap();
-        let imported = solidcraft_kernel::step_import(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let imported = forma_kernel::step_import(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let root = &imported.tree[0];
         assert_eq!(root.children.len(), 2);
         let pin = root.children.iter().find(|c| c.name == "Pin").unwrap();
-        let measure = solidcraft_kernel::measure(&imported.bodies[pin.bodies[0]].body).unwrap();
+        let measure = forma_kernel::measure(&imported.bodies[pin.bodies[0]].body).unwrap();
         assert!((measure.bbox.min.y - 50.0).abs() < 1e-6);
     }
 
@@ -7508,7 +7475,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn step_exports_shared_face_labels_and_refuses_missing_references_before_writing() {
-        let path = std::env::temp_dir().join(format!("solidcraft-named-faces-{}.step", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-named-faces-{}.step", std::process::id()));
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30, "body_name": "Air"})).unwrap();
         let faces = s.execute("model.faces", &json!({"body": "Air"})).unwrap();
@@ -7707,7 +7674,7 @@ Shape { geometry Box { size 2 2 2 } }",
             ("solid.fillet", json!({"edges": [[40.26, 28.78, 20]], "radius": 2, "tangent_chain": false})),
         ];
         let marked = |s: &Session| s.model.state().bodies.iter().map(|b| b.body.unchecked_faces().len()).sum::<usize>();
-        solidcraft_kernel::rigor::following_designs(|| {
+        forma_kernel::rigor::following_designs(|| {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("rounded.step");
             let mut s = Session::default();
@@ -7769,7 +7736,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// persistent name, from the triangles the plain export writes; the default is unchanged.
     #[test]
     fn stl_with_one_solid_per_face_names_each_face_and_keeps_the_triangles() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-stl-faces-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-stl-faces-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let at = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::default();
@@ -7796,7 +7763,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// Per-face solids need ASCII: binary STL, other formats and other values are refused.
     #[test]
     fn stl_solids_per_face_is_refused_for_binary_and_other_formats() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-stl-faces-refused-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-stl-faces-refused-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let at = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::default();
@@ -7817,13 +7784,13 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn stl_to_step_exports_a_solid_without_changing_the_open_design() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-stl-to-step-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-stl-to-step-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let input = dir.join("box.stl");
         let output = dir.join("box.step");
         let mut s = crate::tests::mesh_convert::imported_box();
         let before = s.doc.to_json();
-        let mesh = solidcraft_io::export(&s.model.state(), &["Mesh".into()], Format::StlBinary, "Box").unwrap();
+        let mesh = forma_io::export(&s.model.state(), &["Mesh".into()], Format::StlBinary, "Box").unwrap();
         std::fs::write(&input, mesh).unwrap();
 
         let result = s.execute("file.stl_to_step", &json!({"input":input,"output":output})).unwrap();
@@ -7837,13 +7804,13 @@ Shape { geometry Box { size 2 2 2 } }",
         let body = &state.bodies[0].body;
         assert!(!body.is_mesh());
         assert!(body.validity().is_empty());
-        assert!((solidcraft_kernel::measure(body).unwrap().volume - 6000.0).abs() < 1e-6);
+        assert!((forma_kernel::measure(body).unwrap().volume - 6000.0).abs() < 1e-6);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn stl_to_step_failure_preserves_the_open_design_and_existing_output() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-stl-to-step-invalid-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-stl-to-step-invalid-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let input = dir.join("invalid.stl");
         let output = dir.join("invalid.step");
@@ -7874,8 +7841,8 @@ Shape { geometry Box { size 2 2 2 } }",
     /// writes full precision).
     #[test]
     fn every_placement_of_a_part_exports_its_first_placements_triangles_moved() {
-        use solidcraft_geom::prelude::*;
-        let dir = std::env::temp_dir().join(format!("solidcraft-placed-copies-{}", std::process::id()));
+        use forma_geom::prelude::*;
+        let dir = std::env::temp_dir().join(format!("forma-placed-copies-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("copies.3mf").to_string_lossy().to_string();
         let mut s = Session::default();
@@ -7887,24 +7854,24 @@ Shape { geometry Box { size 2 2 2 } }",
         let turned = s.execute("occurrence.copy", &json!({"component": "Part", "translate": [60, 0, 0]})).unwrap()["occurrence"].as_u64().unwrap();
         s.execute("occurrence.move", &json!({"occurrence": turned, "angle": "45 deg", "axis": [0, 0, 1], "origin": [60, 0, 0]})).unwrap();
         s.execute("file.export", &json!({"path": path, "format": "3mf-tagged"})).unwrap();
-        let (objects, _) = solidcraft_io::read_3mf(&std::fs::read(&path).unwrap()).unwrap();
+        let (objects, _) = forma_io::read_3mf(&std::fs::read(&path).unwrap()).unwrap();
         let world = s.world_state().unwrap();
         for part in ["Base", "Boss"] {
             let placed: Vec<_> = world.bodies.iter().filter(|b| b.definition_name() == part).collect();
             assert_eq!(placed.len(), 3, "{part}: three placements");
             let object = |name: &str| objects.iter().find(|o| o.name == name).unwrap_or_else(|| panic!("no object {name}"));
             let first = object(&placed[0].name);
-            let inv = solidcraft_doc::mat_inverse(&placed[0].source_transform).unwrap();
+            let inv = forma_doc::mat_inverse(&placed[0].source_transform).unwrap();
             for copy in &placed[1..] {
                 let o = object(&copy.name);
                 assert_eq!(o.triangles.len(), first.triangles.len(), "{}", copy.name);
                 assert_eq!(o.positions.len(), first.positions.len(), "{}", copy.name);
-                let rel = solidcraft_doc::mat_mul(&copy.source_transform, &inv);
+                let rel = forma_doc::mat_mul(&copy.source_transform, &inv);
                 let far = first
                     .positions
                     .iter()
                     .map(|p| {
-                        let q = solidcraft_doc::apply_point(&rel, *p);
+                        let q = forma_doc::apply_point(&rel, *p);
                         o.positions.iter().map(|r| r.dist(q)).fold(f64::INFINITY, f64::min)
                     })
                     .fold(0.0, f64::max);
@@ -7920,11 +7887,11 @@ Shape { geometry Box { size 2 2 2 } }",
     /// back, an object with parts is one mesh with all its parts' triangles.
     #[test]
     fn a_components_bodies_export_to_3mf_as_one_object_with_parts() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-3mf-parts-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-3mf-parts-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = |n: &str| dir.join(n).to_string_lossy().to_string();
         let read = |p: &str| -> Vec<(String, usize)> {
-            let (objects, warnings) = solidcraft_io::read_3mf(&std::fs::read(p).unwrap()).unwrap();
+            let (objects, warnings) = forma_io::read_3mf(&std::fs::read(p).unwrap()).unwrap();
             assert!(warnings.is_empty(), "{warnings:?}");
             objects.iter().map(|o| (o.name.clone(), o.triangles.len())).collect()
         };
@@ -7975,7 +7942,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// list of only such names was answered "the design has no bodies".
     #[test]
     fn an_export_refuses_a_body_name_that_is_no_body() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-export-unknown-body-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-export-unknown-body-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10, "body_name": "Block"})).unwrap();
@@ -8007,7 +7974,7 @@ Shape { geometry Box { size 2 2 2 } }",
     fn bodies_sent_to_a_slicer_from_one_component_are_one_object_with_parts() {
         // Each object's name, with the X and Z it spans.
         let read = |bytes: &[u8]| -> Vec<(String, [f64; 2], [f64; 2])> {
-            let (objects, _) = solidcraft_io::read_3mf(bytes).unwrap();
+            let (objects, _) = forma_io::read_3mf(bytes).unwrap();
             let span = |v: Vec<f64>| [v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)];
             objects
                 .iter()
@@ -8129,7 +8096,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert_eq!(root["rotation"], json!([-half, 0.0, 0.0, half]));
         let v3 = |v: &Value| -> [f64; 3] { [0, 1, 2].map(|i| v[i].as_f64().unwrap()) };
         // A node's placement (`m[col][row]`): its `matrix`, else its translation and rotation.
-        let local = |n: &Value| -> solidcraft_doc::Mat {
+        let local = |n: &Value| -> forma_doc::Mat {
             if let Some(m) = n.get("matrix").and_then(Value::as_array) {
                 return std::array::from_fn(|c| std::array::from_fn(|r| m[c * 4 + r].as_f64().unwrap()));
             }
@@ -8145,11 +8112,11 @@ Shape { geometry Box { size 2 2 2 } }",
         let kids = |n: &Value| -> Vec<usize> {
             n["children"].as_array().map(|c| c.iter().map(|i| i.as_u64().unwrap() as usize).collect()).unwrap_or_default()
         };
-        let mut stack: Vec<(usize, solidcraft_doc::Mat)> = kids(root).into_iter().map(|c| (c, solidcraft_doc::IDENTITY)).collect();
+        let mut stack: Vec<(usize, forma_doc::Mat)> = kids(root).into_iter().map(|c| (c, forma_doc::IDENTITY)).collect();
         let mut out = Vec::new();
         while let Some((i, above)) = stack.pop() {
             let node = &g["nodes"][i];
-            let m = solidcraft_doc::mat_mul(&above, &local(node));
+            let m = forma_doc::mat_mul(&above, &local(node));
             stack.extend(kids(node).into_iter().map(|c| (c, m)));
             let Some(mesh) = node.get("mesh") else { continue };
             let mesh = &g["meshes"][mesh.as_u64().unwrap() as usize];
@@ -8158,7 +8125,7 @@ Shape { geometry Box { size 2 2 2 } }",
             let (mut min, mut max) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
             for k in 0..8 {
                 let p = [0, 1, 2].map(|a| if k & (1 << a) == 0 { lo[a] } else { hi[a] });
-                let q = solidcraft_doc::apply_point(&m, cad_values::Vec3::new(p[0], p[1], p[2]));
+                let q = forma_doc::apply_point(&m, cad_values::Vec3::new(p[0], p[1], p[2]));
                 for (a, v) in [q.x, q.y, q.z].into_iter().enumerate() {
                     min[a] = min[a].min(v);
                     max[a] = max[a].max(v);
@@ -8264,7 +8231,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path();
         let export = |s: &mut Session, name: &str, extra: Value| {
-            let path = dir.join(format!("solidcraft-model-threads-{}-{name}.stl", std::process::id()));
+            let path = dir.join(format!("forma-model-threads-{}-{name}.stl", std::process::id()));
             let mut p = json!({"path": path});
             if let (Some(m), Some(e)) = (p.as_object_mut(), extra.as_object()) {
                 m.extend(e.clone());
@@ -8290,14 +8257,14 @@ Shape { geometry Box { size 2 2 2 } }",
         assert_eq!(reply["modelled_threads"], json!(1), "{reply}");
         assert!(named != plain && named != all, "one of the two threads is modelled");
         let refused = |s: &mut Session, p: Value| s.execute("file.export", &p).unwrap_err().to_string();
-        let stl = dir.join("solidcraft-model-threads-refused.stl");
+        let stl = dir.join("forma-model-threads-refused.stl");
         // The box is the first feature: a feature, but not a thread.
         let box_feature = cosmetic.doc.features.first().map(|f| f.name.clone()).unwrap();
         let message = refused(&mut cosmetic, json!({"path": stl, "model_threads": [box_feature]}));
         assert!(message.contains("not a thread"), "{message}");
         let message = refused(&mut cosmetic, json!({"path": stl, "model_threads": ["Nothing"]}));
         assert!(message.contains("no feature is named"), "{message}");
-        let design = dir.join("solidcraft-model-threads-refused.json");
+        let design = dir.join("forma-model-threads-refused.json");
         let message = refused(&mut cosmetic, json!({"path": design, "model_threads": "all"}));
         assert!(message.contains("design JSON"), "{message}");
         assert!(!stl.exists() && !design.exists(), "nothing is written when the option is refused");
@@ -8370,7 +8337,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// and `bodies` exports only those named.
     #[test]
     fn a_glb_export_holds_each_body_where_the_assembly_places_it() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-glb-placed-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-glb-placed-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::default();
@@ -8413,7 +8380,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// the same mesh. `hierarchy: false` writes the bodies flat under the root, as 0.40 did.
     #[test]
     fn a_glb_export_places_a_moved_part_through_its_node() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-glb-moved-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-glb-moved-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::default();
@@ -8475,7 +8442,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// stays as it was.
     #[test]
     fn a_glb_export_writes_looks_and_glass_and_refuses_what_it_cannot_hold() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-glb-looks-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-glb-looks-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("block.glb").to_string_lossy().to_string();
         let mut s = Session::default();
@@ -8564,7 +8531,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// whatever the path's extension, as `file.export` does with `format`, and says so.
     #[test]
     fn each_format_has_an_export_command_of_its_own() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-export-per-format-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-export-per-format-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let at = |n: &str| dir.join(n).to_string_lossy().to_string();
@@ -8607,16 +8574,16 @@ Shape { geometry Box { size 2 2 2 } }",
         let stl = std::fs::read(at("box.stl")).unwrap();
         assert_eq!(u32::from_le_bytes([stl[80], stl[81], stl[82], stl[83]]), u32::try_from(triangles).unwrap());
         assert_eq!(stl.len(), 84 + 50 * triangles);
-        use solidcraft_geom::prelude::*;
+        use forma_geom::prelude::*;
         let (mut area, mut volume) = (0.0f64, 0.0f64);
-        for t in solidcraft_io::read_stl(&stl).unwrap() {
+        for t in forma_io::read_stl(&stl).unwrap() {
             let p = |k: usize| cad_values::Vec3::new(t[k][0] as f64, t[k][1] as f64, t[k][2] as f64);
             let (a, b, c) = (p(0), p(1), p(2));
             let corner =
                 |a: cad_values::Vec3, b: cad_values::Vec3, c: cad_values::Vec3| (b - a).cross(c - a).len().det_atan2((b - a).dot(c - a)).to_degrees();
             let smallest = corner(a, b, c).min(corner(b, c, a)).min(corner(c, a, b));
             // f32 coordinates move a corner by well under 1e-3 degrees on sides of a millimetre.
-            assert!(smallest >= solidcraft_kernel::MESH_MIN_ANGLE - 1e-3, "{smallest}°");
+            assert!(smallest >= forma_kernel::MESH_MIN_ANGLE - 1e-3, "{smallest}°");
             area += (b - a).cross(c - a).len() / 2.0;
             volume += a.dot(b.cross(c)) / 6.0;
         }
@@ -8634,8 +8601,8 @@ Shape { geometry Box { size 2 2 2 } }",
     /// cancelled.
     #[test]
     fn a_cancelled_robot_export_leaves_no_files() {
-        use solidcraft_doc::progress::{Progress, watch};
-        let dir = std::env::temp_dir().join(format!("solidcraft-cancelled-robot-{}", std::process::id()));
+        use forma_doc::progress::{Progress, watch};
+        let dir = std::env::temp_dir().join(format!("forma-cancelled-robot-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
@@ -8655,17 +8622,17 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn reopening_import_reuses_only_unchanged_untouched_results() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-reuse-import-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-reuse-import-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let cache_dir = dir.join("imports");
-        let cache = solidcraft_io::ImportCache::new(cache_dir.clone());
+        let cache = forma_io::ImportCache::new(cache_dir.clone());
         let mut source = Session::default();
         source.execute("solid.box", &json!({"length": 10, "width": 40, "height": 5})).unwrap();
         let body = &source.model.state().bodies[0].body;
-        let iges = solidcraft_kernel::iges_export_bodies(
-            &[solidcraft_kernel::ExportBody { body, name: "Plate".into(), color: None }],
-            &solidcraft_kernel::StepHeader::default(),
+        let iges = forma_kernel::iges_export_bodies(
+            &[forma_kernel::ExportBody { body, name: "Plate".into(), color: None }],
+            &forma_kernel::StepHeader::default(),
         )
         .unwrap();
         for extension in ["step", "igs"] {
@@ -8675,15 +8642,15 @@ Shape { geometry Box { size 2 2 2 } }",
             } else {
                 std::fs::write(&path, &iges).unwrap();
             }
-            let (mut first, cold) = open_step(&path, &json!({}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap();
+            let (mut first, cold) = open_step(&path, &json!({}), Some(&cache), forma_kernel::Validation::default()).unwrap();
             assert_eq!(cold["import_reused"], false);
             let before = first.doc.to_json();
             let first_token = first.design_token();
             let bounds = crate::view::bounds(&first).unwrap();
             assert!(first.is_dirty());
-            assert!((solidcraft_kernel::measure_mass(&first.model.state().bodies[0].body).unwrap().volume - 2000.0).abs() < 1e-6);
+            assert!((forma_kernel::measure_mass(&first.model.state().bodies[0].body).unwrap().volume - 2000.0).abs() < 1e-6);
             first.execute("solid.box", &json!({"length": 1, "width": 2, "height": 3})).unwrap();
-            let (mut reopened, hit) = open_step(&path, &json!({}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap();
+            let (mut reopened, hit) = open_step(&path, &json!({}), Some(&cache), forma_kernel::Validation::default()).unwrap();
             assert_eq!(hit["import_reused"], true);
             assert_eq!(hit["content_sha256"], cold["content_sha256"]);
             assert_eq!(hit["warnings"], cold["warnings"]);
@@ -8692,20 +8659,20 @@ Shape { geometry Box { size 2 2 2 } }",
             assert_eq!(reopened.model.last_recomputed, 0, "cache hit adopts the model without importing");
             assert!(reopened.is_dirty());
             assert_eq!(crate::view::bounds(&reopened).unwrap(), bounds);
-            assert!((solidcraft_kernel::measure_mass(&reopened.model.state().bodies[0].body).unwrap().volume - 2000.0).abs() < 1e-6);
+            assert!((forma_kernel::measure_mass(&reopened.model.state().bodies[0].body).unwrap().volume - 2000.0).abs() < 1e-6);
             reopened.execute("solid.box", &json!({"length": 1, "width": 2, "height": 3})).unwrap();
             assert!(reopened.model.results.iter().all(|r| r.error.is_none()), "cached import remains editable");
             assert_eq!(
-                open_step(&path, &json!({"reuse_import": false}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1["import_reused"],
+                open_step(&path, &json!({"reuse_import": false}), Some(&cache), forma_kernel::Validation::default()).unwrap().1["import_reused"],
                 false
             );
-            assert_eq!(open_step(&path, &json!({}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1["import_reused"], true);
+            assert_eq!(open_step(&path, &json!({}), Some(&cache), forma_kernel::Validation::default()).unwrap().1["import_reused"], true);
             assert_eq!(
-                open_step(&path, &json!({"up": "y", "names": "solid"}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1["import_reused"],
+                open_step(&path, &json!({"up": "y", "names": "solid"}), Some(&cache), forma_kernel::Validation::default()).unwrap().1["import_reused"],
                 false
             );
             assert_eq!(
-                open_step(&path, &json!({"up": "y", "names": "solid"}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1["import_reused"],
+                open_step(&path, &json!({"up": "y", "names": "solid"}), Some(&cache), forma_kernel::Validation::default()).unwrap().1["import_reused"],
                 true
             );
             // Changed bytes, even unchanged geometry, must miss. IGES has fixed-width records,
@@ -8714,7 +8681,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 let mut bytes = std::fs::read(&path).unwrap();
                 bytes.extend_from_slice(b"\n/* changed */\n");
                 std::fs::write(&path, bytes).unwrap();
-                let changed = open_step(&path, &json!({}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1;
+                let changed = open_step(&path, &json!({}), Some(&cache), forma_kernel::Validation::default()).unwrap().1;
                 assert_eq!(changed["import_reused"], false);
                 assert_ne!(changed["content_sha256"], cold["content_sha256"]);
             }
@@ -8727,15 +8694,15 @@ Shape { geometry Box { size 2 2 2 } }",
             std::fs::write(entry.unwrap().path(), b"damaged").unwrap();
         }
         let path = dir.join("plate.step").to_string_lossy().to_string();
-        assert_eq!(open_step(&path, &json!({}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1["import_reused"], false);
+        assert_eq!(open_step(&path, &json!({}), Some(&cache), forma_kernel::Validation::default()).unwrap().1["import_reused"], false);
         assert!(cache.clear().unwrap() > 0);
         assert_eq!(cache.clear().unwrap(), 0);
         assert_eq!(
-            open_step(&path, &json!({"reuse_import": false}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1["import_reused"],
+            open_step(&path, &json!({"reuse_import": false}), Some(&cache), forma_kernel::Validation::default()).unwrap().1["import_reused"],
             false
         );
         assert_eq!(std::fs::read_dir(&cache_dir).unwrap().count(), 0, "disabled reuse never stores an import");
-        assert_eq!(open_step(&path, &json!({}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap().1["import_reused"], false);
+        assert_eq!(open_step(&path, &json!({}), Some(&cache), forma_kernel::Validation::default()).unwrap().1["import_reused"], false);
         cache.wait_for_writes();
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -8744,15 +8711,15 @@ Shape { geometry Box { size 2 2 2 } }",
     /// the import is fresh or reused from the cache, and whatever an earlier open asked for (#15870).
     #[test]
     fn a_reused_import_has_a_folder_exactly_when_asked() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-reuse-import-folder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-reuse-import-folder-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let cache = solidcraft_io::ImportCache::new(dir.join("imports"));
+        let cache = forma_io::ImportCache::new(dir.join("imports"));
         // One cylinder placed twice: an assembly, so `folder: true` makes a folder for its Import feature.
         let path = format!("{}/../../tests/step-conformance/cylinder_twice.step", env!("CARGO_MANIFEST_DIR"));
         let open = |folder: bool| {
-            let (s, reply) = open_step(&path, &json!({"folder": folder}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap();
+            let (s, reply) = open_step(&path, &json!({"folder": folder}), Some(&cache), forma_kernel::Validation::default()).unwrap();
             let folders: Vec<_> = s.doc.timeline_groups.iter().map(|f| (f.id, f.name.clone(), f.features.len(), f.joints.len())).collect();
-            let named = reply.get("group").and_then(solidcraft_doc::ids::ObjectId::from_json);
+            let named = reply.get("group").and_then(forma_doc::ids::ObjectId::from_json);
             assert_eq!(named, folders.first().map(|f| f.0), "the reply names the folder: {reply}");
             (folders.into_iter().map(|(_, name, features, joints)| (name, features, joints)).collect::<Vec<_>>(), reply["import_reused"].clone())
         };
@@ -8769,10 +8736,10 @@ Shape { geometry Box { size 2 2 2 } }",
     /// is fresh or reused from the cache, and whatever an earlier open of the file asked for.
     #[test]
     fn a_reused_import_has_the_files_pmi_exactly_when_asked() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-reuse-import-pmi-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-reuse-import-pmi-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let cache = solidcraft_io::ImportCache::new(dir.join("imports"));
+        let cache = forma_io::ImportCache::new(dir.join("imports"));
         // A box with datum A on its bottom face, written with its PMI.
         let mut source = Session::default();
         source.execute("solid.box", &json!({"length": 80, "width": 40, "height": 30})).unwrap();
@@ -8782,7 +8749,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let wrote = source.execute("file.export_step", &json!({"path": path, "pmi": true})).unwrap();
         assert_eq!(wrote["pmi"]["datums"].as_u64(), Some(1), "{wrote}");
         let open = |pmi: bool| {
-            let (s, reply) = open_step(&path, &json!({"pmi": pmi}), Some(&cache), solidcraft_kernel::Validation::default()).unwrap();
+            let (s, reply) = open_step(&path, &json!({"pmi": pmi}), Some(&cache), forma_kernel::Validation::default()).unwrap();
             let datums: usize = s.doc.annotations.planes.iter().map(|plane| plane.datums.len()).sum();
             (datums, reply.get("pmi").is_some(), reply["import_reused"].clone())
         };
@@ -8797,7 +8764,7 @@ Shape { geometry Box { size 2 2 2 } }",
     #[test]
     fn import_digest_is_of_original_bytes_for_open_and_insert() {
         use sha2::{Digest, Sha256};
-        let dir = std::env::temp_dir().join(format!("solidcraft-import-digest-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-import-digest-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("part.step").to_string_lossy().to_string();
         let mut source = Session::default();
@@ -8824,7 +8791,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// `bodies`, with no visible body, and for a format that writes the complete design.
     #[test]
     fn a_visible_only_export_leaves_the_hidden_bodies_out() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-export-visible-only-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-export-visible-only-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let at = |n: &str| dir.join(n).to_string_lossy().to_string();
@@ -8918,7 +8885,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// (Save As Mesh too); standard is what the export always gave; anything else is refused.
     #[test]
     fn a_mesh_export_follows_round_faces_more_closely_at_a_finer_quality() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-mesh-quality-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-mesh-quality-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 200, "width": 100, "height": 5})).unwrap();
@@ -8954,7 +8921,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// mesh, and a value that is neither mode, are refused.
     #[test]
     fn a_compact_flat_face_export_writes_a_box_as_twelve_triangles() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-flat-faces-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-flat-faces-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "operation": "new_body"})).unwrap();
@@ -8970,7 +8937,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(stl_triangles(&path("box.stl")) > 12);
         assert_eq!(stl_triangles(&path("box-compact.stl")), 12);
         s.execute("file.export", &json!({"path": path("box-compact.3mf"), "flat_faces": "compact"})).unwrap();
-        let (objects, _) = solidcraft_io::read_3mf(&std::fs::read(path("box-compact.3mf")).unwrap()).unwrap();
+        let (objects, _) = forma_io::read_3mf(&std::fs::read(path("box-compact.3mf")).unwrap()).unwrap();
         assert_eq!(objects.iter().map(|o| o.triangles.len()).sum::<usize>(), 12);
         s.execute("file.export", &json!({"path": path("box-compact.obj"), "flat_faces": "compact"})).unwrap();
         let obj = std::fs::read_to_string(path("box-compact.obj")).unwrap();
@@ -8992,7 +8959,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// mode is refused.
     #[test]
     fn save_mesh_takes_flat_faces_under_strict_checking() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-save-mesh-flat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-save-mesh-flat-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session { param_check: crate::schema::ParamCheck::Strict, ..Session::default() };
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "operation": "new_body"})).unwrap();
@@ -9009,7 +8976,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// ignored (they wrote shaped meshes without a word before); `shaped`, the default, is kept.
     #[test]
     fn sdf_and_urdf_refuse_a_compact_mesh_from_either_command() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-flat-faces-sdf-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-flat-faces-sdf-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "operation": "new_body"})).unwrap();
@@ -9030,7 +8997,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// written as before.
     #[test]
     fn a_package_refuses_a_compact_mesh() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-package-flat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-package-flat-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 20, "width": 10, "height": 5, "operation": "new_body"})).unwrap();
@@ -9083,7 +9050,7 @@ Shape { geometry Box { size 2 2 2 } }",
         }
         crate::gpg::tests_without_gpg::set(true);
         let _present = Present;
-        let dir = std::env::temp_dir().join(format!("solidcraft-18686-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-18686-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Unsigned.sc");
         let mut s = Session { signing_allowed: true, ..Session::default() };
@@ -9093,7 +9060,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(out["signature"].is_null(), "{out}");
         let warning = out["warnings"][0].as_str().unwrap_or_default();
         assert!(warning.contains("without a signature") && warning.contains("GnuPG was not found"), "{out}");
-        assert!(solidcraft_io::read_design_provenance_chain(&std::fs::read(&path).unwrap()).is_none_or(|chain| chain.records.is_empty()));
+        assert!(forma_io::read_design_provenance_chain(&std::fs::read(&path).unwrap()).is_none_or(|chain| chain.records.is_empty()));
         let _ = std::fs::remove_file(&path);
     }
 
@@ -9102,7 +9069,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// the design named after its first file, its file, and nothing unsaved; undo keeps the name.
     #[test]
     fn a_save_run_on_a_copy_and_adopted_matches_saving_directly() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-adopt-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-adopt-save-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut direct = Session::default();
         direct.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
@@ -9121,13 +9088,13 @@ Shape { geometry Box { size 2 2 2 } }",
         assert_eq!(adopted.doc.name, "Bracket copy");
         assert_eq!(direct.doc.name, "Bracket");
         assert_eq!(adopted.undo.iter().map(|u| u.doc.name.clone()).collect::<Vec<_>>(), vec!["Bracket copy".to_string(); adopted.undo.len()]);
-        assert_eq!(solidcraft_io::read_design(&std::fs::read(&b).unwrap()).unwrap(), *adopted.doc);
+        assert_eq!(forma_io::read_design(&std::fs::read(&b).unwrap()).unwrap(), *adopted.doc);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn preparing_a_host_save_leaves_the_existing_file_and_backup_alone() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-prepare-host-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-prepare-host-save-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Bracket.sc");
         let mut s = Session::default();
@@ -9139,9 +9106,9 @@ Shape { geometry Box { size 2 2 2 } }",
         copy.path.clone_from(&s.path);
         assert!(copy.prepare_host_save("file.save", &json!({"format": "other"})).is_err());
         let (_, bytes) = copy.prepare_host_save("file.save", &json!({})).unwrap();
-        assert_eq!(solidcraft_io::read_design(&bytes).unwrap().features.len(), 2);
+        assert_eq!(forma_io::read_design(&bytes).unwrap().features.len(), 2);
         assert!(s.is_dirty() && std::fs::read(&path).unwrap() == old);
-        let backup = solidcraft_io::safe_write::backup_path(&path);
+        let backup = forma_io::safe_write::backup_path(&path);
         assert!(!backup.exists());
         s.execute("file.save", &json!({})).unwrap();
         assert_eq!(std::fs::read(&backup).unwrap(), old, "the native save still writes its backup");
@@ -9153,7 +9120,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// leaves nothing unsaved again. A hidden body is a change too.
     #[test]
     fn a_change_made_while_a_copy_saves_stays_unsaved() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-adopt-changed-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-adopt-changed-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Bracket.solidcraft");
         for hide in [false, true] {
@@ -9179,7 +9146,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// writes it back to that same file (container format), never to a new `.sc` beside it.
     #[test]
     fn saving_an_opened_legacy_design_keeps_its_name() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-legacy-ext-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-legacy-ext-save-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let old = dir.join("Bracket.solidcraft");
@@ -9200,15 +9167,15 @@ Shape { geometry Box { size 2 2 2 } }",
             .collect();
         assert_eq!(names, ["Bracket.solidcraft"]);
         let bytes = std::fs::read(&old).unwrap();
-        assert!(solidcraft_io::is_design_container(&bytes));
-        assert_eq!(solidcraft_io::read_design(&bytes).unwrap().features.len(), 2);
+        assert!(forma_io::is_design_container(&bytes));
+        assert_eq!(forma_io::read_design(&bytes).unwrap().features.len(), 2);
         // Save As to the new extension leaves the old file as it was.
         s.execute("file.save_as", &json!({"path": dir.join("Bracket.sc").to_string_lossy()})).unwrap();
         assert!(old.is_file() && dir.join("Bracket.sc").is_file());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A design a newer SolidCraft saved opens through the command agents and the app use: the
+    /// A design a newer FORMA saved opens through the command agents and the app use: the
     /// reply warns, what it can't read shows as that feature's error, work goes on around it, and
     /// saving keeps the feature and the file's number in both encodings.
     #[test]
@@ -9235,7 +9202,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(opened.execute("file.save_as", &json!({"path": dir.join(".").join("original.json").to_string_lossy()})).is_err());
         let saved = opened.execute("file.save_as", &json!({"path": target.to_string_lossy()})).unwrap();
         assert!(saved["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("tool/broken.bin")));
-        assert_eq!(solidcraft_io::read_design(&std::fs::read(&target).unwrap()).unwrap().params.len(), 1);
+        assert_eq!(forma_io::read_design(&std::fs::read(&target).unwrap()).unwrap().params.len(), 1);
         opened.execute("file.save", &json!({})).unwrap();
         let mut copied = Session::default();
         copied.execute("doc.open", &json!({"path": target.to_string_lossy()})).unwrap();
@@ -9246,7 +9213,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(copied.execute("file.export", &json!({"path": path.to_string_lossy(), "format": "json"})).is_err());
         let json_copy = dir.join("copy.json");
         copied.execute("file.save_as", &json!({"path": json_copy.to_string_lossy(), "format": "json"})).unwrap();
-        let reopened = solidcraft_io::read_design(&std::fs::read(json_copy).unwrap()).unwrap();
+        let reopened = forma_io::read_design(&std::fs::read(json_copy).unwrap()).unwrap();
         assert!(reopened.plugin_data.save_error().is_some());
         assert_eq!(std::fs::read(&path).unwrap(), original);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -9317,7 +9284,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let source = dir.join("original.json");
         let target = dir.join("copy.sc");
         let mut raw: Value = serde_json::from_str(&Document::new("Newer partial design").to_json()).unwrap();
-        raw["format"] = json!(solidcraft_doc::format::format_string(solidcraft_doc::format::FORMAT + 1));
+        raw["format"] = json!(forma_doc::format::format_string(forma_doc::format::FORMAT + 1));
         raw["plugin_data"] = json!({"tool/good.bin": "a2VwdA==", "tool/missing.bin": "!"});
         raw["future_section"] = json!({"keep": "unchanged"});
         let original = raw.to_string().into_bytes();
@@ -9333,7 +9300,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert_eq!(reopened.doc.plugin_data["tool/good.bin"].as_bytes(), b"kept");
         reopened.execute("file.save", &json!({})).unwrap();
         assert!(reopened.execute("file.save_as", &json!({"path": source.to_string_lossy(), "overwrite": true})).is_err());
-        let saved = solidcraft_io::read_design(&std::fs::read(&target).unwrap()).unwrap();
+        let saved = forma_io::read_design(&std::fs::read(&target).unwrap()).unwrap();
         let json: Value = serde_json::from_str(&saved.to_json_checked().unwrap()).unwrap();
         assert_eq!(json["future_section"], raw["future_section"], "unrelated future fields must stay opaque and intact");
         assert_eq!(std::fs::read(&source).unwrap(), original);
@@ -9385,13 +9352,13 @@ Shape { geometry Box { size 2 2 2 } }",
         let dir = std::env::temp_dir().join(format!("sc_plugin_data_backup_{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let target = dir.join("copy.sc");
-        let source = solidcraft_io::safe_write::backup_path(&target);
+        let source = forma_io::safe_write::backup_path(&target);
         let mut raw: Value = serde_json::from_str(&Document::new("Partial").to_json()).unwrap();
         raw["plugin_data"] = json!({"tool/broken.bin": "!"});
         let original = raw.to_string().into_bytes();
         std::fs::write(&source, &original).unwrap();
         std::fs::write(&target, b"existing target").unwrap();
-        let mut session = Session::opened_at(solidcraft_io::read_design(&original).unwrap(), None, Some(&source.to_string_lossy()));
+        let mut session = Session::opened_at(forma_io::read_design(&original).unwrap(), None, Some(&source.to_string_lossy()));
         assert!(session.execute("file.save_as", &json!({"path": target.to_string_lossy(), "overwrite": true})).is_err());
         assert_eq!(std::fs::read(&source).unwrap(), original);
         assert_eq!(std::fs::read(&target).unwrap(), b"existing target");
@@ -9410,15 +9377,15 @@ Shape { geometry Box { size 2 2 2 } }",
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 2, "width": 3, "height": 4})).unwrap();
         let mut file: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
-        let newer = solidcraft_doc::format::format_string(solidcraft_doc::format::FORMAT + 1);
+        let newer = forma_doc::format::format_string(forma_doc::format::FORMAT + 1);
         file["format"] = json!(newer);
         let future = json!({"id": 900, "name": "Lattice1", "type": "gyroid_lattice", "cell": 2.5});
         file["features"].as_array_mut().unwrap().push(future.clone());
         file["future_section"] = json!([1, 2]);
         for name in ["newer.json", "newer.sc"] {
             let path = dir.join(name);
-            let source = solidcraft_doc::Document::from_json(&file.to_string()).unwrap();
-            let bytes = if name.ends_with(".sc") { solidcraft_io::write_design_container(&source).unwrap() } else { file.to_string().into_bytes() };
+            let source = forma_doc::Document::from_json(&file.to_string()).unwrap();
+            let bytes = if name.ends_with(".sc") { forma_io::write_design_container(&source).unwrap() } else { file.to_string().into_bytes() };
             std::fs::write(&path, bytes).unwrap();
             let path = path.to_string_lossy().to_string();
             let mut opened = Session::default();
@@ -9430,9 +9397,9 @@ Shape { geometry Box { size 2 2 2 } }",
             assert_eq!(
                 first,
                 format!(
-                    "Saved by a newer SolidCraft (format {}, this version reads up to {}). If something's missing, update.",
-                    solidcraft_doc::format::FORMAT + 1,
-                    solidcraft_doc::format::FORMAT
+                    "Saved by a newer FORMA (format {}, this version reads up to {}). If something's missing, update.",
+                    forma_doc::format::FORMAT + 1,
+                    forma_doc::format::FORMAT
                 )
             );
             assert_eq!(opened.model.state().bodies.len(), 1, "the box still builds");
@@ -9459,7 +9426,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// `overwrite`, which replaces it; a design opened read-only only saves to another file.
     #[test]
     fn a_save_over_a_file_changed_on_disk_or_opened_read_only_is_refused() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-changed-on-disk-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-changed-on-disk-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("Bracket.solidcraft");
         let a_str = a.to_string_lossy().to_string();
@@ -9570,8 +9537,8 @@ Shape { geometry Box { size 2 2 2 } }",
     /// instead (#35583). The user's own save there, with no agent's scope, has no such warning.
     #[test]
     fn an_agents_save_into_the_temporary_folder_warns_that_it_is_not_kept() {
-        use solidcraft_io::vfs;
-        let dir = vfs::temp_dir().join(format!("solidcraft-mcp-save-warn-{}", std::process::id()));
+        use forma_io::vfs;
+        let dir = vfs::temp_dir().join(format!("forma-mcp-save-warn-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Bracket.sc").to_string_lossy().to_string();
         let mut s = Session::default();
@@ -9594,7 +9561,7 @@ Shape { geometry Box { size 2 2 2 } }",
     #[test]
     fn a_save_into_a_folder_that_refuses_it_says_so() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("solidcraft-save-refused-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-save-refused-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("Bracket.solidcraft");
         let a_str = a.to_string_lossy().to_string();
@@ -9628,7 +9595,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// meshes.
     #[test]
     fn a_save_with_an_exploded_view_shown_keeps_the_model_cache() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-exploded-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-exploded-cache-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::default();
@@ -9645,12 +9612,12 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(!s.pending_moves.is_empty() && !s.moved_uncaptured(), "an exploded view shown");
         let placements = |d: &Document| d.occurrences.iter().map(|o| (o.name.clone(), o.transform)).collect::<Vec<_>>();
         // Each body by name with its box rounded to 0.1 µm, in the model and placed in the world.
-        let boxes = |bodies: &[solidcraft_doc::ModelBody]| {
+        let boxes = |bodies: &[forma_doc::ModelBody]| {
             let r = |x: f64| (x * 1e4).round() / 1e4;
             let mut out: Vec<_> = bodies
                 .iter()
                 .map(|b| {
-                    let bb = solidcraft_geom::MeshGeom::bounds(&*b.mesh());
+                    let bb = forma_geom::MeshGeom::bounds(&*b.mesh());
                     (b.name.clone(), [r(bb.min.x), r(bb.min.y), r(bb.min.z), r(bb.max.x), r(bb.max.y), r(bb.max.z)])
                 })
                 .collect();
@@ -9670,7 +9637,7 @@ Shape { geometry Box { size 2 2 2 } }",
             let saved = s.execute(cmd, &json!({"path": path(file)})).unwrap();
             assert!(saved.get("cache_not_saved").is_none() && saved.get("warnings").is_none(), "{cmd}: {saved}");
             let bytes = std::fs::read(path(file)).unwrap();
-            let mut reader = solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap();
+            let mut reader = forma_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap();
             assert!(reader.has_model_cache(), "{cmd}: the assembled model is kept");
             assert!(reader.thumbnail().is_none(), "{cmd}: the picture would show the view");
             let reopened = opened(file);
@@ -9682,7 +9649,7 @@ Shape { geometry Box { size 2 2 2 } }",
         }
         // Send to App writes its copy the same way.
         let copy = design_copy_bytes(&s, "app.send", &path("copy.sc")).unwrap();
-        assert!(solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(&copy)).unwrap().has_model_cache());
+        assert!(forma_io::DesignContainerReader::new(std::io::Cursor::new(&copy)).unwrap().has_model_cache());
         // A view deleted while shown leaves its placements shown: still display only.
         s.execute("explode.delete", &json!({"view": "Spread"})).unwrap();
         assert!(!crate::cmd::motion::shows_exploded_view(&s), "the deleted view's placements match no view");
@@ -9716,7 +9683,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// is captured (then the file has it) or reverted (then the design is as saved).
     #[test]
     fn a_move_not_captured_is_unsaved_and_saving_waits_for_it() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-pending-move-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-pending-move-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("two.sc").to_string_lossy().to_string();
         let mut s = Session::default();
@@ -9729,7 +9696,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let arm_x = |s: &Session| {
             let world = s.world_state().unwrap();
             let body = world.bodies.iter().find(|b| b.name.starts_with("ArmB")).unwrap();
-            solidcraft_kernel::measure(&body.body).unwrap().centroid.x
+            forma_kernel::measure(&body.body).unwrap().centroid.x
         };
         for answer in ["component.revert_position", "component.capture_position"] {
             s.execute("occurrence.move", &json!({"occurrence": arm, "translate": [7, 0, 0], "capture": false})).unwrap();
@@ -9767,7 +9734,7 @@ Shape { geometry Box { size 2 2 2 } }",
         // The mesh storage fixture intentionally does not evaluate geometry. Use
         // original valid STEP boxes for the engine/display-cache measurement.
         let input = target.join("issue303-step.json");
-        let doc = solidcraft_io::read_design(&std::fs::read(input).unwrap()).unwrap();
+        let doc = forma_io::read_design(&std::fs::read(input).unwrap()).unwrap();
         let mut session = Session::new(doc);
         for body in &session.world_state().unwrap().bodies {
             body.mesh();
@@ -9785,12 +9752,12 @@ Shape { geometry Box { size 2 2 2 } }",
             s.sort_by(f64::total_cmp);
         }
         let bytes = std::fs::read(target.join("issue303-warm.solidcraft")).unwrap();
-        assert!(solidcraft_io::read_design_preview(&bytes).is_some());
-        assert_eq!(solidcraft_io::read_design(&bytes).unwrap(), *session.doc);
+        assert!(forma_io::read_design_preview(&bytes).is_some());
+        assert_eq!(forma_io::read_design(&bytes).unwrap(), *session.doc);
         let mut reads = Vec::new();
         for _ in 0..9 {
             let began = std::time::Instant::now();
-            assert!(solidcraft_io::read_design_preview(&bytes).is_some());
+            assert!(forma_io::read_design_preview(&bytes).is_some());
             reads.push(began.elapsed().as_secs_f64() * 1000.0);
         }
         reads.sort_by(f64::total_cmp);
@@ -9884,7 +9851,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let mut provisional = provisional.expect("the stale model is shown");
         // The open itself evaluated the design: the stale cache is not its model.
         assert!(!opened.provisional && !opened.read_only);
-        let file = solidcraft_io::read_design_file_once(&path.to_string_lossy(), None::<fn(solidcraft_io::DesignPreview)>, false).unwrap();
+        let file = forma_io::read_design_file_once(&path.to_string_lossy(), None::<fn(forma_io::DesignPreview)>, false).unwrap();
         assert!(file.model.is_none() && file.stale.is_some(), "the stale cache is never the model: the open evaluates the design");
         assert!(provisional.provisional && provisional.read_only);
         assert_eq!(provisional.model.last_recomputed, 0, "showing it evaluated nothing");
@@ -9939,7 +9906,7 @@ Shape { geometry Box { size 2 2 2 } }",
             assert_eq!(volumes(&again), volumes(&first));
         }
         // The stepped open takes it too.
-        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), solidcraft_kernel::Validation::default()).unwrap().unwrap();
+        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), forma_kernel::Validation::default()).unwrap().unwrap();
         assert!(steps.done(), "nothing is left to evaluate");
         assert!(steps.take_provisional().is_none(), "nor is a stale model shown meanwhile");
         let mut stepped = Session::default();
@@ -10016,7 +9983,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(leapt.settle_recheck(true).is_empty());
         assert_eq!(volumes(&leapt), volumes(&s));
         // The stepped open does the same.
-        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), solidcraft_kernel::Validation::default()).unwrap().unwrap();
+        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), forma_kernel::Validation::default()).unwrap().unwrap();
         assert!(steps.done() && steps.take_provisional().is_none());
         let mut stepped = Session::default();
         steps.finish(&mut stepped).unwrap();
@@ -10058,7 +10025,7 @@ Shape { geometry Box { size 2 2 2 } }",
         copy.execute("file.save_as", &json!({"path": again})).unwrap();
         assert!(!copy.rechecking());
         assert_eq!(copy.doc.features.len(), 4, "the rebuild was taken before the bytes were made");
-        let reread = solidcraft_io::read_design_file_once(&again.to_string_lossy(), None::<fn(solidcraft_io::DesignPreview)>, false).unwrap();
+        let reread = forma_io::read_design_file_once(&again.to_string_lossy(), None::<fn(forma_io::DesignPreview)>, false).unwrap();
         assert!(reread.model.is_some(), "this build's model, saved as this build's");
 
         // The window takes the save up without the copy's document: it settles its own rebuild,
@@ -10120,10 +10087,10 @@ Shape { geometry Box { size 2 2 2 } }",
 
         // The stepped open under another check mode than the window's: the model is not taken,
         // the design is evaluated, and compared with it as an open that rebuilt first is.
-        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), solidcraft_kernel::Validation::Off).unwrap().unwrap();
+        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), forma_kernel::Validation::Off).unwrap().unwrap();
         while steps.step() {}
         let mut stepped = Session::default();
-        assert_ne!(stepped.validation(), solidcraft_kernel::Validation::Off);
+        assert_ne!(stepped.validation(), forma_kernel::Validation::Off);
         steps.finish(&mut stepped).unwrap();
         assert!(!stepped.rechecking());
         assert_eq!(stepped.doc.features.len(), 4, "the body is kept as saved");
@@ -10135,7 +10102,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// empty tag (`results: {}`), which names no sketch solve, so they are solved again.
     #[test]
     fn a_design_saved_with_a_failing_3d_wire_report_resolves_on_open() {
-        use solidcraft_geom::Vec3Geom as _;
+        use forma_geom::Vec3Geom as _;
         let dir = tempfile::tempdir().unwrap();
         let mut s = Session::default();
         s.execute(
@@ -10212,7 +10179,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
         s.execute("joint.drive", &json!({"joint": "Hinge", "value": 40})).unwrap();
         let expected_fit = s.model.state().sketch(route).unwrap().sketch.wires.iter().find(|w| w.id == arc).unwrap().fit.clone();
-        let expected_vol = solidcraft_kernel::measure(&s.model.state().body("B_pipe").unwrap().body).unwrap().volume;
+        let expected_vol = forma_kernel::measure(&s.model.state().body("B_pipe").unwrap().body).unwrap().volume;
 
         // Simulate a 0.62.0 save where B_route's 3D wire solve failed at 40° (warning + wires.ok ==
         // false + stale arc fit points, with an empty `results` tag).
@@ -10233,8 +10200,7 @@ Shape { geometry Box { size 2 2 2 } }",
             }
         }
         // 0.62.0 saved every sketch with an empty tag: its sketches named no sketch solve.
-        let sketches: Vec<u64> =
-            s.doc.features.iter().filter(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. })).map(|f| f.id).collect();
+        let sketches: Vec<u64> = s.doc.features.iter().filter(|f| matches!(f.kind, forma_doc::FeatureKind::Sketch { .. })).map(|f| f.id).collect();
         for feat in saved.records["features"].as_array_mut().unwrap() {
             if feat["id"].as_u64() == Some(route) {
                 feat["warning"] = json!("the 3D sketch constraints conflict (k5)");
@@ -10270,7 +10236,7 @@ Shape { geometry Box { size 2 2 2 } }",
         }
         let body = &st.body("B_pipe").expect("B_pipe built").body;
         assert_eq!(body.topology().face_count(), 5);
-        let measured = solidcraft_kernel::measure(body).unwrap();
+        let measured = forma_kernel::measure(body).unwrap();
         assert!((measured.volume - expected_vol).abs() < 1e-4, "volume {} vs {expected_vol}", measured.volume);
 
         // Scripted (non-windowed) open: re-solves immediately on open.
@@ -10415,7 +10381,7 @@ Shape { geometry Box { size 2 2 2 } }",
         other.execute("solid.box", &json!({"body_name": "Block", "length": 10, "width": 20, "height": 40})).unwrap();
         let mut saved = s.model.saved(&s.doc).unwrap();
         saved.bodies = other.model.saved(&other.doc).unwrap().bodies;
-        let bytes = solidcraft_io::write_design_container_with_cache(&s.doc, solidcraft_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
+        let bytes = forma_io::write_design_container_with_cache(&s.doc, forma_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
         // The file as a signed save writes it, as far as opening goes: a provenance entry.
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
         let mut out = std::io::Cursor::new(Vec::new());
@@ -10446,7 +10412,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(opened.model.recomputed > 0 && !opened.provisional && !opened.rechecking(), "evaluated from its timeline");
         assert_eq!(volumes(&opened), volumes(&s), "the timeline's result, not the cache's");
         // The stepped open shows it too.
-        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), solidcraft_kernel::Validation::default()).unwrap().unwrap();
+        let mut steps = super::open_steps::OpenSteps::start(&json!({"path": path}), forma_kernel::Validation::default()).unwrap().unwrap();
         let provisional = steps.take_provisional().expect("shown at once");
         assert!(provisional.provisional && provisional.model.is_shown_only());
         assert_eq!(volumes(&provisional), volumes(&other));
@@ -10460,7 +10426,7 @@ Shape { geometry Box { size 2 2 2 } }",
         scripted.execute("doc.open", &json!({"path": path})).unwrap();
         assert!(scripted.model.recomputed > 0);
         assert_eq!(volumes(&scripted), volumes(&s));
-        let file = solidcraft_io::read_design_file_once(&path.to_string_lossy(), None::<fn(solidcraft_io::DesignPreview)>, false).unwrap();
+        let file = forma_io::read_design_file_once(&path.to_string_lossy(), None::<fn(forma_io::DesignPreview)>, false).unwrap();
         assert!(file.signed && file.shown.is_none() && file.model.is_none());
     }
 
@@ -10468,7 +10434,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// bytes of `doc` saved with `saved` as its model cache, stamped as another build's.
     /// `saved` as a build that numbers each kernel family's results one higher wrote it: none of
     /// its results is one this build makes the same.
-    fn bump_result_numbers(saved: &mut solidcraft_doc::SavedModel) {
+    fn bump_result_numbers(saved: &mut forma_doc::SavedModel) {
         for feature in saved.records["features"].as_array_mut().unwrap() {
             if let Some(tag) = feature.get_mut("results").and_then(Value::as_object_mut) {
                 for number in tag.values_mut() {
@@ -10478,9 +10444,9 @@ Shape { geometry Box { size 2 2 2 } }",
         }
     }
 
-    fn with_stale_model(dir: &std::path::Path, name: &str, doc: &Document, saved: &solidcraft_doc::SavedModel) -> std::path::PathBuf {
+    fn with_stale_model(dir: &std::path::Path, name: &str, doc: &Document, saved: &forma_doc::SavedModel) -> std::path::PathBuf {
         use std::io::{Read as _, Write as _};
-        let bytes = solidcraft_io::write_design_container_with_cache(doc, solidcraft_io::DesignCompression::Fast, None, Some(saved)).unwrap();
+        let bytes = forma_io::write_design_container_with_cache(doc, forma_io::DesignCompression::Fast, None, Some(saved)).unwrap();
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
         let mut out = std::io::Cursor::new(Vec::new());
         let mut zip = zip::ZipWriter::new(&mut out);
@@ -10506,7 +10472,7 @@ Shape { geometry Box { size 2 2 2 } }",
         path
     }
 
-    /// A model saved while the checks of its features ran ([`solidcraft_doc::Model::saved_unchecked`])
+    /// A model saved while the checks of its features ran ([`forma_doc::Model::saved_unchecked`])
     /// is written as another build's: no build takes it as the design's model, so a script's open
     /// evaluates the design, while a window shows it at once and rebuilds the design beside
     /// itself. The rebuild is never compared with it: a body the checks would have changed is
@@ -10526,11 +10492,11 @@ Shape { geometry Box { size 2 2 2 } }",
         let mut unchecked = s.model.saved(&s.doc).unwrap();
         unchecked.bodies = other.model.saved(&other.doc).unwrap().bodies;
         unchecked.records["unchecked"] = json!(true);
-        let bytes = solidcraft_io::write_design_container_with_cache(&s.doc, solidcraft_io::DesignCompression::Fast, None, Some(&unchecked)).unwrap();
+        let bytes = forma_io::write_design_container_with_cache(&s.doc, forma_io::DesignCompression::Fast, None, Some(&unchecked)).unwrap();
         let path = dir.path().join("unchecked.sc");
         std::fs::write(&path, bytes).unwrap();
-        let file = solidcraft_io::read_design_file_once(&path.to_string_lossy(), None::<fn(solidcraft_io::DesignPreview)>, false).unwrap();
-        assert!(file.model.is_none() && file.stale.as_ref().is_some_and(solidcraft_doc::SavedModel::is_unchecked), "read as another build's");
+        let file = forma_io::read_design_file_once(&path.to_string_lossy(), None::<fn(forma_io::DesignPreview)>, false).unwrap();
+        assert!(file.model.is_none() && file.stale.as_ref().is_some_and(forma_doc::SavedModel::is_unchecked), "read as another build's");
         let mut scripted = Session::default();
         scripted.execute("doc.open", &json!({"path": path, "reuse_import": false})).unwrap();
         assert!(scripted.model.recomputed > 0 && !scripted.rechecking());
@@ -10547,7 +10513,7 @@ Shape { geometry Box { size 2 2 2 } }",
     }
 
     fn volumes(s: &Session) -> Vec<(String, f64)> {
-        s.model.state().bodies.iter().map(|b| (b.name.clone(), solidcraft_kernel::measure(&b.body).unwrap().volume)).collect()
+        s.model.state().bodies.iter().map(|b| (b.name.clone(), forma_kernel::measure(&b.body).unwrap().volume)).collect()
     }
 
     /// A design opened from a model another build saved, whose rebuild here gives a body another
@@ -10636,7 +10602,7 @@ Shape { geometry Box { size 2 2 2 } }",
         opened.execute("file.save_as", &json!({"path": again})).unwrap();
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path": again})).unwrap();
-        reopened.model = solidcraft_doc::Model::default();
+        reopened.model = forma_doc::Model::default();
         reopened.refresh();
         assert!((volumes(&reopened)[0].1 - as_saved[0].1).abs() < 1e-6);
 
@@ -10769,7 +10735,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let vol = |s: &Session, name: &str| -> f64 {
             let state = s.model.state();
             let body = state.body(name).unwrap_or_else(|| panic!("missing body {name}"));
-            solidcraft_kernel::measure(&body.body).unwrap().volume
+            forma_kernel::measure(&body.body).unwrap().volume
         };
 
         // 1. Saved model built when the linked part was 40 mm tall and the local box was 20 mm tall.
@@ -10867,13 +10833,13 @@ Shape { geometry Box { size 2 2 2 } }",
         for body in &state.bodies {
             body.mesh();
         }
-        let save_path = std::env::temp_dir().join(format!("solidcraft-preview-save-{}.solidcraft", std::process::id()));
+        let save_path = std::env::temp_dir().join(format!("forma-preview-save-{}.solidcraft", std::process::id()));
         s.execute("file.save", &json!({"path":save_path})).unwrap();
         let saved = std::fs::read(&save_path).unwrap();
-        assert!(solidcraft_io::read_design_geometry(&saved).is_some(), "ordinary saves keep the evaluated model");
+        assert!(forma_io::read_design_geometry(&saved).is_some(), "ordinary saves keep the evaluated model");
         assert!(!saved.windows(b"cache/preview.bin".len()).any(|s| s == b"cache/preview.bin"), "ordinary saves omit redundant display meshes");
         s.execute("file.save", &json!({"path":save_path,"preview":true})).unwrap();
-        assert!(solidcraft_io::read_design_preview(&std::fs::read(&save_path).unwrap()).is_some());
+        assert!(forma_io::read_design_preview(&std::fs::read(&save_path).unwrap()).is_some());
         let _ = std::fs::remove_file(&save_path);
         let _ = std::fs::remove_file(format!("{}.bak", save_path.display()));
         let mut preview = saved_preview(&s).unwrap();
@@ -10881,8 +10847,8 @@ Shape { geometry Box { size 2 2 2 } }",
         for mesh in &mut preview.meshes {
             mesh.positions = mesh.positions.iter().map(|c| c * 10.0).collect();
         }
-        let bytes = solidcraft_io::write_design_container_with_preview(&s.doc, solidcraft_io::DesignCompression::Fast, Some(&preview)).unwrap();
-        let path = std::env::temp_dir().join(format!("solidcraft-preview-{}.solidcraft", std::process::id()));
+        let bytes = forma_io::write_design_container_with_preview(&s.doc, forma_io::DesignCompression::Fast, Some(&preview)).unwrap();
+        let path = std::env::temp_dir().join(format!("forma-preview-{}.solidcraft", std::process::id()));
         std::fs::write(&path, bytes).unwrap();
         let seen = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let callback_seen = seen.clone();
@@ -10944,15 +10910,15 @@ Shape { geometry Box { size 2 2 2 } }",
 
     /// The preview a window's save of `s` writes and what a reader gets back from the file, with
     /// every placed body's display mesh warm, as a window that has drawn them has it.
-    fn written_and_read_preview(s: &mut Session, file: &str) -> (solidcraft_io::DesignPreview, solidcraft_io::DesignPreview) {
+    fn written_and_read_preview(s: &mut Session, file: &str) -> (forma_io::DesignPreview, forma_io::DesignPreview) {
         let world = s.world_state().unwrap();
         for body in &world.bodies {
             body.mesh();
         }
         let written = saved_preview(s).unwrap();
-        let path = std::env::temp_dir().join(format!("solidcraft-{file}-{}.sc", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-{file}-{}.sc", std::process::id()));
         s.execute("file.save", &json!({"path": path, "preview": true})).unwrap();
-        let read = solidcraft_io::read_design_preview(&std::fs::read(&path).unwrap()).unwrap();
+        let read = forma_io::read_design_preview(&std::fs::read(&path).unwrap()).unwrap();
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(format!("{}.bak", path.display()));
         // Whatever the file keeps, a reader gets each placed body's own mesh, where it is.
@@ -10982,8 +10948,7 @@ Shape { geometry Box { size 2 2 2 } }",
         // One more placement, turned as well as moved and far from the others: a copy is more
         // than a shift, wherever it lies.
         let turned = s.execute("occurrence.copy", &json!({"component": peg})).unwrap()["occurrence"].as_u64().unwrap();
-        let far =
-            solidcraft_doc::rigid(cad_values::Vec3::new(2.0e5, -3.0e5, 70.0), cad_values::Vec3::ZERO, cad_values::Vec3::new(1.0, 2.0, 3.0), 0.7);
+        let far = forma_doc::rigid(cad_values::Vec3::new(2.0e5, -3.0e5, 70.0), cad_values::Vec3::ZERO, cad_values::Vec3::new(1.0, 2.0, 3.0), 0.7);
         s.doc_mut().occurrences.iter_mut().find(|o| o.id == turned).unwrap().transform = far;
         s.refresh();
         let (written, read) = written_and_read_preview(&mut s, "preview-placed");
@@ -11039,7 +11004,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// `cache: false` are unchanged; an ordinary cache is silent (#18815).
     #[test]
     fn saving_a_failed_feature_reports_missing_cache_without_losing_the_design() {
-        let path = std::env::temp_dir().join(format!("solidcraft-cache-error-{}.sc", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-cache-error-{}.sc", std::process::id()));
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":20,"width":20,"height":20,"name":"Block"})).unwrap();
         s.execute("solid.box", &json!({"length":5,"width":5,"height":5,"corner":[0,0,15],"operation":"cut","name":"Pocket"})).unwrap();
@@ -11052,8 +11017,8 @@ Shape { geometry Box { size 2 2 2 } }",
         // Round is kept with its error, so the cache is whole: no "saved partially" note.
         assert!(saved.get("warnings").is_none(), "{saved}");
         let bytes = std::fs::read(&path).unwrap();
-        assert!(solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().has_model_cache());
-        assert_eq!(solidcraft_io::read_design(&bytes).unwrap().to_json(), s.doc.to_json(), "the authoritative design is saved");
+        assert!(forma_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().has_model_cache());
+        assert_eq!(forma_io::read_design(&bytes).unwrap().to_json(), s.doc.to_json(), "the authoritative design is saved");
 
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path":path})).unwrap();
@@ -11082,7 +11047,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// cache and still reports `cache_not_saved` naming the failing feature (#18815).
     #[test]
     fn saving_when_all_features_fail_reports_missing_cache() {
-        let path = std::env::temp_dir().join(format!("solidcraft-cache-all-error-{}.sc", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-cache-all-error-{}.sc", std::process::id()));
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":20,"width":20,"height":20,"name":"Block"})).unwrap();
         s.execute("solid.fillet", &json!({"edges":[[10,0,20]],"radius":1,"name":"Round"})).unwrap();
@@ -11093,7 +11058,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(notice.contains("Round") && notice.contains("error"), "{notice}");
         assert_eq!(saved["warnings"][0], notice);
         let bytes = std::fs::read(&path).unwrap();
-        assert!(!solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().has_model_cache());
+        assert!(!forma_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().has_model_cache());
 
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(format!("{}.bak", path.display()));
@@ -11105,7 +11070,7 @@ Shape { geometry Box { size 2 2 2 } }",
     fn saved_model_cache_presence_is_detected_without_recomputing_bodies() {
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":10,"width":20,"height":5})).unwrap();
-        let omitted = s.design_container(solidcraft_io::DesignCompression::Fast, false, false).unwrap();
+        let omitted = s.design_container(forma_io::DesignCompression::Fast, false, false).unwrap();
         let omitted = DesignContainerReader::new(Cursor::new(omitted.as_slice())).unwrap();
         let notice = missing_save_cache(&s, true, None, Some(&omitted)).unwrap();
         assert!(notice.contains("design file budget"), "{notice}");
@@ -11120,7 +11085,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(checking.contains("still being checked") && !checking.contains("budget"), "{checking}");
         assert!(missing_save_cache(&s, false, None, Some(&omitted)).is_none());
         assert!(missing_save_cache(&s, true, None, None).is_none());
-        let included = s.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap();
+        let included = s.design_container(forma_io::DesignCompression::Fast, false, true).unwrap();
         let included = DesignContainerReader::new(Cursor::new(included.as_slice())).unwrap();
         assert!(missing_save_cache(&s, true, None, Some(&included)).is_none());
         // Left out because the model is not up to date with the design: reports that instead of budget.
@@ -11131,20 +11096,17 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn save_limit_warning_covers_disk_and_expanded_limits() {
-        let limit = solidcraft_io::limits::max_design_bytes();
+        let limit = forma_io::limits::max_design_bytes();
         assert!(save_limit_warning(limit, false).is_none());
         let expanded = save_limit_warning(1024, true).unwrap();
-        assert!(
-            expanded.contains("Reopening") && expanded.contains("unpacked") && expanded.contains(solidcraft_io::limits::how_to_raise()),
-            "{expanded}"
-        );
+        assert!(expanded.contains("Reopening") && expanded.contains("unpacked") && expanded.contains(forma_io::limits::how_to_raise()), "{expanded}");
         let on_disk = save_limit_warning(limit + 1, false).unwrap();
-        assert!(on_disk.contains("Largest file to open") && on_disk.contains(solidcraft_io::limits::how_to_raise()), "{on_disk}");
+        assert!(on_disk.contains("Largest file to open") && on_disk.contains(forma_io::limits::how_to_raise()), "{on_disk}");
     }
 
     #[test]
     fn sketch_only_save_does_not_report_a_missing_model_cache() {
-        let path = std::env::temp_dir().join(format!("solidcraft-sketch-only-cache-{}.sc", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-sketch-only-cache-{}.sc", std::process::id()));
         let mut s = Session::default();
         s.execute("sketch.create", &json!({"plane":"XY"})).unwrap();
         s.execute("sketch.finish", &json!({})).unwrap();
@@ -11158,7 +11120,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(saved.get("warnings").is_none(), "{saved}");
         let bytes = std::fs::read(&path).unwrap();
         assert!(!DesignContainerReader::new(Cursor::new(bytes.as_slice())).unwrap().has_model_cache());
-        assert_eq!(solidcraft_io::read_design(&bytes).unwrap().to_json(), s.doc.to_json());
+        assert_eq!(forma_io::read_design(&bytes).unwrap().to_json(), s.doc.to_json());
 
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path":path})).unwrap();
@@ -11170,7 +11132,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn save_with_an_open_sketch_warns_only_when_bodies_can_be_left_out() {
-        let path = std::env::temp_dir().join(format!("solidcraft-open-sketch-cache-{}.sc", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-open-sketch-cache-{}.sc", std::process::id()));
         let mut s = Session::default();
         let sketch = s.execute("sketch.create", &json!({"plane":"XY"})).unwrap()["sketch"].clone();
         s.execute("sketch.rectangle.two_point", &json!({"p0":[0,0],"p1":[20,10]})).unwrap();
@@ -11196,7 +11158,7 @@ Shape { geometry Box { size 2 2 2 } }",
         s.execute("sketch.create", &json!({"plane": "XY"}))?;
         s.execute("sketch.brush_3d", &json!({"points": [[0,0,0],[10,0,0]], "diameter": 1}))?;
         s.execute("sketch.finish", &json!({}))?;
-        let bytes = s.design_container(solidcraft_io::DesignCompression::Fast, false, false)?;
+        let bytes = s.design_container(forma_io::DesignCompression::Fast, false, false)?;
         let reader = DesignContainerReader::new(Cursor::new(bytes.as_slice()))?;
         assert!(!reader.has_model_cache());
         assert!(missing_save_cache(&s, true, None, Some(&reader)).is_none());
@@ -11209,24 +11171,23 @@ Shape { geometry Box { size 2 2 2 } }",
     fn missing_save_cache_reports_specific_refusal_when_available() -> Result<()> {
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":10,"width":20,"height":5}))?;
-        let omitted = s.design_container(solidcraft_io::DesignCompression::Fast, false, false)?;
+        let omitted = s.design_container(forma_io::DesignCompression::Fast, false, false)?;
         let omitted_reader = DesignContainerReader::new(Cursor::new(omitted.as_slice()))?;
 
         // Without an explicit refusal, it falls back to the default design file budget message.
-        assert!(solidcraft_io::take_last_cache_refusal().is_none());
+        assert!(forma_io::take_last_cache_refusal().is_none());
         let default_notice =
             missing_save_cache(&s, true, None, Some(&omitted_reader)).ok_or_else(|| EngineError::Other("expected default notice".into()))?;
         assert!(default_notice.contains("the cache could not fit or be encoded within the design file budget"), "{default_notice}");
 
         // Now test that when an unencodable body refusal is recorded, missing_save_cache reports it:
-        let broken =
-            solidcraft_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10., 10., 10.))?.with_paint(Some(solidcraft_kernel::Paint {
-                opacity: 1.0,
-                faces: vec![solidcraft_kernel::FacePaint { face: usize::MAX, color: [1.0, 0.0, 0.0], opacity: 1.0, name: None }],
-                name: None,
-                layer: None,
-            }));
-        let model = solidcraft_doc::SavedModel {
+        let broken = forma_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10., 10., 10.))?.with_paint(Some(forma_kernel::Paint {
+            opacity: 1.0,
+            faces: vec![forma_kernel::FacePaint { face: usize::MAX, color: [1.0, 0.0, 0.0], opacity: 1.0, name: None }],
+            name: None,
+            layer: None,
+        }));
+        let model = forma_doc::SavedModel {
             records: json!({
                 "features": [{"id": 1, "fingerprint": "0000000000000000", "ms": 0.0, "skipped": false, "state": 0}],
                 "states": [json!({"bodies": [[0, 1]], "sketches": [], "body_counter": 1, "sheets": [], "construct": [], "threads": [], "sketch_key_set": 0, "blend_edges": {}, "fitted": {}, "tapered": {}, "named_faces": []})],
@@ -11238,8 +11199,8 @@ Shape { geometry Box { size 2 2 2 } }",
         let mut doc = (*s.doc).clone();
         doc.features[0].id = 1;
         doc.features[0].name = "PCIe Board Import".into();
-        let bytes = solidcraft_io::write_design_container_with_cache(&doc, solidcraft_io::DesignCompression::Fast, None, Some(&model))?;
-        let reader = solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(bytes.as_slice()))?;
+        let bytes = forma_io::write_design_container_with_cache(&doc, forma_io::DesignCompression::Fast, None, Some(&model))?;
+        let reader = forma_io::DesignContainerReader::new(std::io::Cursor::new(bytes.as_slice()))?;
         assert!(!reader.has_model_cache());
 
         // Even if a background check was still running at the start of write_bytes and finished
@@ -11261,17 +11222,17 @@ Shape { geometry Box { size 2 2 2 } }",
         for _ in 0..3 {
             s.execute("solid.box", &json!({"length":10,"width":20,"height":5}))?;
         }
-        let healthy = solidcraft_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10., 10., 10.))?;
-        let broken = healthy.clone().with_paint(Some(solidcraft_kernel::Paint {
+        let healthy = forma_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10., 10., 10.))?;
+        let broken = healthy.clone().with_paint(Some(forma_kernel::Paint {
             opacity: 1.0,
-            faces: vec![solidcraft_kernel::FacePaint { face: usize::MAX, color: [1.0, 0.0, 0.0], opacity: 1.0, name: None }],
+            faces: vec![forma_kernel::FacePaint { face: usize::MAX, color: [1.0, 0.0, 0.0], opacity: 1.0, name: None }],
             name: None,
             layer: None,
         }));
         // Feature 1 makes a healthy body, feature 2 one that cannot be stored, feature 3 merges it away.
         let state = |n: usize| json!({"bodies": [[0, n]], "sketches": [], "body_counter": 1, "sheets": [], "construct": [], "threads": [], "sketch_key_set": 0, "blend_edges": {}, "fitted": {}, "tapered": {}, "named_faces": []});
         let feature = |id: u64, state: usize| json!({"id": id, "fingerprint": "0000000000000000", "ms": 0.0, "skipped": false, "state": state});
-        let model = solidcraft_doc::SavedModel {
+        let model = forma_doc::SavedModel {
             records: json!({
                 "features": [feature(1, 0), feature(2, 1), feature(3, 2)],
                 "states": [state(1), state(2), state(1)],
@@ -11288,8 +11249,8 @@ Shape { geometry Box { size 2 2 2 } }",
             f.id = id;
             f.name = name.into();
         }
-        let bytes = solidcraft_io::write_design_container_with_cache(&doc, solidcraft_io::DesignCompression::Fast, None, Some(&model))?;
-        let reader = solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(bytes.as_slice()))?;
+        let bytes = forma_io::write_design_container_with_cache(&doc, forma_io::DesignCompression::Fast, None, Some(&model))?;
+        let reader = forma_io::DesignContainerReader::new(std::io::Cursor::new(bytes.as_slice()))?;
         assert!(reader.has_model_cache(), "the healthy states keep the cache");
         assert!(missing_save_cache(&s, true, None, Some(&reader)).is_none());
         let note = partial_save_cache_note(&s, true, Some(&reader)).ok_or_else(|| EngineError::Other("expected a partial cache note".into()))?;
@@ -11305,16 +11266,16 @@ Shape { geometry Box { size 2 2 2 } }",
     fn ordinary_save_refusals_name_the_requested_command_while_a_form_is_active() {
         let mut session = Session::default();
         session.execute("form.prototype.create", &json!({"size":8,"levels":0})).unwrap();
-        let path = std::env::temp_dir().join(format!("solidcraft-active-form-save-{}.solidcraft", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-active-form-save-{}.solidcraft", std::process::id()));
         let form = session.forms_prototype.as_ref().unwrap().definition();
         for command in ["file.save", "file.save_as"] {
             let error = session.execute(command, &json!({"path":path})).unwrap_err();
             assert!(matches!(error, EngineError::BadParams { cmd, msg } if cmd == command && msg.contains("active Form")));
         }
-        let chain = solidcraft_io::ProvenanceChain::default();
-        let provenance = solidcraft_io::ProvenanceSave { source: None, chain: &chain, author: None, tool: None, note: None, created: None };
-        let error = session.design_container_signed(None, solidcraft_io::DesignCompression::Fast, false, false, &provenance).unwrap_err();
-        assert!(matches!(error, solidcraft_io::IoError::Invalid(msg) if msg.contains("active Form")));
+        let chain = forma_io::ProvenanceChain::default();
+        let provenance = forma_io::ProvenanceSave { source: None, chain: &chain, author: None, tool: None, note: None, created: None };
+        let error = session.design_container_signed(None, forma_io::DesignCompression::Fast, false, false, &provenance).unwrap_err();
+        assert!(matches!(error, forma_io::IoError::Invalid(msg) if msg.contains("active Form")));
         assert!(!path.exists());
         assert_eq!(session.forms_prototype.as_ref().unwrap().definition(), form);
     }
@@ -11329,7 +11290,7 @@ Shape { geometry Box { size 2 2 2 } }",
         for body in &world.bodies {
             body.mesh();
         }
-        let path = std::env::temp_dir().join(format!("solidcraft-cache-opt-in-{}.solidcraft", std::process::id()));
+        let path = std::env::temp_dir().join(format!("forma-cache-opt-in-{}.solidcraft", std::process::id()));
         for command in ["file.save", "file.save_as"] {
             for cache in [None, Some(true), Some(false), None] {
                 let mut params = json!({"path":path});
@@ -11338,13 +11299,13 @@ Shape { geometry Box { size 2 2 2 } }",
                 }
                 session.execute(command, &params).unwrap();
                 let bytes = std::fs::read(&path).unwrap();
-                assert_eq!(solidcraft_io::read_design_geometry(&bytes).is_some(), cache != Some(false), "{command}: {cache:?}");
-                assert_eq!(solidcraft_io::read_design_thumbnail(&bytes).is_some(), cache != Some(false), "{command}: {cache:?}");
+                assert_eq!(forma_io::read_design_geometry(&bytes).is_some(), cache != Some(false), "{command}: {cache:?}");
+                assert_eq!(forma_io::read_design_thumbnail(&bytes).is_some(), cache != Some(false), "{command}: {cache:?}");
                 assert!(
                     !bytes.windows(b"cache/preview.bin".len()).any(|entry| entry == b"cache/preview.bin"),
                     "display meshes require preview: true"
                 );
-                assert_eq!(solidcraft_io::read_design(&bytes).unwrap(), *session.doc);
+                assert_eq!(forma_io::read_design(&bytes).unwrap(), *session.doc);
             }
         }
         std::fs::remove_file(&path).unwrap();
@@ -11429,8 +11390,8 @@ Shape { geometry Box { size 2 2 2 } }",
                 .map(|b| (b.name.clone(), b.body.face_count(), b.body.edge_count(), b.body.vertex_count()))
                 .collect::<Vec<_>>()
         };
-        let bytes = session.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap();
-        let path = std::env::temp_dir().join(format!("solidcraft-roundtrip-{}.solidcraft", std::process::id()));
+        let bytes = session.design_container(forma_io::DesignCompression::Fast, false, true).unwrap();
+        let path = std::env::temp_dir().join(format!("forma-roundtrip-{}.solidcraft", std::process::id()));
         std::fs::write(&path, &bytes).unwrap();
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path": path})).unwrap();
@@ -11447,12 +11408,10 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(saved_geometry(&session, &session.doc).is_some());
         assert!(world.bodies.iter().all(|b| b.cached_mesh().is_none()), "saving the model must not triangulate");
         // The save as a whole also draws the design's picture, which does mesh.
-        let bytes = session.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap();
-        assert!(solidcraft_io::read_design_geometry(&bytes).is_some());
-        assert!(
-            solidcraft_io::read_design_geometry(&session.design_container(solidcraft_io::DesignCompression::Fast, false, false).unwrap()).is_none()
-        );
-        let path = std::env::temp_dir().join(format!("solidcraft-saved-model-{}.solidcraft", std::process::id()));
+        let bytes = session.design_container(forma_io::DesignCompression::Fast, false, true).unwrap();
+        assert!(forma_io::read_design_geometry(&bytes).is_some());
+        assert!(forma_io::read_design_geometry(&session.design_container(forma_io::DesignCompression::Fast, false, false).unwrap()).is_none());
+        let path = std::env::temp_dir().join(format!("forma-saved-model-{}.solidcraft", std::process::id()));
         std::fs::write(&path, &bytes).unwrap();
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path":path})).unwrap();
@@ -11463,11 +11422,11 @@ Shape { geometry Box { size 2 2 2 } }",
         // The model of another document (a value edited in the file) is not taken: the design is
         // evaluated.
         let mut changed = (*session.doc).clone();
-        if let Some(solidcraft_doc::FeatureKind::Box { length, .. }) = changed.features.last_mut().map(|f| &mut f.kind) {
+        if let Some(forma_doc::FeatureKind::Box { length, .. }) = changed.features.last_mut().map(|f| &mut f.kind) {
             *length = "20".into();
         }
         let saved = saved_geometry(&session, &session.doc).unwrap();
-        let other = solidcraft_io::write_design_container_with_cache(&changed, solidcraft_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
+        let other = forma_io::write_design_container_with_cache(&changed, forma_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
         std::fs::write(&path, other).unwrap();
         reopened.execute("doc.open", &json!({"path":path})).unwrap();
         let measured = reopened.execute("inspect.measure", &json!({})).unwrap();
@@ -11477,7 +11436,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn mesh_import_explicit_crease_normals_are_undoable_and_survive_cached_reopen() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-mesh-normals-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-mesh-normals-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("fold.obj");
         std::fs::write(&path, "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 -0.8660254037844386 0.5\nf 1 2 3\nf 2 1 4\n").unwrap();
@@ -11496,15 +11455,15 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(session.model.state().bodies.is_empty());
         session.execute("edit.redo", &json!({})).unwrap();
         assert_eq!(normals(&session), expected);
-        let bytes = session.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap();
-        let cached = solidcraft_io::read_design_geometry(&bytes).expect("shaded mesh retains native cache");
+        let bytes = session.design_container(forma_io::DesignCompression::Fast, false, true).unwrap();
+        let cached = forma_io::read_design_geometry(&bytes).expect("shaded mesh retains native cache");
         assert!(!cached.bodies[0].body.triangle_corner_normals().unwrap().is_empty());
         let saved_path = dir.join("shaded.sc");
         std::fs::write(&saved_path, &bytes).unwrap();
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path":saved_path})).unwrap();
         assert_eq!(normals(&reopened), expected);
-        let doc = solidcraft_io::read_design(&bytes).unwrap();
+        let doc = forma_io::read_design(&bytes).unwrap();
         let cold = Session::new(doc);
         assert_eq!(normals(&cold), expected);
         std::fs::remove_dir_all(dir).unwrap();
@@ -11512,7 +11471,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn mesh_import_zero_crease_restores_legacy_flat_shading_and_survives_reopen() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-obj-flat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-obj-flat-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let vertices = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 -0.8660254037844386 0.5\n";
         let faces = "f 1 2 3\nf 2 1 4\n";
@@ -11541,7 +11500,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 .features
                 .iter()
                 .find_map(|f| match &f.kind {
-                    solidcraft_doc::FeatureKind::MeshImport { meshes, .. } => Some(meshes),
+                    forma_doc::FeatureKind::MeshImport { meshes, .. } => Some(meshes),
                     _ => None,
                 })
                 .unwrap();
@@ -11550,15 +11509,15 @@ Shape { geometry Box { size 2 2 2 } }",
             assert!(session.model.state().bodies.is_empty());
             session.execute("edit.redo", &json!({})).unwrap();
             assert_eq!(display(&session), expected);
-            let bytes = session.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap();
-            let cached = solidcraft_io::read_design_geometry(&bytes).unwrap();
+            let bytes = session.design_container(forma_io::DesignCompression::Fast, false, true).unwrap();
+            let cached = forma_io::read_design_geometry(&bytes).unwrap();
             assert!(cached.bodies[0].body.triangle_corner_normals().unwrap().is_empty());
             let saved_path = dir.join(format!("{name}.sc"));
             std::fs::write(&saved_path, &bytes).unwrap();
             let mut reopened = Session::default();
             reopened.execute("doc.open", &json!({"path":saved_path})).unwrap();
             assert_eq!(display(&reopened), expected);
-            let cold = Session::new(solidcraft_io::read_design(&bytes).unwrap());
+            let cold = Session::new(forma_io::read_design(&bytes).unwrap());
             assert_eq!(display(&cold), expected);
         }
         std::fs::remove_dir_all(dir).unwrap();
@@ -11572,7 +11531,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// through would pair A (0, 0, 0) with D (2, 0, 0) instead of E (2, 1, 0) (#26924).
     #[test]
     fn mesh_data_pairs_each_fan_diagonal_with_the_vertices_it_names() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-obj-fan-diagonals-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-obj-fan-diagonals-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let obj = dir.join("fan.obj");
         std::fs::write(&obj, "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 2 0 0\nv 2 1 0\nv 3 0 0\nf 1 2 3\nf 1 4 5 6\n").unwrap();
@@ -11599,15 +11558,15 @@ Shape { geometry Box { size 2 2 2 } }",
     #[test]
     fn a_model_saved_with_the_heal_preference_one_way_is_not_reused_the_other_way() {
         let saved_with = |on: bool| {
-            let _pref = solidcraft_kernel::heal_preference_for_tests(on);
+            let _pref = forma_kernel::heal_preference_for_tests(on);
             let mut s = Session::new(Document::new("Heal preference"));
             s.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
             assert_eq!(s.model.heals(), on, "the model keeps the setting it was evaluated with");
             let (saved, _) = s.model.saved_now(&s.doc).unwrap();
             (s.doc.clone(), saved)
         };
-        let adopted = |doc: &std::sync::Arc<Document>, saved: &solidcraft_doc::SavedModel, on: bool| {
-            let _pref = solidcraft_kernel::heal_preference_for_tests(on);
+        let adopted = |doc: &std::sync::Arc<Document>, saved: &forma_doc::SavedModel, on: bool| {
+            let _pref = forma_kernel::heal_preference_for_tests(on);
             Session::saved_model(doc, Some(saved)).map(|m| m.heals())
         };
         let (off_doc, off) = saved_with(false);
@@ -11619,7 +11578,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
         let options = step_options(&json!({}), "file.open").unwrap();
         let key = |on: bool| {
-            let _pref = solidcraft_kernel::heal_preference_for_tests(on);
+            let _pref = forma_kernel::heal_preference_for_tests(on);
             import_key_options(&options)
         };
         assert!(key(true).get("tolerance_heal").is_none(), "on: the key as before the preference");
@@ -11632,7 +11591,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// too, was evaluated again on opening.
     #[test]
     fn a_design_with_a_mesh_body_keeps_its_saved_model() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-mesh-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-mesh-cache-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let stl = dir.join("tetra.stl");
         let facets = [
@@ -11657,8 +11616,8 @@ Shape { geometry Box { size 2 2 2 } }",
         session.execute("file.insert_mesh", &json!({"path": stl})).unwrap();
         let triangles = |s: &Session| s.model.state().bodies.iter().filter_map(|b| b.body.triangle_mesh().map(|(_, t)| t.len())).collect::<Vec<_>>();
         assert_eq!(triangles(&session), [4], "one mesh body");
-        let bytes = session.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap();
-        assert!(solidcraft_io::read_design_geometry(&bytes).is_some(), "the model is saved with the mesh body");
+        let bytes = session.design_container(forma_io::DesignCompression::Fast, false, true).unwrap();
+        assert!(forma_io::read_design_geometry(&bytes).is_some(), "the model is saved with the mesh body");
         let path = dir.join("boxes-mesh.solidcraft");
         std::fs::write(&path, &bytes).unwrap();
         let mut reopened = Session::default();
@@ -11706,8 +11665,8 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(per_feature * 2 < sheet, "each later feature adds {per_feature} bytes, the sheet is {sheet}");
         // Taken from the file as saved: the sheet is the one evaluated.
         let sheets = many.model.state().surface_sheets.clone();
-        let path = std::env::temp_dir().join(format!("solidcraft-sheet-cache-{}.solidcraft", std::process::id()));
-        std::fs::write(&path, many.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap()).unwrap();
+        let path = std::env::temp_dir().join(format!("forma-sheet-cache-{}.solidcraft", std::process::id()));
+        std::fs::write(&path, many.design_container(forma_io::DesignCompression::Fast, false, true).unwrap()).unwrap();
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path":path})).unwrap();
         assert!(reopened.model.results.iter().zip(&many.model.results).all(|(a, b)| a.ms == b.ms), "taken from the file, not evaluated");
@@ -11731,8 +11690,8 @@ Shape { geometry Box { size 2 2 2 } }",
         run(&mut s, "sheet.perforate", json!({"diameter":"1","pitch":"1.5","margin":"1"}));
         let sheets = s.model.state().surface_sheets.clone();
         assert_eq!(sheets.iter().map(|sheet| sheet.perforations.len()).sum::<usize>(), 1, "one perforation field");
-        let path = std::env::temp_dir().join(format!("solidcraft-perforated-cache-{}.solidcraft", std::process::id()));
-        std::fs::write(&path, s.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap()).unwrap();
+        let path = std::env::temp_dir().join(format!("forma-perforated-cache-{}.solidcraft", std::process::id()));
+        std::fs::write(&path, s.design_container(forma_io::DesignCompression::Fast, false, true).unwrap()).unwrap();
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path":path})).unwrap();
         std::fs::remove_file(path).unwrap();
@@ -11779,8 +11738,8 @@ Shape { geometry Box { size 2 2 2 } }",
             2 + 10,
             "the last sketch, its extrude and every box share one set"
         );
-        let path = std::env::temp_dir().join(format!("solidcraft-sketch-key-cache-{}.solidcraft", std::process::id()));
-        let bytes = solidcraft_io::write_design_container_with_cache(&s.doc, solidcraft_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
+        let path = std::env::temp_dir().join(format!("forma-sketch-key-cache-{}.solidcraft", std::process::id()));
+        let bytes = forma_io::write_design_container_with_cache(&s.doc, forma_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
         std::fs::write(&path, bytes).unwrap();
         let mut reopened = Session::default();
         reopened.execute("doc.open", &json!({"path": path})).unwrap();
@@ -11832,15 +11791,15 @@ Shape { geometry Box { size 2 2 2 } }",
             assert_eq!(Value::Array(named), serde_json::to_value(&r.state.threads).unwrap(), "{}: its own markings", r.name);
         }
         // Opened from the file as saved: nothing evaluated, every state as evaluated.
-        let bytes = solidcraft_io::write_design_container_with_cache(&s.doc, solidcraft_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
-        let kept = solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().geometry().unwrap();
-        let reopened = Session::opened(solidcraft_io::read_design(&bytes).unwrap(), Some(&kept));
+        let bytes = forma_io::write_design_container_with_cache(&s.doc, forma_io::DesignCompression::Fast, None, Some(&saved)).unwrap();
+        let kept = forma_io::DesignContainerReader::new(std::io::Cursor::new(&bytes)).unwrap().geometry().unwrap();
+        let reopened = Session::opened(forma_io::read_design(&bytes).unwrap(), Some(&kept));
         assert_eq!(reopened.model.last_recomputed, 0, "taken from the file, not evaluated");
         assert_eq!(reopened.model.results.len(), s.model.results.len());
         for (a, b) in reopened.model.results.iter().zip(&s.model.results) {
             assert_eq!(a.ms, b.ms, "{}: taken from the file", b.name);
             assert_eq!(serde_json::to_string(&a.state.threads).unwrap(), serde_json::to_string(&b.state.threads).unwrap(), "{}", b.name);
-            let names = |r: &solidcraft_doc::FeatureResult| r.state.bodies.iter().map(|b| (b.name.clone(), b.feature)).collect::<Vec<_>>();
+            let names = |r: &forma_doc::FeatureResult| r.state.bodies.iter().map(|b| (b.name.clone(), b.feature)).collect::<Vec<_>>();
             assert_eq!(names(a), names(b), "{}", b.name);
         }
     }
@@ -11853,13 +11812,13 @@ Shape { geometry Box { size 2 2 2 } }",
         s.execute("solid.cylinder", &json!({"radius":3,"height":6,"base":[0,0,0]})).unwrap();
         s.execute("solid.thread", &json!({"face":[3,0,2],"designation":"M6","length":4})).unwrap();
         let saved = saved_geometry(&s, &s.doc).unwrap();
-        assert!(solidcraft_doc::Model::adopt(&s.doc, &saved).is_ok());
-        let mut hostile = solidcraft_doc::SavedModel { records: saved.records.clone(), bodies: saved.bodies.clone() };
+        assert!(forma_doc::Model::adopt(&s.doc, &saved).is_ok());
+        let mut hostile = forma_doc::SavedModel { records: saved.records.clone(), bodies: saved.bodies.clone() };
         hostile.records["threads"][0]["designation"] = json!("M".repeat(1 << 20));
         let repeated: Vec<Value> = (0..4000).map(|_| json!([0, 1])).collect();
         let last = hostile.records["states"].as_array().unwrap().len() - 1;
         hostile.records["states"][last]["threads"] = Value::Array(repeated);
-        assert!(solidcraft_doc::Model::adopt(&s.doc, &hostile).is_err());
+        assert!(forma_doc::Model::adopt(&s.doc, &hostile).is_err());
     }
 
     /// A saved model whose states name one large sheet made from surfaces over and over is refused,
@@ -11874,16 +11833,16 @@ Shape { geometry Box { size 2 2 2 } }",
         s.execute("sketch.finish", &json!({})).unwrap();
         s.execute("sheet.flange", &json!({"sketch": "Base"})).unwrap();
         let saved = saved_geometry(&s, &s.doc).unwrap();
-        assert!(solidcraft_doc::Model::adopt(&s.doc, &saved).is_ok());
+        assert!(forma_doc::Model::adopt(&s.doc, &saved).is_ok());
         // A large sheet listed where it is held reads back.
-        let mut large = solidcraft_doc::SavedModel { records: saved.records.clone(), bodies: saved.bodies.clone() };
+        let mut large = forma_doc::SavedModel { records: saved.records.clone(), bodies: saved.bodies.clone() };
         large.records["surface_sheets"][0]["body"] = json!("S".repeat(1 << 20));
-        assert!(solidcraft_doc::Model::adopt(&s.doc, &large).is_ok());
+        assert!(forma_doc::Model::adopt(&s.doc, &large).is_ok());
         // Listed 4,000 times in one state, it is refused before any copy is made.
         let mut hostile = large;
         let last = hostile.records["states"].as_array().unwrap().len() - 1;
         hostile.records["states"][last]["surface_sheets"] = Value::Array(vec![json!(0); 4000]);
-        assert!(solidcraft_doc::Model::adopt(&s.doc, &hostile).is_err());
+        assert!(forma_doc::Model::adopt(&s.doc, &hostile).is_err());
     }
 
     /// A saved model whose state holds a sheet of the flat model (one saved before every sheet was
@@ -11900,22 +11859,25 @@ Shape { geometry Box { size 2 2 2 } }",
         s.execute("sheet.flange", &json!({"sketch": "Base"})).unwrap();
         let saved = saved_geometry(&s, &s.doc).unwrap();
         let last = saved.records["states"].as_array().unwrap().len() - 1;
-        let mut empty = solidcraft_doc::SavedModel { records: saved.records.clone(), bodies: saved.bodies.clone() };
+        let mut empty = forma_doc::SavedModel { records: saved.records.clone(), bodies: saved.bodies.clone() };
         empty.records["sheets"] = json!([]);
         empty.records["states"][last]["sheets"] = json!([]);
-        assert!(solidcraft_doc::Model::adopt(&s.doc, &empty).is_ok());
+        assert!(forma_doc::Model::adopt(&s.doc, &empty).is_ok());
         let mut flat = empty;
         flat.records["sheets"] = json!([{}]);
         flat.records["states"][last]["sheets"] = json!([0]);
-        assert!(solidcraft_doc::Model::adopt(&s.doc, &flat).is_err());
+        assert!(forma_doc::Model::adopt(&s.doc, &flat).is_err());
     }
 
     #[test]
     #[ignore = "manual native cache save benchmark; generate issue303-step.json first"]
     fn benchmark_native_cache_save() {
         let target = std::env::var_os("CARGO_TARGET_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| std::path::PathBuf::from("target"));
-        let input = std::env::var_os("SOLIDCRAFT_BENCH_FILE").map(std::path::PathBuf::from).unwrap_or_else(|| target.join("issue303-step.json"));
-        let mut session = Session::new(solidcraft_io::read_design(&std::fs::read(input).unwrap()).unwrap());
+        let input = std::env::var_os("FORMA_BENCH_FILE")
+            .or_else(|| std::env::var_os("SOLIDCRAFT_BENCH_FILE"))
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| target.join("issue303-step.json"));
+        let mut session = Session::new(forma_io::read_design(&std::fs::read(input).unwrap()).unwrap());
         for body in &session.world_state().unwrap().bodies {
             body.mesh();
         }
@@ -11933,8 +11895,8 @@ Shape { geometry Box { size 2 2 2 } }",
         for (i, times) in samples.iter_mut().enumerate() {
             times.sort_by(f64::total_cmp);
             let bytes = std::fs::read(target.join(format!("issue303-native-{i}.solidcraft"))).unwrap();
-            assert_eq!(solidcraft_io::read_design(&bytes).unwrap(), *session.doc);
-            assert_eq!(solidcraft_io::read_design_geometry(&bytes).is_some(), modes[i].1);
+            assert_eq!(forma_io::read_design(&bytes).unwrap(), *session.doc);
+            assert_eq!(forma_io::read_design_geometry(&bytes).is_some(), modes[i].1);
             eprintln!("native_save mode={i} median_ms={:.3} bytes={}", times[4], bytes.len());
         }
     }
@@ -11943,7 +11905,7 @@ Shape { geometry Box { size 2 2 2 } }",
     #[ignore = "manual fresh-process opening benchmark; one encoding per process"]
     fn benchmark_native_cache_open() {
         let target = std::env::var_os("CARGO_TARGET_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| std::path::PathBuf::from("target"));
-        let mode = std::env::var("SOLIDCRAFT_BENCH_ENCODING").unwrap_or_else(|_| "2".into());
+        let mode = std::env::var("FORMA_BENCH_ENCODING").or_else(|_| std::env::var("SOLIDCRAFT_BENCH_ENCODING")).unwrap_or_else(|_| "2".into());
         let path = target.join(format!("issue303-native-{mode}.solidcraft"));
         let display = std::sync::Arc::new(std::sync::Mutex::new(None));
         let notify = display.clone();
@@ -11971,7 +11933,7 @@ Shape { geometry Box { size 2 2 2 } }",
     }
 
     fn name_dir(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("solidcraft-name-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-name-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -11987,7 +11949,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert_eq!(r["name"], "bracket");
         assert_eq!(s.doc.name, "bracket");
         assert!(!s.is_dirty(), "taking the file's name is part of the save");
-        assert_eq!(solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap().name, "bracket");
+        assert_eq!(forma_io::read_design(&std::fs::read(&path).unwrap()).unwrap().name, "bracket");
         // Undoing the box does not bring the old name back.
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(s.doc.name, "bracket");
@@ -12042,7 +12004,7 @@ Shape { geometry Box { size 2 2 2 } }",
             let path = dir.join(format!("block.{ext}"));
             s.execute("file.save_as", &json!({"path":path})).unwrap();
             let bytes = std::fs::read(&path).unwrap();
-            assert!(solidcraft_io::read_design(&bytes).is_ok(), ".{ext} holds a design container");
+            assert!(forma_io::read_design(&bytes).is_ok(), ".{ext} holds a design container");
             let mut opened = Session::default();
             let r = opened.execute("doc.open", &json!({"path":path})).unwrap();
             assert_eq!((r["path"].as_str(), opened.doc.features.len()), (path.to_str(), s.doc.features.len()), ".{ext}");
@@ -12082,7 +12044,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let links: Vec<String> = opened.doc.links.values().map(|l| l.path.clone()).collect();
         assert_eq!(links.len(), 1, "{links:?}");
         assert!(links[0].ends_with("bracket.scprt"), "{links:?}");
-        let saved = solidcraft_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
+        let saved = forma_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
         assert_eq!(saved.links.values().map(|l| l.path.as_str()).collect::<Vec<_>>(), ["bracket.scprt"], "kept relative to the assembly's folder");
         let world = opened.world_state().unwrap();
         assert_eq!(world.bodies.len(), 1, "the part's body");
@@ -12145,7 +12107,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
     /// #4907: after Save As the open design *is* the new file — tab, browser and the name stored
     /// in the file — whenever its name didn't come from its current file: a sample's name, or a
-    /// file renamed outside SolidCraft or named by someone else. A plain Save never renames.
+    /// file renamed outside FORMA or named by someone else. A plain Save never renames.
     #[test]
     fn save_as_names_a_borrowed_name_after_the_new_file() {
         let dir = name_dir("borrowed");
@@ -12158,7 +12120,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert_eq!(r["name"], "Bracket v2");
         assert_eq!(s.doc.name, "Bracket v2");
         assert!(!s.is_dirty(), "taking the new file's name is part of the save");
-        assert_eq!(solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap().name, "Bracket v2");
+        assert_eq!(forma_io::read_design(&std::fs::read(&path).unwrap()).unwrap().name, "Bracket v2");
         // Undoing the box does not bring the sample's name back.
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(s.doc.name, "Bracket v2");
@@ -12170,7 +12132,7 @@ Shape { geometry Box { size 2 2 2 } }",
         // version before #1710): Save As names the design after the new file, while a plain
         // Save to the file it has leaves the name alone.
         let odd = dir.join("renamed.solidcraft");
-        std::fs::write(&odd, solidcraft_io::write_design(&Document::new("Sample Plate")).unwrap()).unwrap();
+        std::fs::write(&odd, forma_io::write_design(&Document::new("Sample Plate")).unwrap()).unwrap();
         let mut s = Session::default();
         s.execute("doc.open", &json!({"path":odd})).unwrap();
         assert_eq!(s.doc.name, "Sample Plate");
@@ -12186,7 +12148,7 @@ Shape { geometry Box { size 2 2 2 } }",
         let dir = name_dir("open");
         for (stored, file) in [("Untitled", "hinge.solidcraft"), ("", "spacer.json")] {
             let path = dir.join(file);
-            let bytes = solidcraft_io::write_design(&Document::new(stored)).unwrap();
+            let bytes = forma_io::write_design(&Document::new(stored)).unwrap();
             std::fs::write(&path, bytes).unwrap();
             let mut s = Session::default();
             let r = s.execute("doc.open", &json!({"path":path})).unwrap();
@@ -12202,7 +12164,7 @@ Shape { geometry Box { size 2 2 2 } }",
     fn open_takes_a_tab_place_and_refuses_anything_but_a_whole_number() {
         let dir = name_dir("open-tab");
         let path = dir.join("bracket.solidcraft");
-        std::fs::write(&path, solidcraft_io::write_design(&Document::new("Bracket")).unwrap()).unwrap();
+        std::fs::write(&path, forma_io::write_design(&Document::new("Bracket")).unwrap()).unwrap();
         // Headless there are no tabs: the place is checked and the design opens as without it.
         for tab in [json!(0), json!(3), json!(u64::MAX), Value::Null] {
             let mut s = Session::default();
@@ -12221,7 +12183,7 @@ Shape { geometry Box { size 2 2 2 } }",
 
     #[test]
     fn design_save_formats_reopen_and_preserve_atomic_backups() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-container-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-container-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let packaged = dir.join("design.solidcraft");
         let plain = dir.join("design.json");
@@ -12230,7 +12192,7 @@ Shape { geometry Box { size 2 2 2 } }",
         session.execute("solid.box", &json!({"length":10,"width":20,"height":30})).unwrap();
         session.execute("file.save_as", &json!({"path":packaged})).unwrap();
         let original = std::fs::read(&packaged).unwrap();
-        assert!(solidcraft_io::is_design_container(&original));
+        assert!(forma_io::is_design_container(&original));
         session.execute("file.save_as", &json!({"path":plain})).unwrap();
         assert!(std::fs::read_to_string(&plain).unwrap().contains("solidcraft/"));
         let path = session.path.clone();
@@ -12245,7 +12207,7 @@ Shape { geometry Box { size 2 2 2 } }",
             assert!((measure["bodies"][0]["volume_mm3"].as_f64().unwrap() - 6000.0).abs() < 1e-6);
         }
         session.execute("file.save", &json!({"path":packaged})).unwrap();
-        assert_eq!(std::fs::read(solidcraft_io::backup_path(&packaged)).unwrap(), original);
+        assert_eq!(std::fs::read(forma_io::backup_path(&packaged)).unwrap(), original);
         let before = std::fs::read(&packaged).unwrap();
         assert!(session.execute("file.save", &json!({"path":packaged,"format":"invalid"})).is_err());
         assert_eq!(std::fs::read(&packaged).unwrap(), before);
@@ -12257,9 +12219,9 @@ Shape { geometry Box { size 2 2 2 } }",
     /// A watched open reports the timeline's progress; cancelled, it skips the rebuild.
     #[test]
     fn watched_open_reports_progress_and_stops_when_cancelled() {
-        use solidcraft_doc::progress::{Progress, watch};
+        use forma_doc::progress::{Progress, watch};
         use std::sync::Arc;
-        let dir = std::env::temp_dir().join(format!("solidcraft-watched-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-watched-open-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("three.solidcraft").to_string_lossy().to_string();
         let mut s = Session::default();
@@ -12290,7 +12252,7 @@ Shape { geometry Box { size 2 2 2 } }",
         assert_eq!(saved["warnings"][0], notice);
         let bytes = std::fs::read(&path).unwrap();
         assert!(!DesignContainerReader::new(Cursor::new(bytes.as_slice())).unwrap().has_model_cache());
-        assert_eq!(solidcraft_io::read_design(&bytes).unwrap().to_json(), stopped.doc.to_json());
+        assert_eq!(forma_io::read_design(&bytes).unwrap().to_json(), stopped.doc.to_json());
         assert!(stopped.model.results.iter().all(|r| r.skipped), "saving must not rebuild the cancelled model");
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -12302,10 +12264,10 @@ Shape { geometry Box { size 2 2 2 } }",
     #[test]
     fn a_design_opened_a_feature_at_a_time_is_the_one_doc_open_opens() {
         use super::open_steps::OpenSteps;
-        let dir = std::env::temp_dir().join(format!("solidcraft-open-steps-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-open-steps-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("steps.sc").to_string_lossy().to_string();
-        let step = solidcraft_kernel::STEP_CYLINDER_SEAM_PATH;
+        let step = forma_kernel::STEP_CYLINDER_SEAM_PATH;
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":10,"width":10,"height":10})).unwrap();
         s.execute("file.insert_step", &json!({"path": step})).unwrap();
@@ -12371,8 +12333,8 @@ Shape { geometry Box { size 2 2 2 } }",
     #[test]
     fn a_design_opened_a_feature_at_a_time_is_checked_under_the_sessions_mode() {
         use super::open_steps::OpenSteps;
-        use solidcraft_kernel::Validation;
-        let dir = std::env::temp_dir().join(format!("solidcraft-open-steps-mode-{}", std::process::id()));
+        use forma_kernel::Validation;
+        let dir = std::env::temp_dir().join(format!("forma-open-steps-mode-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("steps.sc").to_string_lossy().to_string();
         let mut s = Session::default();
@@ -12419,7 +12381,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// so the registry and the commands can't drift apart.
     #[test]
     fn registry_options_name_documented_command_parameters() {
-        use solidcraft_io::formats;
+        use forma_io::formats;
         let params_of = |id: &str| crate::find_command(id).map(|c| c.params).unwrap_or_else(|| panic!("registry names unknown command {id}"));
         for f in formats::FORMATS {
             if let Some(import) = &f.import {
@@ -12463,7 +12425,7 @@ Shape { geometry Box { size 2 2 2 } }",
             entries: std::sync::Mutex<std::collections::HashMap<String, Vec<u8>>>,
             hits: AtomicUsize,
         }
-        impl solidcraft_kernel::ImportStore for Kept {
+        impl forma_kernel::ImportStore for Kept {
             fn identity(&self) -> &str {
                 "engine tests"
             }
@@ -12478,7 +12440,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 self.entries.lock().unwrap().insert(key.to_owned(), bytes.to_vec());
             }
         }
-        let dir = std::env::temp_dir().join(format!("solidcraft-kept-step-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-kept-step-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // A design whose one feature imports a block `length` long and a post, saved without a model cache.
         let design = |length: f64| {
@@ -12489,16 +12451,16 @@ Shape { geometry Box { size 2 2 2 } }",
             part.execute("file.export", &json!({"path": step})).unwrap();
             let bytes = std::fs::read(&step).unwrap();
             let mut doc = Document::new("Holder");
-            doc.add_feature(solidcraft_io::step_import_feature(&bytes, "part.step").unwrap().kind, None).unwrap();
+            doc.add_feature(forma_io::step_import_feature(&bytes, "part.step").unwrap().kind, None).unwrap();
             let path = dir.join(format!("holder-{length}.solidcraft"));
-            std::fs::write(&path, solidcraft_io::write_design_container(&doc).unwrap()).unwrap();
-            solidcraft_kernel::forget_recent_step_imports();
+            std::fs::write(&path, forma_io::write_design_container(&doc).unwrap()).unwrap();
+            forma_kernel::forget_recent_step_imports();
             path
         };
         let store = std::sync::Arc::new(Kept::default());
         let open = |path: &std::path::Path| {
             let mut s = Session::default();
-            solidcraft_kernel::with_import_store(store.clone(), || s.execute("doc.open", &json!({"path": path}))).unwrap();
+            forma_kernel::with_import_store(store.clone(), || s.execute("doc.open", &json!({"path": path}))).unwrap();
             s
         };
         let bodies = |s: &Session| -> Vec<(String, String, Vec<String>)> {
@@ -12507,7 +12469,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 .iter()
                 .map(|b| {
                     let brep = format!("{:x}", sha2::Sha256::digest(format!("{:?}", b.body.record()).as_bytes()));
-                    (b.name.clone(), brep, solidcraft_doc::naming::face_names(b).to_vec())
+                    (b.name.clone(), brep, forma_doc::naming::face_names(b).to_vec())
                 })
                 .collect()
         };
@@ -12523,13 +12485,13 @@ Shape { geometry Box { size 2 2 2 } }",
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
         drop(first);
-        solidcraft_kernel::forget_recent_step_imports();
+        forma_kernel::forget_recent_step_imports();
         let again = open(&holder);
         assert_eq!(store.hits.load(Ordering::SeqCst), 1, "opened from the kept import");
         assert_eq!(bodies(&again), read, "the same bodies, names and face names");
         assert!(!again.model.checking_imports(), "no check is left to run");
         drop(again);
-        solidcraft_kernel::forget_recent_step_imports();
+        forma_kernel::forget_recent_step_imports();
         // Other STEP bytes (a longer block) are read, not found.
         let longer = open(&design(41.0));
         assert_eq!(store.hits.load(Ordering::SeqCst), 1, "changed bytes are imported again");
@@ -12548,10 +12510,10 @@ Shape { geometry Box { size 2 2 2 } }",
         use std::sync::atomic::{AtomicUsize, Ordering};
 
         struct CountingStore {
-            inner: std::sync::Arc<dyn solidcraft_kernel::ImportStore>,
+            inner: std::sync::Arc<dyn forma_kernel::ImportStore>,
             hits: AtomicUsize,
         }
-        impl solidcraft_kernel::ImportStore for CountingStore {
+        impl forma_kernel::ImportStore for CountingStore {
             fn identity(&self) -> &str {
                 self.inner.identity()
             }
@@ -12567,7 +12529,7 @@ Shape { geometry Box { size 2 2 2 } }",
             }
         }
 
-        let dir = std::env::temp_dir().join(format!("solidcraft-step-cache-22667-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-step-cache-22667-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let cache_dir = dir.join("cache");
         std::fs::create_dir_all(&cache_dir).unwrap();
@@ -12584,12 +12546,12 @@ Shape { geometry Box { size 2 2 2 } }",
 
         // Build a second `.solidcraft` design holding the exact same STEP text (no model cache).
         let mut embedded_doc = Document::new("SecondDesign");
-        embedded_doc.add_feature(solidcraft_io::step_import_feature(&step_bytes, "embedded.step").unwrap().kind, None).unwrap();
+        embedded_doc.add_feature(forma_io::step_import_feature(&step_bytes, "embedded.step").unwrap().kind, None).unwrap();
         let embedded_path = dir.join("second-design.solidcraft");
-        std::fs::write(&embedded_path, solidcraft_io::write_design_container(&embedded_doc).unwrap()).unwrap();
-        solidcraft_kernel::forget_recent_step_imports();
+        std::fs::write(&embedded_path, forma_io::write_design_container(&embedded_doc).unwrap()).unwrap();
+        forma_kernel::forget_recent_step_imports();
 
-        let cache = solidcraft_io::ImportCache::new(cache_dir.clone());
+        let cache = forma_io::ImportCache::new(cache_dir.clone());
         let store =
             std::sync::Arc::new(CountingStore { inner: cache.step_store().expect("test build trusts step import store"), hits: AtomicUsize::new(0) });
 
@@ -12599,7 +12561,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 checks.wait();
             }
             s.model.settle_import_checks();
-            solidcraft_kernel::wait_for_kept_imports();
+            forma_kernel::wait_for_kept_imports();
         };
 
         let snapshot = |s: &Session| -> (Vec<(String, [u64; 5], [u64; 6])>, Vec<Option<String>>) {
@@ -12609,7 +12571,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 .iter()
                 .map(|b| {
                     let brep = format!("{:x}", sha2::Sha256::digest(format!("{:?}", b.body.record()).as_bytes()));
-                    let m = solidcraft_kernel::measure_mass(&b.body).unwrap();
+                    let m = forma_kernel::measure_mass(&b.body).unwrap();
                     let bb = b.body.exact_bounds().unwrap();
                     (
                         brep,
@@ -12624,17 +12586,17 @@ Shape { geometry Box { size 2 2 2 } }",
 
         // 1. Cold miss: `file.insert_step` populates the disk cache.
         let mut s1 = Session::default();
-        solidcraft_kernel::with_import_store(store.clone(), || s1.execute("file.insert_step", &json!({"path": step_a}))).unwrap();
+        forma_kernel::with_import_store(store.clone(), || s1.execute("file.insert_step", &json!({"path": step_a}))).unwrap();
         assert_eq!(store.hits.load(Ordering::SeqCst), 0, "cold insert must miss");
         settle_and_wait(&mut s1);
         let cold = snapshot(&s1);
         assert_eq!(cold.0.len(), 2);
         drop(s1);
-        solidcraft_kernel::forget_recent_step_imports();
+        forma_kernel::forget_recent_step_imports();
 
         // 2. Warm hit across a fresh Session + second `.solidcraft` design holding the same STEP text.
         let mut s2 = Session::default();
-        solidcraft_kernel::with_import_store(store.clone(), || s2.execute("doc.open", &json!({"path": embedded_path}))).unwrap();
+        forma_kernel::with_import_store(store.clone(), || s2.execute("doc.open", &json!({"path": embedded_path}))).unwrap();
         assert_eq!(store.hits.load(Ordering::SeqCst), 1, "second design must reuse cached STEP import");
         assert!(!s2.model.checking_imports());
         for b in &s2.model.state().bodies {
@@ -12643,11 +12605,11 @@ Shape { geometry Box { size 2 2 2 } }",
         }
         assert_eq!(snapshot(&s2), cold, "second design bodies, bounds, mass and warnings must be bit-identical");
         drop(s2);
-        solidcraft_kernel::forget_recent_step_imports();
+        forma_kernel::forget_recent_step_imports();
 
         // 3. Warm hit across a fresh Session + `file.insert_step` from a different path/filename.
         let mut s3 = Session::default();
-        solidcraft_kernel::with_import_store(store.clone(), || s3.execute("file.insert_step", &json!({"path": step_b}))).unwrap();
+        forma_kernel::with_import_store(store.clone(), || s3.execute("file.insert_step", &json!({"path": step_b}))).unwrap();
         assert_eq!(store.hits.load(Ordering::SeqCst), 2, "different path with identical STEP bytes must reuse cache");
         for b in &s3.model.state().bodies {
             assert!(b.body.has_cached_mass(), "warm body from alias path must arrive with cached mass properties");
@@ -12659,11 +12621,11 @@ Shape { geometry Box { size 2 2 2 } }",
         let asm_path = dir.join("linked-asm.solidcraft");
         s3.execute("file.save", &json!({"path": asm_path, "linked_bodies": false})).unwrap();
         drop(s3);
-        solidcraft_kernel::forget_recent_step_imports();
+        forma_kernel::forget_recent_step_imports();
 
         let mut s4 = Session::default();
         let hits_before_link = store.hits.load(Ordering::SeqCst);
-        solidcraft_kernel::with_import_store(store.clone(), || s4.execute("doc.open", &json!({"path": asm_path}))).unwrap();
+        forma_kernel::with_import_store(store.clone(), || s4.execute("doc.open", &json!({"path": asm_path}))).unwrap();
         assert!(store.hits.load(Ordering::SeqCst) > hits_before_link, "linked STEP component must reuse cached import");
         for b in &s4.model.state().bodies {
             assert!(b.body.has_cached_mass(), "warm linked STEP body must arrive with cached mass properties");
@@ -12671,7 +12633,7 @@ Shape { geometry Box { size 2 2 2 } }",
         }
         assert_eq!(snapshot(&s4), cold);
         drop(s4);
-        solidcraft_kernel::forget_recent_step_imports();
+        forma_kernel::forget_recent_step_imports();
 
         // 5. Corrupt disk entry safely falls back to a fresh import.
         let mut corrupted = 0usize;
@@ -12684,7 +12646,7 @@ Shape { geometry Box { size 2 2 2 } }",
         }
         assert_eq!(corrupted, 1, "expected one .step-import entry on disk");
         let mut s5 = Session::default();
-        solidcraft_kernel::with_import_store(store.clone(), || s5.execute("doc.open", &json!({"path": embedded_path}))).unwrap();
+        forma_kernel::with_import_store(store.clone(), || s5.execute("doc.open", &json!({"path": embedded_path}))).unwrap();
         settle_and_wait(&mut s5);
         assert_eq!(snapshot(&s5), cold, "corrupt entry must fall back to bit-identical fresh import");
         drop(s5);
@@ -12701,19 +12663,19 @@ Shape { geometry Box { size 2 2 2 } }",
         use sha2::Digest as _;
         use std::time::Instant;
 
-        let dir = std::env::temp_dir().join(format!("solidcraft-step-bench-22667-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-step-bench-22667-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let cache_dir = dir.join("cache");
         std::fs::create_dir_all(&cache_dir).unwrap();
 
-        let step_bytes = solidcraft_kernel::STEP_PLATE_100_HOLES.as_bytes();
+        let step_bytes = forma_kernel::STEP_PLATE_100_HOLES.as_bytes();
         let mut doc = Document::new("Plate100Holes");
-        doc.add_feature(solidcraft_io::step_import_feature(step_bytes, "plate_100_holes.step").unwrap().kind, None).unwrap();
+        doc.add_feature(forma_io::step_import_feature(step_bytes, "plate_100_holes.step").unwrap().kind, None).unwrap();
         let design_path = dir.join("plate_100_holes.solidcraft");
-        std::fs::write(&design_path, solidcraft_io::write_design_container(&doc).unwrap()).unwrap();
-        solidcraft_kernel::forget_recent_step_imports();
+        std::fs::write(&design_path, forma_io::write_design_container(&doc).unwrap()).unwrap();
+        forma_kernel::forget_recent_step_imports();
 
-        let cache = solidcraft_io::ImportCache::new(cache_dir);
+        let cache = forma_io::ImportCache::new(cache_dir);
         let store = cache.step_store().expect("test build trusts step import store");
 
         let measure_all = |s: &Session| -> (usize, Vec<([u64; 5], [u64; 6])>) {
@@ -12725,7 +12687,7 @@ Shape { geometry Box { size 2 2 2 } }",
                 .map(|b| {
                     faces += b.body.face_count();
                     let bb = b.body.exact_bounds().unwrap();
-                    let m = solidcraft_kernel::measure_mass(&b.body).unwrap();
+                    let m = forma_kernel::measure_mass(&b.body).unwrap();
                     (
                         [m.volume.to_bits(), m.area.to_bits(), m.centroid.x.to_bits(), m.centroid.y.to_bits(), m.centroid.z.to_bits()],
                         [bb.min.x.to_bits(), bb.min.y.to_bits(), bb.min.z.to_bits(), bb.max.x.to_bits(), bb.max.y.to_bits(), bb.max.z.to_bits()],
@@ -12735,18 +12697,13 @@ Shape { geometry Box { size 2 2 2 } }",
             (faces, data)
         };
         let brep_hashes = |s: &Session| -> Vec<String> {
-            s.model
-                .state()
-                .bodies
-                .iter()
-                .map(|b| format!("{:x}", sha2::Sha256::digest(solidcraft_kernel::encode_native_body(&b.body).unwrap())))
-                .collect()
+            s.model.state().bodies.iter().map(|b| format!("{:x}", sha2::Sha256::digest(forma_kernel::encode_native_body(&b.body).unwrap()))).collect()
         };
 
         // Cold (A): empty cache -> full STEP import + exact_bounds + measure_mass.
         let t0 = Instant::now();
         let mut cold_session = Session::default();
-        solidcraft_kernel::with_import_store(store.clone(), || cold_session.execute("doc.open", &json!({"path": design_path}))).unwrap();
+        forma_kernel::with_import_store(store.clone(), || cold_session.execute("doc.open", &json!({"path": design_path}))).unwrap();
         let (faces, cold_data) = measure_all(&cold_session);
         let cold_ms = t0.elapsed().as_secs_f64() * 1000.0;
         let cold_breps = brep_hashes(&cold_session);
@@ -12756,14 +12713,14 @@ Shape { geometry Box { size 2 2 2 } }",
             checks.wait();
         }
         cold_session.model.settle_import_checks();
-        solidcraft_kernel::wait_for_kept_imports();
+        forma_kernel::wait_for_kept_imports();
         drop(cold_session);
-        solidcraft_kernel::forget_recent_step_imports();
+        forma_kernel::forget_recent_step_imports();
 
         // Warm (B): fresh Session + populated disk cache -> decode + instant bounds & mass hit.
         let t1 = Instant::now();
         let mut warm_session = Session::default();
-        solidcraft_kernel::with_import_store(store, || warm_session.execute("doc.open", &json!({"path": design_path}))).unwrap();
+        forma_kernel::with_import_store(store, || warm_session.execute("doc.open", &json!({"path": design_path}))).unwrap();
         let warm_prepopulated = warm_session.model.state().bodies.iter().all(|b| b.body.has_cached_mass() && b.body.has_cached_exact_bounds());
         let (_, warm_data) = measure_all(&warm_session);
         let warm_ms = t1.elapsed().as_secs_f64() * 1000.0;
@@ -12781,7 +12738,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// and calling `mark_saved`, leaving the session clean and `document.close` unblocked (#29330).
     #[test]
     fn file_save_pins_before_writing_and_leaves_document_clean() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-file-save-pins-clean-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-file-save-pins-clean-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("saved.sc").to_string_lossy().to_string();
 
@@ -12798,12 +12755,12 @@ Shape { geometry Box { size 2 2 2 } }",
         assert!(!s.is_dirty(), "session must be clean right after file.save_as");
         assert!(!s.doc.features[0].body_names.is_empty(), "body_names must be pinned during save");
 
-        let first_disk = solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
+        let first_disk = forma_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
         assert_eq!(first_disk.features[0].body_names, s.doc.features[0].body_names);
 
         s.execute("file.save", &json!({})).unwrap();
         assert!(!s.is_dirty(), "session must stay clean after second save");
-        let second_disk = solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
+        let second_disk = forma_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
         assert_eq!(second_disk, first_disk, "second save must write the same document");
 
         s.execute("document.close", &json!({})).unwrap();
@@ -12814,7 +12771,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// (adopting save-time normalizations), while still keeping concurrent edits dirty (#29330).
     #[test]
     fn adopt_save_keeps_session_clean_after_save_time_pinning_and_preserves_concurrent_edits() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-adopt-save-pins-clean-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-adopt-save-pins-clean-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("adopted.sc").to_string_lossy().to_string();
 
@@ -12849,7 +12806,7 @@ Shape { geometry Box { size 2 2 2 } }",
     /// the stale cache and compares its rebuild with it, as before.
     #[test]
     fn a_reopen_taking_the_kept_model_leaves_the_stale_cache_unread() {
-        use solidcraft_kernel::Validation;
+        use forma_kernel::Validation;
         let dir = tempfile::tempdir().unwrap();
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();

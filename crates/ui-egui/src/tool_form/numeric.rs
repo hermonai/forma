@@ -11,7 +11,7 @@ pub(super) fn show(ui: &mut egui::Ui, control: Numeric<'_>) -> egui::Response {
         Numeric::Continuous(label, value, range) => ui_kit::row(ui, label, |ui| ui_kit::slider(ui, value, range, Default::default())),
         Numeric::Number(label, value, range, speed, suffix) => ui_kit::row(ui, label, |ui| ui_kit::number_field(ui, value, range, speed, suffix)),
         Numeric::Resettable(label, value, range, speed, suffix, own, reset) => ui_kit::row(ui, label, |ui| {
-            let t = solidcraft_theme::Tokens::get();
+            let t = forma_theme::Tokens::get();
             let side = egui::Vec2::splat(t.control_height);
             let width = (ui.available_width() - side.x - t.space_4).max(side.x);
             let field = ui.allocate_ui(egui::vec2(width, side.y), |ui| ui_kit::number_field(ui, value, range, speed, suffix)).inner;

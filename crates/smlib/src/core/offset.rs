@@ -174,7 +174,7 @@ pub(crate) fn offset_faces_by_index(body: &Body, faces: &[usize], distance: f64)
     const CALL: &str = "smlib_offset_faces";
     let (w, order) = ordered_copy(CALL, body)?;
     // Closed: the input's orientation taken as given and the result tested by topology alone;
-    // SolidCraft checks the feature's body itself, so neither is proved here as well
+    // FORMA checks the feature's body itself, so neither is proved here as well
     ops_as(CALL, &[("brep", body)], offset_error, || {
         solidcore_ops::offset::offset_faces_with(&w, &order, faces, distance, solidcore_ops::Contract::Closed)
     })?;

@@ -41,7 +41,7 @@ struct Manifest {
     author: String,
     model: String,
     #[serde(default)]
-    min_solidcraft: Option<String>,
+    min_forma: Option<String>,
     #[serde(default)]
     script: Option<String>,
     /// Parameter names whose values, joined with `-`, name the configuration row (no script).
@@ -339,12 +339,12 @@ impl Package {
                 pkg(format!("`format` must be \"{FORMAT}\""))
             };
         }
-        if let Some(need) = &m.min_solidcraft {
+        if let Some(need) = &m.min_forma {
             let have = env!("CARGO_PKG_VERSION");
             match (version_tuple(need), version_tuple(have)) {
                 (Some(n), Some(h)) if n > h => return Err(GeneratorError::NeedsNewer { needs: need.clone(), have: have.into() }),
                 (Some(_), _) => {}
-                _ => return pkg("`min_solidcraft` must look like 0.52.0"),
+                _ => return pkg("`min_forma` must look like 0.52.0"),
             }
         }
         if m.id.len() < 3 || m.id.len() > 64 || !m.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
@@ -354,7 +354,7 @@ impl Package {
             return pkg("`name` is 1 to 128 characters");
         }
         let model = inside(dir, &m.model)?;
-        if !solidcraft_io::is_design_path(&m.model) {
+        if !forma_io::is_design_path(&m.model) {
             return pkg("`model` must be a design file (.sc or .json)");
         }
         let mut declared = Declared::new();

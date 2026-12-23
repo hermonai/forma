@@ -7,10 +7,10 @@ use super::{Edit, FRESH, insert_reference, reevaluate, shown_error};
 use crate::SolveApp;
 use crate::ui_kit::{Container, Surface};
 use egui::{Pos2, vec2};
+use forma_engine::doc::FeatureKind;
+use forma_engine::sketch::ConstraintKind;
+use forma_theme::Tokens;
 use serde_json::json;
-use solidcraft_engine::doc::FeatureKind;
-use solidcraft_engine::sketch::ConstraintKind;
-use solidcraft_theme::Tokens;
 use std::cell::RefCell;
 
 const FIELD: &str = "sc_dim_name";

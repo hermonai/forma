@@ -1,12 +1,12 @@
 //! A closed solid given as its faces ([`faces::Solid`], made by Convert Mesh's Reconstruct fitting
-//! in `solidcraft-feature-mesh-fit`) built into a body. For now its faces are written as STEP entities with
-//! solidcore-step's writer and read back with SolidCraft's own STEP import, so the body is made and
+//! in `forma-feature-mesh-fit`) built into a body. For now its faces are written as STEP entities with
+//! solidcore-step's writer and read back with FORMA's own STEP import, so the body is made and
 //! checked like any imported part; the kernel layer's own builder will replace that round trip.
 
+use forma_kernel_api::faces::{self, Frame};
 use solidcore_step::geom::{BSplineCurve, Curve, CurveForm, KnotSpec, Logical, Placement, Surface};
 use solidcore_step::p21::Param;
 use solidcore_step::write::{GeomWriter, Writer};
-use solidcraft_kernel_api::faces::{self, Frame};
 
 use crate::body::Body;
 use crate::{KernelError, Result};
@@ -42,7 +42,7 @@ fn usable(body: Body) -> Result<Body> {
         Ok(crate::validation::Checked::Failed(failure)) if crate::validation::fails_beyond_warnings(&failure) => Err(KernelError::Invalid(format!(
             "the reconstructed solid fails SMLib's check, so modelling features would refuse it ({failure}): convert the mesh with the Standard method instead"
         ))),
-        Err(stopped) if crate::watch::cancelled() || solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped()) => Err(stopped),
+        Err(stopped) if crate::watch::cancelled() || forma_smlib::stop::current().is_some_and(|s| s.is_stopped()) => Err(stopped),
         _ => Ok(body),
     }
 }

@@ -12,13 +12,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_doc::drawing::image::ImageFile;
-use solidcraft_doc::ids;
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::paper::Picture;
-use solidcraft_geom::pixel_grid::{GridWindow, PixelGrid};
-use solidcraft_render::sheet_image::SheetImage;
+use forma_doc::drawing::Drawing;
+use forma_doc::drawing::image::ImageFile;
+use forma_doc::ids;
+use forma_geom::Aabb2;
+use forma_geom::paper::Picture;
+use forma_geom::pixel_grid::{GridWindow, PixelGrid};
+use forma_render::sheet_image::SheetImage;
 
 use super::{CMD, REQUEST, SheetPicture, WINDOW_PICTURE_PIXELS, dpi_now, no_pixels, page_grid};
 use crate::Session;

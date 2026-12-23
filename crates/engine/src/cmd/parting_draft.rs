@@ -1,11 +1,11 @@
 //! Parting Draft (`solid.parting_draft`, #12626): drafts every wall of a body away from a
 //! parting plane, on both sides, with no face picking. One feature in the timeline
 //! (`FeatureKind::PartingDraft`); what it builds, and which faces it drafts, leaves alone or
-//! refuses, is in `solidcraft_doc::parting_draft`. The faces are sorted again on every rebuild.
+//! refuses, is in `forma_doc::parting_draft`. The faces are sorted again on every rebuild.
+use forma_doc::expr::Kind;
+use forma_doc::{BodyName, Dir, FacePick, FeatureKind, PartingMethod};
+use forma_geom::prelude::*;
 use serde_json::Value;
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{BodyName, Dir, FacePick, FeatureKind, PartingMethod};
-use solidcraft_geom::prelude::*;
 
 use super::CommandSpec;
 use crate::params::{bad, bool_, req_expr, str_};
@@ -151,7 +151,7 @@ impl Session {
                 _ => None,
             },
         };
-        b.is_some_and(|b| solidcraft_doc::parting_draft::lies_on_a_face(&b.body, &plane))
+        b.is_some_and(|b| forma_doc::parting_draft::lies_on_a_face(&b.body, &plane))
     }
 
     /// [`Session::parting_draft_flat_back`] for a plane given where the view shows it (a plane

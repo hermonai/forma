@@ -125,7 +125,7 @@ fn a_gear_keeps_its_values_through_save_and_reopen() {
     let mut s = crate::session();
     let g = run(&mut s, "gear.insert", json!({"module": 1.5, "teeth": 24, "pressure_angle": 25, "face_width": 8, "backlash": 0.05}));
     let comp = g["component"].as_u64().unwrap_or(0);
-    let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json().to_string()).unwrap());
+    let mut reopened = crate::session_new(forma_doc::Document::from_json(&s.doc.to_json().to_string()).unwrap());
     assert_eq!(reopened.doc.gears.get(&comp), s.doc.gears.get(&comp));
     // The reopened design edits the same gear.
     let e = run(&mut reopened, "gear.edit", json!({"component": comp, "face_width": 12}));
@@ -228,7 +228,7 @@ fn edit_gear_keeps_a_drilled_hole_and_its_references() {
     assert!(resized > drilled);
 
     // Check the cut on reopening as well: a through hole takes π × 5² × 20 mm³.
-    let mut back = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json().to_string()).unwrap());
+    let mut back = crate::session_new(forma_doc::Document::from_json(&s.doc.to_json().to_string()).unwrap());
     assert_eq!(ids(&back), before);
     assert!((volume(&mut back) - resized).abs() < 1e-6 * resized);
     run(&mut back, "timeline.suppress", json!({"feature": hole.id, "suppressed": true}));
@@ -327,7 +327,7 @@ fn edit_gear_keeps_a_hole_under_a_plane_picked_on_the_flat_end() {
     assert_eq!(edited["pitch_diameter"], 64.0);
     let state = s.model.state();
     let plane = state.construct.iter().find(|c| c.feature == lid).map(|c| c.geom.clone());
-    let Some(solidcraft_doc::construct::ConstructGeom::Plane(plane)) = plane else { panic!("{plane:?}") };
+    let Some(forma_doc::construct::ConstructGeom::Plane(plane)) = plane else { panic!("{plane:?}") };
     // Its x along +X and its y along +Y: the normal is +Z.
     assert!((plane.origin.z - 25.0).abs() < 1e-9 && (plane.x.x - 1.0).abs() < 1e-9 && (plane.y.y - 1.0).abs() < 1e-9, "{plane:?}");
     assert!(s.model.results.iter().all(|r| r.error.is_none() && r.warning.is_none()));
@@ -380,7 +380,7 @@ fn an_internal_or_bored_gear_keeps_its_values_through_save_and_reopen() {
     run(&mut s, "gear.insert", json!({"module": 1, "teeth": 24, "bore_diameter": 6}));
     let saved = s.doc.gears.clone();
     let text = serde_json::to_string(&saved).unwrap_or_default();
-    let back: std::collections::BTreeMap<u64, solidcraft_doc::SpurGear> = serde_json::from_str(&text).unwrap_or_default();
+    let back: std::collections::BTreeMap<u64, forma_doc::SpurGear> = serde_json::from_str(&text).unwrap_or_default();
     assert_eq!(back, saved);
     assert!(saved.values().any(|g| g.internal && g.rim_thickness == 5.0));
     assert!(saved.values().any(|g| !g.internal && g.bore_diameter == 6.0));
@@ -529,7 +529,7 @@ fn helical_and_offset_values_are_kept_through_save_and_refused_when_hostile() {
     run(&mut s, "gear.insert", json!({"module": 2, "teeth": 20, "helix_angle": -15, "double_helical": true, "bore_diameter": 5, "bore_offset": 2}));
     let saved = s.doc.gears.clone();
     let text = serde_json::to_string(&saved).unwrap_or_default();
-    let back: std::collections::BTreeMap<u64, solidcraft_doc::SpurGear> = serde_json::from_str(&text).unwrap_or_default();
+    let back: std::collections::BTreeMap<u64, forma_doc::SpurGear> = serde_json::from_str(&text).unwrap_or_default();
     assert_eq!(back, saved);
     assert!(saved.values().any(|g| g.helix_angle == -15.0 && g.double_helical && g.bore_offset == 2.0));
 
@@ -566,7 +566,7 @@ fn clearance_sets_how_deep_the_roots_lie_and_defaults_to_the_standard() {
     // An edit can change it back, and a gear saved before clearance existed reads as 0.25.
     let back = run(&mut s, "gear.edit", json!({"component": comp, "clearance": 0.25}));
     assert!((root_diameter(&back) - 35.0).abs() < 1e-9);
-    let old: solidcraft_doc::SpurGear =
+    let old: forma_doc::SpurGear =
         serde_json::from_value(json!({"module": 2.0, "teeth": 20, "pressure_angle": 20.0, "face_width": 10.0, "flank_points": 8}))
             .expect("an older gear reads");
     assert_eq!((old.clearance, old.backlash_thicker), (0.25, false));
@@ -650,7 +650,7 @@ fn joints_on_a_gear_stay_on_it_when_its_values_change() {
     let r = run(&mut s, "joint.drive", json!({"joint": "Bore", "value": 90}));
     assert_eq!((r["moved"].clone(), r["errors"].clone()), (json!(true), json!([])), "{r}");
     // Saved and opened again, the joints are still on their faces.
-    let mut back = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json().to_string()).unwrap());
+    let mut back = crate::session_new(forma_doc::Document::from_json(&s.doc.to_json().to_string()).unwrap());
     let list = run(&mut back, "joint.list", json!({}));
     assert_eq!(list["errors"], json!([]), "{list}");
     // One undo of the last edit and the drive, and the faces are the old ones again.
@@ -692,7 +692,7 @@ fn an_origin_on_a_tooth_outline_point_is_not_moved_to_another_outline() {
         .iter()
         .filter(|f| f.component == comp)
         .find_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Sketch { sketch, .. } => sketch.points.last().map(|p| (f.id, p.id.clone())),
+            forma_doc::FeatureKind::Sketch { sketch, .. } => sketch.points.last().map(|p| (f.id, p.id.clone())),
             _ => None,
         })
         .unwrap();

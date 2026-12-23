@@ -98,7 +98,7 @@ impl Field {
 
     fn with_options(text: &str, on: bool, focus: bool) -> Self {
         let ctx = egui::Context::default();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         crate::params_dialog::publish(&mut app, &ctx);
         let id = egui::Id::unique("value_step_test_field");
         let mut f =
@@ -244,7 +244,7 @@ fn edge_flange(on: bool) -> Harness {
     h.app.run("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [100, 60]})).unwrap();
     h.app.run("sketch.finish", json!({})).unwrap();
     let sk = h.app.session.doc.features[0].id;
-    h.app.session.selection = vec![solidcraft_engine::Sel::Profile { sketch: sk, index: 0 }];
+    h.app.session.selection = vec![forma_engine::Sel::Profile { sketch: sk, index: 0 }];
     h.app.start("sheet.flange");
     let d = h.app.dialog.take().unwrap();
     for (id, p) in crate::dialogs::apply_commands(&h.app, &d).unwrap() {
@@ -311,7 +311,7 @@ fn flange_height_and_bend_radius_step_with_arrows_and_wheel() {
     h.step(&json!({"widget": "OK"})).unwrap();
     h.frames(2);
     let f = h.app.session.doc.features.last().unwrap();
-    let solidcraft_engine::doc::FeatureKind::SheetFlange { height, radius, .. } = &f.kind else { panic!("flange feature: {:?}", f.kind) };
+    let forma_engine::doc::FeatureKind::SheetFlange { height, radius, .. } = &f.kind else { panic!("flange feature: {:?}", f.kind) };
     assert_eq!((height.as_str(), radius.as_deref()), ("17 mm", Some("3 mm")));
 }
 
@@ -464,7 +464,7 @@ fn flange_height_hover_scrolls_without_focus() {
 fn length_field_steps_by_field_speed_hovered_and_focused() {
     let ctx = egui::Context::default();
     crate::params_dialog::install_expressions(&ctx);
-    let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+    let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
     let mut length_mm = 10.0_f64;
 
     let mut run = |length: &mut f64, events: Vec<Event>| -> (egui::Rect, egui::Id, bool) {
@@ -527,7 +527,7 @@ fn length_field_steps_by_field_speed_hovered_and_focused() {
 fn scalar_and_fraction_fields_step_by_field_speed() {
     let ctx = egui::Context::default();
     crate::params_dialog::install_expressions(&ctx);
-    let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+    let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
     let mut ior = 1.5_f64;
     let mut frac = 0.5_f64;
 
@@ -571,7 +571,7 @@ fn integer_number_field_stepping_is_independent_of_frame_batching() {
     let run_case = |events_per_case: Vec<Vec<Event>>| -> u32 {
         let ctx = egui::Context::default();
         crate::params_dialog::install_expressions(&ctx);
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         let mut seed = 10_u32;
 
         let mut step = |seed: &mut u32, events: Vec<Event>| -> egui::Rect {
@@ -614,7 +614,7 @@ fn integer_number_field_stepping_is_independent_of_frame_batching() {
 #[test]
 fn canvas_value_box_label_and_expression_do_not_block_camera_wheel() {
     let ctx = egui::Context::default();
-    let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+    let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
     let mut literal = "20 mm".to_owned();
     let mut expr = "width / 2".to_owned();
     let mut literal_rect = egui::Rect::NOTHING;

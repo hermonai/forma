@@ -15,13 +15,13 @@ use crate::selection::SelectionExt as _;
 use crate::tool_form::Field;
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::doc::expr::Kind as ValueKind;
+use forma_engine::doc::joints::{self, JointKind};
+use forma_engine::doc::{Mat, apply_point, apply_vector, is_identity, mat_inverse, mat_mul, rigid};
+use forma_engine::geom::Aabb3;
+use forma_engine::geom::prelude::*;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-use solidcraft_engine::doc::joints::{self, JointKind};
-use solidcraft_engine::doc::{Mat, apply_point, apply_vector, is_identity, mat_inverse, mat_mul, rigid};
-use solidcraft_engine::geom::Aabb3;
-use solidcraft_engine::geom::prelude::*;
 
 use crate::SolveApp;
 use crate::dialogs::{Dialog, Kind};
@@ -44,7 +44,7 @@ pub const OBJECT_COMPONENTS: usize = 0;
 pub const OBJECT_BODIES: usize = 1;
 
 /// A fresh Move dialog of a type (all values zero).
-pub fn kind(mode: usize, doc: &solidcraft_engine::doc::Document) -> Kind {
+pub fn kind(mode: usize, doc: &forma_engine::doc::Document) -> Kind {
     let z = || crate::length_input::default(doc, "0");
     let a = || "0 deg".to_string();
     Kind::Move { mode, x: z(), y: z(), z: z(), rx: a(), ry: a(), rz: a(), angle: a() }
@@ -148,7 +148,7 @@ fn switch_type(app: &SolveApp, d: &mut Dialog, m: usize) {
 /// (a parameter) other than zero, and no turn kept from an edited move.
 fn unturned_free_translation(app: &SolveApp, d: &Dialog) -> Option<[String; 3]> {
     let Kind::Move { mode: FREE, x, y, z, rx, ry, rz, .. } = &d.kind else { return None };
-    let still = |a: &String| solidcraft_engine::doc::expr::references(a).is_empty() && ang(app, a).is_ok_and(|v| v.abs() <= 1e-12);
+    let still = |a: &String| forma_engine::doc::expr::references(a).is_empty() && ang(app, a).is_ok_and(|v| v.abs() <= 1e-12);
     let kept_turn = ["axis", "angle"].iter().any(|k| d.extra.contains_key(*k));
     ([rx, ry, rz].into_iter().all(still) && !kept_turn).then(|| [x.clone(), y.clone(), z.clone()])
 }
@@ -197,7 +197,7 @@ fn one_kind(app: &SolveApp, d: &mut Dialog) {
 /// and a body outside every component is refused. With bodies picked, a component is refused,
 /// unless it holds one of them: then the whole component moves, so the picks become components
 /// and the ones inside it give way to it. Anything is taken while nothing is picked.
-pub(crate) fn admit(s: &solidcraft_engine::Session, d: &mut Dialog, sel: Sel) -> Option<Sel> {
+pub(crate) fn admit(s: &forma_engine::Session, d: &mut Dialog, sel: Sel) -> Option<Sel> {
     if !matches!(d.kind, Kind::Move { .. }) || d.active != 0 || d.editing.is_some() {
         return Some(sel);
     }
@@ -255,7 +255,7 @@ fn switch_object(app: &SolveApp, d: &mut Dialog, o: usize) {
 /// The picks as components: a body stands for the component it is in, once for all its bodies,
 /// and a component inside another picked one moves with it. A body outside every component drops
 /// out.
-fn to_components(session: &solidcraft_engine::Session, d: &mut Dialog) {
+fn to_components(session: &forma_engine::Session, d: &mut Dialog) {
     let Some(input) = d.inputs.first_mut() else { return };
     let mut paths: Vec<Vec<u64>> = Vec::new();
     for s in &input.items {
@@ -521,7 +521,7 @@ pub(crate) fn matrix_rows(m: &Mat) -> Vec<f64> {
 /// Whether a JSON string or array of strings references any user/model parameter.
 fn has_param_ref(v: &Value) -> bool {
     match v {
-        Value::String(s) => !solidcraft_engine::doc::expr::references(s).is_empty(),
+        Value::String(s) => !forma_engine::doc::expr::references(s).is_empty(),
         Value::Array(items) => items.iter().any(has_param_ref),
         _ => false,
     }
@@ -667,9 +667,7 @@ fn compute_constraint(app: &SolveApp, places: &[Vec<u64>]) -> MoveConstraint {
     for &(_, occ_id, ref why) in &blocked {
         let grounded = doc.occurrences.iter().any(|o| o.id == occ_id && o.grounded);
         if grounded || s.held_by_rigid_group(occ_id).is_some() {
-            return MoveConstraint::FullyConstrained {
-                reason: solidcraft_ui_text::format("dialog.move_constraint_fixed", &[("reason", why.as_str())]),
-            };
+            return MoveConstraint::FullyConstrained { reason: forma_ui_text::format("dialog.move_constraint_fixed", &[("reason", why.as_str())]) };
         }
     }
 
@@ -678,7 +676,7 @@ fn compute_constraint(app: &SolveApp, places: &[Vec<u64>]) -> MoveConstraint {
         let dof = sol.dof.get(&occ_id).copied().unwrap_or(6);
         if dof == 0 {
             return MoveConstraint::FullyConstrained {
-                reason: solidcraft_ui_text::format("dialog.move_constraint_zero_dof", &[("reason", why.as_str())]),
+                reason: forma_ui_text::format("dialog.move_constraint_zero_dof", &[("reason", why.as_str())]),
             };
         }
     }
@@ -701,18 +699,15 @@ fn compute_constraint(app: &SolveApp, places: &[Vec<u64>]) -> MoveConstraint {
         .filter(|j| !j.suppressed && (j.a.occurrence == summary_occ || j.b.occurrence == summary_occ))
         .map(|j| j.name.as_str())
         .collect();
-    let by = if joint_names.is_empty() {
-        solidcraft_ui_text::tr_by_id("dialog.move_constraint_joints_fallback").to_string()
-    } else {
-        joint_names.join(", ")
-    };
+    let by =
+        if joint_names.is_empty() { forma_ui_text::tr_by_id("dialog.move_constraint_joints_fallback").to_string() } else { joint_names.join(", ") };
     let dof_str = dof.to_string();
-    MoveConstraint::ComplexConstrained { reason: solidcraft_ui_text::format("dialog.move_constraint_complex", &[("dof", &dof_str), ("joints", &by)]) }
+    MoveConstraint::ComplexConstrained { reason: forma_ui_text::format("dialog.move_constraint_complex", &[("dof", &dof_str), ("joints", &by)]) }
 }
 
 fn single_joint_constraint(
-    doc: &solidcraft_engine::doc::Document,
-    st: &solidcraft_engine::doc::ModelState,
+    doc: &forma_engine::doc::Document,
+    st: &forma_engine::doc::ModelState,
     sol: &joints::Solution,
     occ_id: u64,
 ) -> Option<MoveConstraint> {
@@ -768,7 +763,7 @@ fn single_joint_constraint(
         free_translate[2].and_then(|i| base_values.get(i).copied()).unwrap_or(0.0),
     );
     let pivot = origin_a + fx * base_t.x + fy * base_t.y + fz * base_t.z;
-    let reason = solidcraft_ui_text::format(msg_key, &[("joint", j.name.as_str())]);
+    let reason = forma_ui_text::format(msg_key, &[("joint", j.name.as_str())]);
 
     Some(MoveConstraint::SingleJoint(Box::new(SingleJointConstraint {
         joint_id: j.id,
@@ -1190,9 +1185,9 @@ fn sel_point(app: &SolveApp, d: &Dialog, s: Option<&Sel>) -> Option<Vec3> {
         Sel::Edge { body, index, point } => {
             // As every pick reads the placed model: one that cannot be placed has no bodies here.
             let st = match d.editing {
-                Some((id, _)) => std::sync::Arc::new(
-                    solidcraft_engine::doc::world_state(&app.session.doc, &app.session.model.state_before(id)).unwrap_or_default(),
-                ),
+                Some((id, _)) => {
+                    std::sync::Arc::new(forma_engine::doc::world_state(&app.session.doc, &app.session.model.state_before(id)).unwrap_or_default())
+                }
                 None => crate::open_meshing::session_world(&app.session),
             };
             // The centre is found where the body was modelled; the picked point is where it stands.
@@ -1213,15 +1208,15 @@ fn sel_point(app: &SolveApp, d: &Dialog, s: Option<&Sel>) -> Option<Vec3> {
                 _ => return None,
             };
             let state = crate::open_meshing::session_world(&app.session);
-            solidcraft_engine::doc::construct::sketch_point_position(&state, sketch, point)
+            forma_engine::doc::construct::sketch_point_position(&state, sketch, point)
         }
         // A component's origin is no construction feature: its key names the placement (#32392).
         // The origin of a component being moved goes with the move made so far.
         Sel::ConstructionPoint { name, feature: None } if app.session.origin_point(name).is_some() => {
-            let moved = solidcraft_engine::origins::datum(name).is_some_and(|o| placements(d).iter().any(|m| o.path.starts_with(m)));
+            let moved = forma_engine::origins::datum(name).is_some_and(|o| placements(d).iter().any(|m| o.path.starts_with(m)));
             app.session.origin_point(name).map(|p| carried(d, moved, p))
         }
-        Sel::ConstructionPoint { name, feature } => solidcraft_engine::view::construction_points(&app.session)
+        Sel::ConstructionPoint { name, feature } => forma_engine::view::construction_points(&app.session)
             .into_iter()
             .find_map(|(f, candidate, point)| feature.map_or(candidate == *name, |id| f == id).then_some(point)),
         _ => None,
@@ -1441,19 +1436,14 @@ pub(crate) fn keeps_axes(_app: &SolveApp, d: &Dialog) -> bool {
 /// before it, so a pole the bodies are moved away from is still found.
 pub(crate) fn axes_through(app: &SolveApp, editing: Option<u64>, bodies: &[String]) -> Vec<u64> {
     let world = match editing {
-        Some(id) => {
-            std::sync::Arc::new(solidcraft_engine::doc::world_state(&app.session.doc, &app.session.model.state_before(id)).unwrap_or_default())
-        }
+        Some(id) => std::sync::Arc::new(forma_engine::doc::world_state(&app.session.doc, &app.session.model.state_before(id)).unwrap_or_default()),
         None => crate::open_meshing::session_world(&app.session),
     };
     let boxes: Vec<_> = bodies.iter().filter_map(|n| world.body(n).map(|b| b.mesh().bounds())).collect();
     let mut through = Vec::new();
     for c in &world.construct {
-        let solidcraft_engine::doc::construct::ConstructGeom::Axis { origin, dir } = c.geom else { continue };
-        if fixed_points_axis(app, c.feature)
-            && !through.contains(&c.feature)
-            && boxes.iter().any(|b| solidcraft_kernel::line_meets_box(b, origin, dir))
-        {
+        let forma_engine::doc::construct::ConstructGeom::Axis { origin, dir } = c.geom else { continue };
+        if fixed_points_axis(app, c.feature) && !through.contains(&c.feature) && boxes.iter().any(|b| forma_kernel::line_meets_box(b, origin, dir)) {
             through.push(c.feature);
         }
     }
@@ -1463,10 +1453,10 @@ pub(crate) fn axes_through(app: &SolveApp, editing: Option<u64>, bodies: &[Strin
 /// Whether the construction axis `feature` is drawn through two fixed points (or the origin), so
 /// nothing a Move does takes it along unless it is carried.
 fn fixed_points_axis(app: &SolveApp, feature: u64) -> bool {
-    use solidcraft_engine::doc::construct::{AxisDef, GeoRef};
+    use forma_engine::doc::construct::{AxisDef, GeoRef};
     let fixed = |g: &GeoRef| matches!(g, GeoRef::Point { .. } | GeoRef::Origin);
     app.session.doc.feature(feature).is_some_and(
-        |f| matches!(&f.kind, solidcraft_engine::doc::FeatureKind::ConstructionAxis { def: AxisDef::TwoPoints { a, b }, .. } if fixed(a) && fixed(b)),
+        |f| matches!(&f.kind, forma_engine::doc::FeatureKind::ConstructionAxis { def: AxisDef::TwoPoints { a, b }, .. } if fixed(a) && fixed(b)),
     )
 }
 
@@ -1539,7 +1529,7 @@ fn step(app: &SolveApp, d: &Dialog) -> Result<Step, String> {
             let a = [ang(app, rx)?, ang(app, ry)?, ang(app, rz)?];
             let turned: Vec<usize> = (0..3).filter(|i| a[*i].abs() > 1e-12).collect();
             let zero_param: Vec<usize> =
-                (0..3).filter(|i| a[*i].abs() <= 1e-12 && !solidcraft_engine::doc::expr::references([rx, ry, rz][*i]).is_empty()).collect();
+                (0..3).filter(|i| a[*i].abs() <= 1e-12 && !forma_engine::doc::expr::references([rx, ry, rz][*i]).is_empty()).collect();
             if turned.is_empty() && zero_param.is_empty() {
                 p["translate"] = json!([axis_len(x), axis_len(y), axis_len(z)]);
                 // A rotation kept from an edited move about another axis.
@@ -1699,7 +1689,7 @@ fn pivot_changed(inputs: &[SelInput], extra: &serde_json::Map<String, Value>) ->
 /// Puts an edited turn's saved point into Pivot X, Y and Z. A turn about an edge or face has no
 /// point of its own, and Rotate leaves a turn about the origin blank, so that another axis
 /// picked then runs where it is.
-fn show_saved_pivot(doc: &solidcraft_engine::doc::Document, d: &mut Dialog, origin: [String; 3], mode: usize) {
+fn show_saved_pivot(doc: &forma_engine::doc::Document, d: &mut Dialog, origin: [String; 3], mode: usize) {
     let texts = origin.map(|e| crate::length_input::stored(doc, &e));
     if mode == ROTATE && texts.iter().all(|t| doc.eval(t, ValueKind::Length).is_ok_and(|v| v.abs() < 1e-12)) {
         return;
@@ -1735,7 +1725,7 @@ pub fn pivot_rows(host: &mut impl ToolBody, k: &Kind, inputs: &[SelInput], extra
     let mut enter = false;
     for (key, label) in PIVOT_KEYS.into_iter().zip(["Pivot X", "Pivot Y", "Pivot Z"]) {
         let mut text = extra.get(key).and_then(Value::as_str).unwrap_or("").to_string();
-        if render(host, [Field::expr(key, label, &mut text, "").with_quantity(solidcraft_ui_intent::form::Quantity::Length)]) {
+        if render(host, [Field::expr(key, label, &mut text, "").with_quantity(forma_ui_intent::form::Quantity::Length)]) {
             enter = true;
         }
         if extra.get(key).and_then(Value::as_str).unwrap_or("") != text {
@@ -1830,14 +1820,14 @@ pub fn welded_note(host: &mut impl ToolBody, app: &SolveApp, d: &Dialog) {
     let welded: Vec<String> =
         app.session.doc.welded_to(&bodies_of(app, d)).into_iter().filter(|(b, _)| world.body(b).is_some()).map(|(b, _)| b).collect();
     if !welded.is_empty() {
-        let text = solidcraft_ui_text::format("dialog.move_welded", &[("parts", &welded.join(", "))]);
+        let text = forma_ui_text::format("dialog.move_welded", &[("parts", &welded.join(", "))]);
         render(host, [crate::tool_form::Field::hint("move_welded", &text)]);
     }
 }
 
 pub fn kept_axis_note(host: &mut impl ToolBody, inputs: &[SelInput], extra: &serde_json::Map<String, Value>) {
     if let Some(key) = kept_axis_message(inputs, extra) {
-        let text = solidcraft_ui_text::tr_by_id(key);
+        let text = forma_ui_text::tr_by_id(key);
         render(host, [crate::tool_form::Field::hint("kept_axis", text)]);
     }
 }
@@ -1956,7 +1946,7 @@ pub fn handle_value_field(d: &Dialog, handle: crate::gizmo::Handle) -> Option<us
     fields(d).contains(&field).then_some(field)
 }
 
-pub fn drag(app: &SolveApp, d: &mut Dialog, g: Drag, grid_ctx: solidcraft_engine::view::GridDrawContext) {
+pub fn drag(app: &SolveApp, d: &mut Dialog, g: Drag, grid_ctx: forma_engine::view::GridDrawContext) {
     let move_constraint = constraint(app, d);
     if !move_constraint.allows_values() {
         return;
@@ -2089,24 +2079,9 @@ pub(crate) fn euler_from_axis_angle(axis: Vec3, angle: f64) -> (f64, f64, f64) {
 /// The dialog for editing a move: Free Move with its translation and, about a world axis
 /// through its saved pivot, its angle (another axis is shown as the Free Move angles that make
 /// the same turn, or kept as it is when the angle does not evaluate to a number).
-pub fn for_feature(
-    doc: &solidcraft_engine::doc::Document,
-    d: &mut Dialog,
-    feature: &solidcraft_engine::doc::FeatureKind,
-    frame: &solidcraft_engine::doc::Mat,
-) {
-    let solidcraft_engine::doc::FeatureKind::Move {
-        bodies,
-        body_features,
-        translate,
-        rotate_axis,
-        rotate_about,
-        origin,
-        angle,
-        copy,
-        carry,
-        leave,
-        ..
+pub fn for_feature(doc: &forma_engine::doc::Document, d: &mut Dialog, feature: &forma_engine::doc::FeatureKind, frame: &forma_engine::doc::Mat) {
+    let forma_engine::doc::FeatureKind::Move {
+        bodies, body_features, translate, rotate_axis, rotate_about, origin, angle, copy, carry, leave, ..
     } = feature
     else {
         return;
@@ -2114,19 +2089,18 @@ pub fn for_feature(
     let mut translate = translate.clone();
     let mut origin = origin.clone();
     let mut axis = rotate_axis.map(Vec3::from).unwrap_or(Vec3::Z);
-    if !solidcraft_engine::doc::is_identity(frame) {
-        solidcraft_engine::doc::map_vector_expr(frame, &mut translate);
+    if !forma_engine::doc::is_identity(frame) {
+        forma_engine::doc::map_vector_expr(frame, &mut translate);
         if angle.is_some() || origin.is_some() {
-            let pivot = origin.get_or_insert_with(|| solidcraft_engine::doc::point_expr(Vec3::ZERO));
-            solidcraft_engine::doc::map_point_expr(frame, pivot);
+            let pivot = origin.get_or_insert_with(|| forma_engine::doc::point_expr(Vec3::ZERO));
+            forma_engine::doc::map_point_expr(frame, pivot);
         }
-        axis = solidcraft_engine::doc::apply_vector(frame, axis);
+        axis = forma_engine::doc::apply_vector(frame, axis);
     }
     let world = [Vec3::X, Vec3::Y, Vec3::Z].iter().position(|w| axis.cross(*w).len() < 1e-9 && axis.dot(*w) > 0.0);
     // No translation, and none that a parameter could bring back: Rotate does not keep one.
-    let still = translate
-        .iter()
-        .all(|e| solidcraft_engine::doc::expr::references(e).is_empty() && doc.eval(e, ValueKind::Length).is_ok_and(|v| v.abs() < 1e-12));
+    let still =
+        translate.iter().all(|e| forma_engine::doc::expr::references(e).is_empty() && doc.eval(e, ValueKind::Length).is_ok_and(|v| v.abs() < 1e-12));
     // The edge or face a turn was picked about (#17974), kept as saved. In a placed component the
     // dialog shows the pivot and axis in world space while the reference stays as saved: the
     // command finds it in the component's own frame, as it saved it.
@@ -2153,7 +2127,7 @@ pub fn for_feature(
         // losing an expression such as `-tent`, and would drop the edge the turn follows.
         *ka = a.to_string();
         d.extra.insert("axis".into(), json!([axis.x, axis.y, axis.z]));
-        d.extra.insert("origin".into(), json!(origin.unwrap_or_else(|| solidcraft_engine::doc::point_expr(Vec3::ZERO))));
+        d.extra.insert("origin".into(), json!(origin.unwrap_or_else(|| forma_engine::doc::point_expr(Vec3::ZERO))));
         if let Some(about) = about {
             d.extra.insert("about".into(), about);
         }
@@ -2178,8 +2152,8 @@ pub fn for_feature(
             }
         }
         if angle.is_some() || origin.is_some() {
-            let origin = origin.unwrap_or_else(|| solidcraft_engine::doc::point_expr(Vec3::ZERO));
-            let pivot = origin.iter().map(|e| doc.eval(e, solidcraft_engine::doc::expr::Kind::Length)).collect::<Result<Vec<_>, _>>();
+            let origin = origin.unwrap_or_else(|| forma_engine::doc::point_expr(Vec3::ZERO));
+            let pivot = origin.iter().map(|e| doc.eval(e, forma_engine::doc::expr::Kind::Length)).collect::<Result<Vec<_>, _>>();
             if let Ok(pivot) = pivot {
                 d.extra.insert("pivot".into(), json!(pivot));
             }

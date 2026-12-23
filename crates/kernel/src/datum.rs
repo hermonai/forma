@@ -1,26 +1,26 @@
-//! The router's datum constructions ([`solidcraft_kernel_api::Datums`]), as
-//! `solidcraft_kernel::datum`: the planes, axes and points a model is laid out on, from planes,
+//! The router's datum constructions ([`forma_kernel_api::Datums`]), as
+//! `forma_kernel::datum`: the planes, axes and points a model is laid out on, from planes,
 //! lines, points, analytic surfaces, edges and record curves. A construction's refusal reaches the
 //! application typed ([`crate::KernelError::Datum`]).
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::Datums;
-use solidcraft_kernel_api::OpKind;
-use solidcraft_kernel_api::face_surface::FaceSurface;
-use solidcraft_kernel_api::record::brep::Curve;
-use solidcraft_kernel_api::record::{Plane, Vec3};
+use forma_kernel_api::Datums;
+use forma_kernel_api::OpKind;
+use forma_kernel_api::face_surface::FaceSurface;
+use forma_kernel_api::record::brep::Curve;
+use forma_kernel_api::record::{Plane, Vec3};
 
-pub use solidcraft_kernel_api::datum::{DatumRefusal, DatumRefused, Line};
+pub use forma_kernel_api::datum::{DatumRefusal, DatumRefused, Line};
 #[cfg(feature = "solidcore")]
-pub use solidcraft_kernel_solidcore::point_path::record_curves;
+pub use forma_kernel_solidcore::point_path::record_curves;
 
 #[cfg(not(feature = "solidcore"))]
 use crate::stub::NO_KERNEL;
 use crate::{Body, KernelError, Result, Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use forma_kernel_solidcore::backend::Solidcore;
 
 /// The stub build's answer: no kernel constructs a datum.
 #[cfg(not(feature = "solidcore"))]
@@ -39,7 +39,7 @@ pub fn record_curves(segs: &[crate::PathSeg]) -> Result<Vec<(Curve, [f64; 2])>> 
 
 /// The record of an exact body: a mesh body has no exact edges.
 #[cfg(feature = "solidcore")]
-fn exact_record(b: &Body) -> Result<&solidcraft_kernel_api::record::brep::Brep> {
+fn exact_record(b: &Body) -> Result<&forma_kernel_api::record::brep::Brep> {
     if b.is_mesh() {
         return Err(KernelError::Invalid("a mesh body has no exact edges".into()));
     }
@@ -371,8 +371,8 @@ pub fn point_along_edge(b: &Body, edge: usize, fraction: f64) -> Result<Line> {
 #[cfg(all(test, feature = "solidcore"))]
 mod tests {
     use super::*;
-    use solidcraft_kernel_api::record::brep::Brep;
-    use solidcraft_kernel_api::{BackendError, BackendId, EdgeDatum, Exported, HeldBody};
+    use forma_kernel_api::record::brep::Brep;
+    use forma_kernel_api::{BackendError, BackendId, EdgeDatum, Exported, HeldBody};
     use std::sync::Arc;
 
     /// A kernel (no solidcore form behind it) that reads its edges as datums as solidcore does:
@@ -406,9 +406,9 @@ mod tests {
         fn as_any(&self) -> &dyn std::any::Any {
             self
         }
-        fn topology(&self) -> Option<std::result::Result<solidcraft_kernel_api::HeldTopology, BackendError>> {
-            use solidcraft_kernel_api::{HeldLoop, HeldShell};
-            let mut t = solidcraft_kernel_api::topology::of_record(&self.record);
+        fn topology(&self) -> Option<std::result::Result<forma_kernel_api::HeldTopology, BackendError>> {
+            use forma_kernel_api::{HeldLoop, HeldShell};
+            let mut t = forma_kernel_api::topology::of_record(&self.record);
             let to = |i: &mut u64| *i = usize::try_from(*i).map_or(u64::MAX, id);
             for shell in t.regions.iter_mut().flat_map(|r| &mut r.shells) {
                 match shell {

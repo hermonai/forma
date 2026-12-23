@@ -1,7 +1,7 @@
 //! Map topology-qualified control responses to SolidCore Match constraints.
 use super::*;
 use cad_geom::symmetry::SymmetryMap;
-use solidcraft_kernel::form_services::form_match as kernel;
+use forma_kernel::form_services::form_match as kernel;
 
 pub(super) struct Response {
     values: Vec<Vec<[f64; 6]>>,

@@ -4,9 +4,9 @@
 //! a choice field to see the code it makes, and insert the part. The dialog only reads the
 //! package; `generator.insert` does the work (docs/formats/generator.md, RFC 0017).
 
+use forma_engine::generator::code_template::FieldKind;
+use forma_engine::generator::{Package, Refusal, RefusalKind, Resolved, installed};
 use serde_json::{Value as Json, json};
-use solidcraft_engine::generator::code_template::FieldKind;
-use solidcraft_engine::generator::{Package, Refusal, RefusalKind, Resolved, installed};
 
 use crate::SolveApp;
 use crate::dialogs::Kind;
@@ -63,7 +63,7 @@ fn row_line(r: &Resolved) -> Option<String> {
             None => parts.push(row.source.clone()),
         }
     }
-    parts.push(solidcraft_ui_text::tr_by_id(&format!("ui.generator.status.{}", row.status)).to_string());
+    parts.push(forma_ui_text::tr_by_id(&format!("ui.generator.status.{}", row.status)).to_string());
     if !row.note.is_empty() {
         parts.push(row.note.clone());
     }

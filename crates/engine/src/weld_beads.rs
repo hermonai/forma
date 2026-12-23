@@ -4,21 +4,21 @@
 //! A weld converted to bodies (`weld.to_bodies`) draws none: its bodies are copies, saved as any.
 use crate::Session;
 use cad_geom::det::DetMath;
-use solidcraft_doc::kernel::Body;
-use solidcraft_doc::weld::{WeldPick, WeldSettings};
-use solidcraft_doc::weld_build::{BuiltWeld, WeldBuildRefusal, WeldNotice, WeldTask};
-use solidcraft_doc::{Mat, ModelBody, ModelState, apply_point};
-use solidcraft_geom::Aabb3;
-use solidcraft_kernel::api::record::Vec3;
+use forma_doc::kernel::Body;
+use forma_doc::weld::{WeldPick, WeldSettings};
+use forma_doc::weld_build::{BuiltWeld, WeldBuildRefusal, WeldNotice, WeldTask};
+use forma_doc::{Mat, ModelBody, ModelState, apply_point};
+use forma_geom::Aabb3;
+use forma_kernel::api::record::Vec3;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, Weak};
 
 pub use cad_geom::strip::{Course, Strips, along, dome, strips};
 
-/// The colour the beads of `settings` are shown in ([`solidcraft_doc::weld_process::bead_colour`]):
+/// The colour the beads of `settings` are shown in ([`forma_doc::weld_process::bead_colour`]):
 /// the weld's own (W68), else the `standard` one, weld blue where none is set.
 fn shown_colour(settings: &WeldSettings, standard: Option<[u8; 3]>) -> Option<[f32; 3]> {
-    Some(solidcraft_doc::weld_process::bead_colour(settings, standard).map(|c| f32::from(c) / 255.0))
+    Some(forma_doc::weld_process::bead_colour(settings, standard).map(|c| f32::from(c) / 255.0))
 }
 
 /// Give `beads` the colour a weld of `settings` is shown in.
@@ -73,7 +73,7 @@ impl WeldBeads {
     /// Let go of the kernel forms of every bead held here (CodeRabbit on #29046: a tab sent to the
     /// background lets go of its beads' forms with its parts'; they come back when used again).
     /// The model's state holds no bead, so the model's own release does not reach them.
-    pub(crate) fn take_kernel_forms(&self, out: &mut Vec<solidcraft_kernel::LetGoForm>) {
+    pub(crate) fn take_kernel_forms(&self, out: &mut Vec<forma_kernel::LetGoForm>) {
         for built in self.built.values() {
             for bead in built.beads.iter().flatten() {
                 bead.body.take_kernel_form(out);
@@ -121,9 +121,8 @@ fn made_for(kept: &Kept, settings: &WeldSettings, world: &Arc<ModelState>) -> Op
     };
     // a world placed or evaluated again with every part the very same shape builds the same beads:
     // taken by shape, not only by identity, or Done built them again on the window thread (F9)
-    let on_world = |w: Arc<ModelState>| {
-        Arc::ptr_eq(&w, world) || (changed(&w, world).is_empty() && solidcraft_doc::weld_path::same_float_path(settings, &w, world))
-    };
+    let on_world =
+        |w: Arc<ModelState>| Arc::ptr_eq(&w, world) || (changed(&w, world).is_empty() && forma_doc::weld_path::same_float_path(settings, &w, world));
     (same && built_on.upgrade().is_some_and(on_world)).then(|| (beads.clone(), start))
 }
 
@@ -150,7 +149,7 @@ struct Built {
     /// for every weld at every frame held the window thread (pg-merge, 17 Dec).
     seen: Vec<Weak<ModelState>>,
     /// The parts of `model` the beads touch besides the picked ones ([`touched`]); the design ties
-    /// them ([`solidcraft_doc::Document::weld_touches`]).
+    /// them ([`forma_doc::Document::weld_touches`]).
     touches: BTreeSet<String>,
 }
 
@@ -162,7 +161,7 @@ struct Built {
 fn touched(settings: &WeldSettings, model: &ModelState, beads: &Result<Vec<ModelBody>, String>) -> BTreeSet<String> {
     let picked: BTreeSet<&str> = settings.picks.values().flatten().filter_map(|p| p.body.as_deref()).collect();
     let Ok(beads) = beads else { return BTreeSet::new() };
-    let reach = solidcraft_doc::weld_tolerance::ACCURACY;
+    let reach = forma_doc::weld_tolerance::ACCURACY;
     let mut out = BTreeSet::new();
     for bead in beads {
         let Ok(around) = bead.body.exact_bounds() else { continue };
@@ -179,8 +178,7 @@ fn touched(settings: &WeldSettings, model: &ModelState, beads: &Result<Vec<Model
                 continue;
             }
             let meets = |p: &Vec3| {
-                part.body.face_and_dist_at(*p, reach).is_some()
-                    || part.body.classify_point(*p).is_ok_and(|c| c == solidcraft_kernel::PointClass::Inside)
+                part.body.face_and_dist_at(*p, reach).is_some() || part.body.classify_point(*p).is_ok_and(|c| c == forma_kernel::PointClass::Inside)
             };
             if points.iter().any(meets) {
                 out.insert(part.name.clone());
@@ -196,7 +194,7 @@ const SEEN_WORLDS: usize = 4;
 /// How far clear of a weld, its parts and its beads a changed part must stay for the weld to be
 /// kept as built: twice the reach joints are found within, room for every part a builder looks
 /// at beside its picks.
-const CLEAR_MM: f64 = 2.0 * solidcraft_doc::weld_joints::DEFAULT_REACH_MM;
+const CLEAR_MM: f64 = 2.0 * forma_doc::weld_joints::DEFAULT_REACH_MM;
 
 /// Whether `built` still holds the beads of its weld on the model `now`: built on it, or on one
 /// where every part that changed since (moved, edited, added, removed) stands more than
@@ -206,7 +204,7 @@ fn untouched(built: &Built, now: &Arc<ModelState>) -> bool {
     if Arc::ptr_eq(&built.model, now) {
         return true;
     }
-    if !solidcraft_doc::weld_path::same_float_path(&built.settings, &built.model, now) {
+    if !forma_doc::weld_path::same_float_path(&built.settings, &built.model, now) {
         return false;
     }
     let changed = changed(&built.model, now);
@@ -233,11 +231,11 @@ fn clear(body: &Body, region: &[Aabb3]) -> bool {
 }
 
 /// `built` carried to `now` (#24180, a weldment moved as one): where every part its weld names
-/// moved by one rigid motion ([`solidcraft_doc::weld_beads::carried_motion`]) and every other part
+/// moved by one rigid motion ([`forma_doc::weld_beads::carried_motion`]) and every other part
 /// that changed stands clear of the weld both where it stood and where it goes, its beads moved
 /// by that motion, with no build. `None`: build it.
 fn carry(built: &Built, now: &Arc<ModelState>, standard: Option<[u8; 3]>) -> Option<Built> {
-    let m = solidcraft_doc::weld_beads::carried_motion(&built.settings, &built.model, now)?;
+    let m = forma_doc::weld_beads::carried_motion(&built.settings, &built.model, now)?;
     let (Some(was), Ok(beads)) = (&built.region, &built.beads) else { return None };
     let region: Vec<Aabb3> = was.iter().map(|r| moved_box(r, &m)).collect();
     let parts: BTreeSet<&str> = built.settings.picks.values().flatten().filter_map(|p| p.body.as_deref()).collect();
@@ -254,7 +252,7 @@ fn carry(built: &Built, now: &Arc<ModelState>, standard: Option<[u8; 3]>) -> Opt
         return None;
     }
     let moved = |b: &ModelBody| {
-        solidcraft_kernel::place_matrix(&b.body, m)
+        forma_kernel::place_matrix(&b.body, m)
             .ok()
             .map(|body| ModelBody::new(b.name.clone(), body.with_color(shown_colour(&built.settings, standard)), 0))
     };
@@ -284,7 +282,7 @@ fn course(settings: &WeldSettings, model: &ModelState) -> Option<Arc<Course>> {
         return None;
     }
     let parts: Vec<(&str, &Body)> = model.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    let (path, up) = solidcraft_doc::weld_build::seam_run(settings, &parts)?;
+    let (path, up) = forma_doc::weld_build::seam_run(settings, &parts)?;
     let half = settings.size.get("w")? / 2.0;
     Some(Arc::new(Course { path: path.into_iter().map(Vec3::from).collect(), up: up.into(), half }))
 }
@@ -365,7 +363,7 @@ impl CarriedWeld {
 /// The gap past which a weld of `settings` joining `parts` is outside its tolerance: the silent
 /// band of its standard (Q135, Q190), or the user's own; infinite where none applies.
 fn gap_tolerance(settings: &WeldSettings, parts: &[&ModelBody]) -> f64 {
-    use solidcraft_doc::weld_tolerance::{Deviation, Joint, Sizes};
+    use forma_doc::weld_tolerance::{Deviation, Joint, Sizes};
     // shortcut: a tack takes a fillet's band and a laser or beam process (ISO 4063 51, 52) a
     // fusion weld's, whatever joint the builder finds; read the builder's joint when it reports one
     let beam = settings.process.as_deref().is_some_and(|p| p.starts_with("51") || p.starts_with("52"));
@@ -390,7 +388,7 @@ fn gap_tolerance(settings: &WeldSettings, parts: &[&ModelBody]) -> f64 {
         .fold(f64::INFINITY, f64::min);
     let a = settings.size.get("a").copied().or_else(|| settings.size.get("z").map(|z| z * std::f64::consts::FRAC_1_SQRT_2));
     let sizes = Sizes { t: if t.is_finite() { t } else { 0.0 }, a, ..Sizes::default() };
-    let level = solidcraft_doc::weld_build::level(settings);
+    let level = forma_doc::weld_build::level(settings);
     settings.tolerance(joint, Deviation::Gap, sizes, level).map_or(f64::INFINITY, |band| band.silent)
 }
 
@@ -437,7 +435,7 @@ fn build(settings: &WeldSettings, world: &ModelState) -> Result<(Vec<Body>, Arc<
     }
     // a placed weld is found again by its picks' names, as weld.status finds it, so the beads
     // drawn and converted are those of the parts as they are now (SY20, SY21)
-    use solidcraft_doc::weld_follow::{WeldStatus, follow_weld};
+    use forma_doc::weld_follow::{WeldStatus, follow_weld};
     let parts: Vec<&ModelBody> = world.bodies.iter().collect();
     let followed = follow_weld(settings, &parts);
     match (followed.status, followed.built) {
@@ -461,10 +459,10 @@ fn build_named(settings: &WeldSettings, world: &ModelState, name: &str) -> (Resu
 /// (T79), any other among its bodies.
 fn built(settings: &WeldSettings, world: &ModelState) -> Result<BuiltWeld, WeldBuildRefusal> {
     if settings.path.is_some() {
-        return solidcraft_doc::weld_path::build_floating(settings, world);
+        return forma_doc::weld_path::build_floating(settings, world);
     }
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::build_weld(settings, &parts)
+    forma_doc::weld_build::build_weld(settings, &parts)
 }
 
 /// The beads of `settings` on the model `world` (the slow half of [`Session::weld_preview`], which
@@ -478,7 +476,7 @@ pub fn build_weld_preview(settings: &WeldSettings, world: &ModelState) -> Result
 pub fn build_weld_preview_noted(settings: &WeldSettings, world: &ModelState) -> Result<(Vec<Body>, Vec<String>), String> {
     built(settings, world)
         .map(|built| {
-            let notes = built.notices.iter().filter_map(solidcraft_doc::weld_build::WeldNotice::text).collect();
+            let notes = built.notices.iter().filter_map(forma_doc::weld_build::WeldNotice::text).collect();
             (built.bodies, notes)
         })
         .map_err(|e| e.to_string())
@@ -505,9 +503,9 @@ pub struct WeldPreview {
     pub path_course: Vec<(f64, [f64; 3])>,
     /// The lengths of an intermittent row in space, one entry per side built, with the run they
     /// are laid along from the end they are measured from (6d, picked and dragged in the view).
-    pub sections: Vec<([[f64; 3]; 2], Vec<solidcraft_doc::weld_fillet::PlacedSection>)>,
+    pub sections: Vec<([[f64; 3]; 2], Vec<forma_doc::weld_fillet::PlacedSection>)>,
     /// The path's corners the Weld panel draws to be clicked (pg2 W2): each one's point, how it
-    /// turns (one of [`solidcraft_doc::weld::CORNERS`]), and whether it can turn another way.
+    /// turns (one of [`forma_doc::weld::CORNERS`]), and whether it can turn another way.
     pub corners: Vec<([f64; 3], &'static str, bool)>,
 }
 
@@ -591,10 +589,10 @@ pub struct CornerGhost {
 const GHOST_EDGE_TOLERANCE: f64 = 0.05;
 
 /// The ghost of each corner `(at, turns to)` of the weld `settings` on the model `world`
-/// ([`solidcraft_doc::weld_build::corner_ghosts`]). Slow like the preview: for a thread of its own.
+/// ([`forma_doc::weld_build::corner_ghosts`]). Slow like the preview: for a thread of its own.
 pub fn weld_corner_ghosts(settings: &WeldSettings, world: &ModelState, turned: &[([f64; 3], &str)]) -> Vec<CornerGhost> {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::corner_ghosts(settings, &parts, turned)
+    forma_doc::weld_build::corner_ghosts(settings, &parts, turned)
         .into_iter()
         .map(|(at, body)| {
             let lines = body.edge_polylines(GHOST_EDGE_TOLERANCE).unwrap_or_default();
@@ -606,7 +604,7 @@ pub fn weld_corner_ghosts(settings: &WeldSettings, world: &ModelState, turned: &
 
 /// [`build_weld_preview_saving`], where `last` (a preview, the weld and the model it was built
 /// from) is this spot weld with fewer spots on this model: its beads as they are and only the
-/// spots `settings` adds built ([`solidcraft_doc::weld_build::spots_added`]), so a click builds
+/// spots `settings` adds built ([`forma_doc::weld_build::spots_added`]), so a click builds
 /// one spot, not all of them again. A note the added spots repeat is told once.
 pub fn build_weld_preview_adding(
     settings: &mut WeldSettings,
@@ -615,7 +613,7 @@ pub fn build_weld_preview_adding(
 ) -> Result<WeldPreview, String> {
     let reuse = last
         .filter(|(_, model, _)| Arc::ptr_eq(model, world))
-        .and_then(|(before, _, shown)| Some((solidcraft_doc::weld_build::spots_added(before, settings)?, shown)));
+        .and_then(|(before, _, shown)| Some((forma_doc::weld_build::spots_added(before, settings)?, shown)));
     let Some((mut alone, shown)) = reuse else {
         return build_weld_preview_saving(settings, world);
     };
@@ -629,7 +627,7 @@ pub fn build_weld_preview_adding(
             Some((shown_run, spots)) => {
                 let count = u32::try_from(spots.len()).unwrap_or(u32::MAX);
                 shown_run[1] = run[1];
-                spots.extend(more.into_iter().map(|s| solidcraft_doc::weld_fillet::PlacedSection { number: s.number.saturating_add(count), ..s }));
+                spots.extend(more.into_iter().map(|s| forma_doc::weld_fillet::PlacedSection { number: s.number.saturating_add(count), ..s }));
             }
             None => sections.push((run, more)),
         }
@@ -652,25 +650,25 @@ pub(crate) fn build_saving_start(settings: &mut WeldSettings, world: &ModelState
 /// [`built`], saving in `settings` the start it chose afresh; a floating weld has none to choose.
 fn built_saving_start(settings: &mut WeldSettings, world: &ModelState) -> Result<BuiltWeld, WeldBuildRefusal> {
     if settings.path.is_some() {
-        return solidcraft_doc::weld_path::build_floating(settings, world);
+        return forma_doc::weld_path::build_floating(settings, world);
     }
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::build_saving_start(settings, &parts)
+    forma_doc::weld_build::build_saving_start(settings, &parts)
 }
 
 /// The shape of the groove a butt weld of `settings` lies in, as the two plates are cut on the
-/// model `world` (one of [`solidcraft_doc::weld::GROOVES`]); `None` for another weld type or
+/// model `world` (one of [`forma_doc::weld::GROOVES`]); `None` for another weld type or
 /// picks that name no pair of plates. Slow like the preview: for a thread of its own.
 pub fn weld_groove_shape(settings: &WeldSettings, world: &ModelState) -> Option<&'static str> {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::groove_shape_of(settings, &parts)
+    forma_doc::weld_build::groove_shape_of(settings, &parts)
 }
 
 /// A quick stand-in for the beads of `settings` on the model `world`, shown while their exact
-/// build runs ([`solidcraft_doc::weld_build::stand_in`]); `None` for a weld that builds quickly.
+/// build runs ([`forma_doc::weld_build::stand_in`]); `None` for a weld that builds quickly.
 pub fn weld_stand_in(settings: &WeldSettings, world: &ModelState) -> Option<Vec<Body>> {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::stand_in(settings, &parts)
+    forma_doc::weld_build::stand_in(settings, &parts)
 }
 
 /// [`weld_stand_in`] for the request `task` of the open Weld panel: a fillet's curved beads as sewn,
@@ -685,47 +683,47 @@ pub fn weld_stand_in_for(task: &WeldTask, settings: &WeldSettings, world: &Model
 /// for another weld type. For a thread of its own, like the preview.
 pub fn weld_runs_closed(settings: &WeldSettings, world: &ModelState) -> bool {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::fillet_runs_closed(settings, &parts)
+    forma_doc::weld_build::fillet_runs_closed(settings, &parts)
 }
 
 /// Whether the picks of `settings` name a curved joint on the model `world`, one the curved bead
-/// builder takes ([`solidcraft_doc::weld_build::curved::by_picks`]): quick enough for the window
+/// builder takes ([`forma_doc::weld_build::curved::by_picks`]): quick enough for the window
 /// thread.
 pub fn weld_goes_curved(settings: &WeldSettings, world: &ModelState) -> bool {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::curved::by_picks(settings, &parts)
+    forma_doc::weld_build::curved::by_picks(settings, &parts)
 }
 
 /// Why a weld of `settings` has no other side on the model `world`, for the Weld panel to grey
-/// Other side and Both with ([`solidcraft_doc::weld_build::no_other_side`]); `None` where it has
+/// Other side and Both with ([`forma_doc::weld_build::no_other_side`]); `None` where it has
 /// one. For a thread of its own, like the preview.
 pub fn weld_no_other_side(settings: &WeldSettings, world: &ModelState) -> Option<&'static str> {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::no_other_side(settings, &parts)
+    forma_doc::weld_build::no_other_side(settings, &parts)
 }
 
 /// Whether a butt weld of `settings` joins a T whose stem is cut from one face only on the model
-/// `world` ([`solidcraft_doc::weld_build::t_cut_one_face`]): its side is offered, Both greyed.
+/// `world` ([`forma_doc::weld_build::t_cut_one_face`]): its side is offered, Both greyed.
 /// For a thread of its own, like the preview.
 pub fn weld_t_cut_one_face(settings: &WeldSettings, world: &ModelState) -> bool {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::t_cut_one_face(settings, &parts)
+    forma_doc::weld_build::t_cut_one_face(settings, &parts)
 }
 
 /// Whether a seam weld of `settings` is a stake weld on the model `world`: its pick on a skin
-/// with a web standing under it ([`solidcraft_doc::weld_build::seam_is_stake`]). False for
+/// with a web standing under it ([`forma_doc::weld_build::seam_is_stake`]). False for
 /// another weld type. For a thread of its own, like the preview.
 pub fn weld_is_stake(settings: &WeldSettings, world: &ModelState) -> bool {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::seam_is_stake(settings, &parts)
+    forma_doc::weld_build::seam_is_stake(settings, &parts)
 }
 
 /// The size a stake weld's symbol carries on the model `world`: its width at the faying surface
-/// ([`solidcraft_doc::weld_build::stake_size`]). None for another weld, or a stake weld with no
+/// ([`forma_doc::weld_build::stake_size`]). None for another weld, or a stake weld with no
 /// width yet. For a thread of its own, like the preview.
 pub fn weld_stake_size(settings: &WeldSettings, world: &ModelState) -> Option<f64> {
     let parts: Vec<(&str, &Body)> = world.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
-    solidcraft_doc::weld_build::stake_size(settings, &parts)
+    forma_doc::weld_build::stake_size(settings, &parts)
 }
 
 /// `beads` as the view's bodies of the weld named `name`, in its colour: "W1 fillet 1".
@@ -845,8 +843,8 @@ impl Session {
 
     /// `text`, a weld builder's message, in the design's unit ([`in_unit`]).
     pub fn weld_text(&self, text: &str) -> String {
-        let unit = solidcraft_doc::expr::length_unit_or_mm(&self.doc.units);
-        in_unit(text, unit, solidcraft_doc::expr::unit_info(unit).map_or(1.0, |(_, scale)| scale))
+        let unit = forma_doc::expr::length_unit_or_mm(&self.doc.units);
+        in_unit(text, unit, forma_doc::expr::unit_info(unit).map_or(1.0, |(_, scale)| scale))
     }
 
     /// What weld `id`'s builder told of it when its beads were last built or placed in this
@@ -1126,7 +1124,7 @@ impl Session {
                 }
             }
         }
-        let unfolds = self.doc.features.iter().any(|f| matches!(f.kind, solidcraft_doc::FeatureKind::SheetUnfold { .. }));
+        let unfolds = self.doc.features.iter().any(|f| matches!(f.kind, forma_doc::FeatureKind::SheetUnfold { .. }));
         self.share_touches(held);
         let live: Vec<u64> = self
             .doc
@@ -1134,7 +1132,7 @@ impl Session {
             .iter()
             .filter(|weld| !weld.suppressed && !converted.contains(&weld.id))
             // (a weld on a sheet unfolded flat is hidden until it is refolded, WS1)
-            .filter(|weld| !unfolds || solidcraft_doc::weld_follow::hidden_in_flat(&weld.settings, &self.doc.features, self.doc.marker).is_none())
+            .filter(|weld| !unfolds || forma_doc::weld_follow::hidden_in_flat(&weld.settings, &self.doc.features, self.doc.marker).is_none())
             .map(|weld| weld.id)
             .filter(|id| {
                 !held.folder_hidden && !held.hidden.contains(id) && held.built.get(id).is_some_and(|b| b.beads.as_ref().is_ok_and(|v| !v.is_empty()))
@@ -1193,7 +1191,7 @@ impl Session {
                 standing = world
                     .bodies
                     .iter()
-                    .filter(|b| !is_moved(&b.name) && !apart(&b.mesh_bounds(), &around, solidcraft_doc::weld_tolerance::ACCURACY))
+                    .filter(|b| !is_moved(&b.name) && !apart(&b.mesh_bounds(), &around, forma_doc::weld_tolerance::ACCURACY))
                     .collect();
             }
             let parts: Vec<&ModelBody> = picked.iter().filter_map(|b| world.body(b)).collect();
@@ -1208,7 +1206,7 @@ impl Session {
                     // the points on the part (within a built bead's accuracy of the closest), spread
                     // along the run: a turn opens the gap at one end
                     let closest = rest.iter().map(|t| t.1).fold(f64::INFINITY, f64::min);
-                    let on: Vec<(Vec3, f64)> = rest.into_iter().filter(|t| t.1 <= closest + solidcraft_doc::weld_tolerance::ACCURACY).collect();
+                    let on: Vec<(Vec3, f64)> = rest.into_iter().filter(|t| t.1 <= closest + forma_doc::weld_tolerance::ACCURACY).collect();
                     let step = on.len().div_ceil(TOES).max(1);
                     (distance, on.into_iter().step_by(step).collect())
                 })
@@ -1232,7 +1230,7 @@ impl Session {
     /// The process look of each bead the view draws (W73), by its body's name, with the colour of
     /// its own its weld has; none for a weld whose texture is off or whose process has no
     /// look.
-    pub fn weld_bead_looks(&self) -> std::collections::HashMap<String, (solidcraft_doc::weld_process::Look, Option<[u8; 3]>)> {
+    pub fn weld_bead_looks(&self) -> std::collections::HashMap<String, (forma_doc::weld_process::Look, Option<[u8; 3]>)> {
         if self.doc.welds.is_empty() {
             return Default::default();
         }
@@ -1240,16 +1238,14 @@ impl Session {
         let mut looks: std::collections::HashMap<_, _> = held
             .built
             .values()
-            .filter_map(|b| {
-                Some((solidcraft_doc::weld_process::look_of(&b.settings)?, b.settings.bead_colour.or(held.standard), b.beads.as_ref().ok()?))
-            })
+            .filter_map(|b| Some((forma_doc::weld_process::look_of(&b.settings)?, b.settings.bead_colour.or(held.standard), b.beads.as_ref().ok()?)))
             .flat_map(|(look, own, beads)| beads.iter().map(move |bead| (bead.name.clone(), (look, own))))
             .collect();
         // a weld's beads converted to bodies keep its look until something changes their shape
         if !self.doc.weld_bodies.is_empty() {
             for body in &self.model.state().bodies {
                 if let Some(weld) = self.weld_copied_in(&body.name)
-                    && let Some(look) = solidcraft_doc::weld_process::look_of(&weld.settings)
+                    && let Some(look) = forma_doc::weld_process::look_of(&weld.settings)
                 {
                     looks.insert(body.name.clone(), (look, weld.settings.bead_colour.or(held.standard)));
                 }
@@ -1273,7 +1269,7 @@ impl Session {
         let mut removes: Vec<(usize, &str)> = Vec::new();
         for (i, f) in self.doc.features.iter().enumerate() {
             at.insert(f.id, i);
-            if let solidcraft_doc::FeatureKind::Remove { bodies, .. } = &f.kind
+            if let forma_doc::FeatureKind::Remove { bodies, .. } = &f.kind
                 && built(f.id).is_some()
             {
                 removes.extend(bodies.iter().map(|b| (i, b.0.as_str())));
@@ -1289,7 +1285,7 @@ impl Session {
 
     /// The weld whose bead body `name` of the model is, converted (`weld.to_bodies`), while the
     /// body is as it was made: none once a feature changed its shape.
-    pub fn weld_copied_in(&self, name: &str) -> Option<&solidcraft_doc::weld::WeldRecord> {
+    pub fn weld_copied_in(&self, name: &str) -> Option<&forma_doc::weld::WeldRecord> {
         if self.doc.weld_bodies.is_empty() {
             return None;
         }

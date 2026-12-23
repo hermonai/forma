@@ -1,12 +1,12 @@
-//! Native material qualification from a portable SolidCraft saved surface frame.
-use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+//! Native material qualification from a portable FORMA saved surface frame.
+use forma_engine::{Session, product_scene};
+use forma_gpu::wavefront;
+use forma_kernel_api::Vec3;
+use forma_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
+use serde_json::{Value, json};
 use std::{error::Error, fs, path::Path, time::Duration};
 type R<T> = Result<T, Box<dyn Error>>;
 fn render(h: &ImageHost, out: &Path, key: &str, i: u64, s: ProductScene, r: &ImageRequest, p: JobOptions) -> R<()> {
@@ -21,7 +21,7 @@ fn render(h: &ImageHost, out: &Path, key: &str, i: u64, s: ProductScene, r: &Ima
     fs::write(out.join(format!("{key}.exr")), frame.linear_exr().ok_or("no master")?)?;
     Ok(())
 }
-use solidcraft_engine::doc::{apply_point, apply_vector};
+use forma_engine::doc::{apply_point, apply_vector};
 use wavefront::MachinedFinish;
 const LEFT: &str = "Lathe disc";
 const RIGHT: &str = "Linear steel";
@@ -109,12 +109,12 @@ fn stored(s: &mut Session) -> R<Value> {
     Ok(s.execute("render.settings.get", &json!({"name":SETUP}))?["setup"]["surfaces"].clone())
 }
 fn save(s: &Session, out: &Path, key: &str) -> R<Session> {
-    let bytes = solidcraft_io::write_design_container(&s.doc)?;
+    let bytes = forma_io::write_design_container(&s.doc)?;
     fs::write(out.join(format!("{key}.sc")), &bytes)?;
-    Ok(Session::new(solidcraft_io::read_design(&bytes)?))
+    Ok(Session::new(forma_io::read_design(&bytes)?))
 }
-use solidcraft_engine::doc::{render_resources::HdrId, render_surface::SurfaceSource};
-use solidcraft_render::{
+use forma_engine::doc::{render_resources::HdrId, render_surface::SurfaceSource};
+use forma_render::{
     job::textures::{BaseColorMode, PlanarFrame, RuntimeTextures, TextureBinding, TextureMap},
     texture_input::MapRole,
 };
@@ -180,7 +180,7 @@ fn req(r: &ImageRequest, b: TextureBinding) -> R<ImageRequest> {
     Ok(rr)
 }
 fn main() -> R<()> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let args: Vec<_> = std::env::args_os().collect();
     if args.len() != 4 {
         return Err("usage: machined NORMAL_FILE NEW_OUT all|quick".into());

@@ -1,8 +1,8 @@
 //! The four offsets of an existing sheet's drawing border, committed as one undo step.
 
+use forma_engine::geom::drawing_sheet::{DrawingBorderProfile, MAX_SIDE_MM};
+use forma_theme::Tokens;
 use serde_json::{Value, json};
-use solidcraft_engine::geom::drawing_sheet::{DrawingBorderProfile, MAX_SIDE_MM};
-use solidcraft_theme::Tokens;
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -77,7 +77,7 @@ impl Editor {
             for (i, ((_, label, target), text)) in SIDES.iter().zip(&mut self.fields).enumerate() {
                 ui.add_enabled_ui(i != 0 || !self.filing, |ui| {
                     let warning = (ui.is_enabled() && millimetres(text).is_none()).then(|| tr!("ui.drawing_settings.invalid_margin"));
-                    let (_, response) = ui_kit::checked_row(ui, solidcraft_ui_text::tr_by_id(label), text, "", warning);
+                    let (_, response) = ui_kit::checked_row(ui, forma_ui_text::tr_by_id(label), text, "", warning);
                     crate::scenario::publish_target(target, response.rect);
                 });
             }

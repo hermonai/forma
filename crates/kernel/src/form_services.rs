@@ -1,4 +1,4 @@
-//! The Forms maths `solidcraft-feature-forms` computes with, as `solidcraft_kernel::form_services`:
+//! The Forms maths `forma-feature-forms` computes with, as `forma_kernel::form_services`:
 //! control cages ([`form_cage`]: primitives, extrusion, projection, smoothing, offsets, cubic
 //! tensor fits, and Pull's landings in `form_cage::pull`), Catmull-Clark subdivision
 //! ([`form_subdivision`]: stencils, limits, display normals, trim walls), Match ([`form_match`]),
@@ -14,7 +14,7 @@
 //! a real one.
 
 #[cfg(feature = "solidcore")]
-pub use solidcraft_kernel_solidcore::services::{form_cage, form_clearance, form_curves, form_match, form_subdivision};
+pub use forma_kernel_solidcore::services::{form_cage, form_clearance, form_curves, form_match, form_subdivision};
 
 #[cfg(not(feature = "solidcore"))]
 pub use crate::stub::form_services::{form_cage, form_clearance, form_curves, form_match, form_subdivision};

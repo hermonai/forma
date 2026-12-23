@@ -1,4 +1,4 @@
-//! The `solidcraft://` link a Workshop page's Open in SolidCraft button carries
+//! The `solidcraft://` link a Workshop page's Open in FORMA button carries
 //! (workshop docs/link-scheme.md):
 //!
 //! ```text
@@ -16,6 +16,7 @@
 pub const MAX_LINK: usize = 512;
 /// The scheme and host every link starts with.
 const PREFIX: &str = "solidcraft://workshop/";
+const FORMA_PREFIX: &str = "forma://workshop/";
 /// The longest address segment.
 const MAX_SEGMENT: usize = 128;
 
@@ -26,7 +27,7 @@ pub enum Kind {
     Model,
     /// A plugin package, installed through Install plugin….
     Plugin,
-    /// A parts library from the solidcraft-parts index (`library` in the Workshop index).
+    /// A parts library from the forma-parts index (`library` in the Workshop index).
     Part,
 }
 
@@ -64,7 +65,7 @@ pub enum Target {
 pub struct Link {
     pub kind: Kind,
     pub target: Target,
-    /// `None`: the newest version this SolidCraft can run.
+    /// `None`: the newest version this FORMA can run.
     pub version: Option<semver::Version>,
 }
 
@@ -90,7 +91,7 @@ impl Link {
 /// Whether `text` could be a Workshop link at all: the cheap check the single-instance channel and
 /// the command line use before handing it on. [`parse`] decides.
 pub fn looks_like_link(text: &str) -> bool {
-    text.len() <= MAX_LINK && text.get(..PREFIX.len()).is_some_and(|p| p.eq_ignore_ascii_case(PREFIX))
+    text.len() <= MAX_LINK && [PREFIX, FORMA_PREFIX].iter().any(|prefix| text.get(..prefix.len()).is_some_and(|p| p.eq_ignore_ascii_case(prefix)))
 }
 
 /// Parse a link strictly; `None` for anything that is not exactly a Workshop link.
@@ -98,7 +99,7 @@ pub fn parse(text: &str) -> Option<Link> {
     if text.len() > MAX_LINK || !text.is_ascii() {
         return None;
     }
-    let rest = text.strip_prefix(PREFIX)?;
+    let rest = text.strip_prefix(PREFIX).or_else(|| text.strip_prefix(FORMA_PREFIX))?;
     let rest = rest.strip_suffix('/').unwrap_or(rest);
     let (path, version) = match rest.split_once('@') {
         Some((path, version)) => (path, Some(parse_version(version)?)),

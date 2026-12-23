@@ -1,8 +1,8 @@
 //! Candidate smooth glass scene. Worked jobs use the experimental image host only.
+use forma_engine::Session;
+use forma_gpu::wavefront;
+use forma_render::job::{CpuHost, JobId, Phase};
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CpuHost, JobId, Phase};
 use std::{error::Error, fs, path::Path, time::Duration};
 
 fn capture(s: &mut Session, params: &Value, out: &Path, name: &str) -> Result<(), Box<dyn Error>> {
@@ -31,7 +31,7 @@ fn refuse(s: &mut Session, params: &Value, expected: &str) -> Result<(), Box<dyn
     Ok(())
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let output = std::env::args_os().nth(1).ok_or("usage: render_v2_glass_box NEW_OUTPUT_DIR")?;
     let out = Path::new(&output);
     fs::create_dir(out)?;
@@ -105,6 +105,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     visual["raytrace"]["dielectrics"][0]["model"] = json!({"dispersion":{"abbe_number":14.0}});
     capture(&mut scene, &visual, out, "glass-dispersive-pattern")?;
 
-    fs::write(out.join("design.solidcraft"), solidcraft_io::write_design_container(&scene.doc)?)?;
+    fs::write(out.join("design.solidcraft"), forma_io::write_design_container(&scene.doc)?)?;
     Ok(())
 }

@@ -4,9 +4,9 @@ use cad_geom::det::DetMath;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
-use solidcraft_kernel::{Body, FaceSurface, KernelError, Result, face_surface};
-use solidcraft_kernel_api::TrimmedFace;
-use solidcraft_math::{Vec3, Vec3Geom};
+use forma_kernel::{Body, FaceSurface, KernelError, Result, face_surface};
+use forma_kernel_api::TrimmedFace;
+use forma_math::{Vec3, Vec3Geom};
 
 /// The contact band, in mm, used when excluding the build plate.
 const PLATE_TOLERANCE_MM: f64 = 1e-4;
@@ -629,8 +629,8 @@ fn find_v_crossing(eval_at: &mut impl FnMut(f64) -> Option<Eval>, mut a: (f64, E
 #[cfg(test)]
 mod tests {
     use cad_geom::det::DetMath;
-    use solidcraft_kernel::{BoolOp, boolean, box_solid, cylinder, extrude, fillet, transform_matrix};
-    use solidcraft_math::{Loop2, Plane, Region2, Seg2, Vec2, Vec2Geom};
+    use forma_kernel::{BoolOp, boolean, box_solid, cylinder, extrude, fillet, transform_matrix};
+    use forma_math::{Loop2, Plane, Region2, Seg2, Vec2, Vec2Geom};
 
     use super::*;
 
@@ -790,7 +790,7 @@ mod tests {
     }
 
     fn wavy_trimmed_solid(amplitude: f64, ripples: f64, n_spans: usize, circular: bool) -> Result<Body> {
-        use solidcraft_kernel::{loft_sheet, split_body_by_sheet_where_it_cuts};
+        use forma_kernel::{loft_sheet, split_body_by_sheet_where_it_cuts};
 
         let block =
             if circular { cylinder(Vec3::new(20.0, 20.0, 0.0), Vec3::Z, 18.0, 20.0)? } else { box_solid(Vec3::ZERO, Vec3::new(40.0, 40.0, 20.0))? };

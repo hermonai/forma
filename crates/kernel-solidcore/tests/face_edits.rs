@@ -2,12 +2,12 @@
 //! app's default for new designs: the body built must be the one the certified run builds.
 
 // The adapter's own tests and examples, written against the router's name for it.
-extern crate solidcraft_kernel_solidcore as solidcraft_kernel;
+extern crate forma_kernel_solidcore as forma_kernel;
 
 use cad_geom::vec_geom::Vec3Geom;
+use forma_kernel::rigor::{Rigor, with_rigor};
+use forma_kernel::{Body, MeshTolerance, measure, offset_faces, step_import, transform_face, validity};
 use solidcore_record::Vec3;
-use solidcraft_kernel::rigor::{Rigor, with_rigor};
-use solidcraft_kernel::{Body, MeshTolerance, measure, offset_faces, step_import, transform_face, validity};
 
 /// NIST CTC-01 (the NIST MBE PMI Validation and Conformance Testing Project, public domain):
 /// a plate of 139 faces whose tolerance is 0.0254.

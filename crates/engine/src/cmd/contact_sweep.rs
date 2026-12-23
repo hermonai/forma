@@ -2,19 +2,19 @@
 //! continuous collision detection. A joint drive decides on the exact bodies whether they pass
 //! into each other at a sample ([`ContactGeometry::overlaps`]) and closes in on where they first
 //! touch through placements known to be clear ([`ContactGeometry::gap`]), flat parts such as plates
-//! and pins on their outlines ([`solidcraft_feature_contact`]). Interference depth reads the
+//! and pins on their outlines ([`forma_feature_contact`]). Interference depth reads the
 //! exact bodies. The gap report still measures the bodies' contact meshes.
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::body_values::Penetration;
+use forma_geom::prelude::*;
+use forma_kernel::api::body_values::Penetration;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, OnceLock};
 
-use solidcraft_doc::joints;
-use solidcraft_doc::{Document, IDENTITY, Mat, apply_point, mat_inverse, mat_mul};
-use solidcraft_feature_contact::{FlatPair, MetLayers, Outline, outlines};
-use solidcraft_geom::{Aabb3, Bvh, Mesh};
-use solidcraft_kernel::api::record::Vec3;
+use forma_doc::joints;
+use forma_doc::{Document, IDENTITY, Mat, apply_point, mat_inverse, mat_mul};
+use forma_feature_contact::{FlatPair, MetLayers, Outline, outlines};
+use forma_geom::{Aabb3, Bvh, Mesh};
+use forma_kernel::api::record::Vec3;
 
 use crate::params::bad;
 use crate::{Result, Session};
@@ -83,7 +83,7 @@ struct CachedBody {
     path: Vec<u64>,
     offset: Mat,
     /// The body itself, for the exact checks, and its exact box in its own frame.
-    body: solidcraft_kernel::Body,
+    body: forma_kernel::Body,
     exact_box: Aabb3,
     mesh: Arc<Mesh>,
     size: f64,
@@ -104,7 +104,7 @@ impl CachedBody {
     }
 
     /// A point on the axis it is a whole solid of revolution about and the axis's unit direction,
-    /// in its own frame ([`solidcraft_kernel::revolution_axis`]): turning it about that axis
+    /// in its own frame ([`forma_kernel::revolution_axis`]): turning it about that axis
     /// leaves the space it fills as it was. `None` for any other body, a half cylinder or a cam
     /// among them.
     fn axis(&self) -> Option<([f64; 3], [f64; 3])> {
@@ -113,7 +113,7 @@ impl CachedBody {
             if faces == 0 || faces > MAX_AXIS_FACES {
                 return None;
             }
-            solidcraft_kernel::revolution_axis(&self.body).ok().flatten()
+            forma_kernel::revolution_axis(&self.body).ok().flatten()
         })
     }
 }
@@ -134,7 +134,7 @@ pub(crate) struct ContactMesh {
     outlines: Outlines,
 }
 
-/// Contact meshes by the body's geometry ([`solidcraft_doc::ModelBody::geometry_key`]), shared
+/// Contact meshes by the body's geometry ([`forma_doc::ModelBody::geometry_key`]), shared
 /// by a session and its scratch copies: driving a joint again meshes no body that did not change.
 #[derive(Default)]
 pub(crate) struct ContactMeshes(HashMap<u64, ContactMesh>);
@@ -252,9 +252,9 @@ fn too_finely_meshed(setup: BodySetup, name: &str, place: &str, counts: &MeshCou
 
 /// Tessellate `body` (placed at `place`, for messages) for contact checks and measure how thin
 /// it is.
-fn contact_mesh(body: &solidcraft_doc::ModelBody, setup: BodySetup, place: &dyn Fn() -> String) -> Result<ContactMesh> {
+fn contact_mesh(body: &forma_doc::ModelBody, setup: BodySetup, place: &dyn Fn() -> String) -> Result<ContactMesh> {
     let tolerance = (body.body.size() * 1e-3).max(1e-3);
-    let mesh = body.body.mesh(&solidcraft_kernel::MeshTolerance::chord(tolerance))?;
+    let mesh = body.body.mesh(&forma_kernel::MeshTolerance::chord(tolerance))?;
     let limit = triangle_limit();
     let (triangles, vertices) = (mesh.triangles.len(), mesh.positions.len());
     if triangles > limit || vertices.saturating_add(triangles.saturating_mul(4)) > MAX_MESH_SIZE {
@@ -423,7 +423,7 @@ impl<'g> Placed<'g> {
 }
 
 /// A box that holds `body`'s contact mesh placed by `frame`: its exact box placed there, grown by how
-/// far the mesh may be off it: twice the record's tolerance, as [`solidcraft_kernel::apart`] grows
+/// far the mesh may be off it: twice the record's tolerance, as [`forma_kernel::apart`] grows
 /// it, the mesh's chord, and for rounding a quarter of the least tolerance a pair's boxes are tested
 /// to. Where two such boxes are apart, so are the meshes'.
 /// The whole space where that cannot be told (a box that is empty or not finite).
@@ -471,7 +471,7 @@ fn bodies_under(s: &Session, members: &BTreeSet<u64>, step: &mut f64, setup: Bod
     // The budget counts only the placements walked: the members, everything under them and the
     // way down to them. Parts the design places elsewhere do not use it up (#27045).
     let toward = components_toward(&doc, members);
-    let mut bodies_by_component: HashMap<u64, Vec<&solidcraft_doc::ModelBody>> = HashMap::new();
+    let mut bodies_by_component: HashMap<u64, Vec<&forma_doc::ModelBody>> = HashMap::new();
     for body in &state.bodies {
         bodies_by_component.entry(s.doc.model_body_component(body)).or_default().push(body);
     }
@@ -541,7 +541,7 @@ fn bodies_under(s: &Session, members: &BTreeSet<u64>, step: &mut f64, setup: Bod
                     None => {
                         let place = || match path.as_slice() {
                             [] => "the root component".to_string(),
-                            path => format!("`{}`", solidcraft_doc::project::path_label(&doc, path)),
+                            path => format!("`{}`", forma_doc::project::path_label(&doc, path)),
                         };
                         let made = contact_mesh(body, setup, &place)?;
                         if let (Some(k), Ok(mut cache)) = (key, s.contact_meshes.lock()) {
@@ -588,7 +588,7 @@ pub(super) struct AgainstBody {
     pub(super) path: Vec<u64>,
     pub(super) offset: Mat,
     /// The body itself, for the exact checks.
-    pub(super) body: solidcraft_kernel::Body,
+    pub(super) body: forma_kernel::Body,
     /// Its exact box in its own frame.
     pub(super) exact_box: Aabb3,
 }
@@ -618,18 +618,12 @@ pub(super) fn against_bodies(s: &Session, occurrences: &[u64]) -> Result<Vec<Aga
 
 /// The exact volume bodies `a` and `b` share, each placed by its frame: one intersection, 0 when
 /// they share none.
-pub(super) fn intersection_volume(
-    (a, fa): (&solidcraft_kernel::Body, Mat),
-    (b, fb): (&solidcraft_kernel::Body, Mat),
-) -> solidcraft_kernel::Result<f64> {
-    let (pa, pb) = (solidcraft_kernel::transform_matrix(a, fa)?, solidcraft_kernel::transform_matrix(b, fb)?);
+pub(super) fn intersection_volume((a, fa): (&forma_kernel::Body, Mat), (b, fb): (&forma_kernel::Body, Mat)) -> forma_kernel::Result<f64> {
+    let (pa, pb) = (forma_kernel::transform_matrix(a, fa)?, forma_kernel::transform_matrix(b, fb)?);
     // SMLib's check of the shared part runs here: a part it refuses is not measured.
-    let shared = solidcraft_kernel::validating(solidcraft_kernel::Validation::EachStep, || {
-        solidcraft_kernel::boolean(&pa, &pb, solidcraft_kernel::BoolOp::Intersect)
-    })
-    .0;
+    let shared = forma_kernel::validating(forma_kernel::Validation::EachStep, || forma_kernel::boolean(&pa, &pb, forma_kernel::BoolOp::Intersect)).0;
     match shared? {
-        Some(shared) => Ok(solidcraft_kernel::measure(&shared)?.volume),
+        Some(shared) => Ok(forma_kernel::measure(&shared)?.volume),
         None => Ok(0.0),
     }
 }
@@ -641,7 +635,7 @@ pub(super) fn world_box(local: Aabb3, frame: &Mat) -> Aabb3 {
     for c in 0..8 {
         let pick = |bit: usize, lo: f64, hi: f64| if c & bit == 0 { lo } else { hi };
         let corner = Vec3::new(pick(1, local.min.x, local.max.x), pick(2, local.min.y, local.max.y), pick(4, local.min.z, local.max.z));
-        world.add(solidcraft_doc::apply_point(frame, corner));
+        world.add(forma_doc::apply_point(frame, corner));
     }
     world
 }
@@ -719,7 +713,7 @@ impl ContactGeometry {
     /// The same placed names as inspection uses, limited to bodies in this check.
     pub(super) fn body_indices(&self, s: &Session) -> HashMap<String, usize> {
         let state = s.model.state();
-        let names = solidcraft_doc::WorldNames::new(&s.doc, &state);
+        let names = forma_doc::WorldNames::new(&s.doc, &state);
         self.bodies
             .iter()
             .enumerate()
@@ -824,7 +818,7 @@ impl ContactGeometry {
     pub(super) fn pair_moved(&self, i: usize, from: &Document, to: &Document) -> bool {
         let Some((a, b)) = self.pair_bodies(i) else { return true };
         let (Some(a), Some(b)) = (self.bodies.get(a), self.bodies.get(b)) else { return true };
-        let relative = |doc: &Document| Some(mat_mul(&solidcraft_doc::mat_inverse(&Self::frame_in(a, doc).ok()?)?, &Self::frame_in(b, doc).ok()?));
+        let relative = |doc: &Document| Some(mat_mul(&forma_doc::mat_inverse(&Self::frame_in(a, doc).ok()?)?, &Self::frame_in(b, doc).ok()?));
         let (Some(p), Some(q)) = (relative(from), relative(to)) else { return true };
         // The same placement gives the same frames to rounding. An absolute tolerance (unitless for
         // the axes, mm for the offset), so rounding far from the origin errs towards checking a
@@ -927,7 +921,7 @@ impl ContactGeometry {
     /// `from` has the two to where `to` has them: as far as any point of `b` moves against `a`, for
     /// the two moved rigidly.
     pub(super) fn relative_travel(&self, (a, b): (usize, usize), from: &[Mat], to: &[Mat]) -> Option<f64> {
-        let into_a = |f: &[Mat]| Some(mat_mul(&solidcraft_doc::mat_inverse(f.get(a)?)?, f.get(b)?));
+        let into_a = |f: &[Mat]| Some(mat_mul(&forma_doc::mat_inverse(f.get(a)?)?, f.get(b)?));
         let (r0, r1) = (into_a(from)?, into_a(to)?);
         let local = &self.bodies.get(b)?.exact_box;
         let mut most = 0.0_f64;
@@ -943,7 +937,7 @@ impl ContactGeometry {
     /// frame: no point of either is nearer the other.
     fn box_gap(&self, (a, b): (usize, usize), frames: &[Mat]) -> f64 {
         let (Some(fa), Some(fb), Some(ba), Some(bb)) = (frames.get(a), frames.get(b), self.bodies.get(a), self.bodies.get(b)) else { return 0.0 };
-        let Some(into_a) = solidcraft_doc::mat_inverse(fa) else { return 0.0 };
+        let Some(into_a) = forma_doc::mat_inverse(fa) else { return 0.0 };
         box_distance(&ba.exact_box, &placed_box(&bb.exact_box, &mat_mul(&into_a, fb)))
     }
 
@@ -973,7 +967,7 @@ impl ContactGeometry {
     /// [`ContactGeometry::overlaps`] of the pairs of bodies `among` takes, where `frames` has them.
     fn overlaps_among(&self, frames: &[Mat], spent: &mut Spent, all: bool, among: impl Fn((usize, usize)) -> bool) -> Result<Vec<Overlap>> {
         let boxes: Vec<Aabb3> = self.bodies.iter().zip(frames).map(|(b, f)| placed_box(&b.exact_box, f)).collect();
-        let mut placed: Vec<Option<solidcraft_kernel::Body>> = vec![None; self.bodies.len()];
+        let mut placed: Vec<Option<forma_kernel::Body>> = vec![None; self.bodies.len()];
         let mut out = Vec::new();
         for (a, b, oa, ob) in self.pairs.iter().filter(|(a, b, ..)| among((*a, *b))) {
             let (Some(xa), Some(xb)) = (boxes.get(*a), boxes.get(*b)) else {
@@ -1000,15 +994,14 @@ impl ContactGeometry {
             };
             let (pa, pb) = (self.placed_body(*a, frames, &mut placed)?, self.placed_body(*b, frames, &mut placed)?);
             // SMLib's check of the shared part runs here: a part it refuses leaves the pair undecided.
-            let Some(shared) = solidcraft_kernel::validating(solidcraft_kernel::Validation::EachStep, || {
-                solidcraft_kernel::boolean(&pa, &pb, solidcraft_kernel::BoolOp::Intersect)
-            })
-            .0
-            .map_err(|e| undecided(&e))?
+            let Some(shared) =
+                forma_kernel::validating(forma_kernel::Validation::EachStep, || forma_kernel::boolean(&pa, &pb, forma_kernel::BoolOp::Intersect))
+                    .0
+                    .map_err(|e| undecided(&e))?
             else {
                 continue;
             };
-            if solidcraft_kernel::measure_mass(&shared).map_err(|e| undecided(&e))?.volume > 0.0 {
+            if forma_kernel::measure_mass(&shared).map_err(|e| undecided(&e))?.volume > 0.0 {
                 out.push(Overlap { a: oa.1.clone(), b: ob.1.clone(), bodies: (*a, *b), met: None });
                 if !all {
                     break;
@@ -1054,14 +1047,14 @@ impl ContactGeometry {
 
     /// The least gap between the bodies of `pairs` where `frames` has them clear of each other: of flat
     /// parts between the layers that were found overlapping, where their outlines give it, else their
-    /// exact distance ([`solidcraft_kernel::body_distance`]), less the meshes' chord tolerances
+    /// exact distance ([`forma_kernel::body_distance`]), less the meshes' chord tolerances
     /// where it could only be measured on the meshes, so the gap is never more than the bodies'.
     /// Between bodies that pass into each other it means nothing (a distance does not tell them
     /// from touching ones): it is asked only of placements known to be clear. With `levels_kept`, of
     /// moves that keep the levels flat parts share ([`ContactGeometry::keeps_levels`]): a gap no move
     /// of those comes nearer than, which another may ([`FlatPair::gap`]).
     pub(super) fn gap(&self, frames: &[Mat], pairs: &[Overlap], levels_kept: bool) -> Result<f64> {
-        let mut placed: Vec<Option<solidcraft_kernel::Body>> = vec![None; self.bodies.len()];
+        let mut placed: Vec<Option<forma_kernel::Body>> = vec![None; self.bodies.len()];
         let mut least = f64::INFINITY;
         for pair in pairs {
             let (a, b) = pair.bodies;
@@ -1082,8 +1075,8 @@ impl ContactGeometry {
                 ..Mesh::default()
             };
             let (ma, mb) = (mesh(ca, fa), mesh(cb, fb));
-            let (sa, sb) = (solidcraft_kernel::DistanceShape::new(&pa, &ma, ca.chord), solidcraft_kernel::DistanceShape::new(&pb, &mb, cb.chord));
-            let Some(d) = solidcraft_kernel::body_distance(&sa, &sb, f64::INFINITY)? else {
+            let (sa, sb) = (forma_kernel::DistanceShape::new(&pa, &ma, ca.chord), forma_kernel::DistanceShape::new(&pb, &mb, cb.chord));
+            let Some(d) = forma_kernel::body_distance(&sa, &sb, f64::INFINITY)? else {
                 return Err(limit("invalid contact geometry pair"));
             };
             let gap = if d.exact { d.distance } else { d.distance - ca.chord - cb.chord };
@@ -1134,14 +1127,14 @@ impl ContactGeometry {
     }
 
     /// Body `i` placed by `frames`, made once per check.
-    fn placed_body(&self, i: usize, frames: &[Mat], placed: &mut [Option<solidcraft_kernel::Body>]) -> Result<solidcraft_kernel::Body> {
+    fn placed_body(&self, i: usize, frames: &[Mat], placed: &mut [Option<forma_kernel::Body>]) -> Result<forma_kernel::Body> {
         if let Some(Some(done)) = placed.get(i) {
             return Ok(done.clone());
         }
         let (Some(body), Some(frame)) = (self.bodies.get(i), frames.get(i)) else {
             return Err(limit("invalid contact geometry pair"));
         };
-        let moved = solidcraft_kernel::transform_matrix(&body.body, *frame)?;
+        let moved = forma_kernel::transform_matrix(&body.body, *frame)?;
         if let Some(slot) = placed.get_mut(i) {
             *slot = Some(moved.clone());
         }
@@ -1325,7 +1318,7 @@ impl ContactGeometry {
         }
         let allowed = budget.saturating_sub(*work);
         let mut remaining = allowed;
-        let depth = solidcraft_kernel::penetration_at(&ba.body, fa, &bb.body, fb, tol, &mut remaining);
+        let depth = forma_kernel::penetration_at(&ba.body, fa, &bb.body, fb, tol, &mut remaining);
         let cost = allowed.saturating_sub(remaining);
         #[cfg(test)]
         MEASURED.with(|c| c.set(c.get() + usize::from(cost > 0)));

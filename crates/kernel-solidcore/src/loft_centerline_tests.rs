@@ -6,8 +6,8 @@
 
 use std::f64::consts::PI;
 
+use forma_geom::prelude::*;
 use solidcore_record::{Loop2, Plane, Seg2, Vec2, Vec3};
-use solidcraft_geom::prelude::*;
 
 use crate::{KernelError, PathSeg, loft, loft_along_centerline, measure};
 

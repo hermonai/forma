@@ -6,16 +6,16 @@
 
 use cad_values::{Plane, Vec2};
 use egui::{Pos2, Stroke, vec2};
+use forma_engine::geom::prelude::*;
 use serde_json::{Value, json};
-use solidcraft_engine::geom::prelude::*;
 
 use crate::SolveApp;
 use crate::ui_kit;
 use crate::viewport::Proj;
-use solidcraft_engine::cmd::{PreparedTrace, TracePlacement};
-use solidcraft_engine::doc::ids::ObjectId;
-use solidcraft_engine::doc::{blob::Blob, canvas::Canvas};
-use solidcraft_theme::Tokens;
+use forma_engine::cmd::{PreparedTrace, TracePlacement};
+use forma_engine::doc::ids::ObjectId;
+use forma_engine::doc::{blob::Blob, canvas::Canvas};
+use forma_theme::Tokens;
 use std::sync::{Arc, Mutex, mpsc};
 
 /// The card's selections are transient; cloning a card shares its immutable image and worker.
@@ -112,7 +112,7 @@ struct TracePreview {
     render_limit: usize,
     overlay: Option<TraceOverlay>,
     overlay_running: Option<(OverlayKey, mpsc::Receiver<TraceOverlay>)>,
-    applying: Option<mpsc::Receiver<Result<solidcraft_engine::ComputedCommands, String>>>,
+    applying: Option<mpsc::Receiver<Result<forma_engine::ComputedCommands, String>>>,
 }
 
 #[derive(Debug)]
@@ -713,7 +713,7 @@ fn poll_tracing(app: &mut SolveApp, panel: &crate::browser::CanvasPanel) -> Opti
     };
     Some(result.and_then(|prepared| {
         if app.file_load_holds() || app.file_picker_busy() {
-            return Err(solidcraft_ui_text::tr_by_id("a file operation is in progress").to_string());
+            return Err(forma_ui_text::tr_by_id("a file operation is in progress").to_string());
         }
         let replies = app.session.accept_commands(prepared).map_err(|error| error.to_string())?;
         app.big_operation = true;
@@ -744,7 +744,7 @@ fn begin_tracing(app: &SolveApp, ctx: &egui::Context, panel: &crate::browser::Ca
 
 /// Why `c` can no longer be placed by a sketch: the sketch whose frame it follows is deleted.
 /// A suppressed or rolled-back sketch is still in the design, so it is not reported.
-pub(crate) fn lost_frame(doc: &solidcraft_engine::doc::Document, c: &solidcraft_engine::doc::canvas::Canvas) -> Option<String> {
+pub(crate) fn lost_frame(doc: &forma_engine::doc::Document, c: &forma_engine::doc::canvas::Canvas) -> Option<String> {
     let anchor = c.anchor.as_ref()?;
     doc.feature(anchor.sketch).is_none().then(|| tr!("browser.canvas_sketch_gone").to_string())
 }
@@ -786,7 +786,7 @@ pub(crate) fn panel(app: &mut SolveApp, ctx: &egui::Context) {
     } else {
         "browser.edit_canvas_title"
     };
-    let title = solidcraft_ui_text::format(title_id, &[("name", &c.name)]);
+    let title = forma_ui_text::format(title_id, &[("name", &c.name)]);
     let (pivot, at) = crate::shell::floating_editor_anchor(app, ctx);
     let (picks, straighten, name) = (m.picks_points(), m.straighten, c.id);
     let (ok, cancel) = if m.trace {
@@ -794,7 +794,7 @@ pub(crate) fn panel(app: &mut SolveApp, ctx: &egui::Context) {
     } else if straighten {
         (tr!("ui.straighten"), tr!("ui.cancel"))
     } else if picks {
-        (solidcraft_ui_text::tr_label("Calibrate"), tr!("ui.cancel"))
+        (forma_ui_text::tr_label("Calibrate"), tr!("ui.cancel"))
     } else {
         ("", tr!("ui.close"))
     };
@@ -828,9 +828,9 @@ pub(crate) fn panel(app: &mut SolveApp, ctx: &egui::Context) {
                     store_tolerance(&mut m);
                 });
             } else if picks {
-                ui_kit::text(ui, solidcraft_ui_text::tr_by_id(hint(&m)), ui_kit::Text::Note("calibrate_hint"));
+                ui_kit::text(ui, forma_ui_text::tr_by_id(hint(&m)), ui_kit::Text::Note("calibrate_hint"));
                 for (label, p) in [("Point A", &mut m.a), ("Point B", &mut m.b)] {
-                    ui_kit::row(ui, solidcraft_ui_text::tr_label(label), |ui| {
+                    ui_kit::row(ui, forma_ui_text::tr_label(label), |ui| {
                         let [x, y] = p;
                         ui.horizontal(|ui| {
                             ui_kit::length_field(ui, x, &units, decimals);
@@ -852,7 +852,7 @@ pub(crate) fn panel(app: &mut SolveApp, ctx: &egui::Context) {
                         m.angle = m.angle.clamp(-360.0, 360.0);
                     }
                 } else {
-                    ui_kit::row(ui, solidcraft_ui_text::tr_label("Distance"), |ui| ui_kit::length_field(ui, &mut m.distance, &units, decimals));
+                    ui_kit::row(ui, forma_ui_text::tr_label("Distance"), |ui| ui_kit::length_field(ui, &mut m.distance, &units, decimals));
                     m.distance = m.distance.clamp(0.001, 1e6);
                 }
             } else if let Some(anchor) = &c.anchor {
@@ -872,9 +872,8 @@ pub(crate) fn panel(app: &mut SolveApp, ctx: &egui::Context) {
                 }
                 let (mut op, mut flip) = (c.opacity, c.flip);
                 let mut changed =
-                    ui_kit::row(ui, solidcraft_ui_text::tr_label("Opacity"), |ui| ui_kit::slider(ui, &mut op, 0.0..=1.0, Default::default()))
-                        .changed();
-                if ui_kit::checkbox_row(ui, "flip", solidcraft_ui_text::tr_label("Flip"), flip) {
+                    ui_kit::row(ui, forma_ui_text::tr_label("Opacity"), |ui| ui_kit::slider(ui, &mut op, 0.0..=1.0, Default::default())).changed();
+                if ui_kit::checkbox_row(ui, "flip", forma_ui_text::tr_label("Flip"), flip) {
                     flip = !flip;
                     changed = true;
                 }
@@ -890,27 +889,25 @@ pub(crate) fn panel(app: &mut SolveApp, ctx: &egui::Context) {
                 let mut changed = false;
                 let mut height_changed = false;
                 let mut reset_height = false;
-                changed |=
-                    ui_kit::row(ui, solidcraft_ui_text::tr_label("Center X"), |ui| ui_kit::length_field(ui, &mut x, &units, decimals)).changed();
-                changed |=
-                    ui_kit::row(ui, solidcraft_ui_text::tr_label("Center Y"), |ui| ui_kit::length_field(ui, &mut y, &units, decimals)).changed();
-                changed |= ui_kit::row(ui, solidcraft_ui_text::tr_label("Width"), |ui| ui_kit::length_field(ui, &mut w, &units, decimals)).changed();
-                ui_kit::row(ui, solidcraft_ui_text::tr_label("Height"), |ui| {
+                changed |= ui_kit::row(ui, forma_ui_text::tr_label("Center X"), |ui| ui_kit::length_field(ui, &mut x, &units, decimals)).changed();
+                changed |= ui_kit::row(ui, forma_ui_text::tr_label("Center Y"), |ui| ui_kit::length_field(ui, &mut y, &units, decimals)).changed();
+                changed |= ui_kit::row(ui, forma_ui_text::tr_label("Width"), |ui| ui_kit::length_field(ui, &mut w, &units, decimals)).changed();
+                ui_kit::row(ui, forma_ui_text::tr_label("Height"), |ui| {
                     ui.horizontal(|ui| {
                         if ui_kit::length_field(ui, &mut h, &units, decimals).changed() {
                             changed = true;
                             height_changed = true;
                         }
-                        if c.height.is_some() && ui_kit::button(ui, solidcraft_ui_text::tr_label("Reset"), ui_kit::Button::Small).clicked() {
+                        if c.height.is_some() && ui_kit::button(ui, forma_ui_text::tr_label("Reset"), ui_kit::Button::Small).clicked() {
                             changed = true;
                             reset_height = true;
                         }
                     });
                 });
-                changed |= ui_kit::row(ui, solidcraft_ui_text::tr_label("Angle"), |ui| ui_kit::angle_field(ui, &mut ang)).changed();
-                changed |= ui_kit::row(ui, solidcraft_ui_text::tr_label("Opacity"), |ui| ui_kit::slider(ui, &mut op, 0.0..=1.0, Default::default()))
-                    .changed();
-                if ui_kit::checkbox_row(ui, "flip", solidcraft_ui_text::tr_label("Flip"), flip) {
+                changed |= ui_kit::row(ui, forma_ui_text::tr_label("Angle"), |ui| ui_kit::angle_field(ui, &mut ang)).changed();
+                changed |=
+                    ui_kit::row(ui, forma_ui_text::tr_label("Opacity"), |ui| ui_kit::slider(ui, &mut op, 0.0..=1.0, Default::default())).changed();
+                if ui_kit::checkbox_row(ui, "flip", forma_ui_text::tr_label("Flip"), flip) {
                     flip = !flip;
                     changed = true;
                 }
@@ -1005,7 +1002,7 @@ pub(crate) fn panel(app: &mut SolveApp, ctx: &egui::Context) {
 /// Screen positions of the direct Edit Canvas grips: centre/move, four corner/scale grips,
 /// rotation above the top edge, opacity below the bottom edge, both flip buttons, and four
 /// edge-midpoint stretch grips. Empty for locked or anchored canvases.
-fn edit_handles(c: &solidcraft_engine::doc::canvas::Canvas, plane: &Plane, proj: &Proj) -> Vec<(crate::browser::CanvasGripKind, Pos2)> {
+fn edit_handles(c: &forma_engine::doc::canvas::Canvas, plane: &Plane, proj: &Proj) -> Vec<(crate::browser::CanvasGripKind, Pos2)> {
     use crate::browser::CanvasGripKind;
     if c.locked || c.anchor.is_some() {
         return Vec::new();
@@ -1187,7 +1184,7 @@ pub(crate) fn drag(app: &mut SolveApp, proj: &Proj, screen: Option<Pos2>, presse
             }
         }
         CanvasGripKind::Rotate => {
-            if let Some(turn) = solidcraft_kernel::affine::counterclockwise_sweep(centre, start, local) {
+            if let Some(turn) = forma_kernel::affine::counterclockwise_sweep(centre, start, local) {
                 let signed = if turn > std::f64::consts::PI { turn - std::f64::consts::TAU } else { turn };
                 params["angle"] = json!((drag.angle + signed).to_degrees());
             }
@@ -1195,11 +1192,8 @@ pub(crate) fn drag(app: &mut SolveApp, proj: &Proj, screen: Option<Pos2>, presse
         CanvasGripKind::Opacity => {
             let (sin, cos) = cad_geom::det::sin_cos(drag.angle);
             let sign = if c.flip { -1.0 } else { 1.0 };
-            let along = solidcraft_kernel::affine::distance_along(
-                [drag.center[0], drag.center[1], 0.0],
-                [cos * sign, sin * sign, 0.0],
-                [local.x, local.y, 0.0],
-            );
+            let along =
+                forma_kernel::affine::distance_along([drag.center[0], drag.center[1], 0.0], [cos * sign, sin * sign, 0.0], [local.x, local.y, 0.0]);
             params["opacity"] = json!((along / drag.width + 0.5).clamp(0.0, 1.0));
         }
         CanvasGripKind::FlipH | CanvasGripKind::FlipV => return true,
@@ -1207,8 +1201,8 @@ pub(crate) fn drag(app: &mut SolveApp, proj: &Proj, screen: Option<Pos2>, presse
             let (sin, cos) = cad_geom::det::sin_cos(drag.angle);
             let origin = [drag.center[0], drag.center[1], 0.0];
             let axis = [cos, sin, 0.0];
-            let before = solidcraft_kernel::affine::distance_along(origin, axis, [drag.pointer[0], drag.pointer[1], 0.0]).abs();
-            let after = solidcraft_kernel::affine::distance_along(origin, axis, [local.x, local.y, 0.0]).abs();
+            let before = forma_kernel::affine::distance_along(origin, axis, [drag.pointer[0], drag.pointer[1], 0.0]).abs();
+            let after = forma_kernel::affine::distance_along(origin, axis, [local.x, local.y, 0.0]).abs();
             if before > 1e-9 && after.is_finite() {
                 params["width"] = json!((drag.width * after / before).clamp(1e-6, 1e7));
                 if c.height.is_none() {
@@ -1220,8 +1214,8 @@ pub(crate) fn drag(app: &mut SolveApp, proj: &Proj, screen: Option<Pos2>, presse
             let (sin, cos) = cad_geom::det::sin_cos(drag.angle);
             let origin = [drag.center[0], drag.center[1], 0.0];
             let axis = [-sin, cos, 0.0];
-            let before = solidcraft_kernel::affine::distance_along(origin, axis, [drag.pointer[0], drag.pointer[1], 0.0]).abs();
-            let after = solidcraft_kernel::affine::distance_along(origin, axis, [local.x, local.y, 0.0]).abs();
+            let before = forma_kernel::affine::distance_along(origin, axis, [drag.pointer[0], drag.pointer[1], 0.0]).abs();
+            let after = forma_kernel::affine::distance_along(origin, axis, [local.x, local.y, 0.0]).abs();
             if before > 1e-9 && after.is_finite() {
                 params["height"] = json!((drag.height * after / before).clamp(1e-6, 1e7));
             }
@@ -1350,7 +1344,7 @@ fn preview_indicator(ui: &mut egui::Ui, panel: &crate::browser::CanvasPanel) -> 
     };
     let text = match (state, elapsed) {
         (Some(state), Some(ms)) => {
-            crate::tr!("browser.trace_load_measurement", state = solidcraft_ui_text::tr_by_id(state), ms = &format!("{ms:.0}"))
+            crate::tr!("browser.trace_load_measurement", state = forma_ui_text::tr_by_id(state), ms = &format!("{ms:.0}"))
         }
         _ => crate::tr!("browser.trace_load_pending").to_string(),
     };
@@ -1359,7 +1353,7 @@ fn preview_indicator(ui: &mut egui::Ui, panel: &crate::browser::CanvasPanel) -> 
         ui.painter().circle_filled(dot.center(), t.space_4, color);
         ui_kit::text(ui, &text, ui_kit::Text::Inline);
     });
-    solidcraft_ui_registry::publish_rect("trace:performance", row.response.rect);
+    forma_ui_registry::publish_rect("trace:performance", row.response.rect);
     row.response.rect.height()
 }
 
@@ -1395,7 +1389,7 @@ fn trace_rows(ui: &mut egui::Ui, panel: &mut crate::browser::CanvasPanel, availa
         .into_iter()
         .map(|key| {
             ui.painter()
-                .layout(solidcraft_ui_text::tr_by_id(key).to_owned(), egui::FontId::proportional(t.font_small), t.form_dim, ui.available_width())
+                .layout(forma_ui_text::tr_by_id(key).to_owned(), egui::FontId::proportional(t.font_small), t.form_dim, ui.available_width())
                 .size()
                 .y
                 + t.space_4 * 2.0
@@ -1435,7 +1429,7 @@ fn trace_rows(ui: &mut egui::Ui, panel: &mut crate::browser::CanvasPanel, availa
                             ui_kit::text(ui, &format!("{:.2} %", panel.trace_state.tolerances.get(i).copied().unwrap_or(20.0)), ui_kit::Text::Inline);
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 let response = ui_kit::button(ui, crate::tr!("browser.trace_remove"), ui_kit::Button::Small);
-                                solidcraft_ui_registry::publish_rect(&format!("trace:remove:{i}"), response.rect);
+                                forma_ui_registry::publish_rect(&format!("trace:remove:{i}"), response.rect);
                                 if response.clicked() {
                                     removed = Some(i);
                                 }
@@ -1471,9 +1465,9 @@ fn trace_rows(ui: &mut egui::Ui, panel: &mut crate::browser::CanvasPanel, availa
             }
             let message = status.unwrap_or("browser.trace_preview_loading");
             let text = if message == "browser.trace_limit" {
-                solidcraft_ui_text::format(message, &[("max", &MAX_TRACE_POINTS.to_string())])
+                forma_ui_text::format(message, &[("max", &MAX_TRACE_POINTS.to_string())])
             } else {
-                solidcraft_ui_text::tr_by_id(message).to_string()
+                forma_ui_text::tr_by_id(message).to_string()
             };
             ui_kit::text(ui, &text, ui_kit::Text::Note("trace_preview_status"));
         });
@@ -1490,12 +1484,12 @@ fn hint_text_for_platform(panel: &crate::browser::CanvasPanel, mac: bool) -> Str
     if panel.trace {
         let modifier = ui_kit::chord_label_for_platform("Ctrl", mac);
         let shift = ui_kit::chord_label_for_platform("Shift", mac);
-        return solidcraft_ui_text::format(
+        return forma_ui_text::format(
             if panel.picked_both { "browser.trace_regions_hint" } else { "browser.trace_empty_hint" },
             &[("modifier", modifier.as_str()), ("shift", shift.as_str())],
         );
     }
-    solidcraft_ui_text::tr_by_id(hint(panel)).to_string()
+    forma_ui_text::tr_by_id(hint(panel)).to_string()
 }
 
 /// The message id of the card's hint (and the status line) for what the user does next.
@@ -1879,8 +1873,8 @@ fn on_image([bl, br, _, tl]: [Vec2; 4], p: Vec2) -> bool {
 #[cfg(test)]
 mod tests {
     use cad_geom::det::DetMath;
+    use forma_engine::geom::prelude::*;
     use serde_json::json;
-    use solidcraft_engine::geom::prelude::*;
 
     use super::ObjectId;
 
@@ -2029,7 +2023,7 @@ mod tests {
         assert!(!std::sync::Arc::ptr_eq(&image, &prepared));
     }
 
-    fn computed_trace(h: &crate::scenario::Harness, c: &solidcraft_engine::doc::canvas::Canvas) -> solidcraft_engine::ComputedCommands {
+    fn computed_trace(h: &crate::scenario::Harness, c: &forma_engine::doc::canvas::Canvas) -> forma_engine::ComputedCommands {
         h.app
             .session
             .scratch_as_shown()
@@ -2088,7 +2082,7 @@ mod tests {
         assert!(tx.send(Err("cancelled".into())).is_err());
     }
 
-    fn colored_canvas(h: &mut crate::scenario::Harness) -> solidcraft_engine::doc::canvas::Canvas {
+    fn colored_canvas(h: &mut crate::scenario::Harness) -> forma_engine::doc::canvas::Canvas {
         let mut image = image::RgbaImage::from_pixel(80, 40, image::Rgba([255, 255, 255, 255]));
         for y in 10..30 {
             for x in 10..35 {
@@ -2654,7 +2648,7 @@ mod tests {
         assert!(super::click(&mut h.app, &proj, screen(c.center.x + 15.0, c.center.y + 5.0), false, false));
         // With both points picked, the card and the status line ask for the direction, not Point A.
         assert_eq!(super::hint(h.app.tree.canvas_panel.as_ref().unwrap()), "browser.straighten_choose");
-        assert_eq!(status(&h), crate::i18n::tr_diagnostic(solidcraft_ui_text::tr_by_id("browser.straighten_choose")));
+        assert_eq!(status(&h), crate::i18n::tr_diagnostic(forma_ui_text::tr_by_id("browser.straighten_choose")));
         let picked = h.app.tree.canvas_panel.clone().unwrap();
         let rise = (picked.b[1] - picked.a[1]).det_atan2(picked.b[0] - picked.a[0]).to_degrees();
         assert!((rise - 18.43).abs() < 1.0, "{picked:?}");
@@ -3018,13 +3012,13 @@ mod tests {
         assert!(cache.running.is_none(), "deduplication must reuse the completed masks");
     }
 
-    fn trace_point(c: &solidcraft_engine::doc::canvas::Canvas, x: f64, y: f64) -> [f64; 2] {
+    fn trace_point(c: &forma_engine::doc::canvas::Canvas, x: f64, y: f64) -> [f64; 2] {
         let image = super::PreparedTrace::new(c.bytes(), c.orientation).unwrap();
         let point = super::TracePlacement::new(c, None, image.dimensions()).point(super::Vec2::new(x, y));
         [point.x, point.y]
     }
 
-    fn pending_pick(panel: &mut crate::browser::CanvasPanel, c: &solidcraft_engine::doc::canvas::Canvas, point: [f64; 2], toggle: bool) {
+    fn pending_pick(panel: &mut crate::browser::CanvasPanel, c: &forma_engine::doc::canvas::Canvas, point: [f64; 2], toggle: bool) {
         panel.trace_state.next_pick = panel.trace_state.next_pick.wrapping_add(1);
         panel.trace_state.picks.push(super::TracePick {
             point,
@@ -3038,7 +3032,7 @@ mod tests {
 
     fn selection_result(
         panel: &crate::browser::CanvasPanel,
-        c: &solidcraft_engine::doc::canvas::Canvas,
+        c: &forma_engine::doc::canvas::Canvas,
         old: Vec<super::RegionMask>,
     ) -> super::TraceResult {
         super::compute_selection(super::SelectionRequest {
@@ -3226,7 +3220,7 @@ mod tests {
         assert_eq!(panel.tolerance, 17.0);
     }
 
-    fn shaded_canvas(h: &mut crate::scenario::Harness) -> solidcraft_engine::doc::canvas::Canvas {
+    fn shaded_canvas(h: &mut crate::scenario::Harness) -> forma_engine::doc::canvas::Canvas {
         // Original synthetic artwork: two disconnected pale shapes, with a gradual shade
         // across the first. JPEG encoding adds the small colour differences found in photos.
         let mut image = image::RgbImage::from_pixel(80, 40, image::Rgb([15, 20, 25]));
@@ -3416,7 +3410,7 @@ mod tests {
         h.frames(6);
         let rect = h.app.viewport.rect.unwrap();
         let proj = crate::viewport::projection(&h.app, rect);
-        let point = proj.to_screen(solidcraft_kernel::api::Vec3::new(-20.0, 0.0, 0.0)).unwrap();
+        let point = proj.to_screen(forma_kernel::api::Vec3::new(-20.0, 0.0, 0.0)).unwrap();
         h.frame_with(vec![egui::Event::PointerMoved(point)]);
         let distance = h.app.cam.distance;
         let wheel = |modifiers| egui::Event::MouseWheel {
@@ -3441,7 +3435,7 @@ mod tests {
         assert!(restored.app.preferences.trace_tolerance_wheel);
         h.app.preferences.trace_tolerance_wheel = restored.app.preferences.trace_tolerance_wheel;
         let proj = crate::viewport::projection(&h.app, rect);
-        let point = proj.to_screen(solidcraft_kernel::api::Vec3::new(-20.0, 0.0, 0.0)).unwrap();
+        let point = proj.to_screen(forma_kernel::api::Vec3::new(-20.0, 0.0, 0.0)).unwrap();
         h.frame_with(vec![egui::Event::PointerMoved(point)]);
         let distance = h.app.cam.distance;
         h.frame_with_modifiers(vec![wheel(egui::Modifiers::ALT)], egui::Modifiers::ALT);

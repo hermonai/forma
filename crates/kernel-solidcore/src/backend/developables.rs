@@ -1,11 +1,11 @@
 //! solidcore's developable surfaces ([`Developables`]): each the solidcore-ops call
 //! (`solidcore_ops::develop`), its refusal named by the kernel's reason.
 
+use forma_kernel_api::{DevelopRefused, Developables, FlatEdge};
 use solidcore_ops::develop as ops;
 use solidcore_ops::develop::DevelopFailure;
 use solidcore_record::brep::{Curve, Curve2, Surface};
 use solidcore_record::{Seg2, Vec2, Vec3};
-use solidcraft_kernel_api::{DevelopRefused, Developables, FlatEdge};
 
 use super::Solidcore;
 

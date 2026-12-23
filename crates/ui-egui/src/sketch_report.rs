@@ -8,8 +8,8 @@
 
 use serde_json::Value;
 
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -80,7 +80,7 @@ fn show_in_view(app: &mut SolveApp, sel: Sel) {
     let Some(bounds) = crate::viewport::selection_bounds(app) else { return };
     let st = crate::open_meshing::shown_world(app);
     // The sketch's box in the world, from two opposite corners: its diagonal is the sketch's.
-    let mut sketch = solidcraft_engine::geom::Aabb3::EMPTY;
+    let mut sketch = forma_engine::geom::Aabb3::EMPTY;
     if let Some(ss) = app.session.active_sketch.and_then(|id| st.sketch(id))
         && let Some((lo, hi)) = ss.sketch.bounds()
     {
@@ -114,7 +114,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     }
     let selected = app.session.selection.clone();
     let mut clicked = None;
-    let title = solidcraft_ui_text::tr_label("Sketch Report");
+    let title = forma_ui_text::tr_label("Sketch Report");
     let (closed, action) = ui_kit::Window::new(egui::Id::unique("sc_sketch_report"), "inspect", title)
         .fields()
         .actions("", tr!("ui.close"), None)
@@ -124,27 +124,25 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
             }
             Ok(v) => {
                 let name = v["name"].as_str().unwrap_or_default();
-                ui_kit::row(ui, solidcraft_ui_text::tr_label("Sketch"), |ui| ui_kit::text(ui, name, ui_kit::Text::Cell));
-                ui_kit::row(ui, solidcraft_ui_text::tr_label("Status"), |ui| ui_kit::text(ui, &status(v), ui_kit::Text::Cell));
+                ui_kit::row(ui, forma_ui_text::tr_label("Sketch"), |ui| ui_kit::text(ui, name, ui_kit::Text::Cell));
+                ui_kit::row(ui, forma_ui_text::tr_label("Status"), |ui| ui_kit::text(ui, &status(v), ui_kit::Text::Cell));
                 let dof = v["dof"].as_u64().map(|d| d.to_string()).unwrap_or_else(|| v["dof"].to_string());
-                ui_kit::row(ui, solidcraft_ui_text::tr_label("Degrees of freedom"), |ui| ui_kit::text(ui, &dof, ui_kit::Text::Cell));
+                ui_kit::row(ui, forma_ui_text::tr_label("Degrees of freedom"), |ui| ui_kit::text(ui, &dof, ui_kit::Text::Cell));
                 let construction = v["curves"].as_array().map_or(0, |a| a.iter().filter(|c| c["construction"].as_bool() == Some(true)).count());
                 let curves =
                     if construction > 0 { format!("{} ({construction} construction)", count(v, "curves")) } else { count(v, "curves").to_string() };
-                ui_kit::row(ui, solidcraft_ui_text::tr_label("Curves"), |ui| ui_kit::text(ui, &curves, ui_kit::Text::Cell));
+                ui_kit::row(ui, forma_ui_text::tr_label("Curves"), |ui| ui_kit::text(ui, &curves, ui_kit::Text::Cell));
                 for (label, list) in [("Points", "points"), ("Constraints", "constraints"), ("Profiles", "profiles")] {
-                    ui_kit::row(ui, solidcraft_ui_text::tr_label(label), |ui| ui_kit::text(ui, &count(v, list).to_string(), ui_kit::Text::Cell));
+                    ui_kit::row(ui, forma_ui_text::tr_label(label), |ui| ui_kit::text(ui, &count(v, list).to_string(), ui_kit::Text::Cell));
                 }
                 let (curves, points) = (loose_entries(v, "curves"), loose_entries(v, "points"));
                 if curves.is_empty() && points.is_empty() {
-                    ui_kit::text(ui, solidcraft_ui_text::tr_label("Everything is fully constrained."), ui_kit::Text::Note("all_constrained"));
+                    ui_kit::text(ui, forma_ui_text::tr_label("Everything is fully constrained."), ui_kit::Text::Note("all_constrained"));
                 } else {
-                    let heading = format!("{} ({})", solidcraft_ui_text::tr_label("Not fully constrained"), curves.len() + points.len());
+                    let heading = format!("{} ({})", forma_ui_text::tr_label("Not fully constrained"), curves.len() + points.len());
                     ui_kit::section(ui, "sc_sketch_report_loose", &heading, true, |ui| {
-                        let columns = [
-                            ui_kit::Column::new(tr!("report.type"), 1.0).flex(),
-                            ui_kit::Column::new(solidcraft_ui_text::tr_label("Name"), 2.0).flex(),
-                        ];
+                        let columns =
+                            [ui_kit::Column::new(tr!("report.type"), 1.0).flex(), ui_kit::Column::new(forma_ui_text::tr_label("Name"), 2.0).flex()];
                         ui_kit::report_list(ui, "sketch_loose", ui_kit::table_row_height() * LIST_ROWS, &columns, "", |ui, table| {
                             // A click on a row selects that curve or point and frames it.
                             for (label, list, entries) in [("Curve", "curves", &curves), ("Point", "points", &points)] {
@@ -153,7 +151,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
                                     // The text cells take the click over the row, so each counts.
                                     let mut hit = false;
                                     let response = table.row(ui, &format!("{label}:{name}"), selected.contains(&sel), |row| {
-                                        hit |= row.cell(|ui| ui_kit::text(ui, solidcraft_ui_text::tr_label(label), ui_kit::Text::Cell)).clicked();
+                                        hit |= row.cell(|ui| ui_kit::text(ui, forma_ui_text::tr_label(label), ui_kit::Text::Cell)).clicked();
                                         hit |= row.cell(|ui| ui_kit::text(ui, name, ui_kit::Text::Cell)).clicked();
                                     });
                                     if hit || response.clicked() {
@@ -164,7 +162,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
                         });
                     });
                 }
-                if ui_kit::icon_label_button(ui, solidcraft_ui_text::tr_label("Copy JSON"), "copy", true, false).clicked() {
+                if ui_kit::icon_label_button(ui, forma_ui_text::tr_label("Copy JSON"), "copy", true, false).clicked() {
                     ctx.copy_text(serde_json::to_string_pretty(v).unwrap_or_default());
                 }
             }
@@ -232,14 +230,14 @@ mod tests {
         let before = far(h.app.cam.target);
         h.step(&json!({"click": [at.x, at.y]})).unwrap();
         h.frames(30);
-        assert_eq!(h.app.session.selection, vec![solidcraft_engine::Sel::SketchCurve { id, sketch: None }], "the row selects its curve");
+        assert_eq!(h.app.session.selection, vec![forma_engine::Sel::SketchCurve { id, sketch: None }], "the row selects its curve");
         assert!(far(h.app.cam.target) < before / 4.0, "the view moves to the curve: {} from {before}", far(h.app.cam.target));
         assert!(h.app.sketch_report.is_some(), "the report stays open to pick the next one");
     }
 
     #[test]
     fn the_command_is_on_the_sketch_tab() {
-        let spec = solidcraft_engine_app::find_command("sketch.inspect").unwrap();
+        let spec = forma_engine_app::find_command("sketch.inspect").unwrap();
         assert_eq!((spec.tab, spec.panel), ("SKETCH", "INSPECT"));
         // While a sketch is open the Sketch tab shows it, not the Inspect tab's drop-down.
         let mut h = Harness::new();

@@ -3,7 +3,7 @@
 
 use cad_geom::det::DetMath;
 use egui::{Rect, Ui};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 #[path = "weld_panel_sections.rs"]
 mod sections;
@@ -72,7 +72,7 @@ impl WeldType {
 }
 
 /// The icon of a groove weld made with the groove at `groove` in the document's list
-/// (`solidcraft_engine::doc::weld::ALL_GROOVES`): that groove's elementary symbol.
+/// (`forma_engine::doc::weld::ALL_GROOVES`): that groove's elementary symbol.
 fn groove_icon(groove: usize) -> &'static str {
     const ICONS: &[&str] = &[
         "weld_symbol_square",
@@ -92,7 +92,7 @@ fn groove_icon(groove: usize) -> &'static str {
     ICONS.get(groove).copied().unwrap_or("weld_symbol_v")
 }
 
-pub use solidcraft_ui_intent::form::weld::Face;
+pub use forma_ui_intent::form::weld::Face;
 
 /// A face with a height to give: flat has none, nor has the standard one, which is built flat.
 pub(crate) fn curved(face: Face) -> bool {
@@ -291,9 +291,9 @@ pub struct WeldPanelState {
     pub path_course: Vec<(f64, [f64; 3])>,
     /// The lengths of an intermittent row in space, per side built, with the run they are laid
     /// along from the end they are measured from, as the preview's builder tells them (6d).
-    pub section_runs: Vec<([[f64; 3]; 2], Vec<solidcraft_engine::doc::weld_fillet::PlacedSection>)>,
+    pub section_runs: Vec<([[f64; 3]; 2], Vec<forma_engine::doc::weld_fillet::PlacedSection>)>,
     /// The lengths set on their own (6d), saved with the weld.
-    pub sections: Vec<solidcraft_engine::doc::weld::WeldSection>,
+    pub sections: Vec<forma_engine::doc::weld::WeldSection>,
     /// The length picked in the view, as (other side, number): its drag arrows are shown.
     pub section_picked: Option<(bool, u32)>,
     /// The Instances to skip field is active: each length has a checkbox in the view.
@@ -309,14 +309,14 @@ pub struct WeldPanelState {
     pub last_end: usize,
     pub sharp_mitre: bool,
     /// How an edge weld's cap turns its path's corners, by its place in
-    /// [`solidcraft_engine::doc::weld::CORNERS`]: mitred (the default), rounded, wrapped.
+    /// [`forma_engine::doc::weld::CORNERS`]: mitred (the default), rounded, wrapped.
     pub corners: usize,
     /// How a fillet's beads meet round an outside corner of its path: wrapped (0, the default)
     /// or mitred (1). Rounded is wrapped on a fillet, whose root runs on the corner.
     pub fillet_corners: usize,
     /// Corners clicked in the view to turn on their own, against the Corners choice (pg2 W2),
     /// saved with the weld.
-    pub corners_at: Vec<solidcraft_engine::doc::weld::CornerAt>,
+    pub corners_at: Vec<forma_engine::doc::weld::CornerAt>,
     /// The path's corners as the preview's builder tells them: each one's point, how it turns
     /// (mitred, rounded or wrapped), and whether it can turn another way. Drawn in the view to be
     /// clicked.
@@ -351,7 +351,7 @@ pub struct WeldPanelState {
     /// Where the picked spots are, in pick order (set with the picks), for the symbol of a row.
     pub spot_points: Vec<[f64; 3]>,
     /// The 3D symbol's own font, size and line width (W79); unset parts take the design's.
-    pub symbol_look: solidcraft_engine::doc::weld_symbol_place::Look,
+    pub symbol_look: forma_engine::doc::weld_symbol_place::Look,
     /// The 3D symbol's own colour as typed, #RRGGBB; empty: the design's.
     pub symbol_colour: String,
     /// What is typed to find a font for the 3D symbol.
@@ -564,8 +564,8 @@ pub(crate) fn pick_colour(role: usize) -> egui::Color32 {
 }
 
 /// The view colour of a box's picks by its role: the first box's, the second's, any later one's.
-pub(crate) fn pick_ink(role: usize) -> solidcraft_ui_intent::form::PickColour {
-    use solidcraft_ui_intent::form::PickColour;
+pub(crate) fn pick_ink(role: usize) -> forma_ui_intent::form::PickColour {
+    use forma_ui_intent::form::PickColour;
     match role {
         0 => PickColour::Selection,
         1 => PickColour::FirstAxis,
@@ -587,7 +587,7 @@ impl WeldPanelState {
             return Some(v * self.unit.1);
         }
         let (number, unit) = text.rsplit_once(' ')?;
-        let (_, scale) = solidcraft_engine::doc::expr::unit_info(unit.trim())?;
+        let (_, scale) = forma_engine::doc::expr::unit_info(unit.trim())?;
         crate::ui_kit::parse_number(number).map(|v| v * scale)
     }
 
@@ -634,7 +634,7 @@ impl WeldPanelState {
 
     /// The groove's name in the document's list.
     pub fn groove_name(&self) -> &'static str {
-        solidcraft_engine::doc::weld::ALL_GROOVES.get(self.groove).copied().unwrap_or("v")
+        forma_engine::doc::weld::ALL_GROOVES.get(self.groove).copied().unwrap_or("v")
     }
 
     /// A floating groove's depth: its plates' thickness (the one its empty box stands for where
@@ -643,15 +643,15 @@ impl WeldPanelState {
         let (text, basic) = if self.partial_penetration {
             (&self.size.s, 3.0)
         } else {
-            (&self.size.t, solidcraft_engine::doc::weld_float::basic_depth(self.groove_name()))
+            (&self.size.t, forma_engine::doc::weld_float::basic_depth(self.groove_name()))
         };
         if text.trim().is_empty() { Some(basic) } else { self.mm(text) }
     }
 
     /// A floating groove's preparation as typed (mm, the angle in degrees), an empty or unread
     /// box left out.
-    pub fn groove_asked(&self) -> solidcraft_engine::doc::weld_float::GrooveAsked {
-        solidcraft_engine::doc::weld_float::GrooveAsked {
+    pub fn groove_asked(&self) -> forma_engine::doc::weld_float::GrooveAsked {
+        forma_engine::doc::weld_float::GrooveAsked {
             gap: self.mm(&self.root_gap),
             angle: crate::ui_kit::parse_number(&self.float_angle),
             root_face: self.mm(&self.root_face),
@@ -661,11 +661,11 @@ impl WeldPanelState {
 
     /// A floating groove's dimensions, its empty boxes filled in; None for another weld, or a
     /// groove that cannot be cut so.
-    pub fn groove_dims(&self) -> Option<solidcraft_engine::doc::weld_float::GrooveDims> {
+    pub fn groove_dims(&self) -> Option<forma_engine::doc::weld_float::GrooveDims> {
         if !(self.floating && self.weld_type == WeldType::Butt) {
             return None;
         }
-        solidcraft_engine::doc::weld_float::groove_dims(self.groove_name(), self.float_depth()?, &self.groove_asked()).ok()
+        forma_engine::doc::weld_float::groove_dims(self.groove_name(), self.float_depth()?, &self.groove_asked()).ok()
     }
 
     pub fn where_kind(&self) -> WhereKind {
@@ -686,11 +686,11 @@ impl WeldPanelState {
 
     /// The length `number` of a side's row as set on its own (6d), added with nothing set when it
     /// has no edit yet.
-    pub fn section_mut(&mut self, other_side: bool, number: u32) -> &mut solidcraft_engine::doc::weld::WeldSection {
+    pub fn section_mut(&mut self, other_side: bool, number: u32) -> &mut forma_engine::doc::weld::WeldSection {
         let at = match self.sections.iter().position(|s| s.number == number && s.other_side == other_side) {
             Some(at) => at,
             None => {
-                self.sections.push(solidcraft_engine::doc::weld::WeldSection { number, other_side, ..Default::default() });
+                self.sections.push(forma_engine::doc::weld::WeldSection { number, other_side, ..Default::default() });
                 self.sections.len() - 1
             }
         };
@@ -700,7 +700,7 @@ impl WeldPanelState {
     /// How a corner not clicked turns: the Corners choice of the weld type shown.
     pub fn corner_default(&self) -> &'static str {
         if self.weld_type == WeldType::Edge {
-            solidcraft_engine::doc::weld::CORNERS.get(self.corners).copied().unwrap_or("mitred")
+            forma_engine::doc::weld::CORNERS.get(self.corners).copied().unwrap_or("mitred")
         } else if self.fillet_corners == 1 {
             "mitred"
         } else {
@@ -711,7 +711,7 @@ impl WeldPanelState {
     /// How a click turns a corner that turns `now` (pg2 W2): a fillet's swaps between mitred and
     /// wrapped, an edge weld's goes on through mitred, rounded and wrapped.
     pub fn corner_next(&self, now: &str) -> &'static str {
-        let shapes = solidcraft_engine::doc::weld::CORNERS;
+        let shapes = forma_engine::doc::weld::CORNERS;
         if self.weld_type == WeldType::Edge {
             let k = shapes.iter().position(|c| *c == now).unwrap_or(0);
             shapes.get((k + 1) % shapes.len()).copied().unwrap_or("mitred")
@@ -725,13 +725,11 @@ impl WeldPanelState {
     /// A click on the corner at `at`, which turns `now`: it turns the next way from then on. A
     /// corner turned back to the Corners choice is no longer kept on its own.
     pub fn turn_corner(&mut self, at: [f64; 3], now: &str) {
-        let same = |c: &solidcraft_engine::doc::weld::CornerAt| {
-            (0..3).all(|k| (c.at[k] - at[k]).abs() <= solidcraft_engine::doc::weld_build::CORNER_SAME_MM)
-        };
+        let same = |c: &forma_engine::doc::weld::CornerAt| (0..3).all(|k| (c.at[k] - at[k]).abs() <= forma_engine::doc::weld_build::CORNER_SAME_MM);
         let next = self.corner_next(now);
         self.corners_at.retain(|c| !same(c));
         if next != self.corner_default() {
-            self.corners_at.push(solidcraft_engine::doc::weld::CornerAt { at, corners: next.to_owned() });
+            self.corners_at.push(forma_engine::doc::weld::CornerAt { at, corners: next.to_owned() });
         }
     }
 
@@ -1156,7 +1154,7 @@ pub enum WeldPanelEvent {
 }
 
 pub(super) fn tr(id: &str) -> &str {
-    solidcraft_ui_text::tr_by_id(id)
+    forma_ui_text::tr_by_id(id)
 }
 
 #[cfg(test)]

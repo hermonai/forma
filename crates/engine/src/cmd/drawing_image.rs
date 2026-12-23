@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
+use forma_doc::drawing::image::{ImageFile, MAX_IMAGE_BYTES, SheetImage};
+use forma_doc::ids;
 use serde_json::Value;
-use solidcraft_doc::drawing::image::{ImageFile, MAX_IMAGE_BYTES, SheetImage};
-use solidcraft_doc::ids;
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -51,7 +51,7 @@ fn read_file(cmd: &str, file: &str, id: u64) -> Result<ImageFile> {
     if file.trim().is_empty() || file.len() >= 4096 {
         return Err(bad(cmd, "`file` is the path of a PNG or JPEG"));
     }
-    let bytes = solidcraft_io::vfs::read(file, MAX_IMAGE_BYTES).map_err(|e| EngineError::Other(format!("{file}: {e}")))?;
+    let bytes = forma_io::vfs::read(file, MAX_IMAGE_BYTES).map_err(|e| EngineError::Other(format!("{file}: {e}")))?;
     ImageFile::from_file(id, &bytes).map_err(|e| bad(cmd, format!("{file}: {e}")))
 }
 

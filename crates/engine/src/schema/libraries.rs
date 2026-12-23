@@ -2,10 +2,10 @@
 //! (#10938). The handlers read these same types, so the contract is exactly what they take;
 //! like them, a contract refuses unknown keys.
 
+use forma_io::catalog::{Catalog, Definition, FORMAT, Provenance, V1_FORMAT};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use solidcraft_io::catalog::{Catalog, Definition, FORMAT, Provenance, V1_FORMAT};
 
 /// Read a local library file and check it, without changing the design.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -302,7 +302,7 @@ pub struct ListedPlace {
     pub kind: String,
     /// Its folder; none for the built-in library.
     pub path: Option<String>,
-    /// Whether SolidCraft may not change the libraries there.
+    /// Whether FORMA may not change the libraries there.
     pub read_only: bool,
     /// Whether it is My Library, where new libraries are saved.
     pub my_library: bool,
@@ -340,7 +340,7 @@ pub struct LibraryPlacesAddParams {
     /// `library`: the folder is one library folder. `folder`: its subfolders are library folders.
     #[schemars(schema_with = "place_kind_schema")]
     pub kind: String,
-    /// Whether SolidCraft may not change the libraries there. Default: a network folder is
+    /// Whether FORMA may not change the libraries there. Default: a network folder is
     /// read-only, any other is not.
     pub read_only: Option<bool>,
     /// Where in the list it goes, from 0. Default: the end.

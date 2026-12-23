@@ -6,10 +6,10 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
+use forma_geom::prelude::*;
+use forma_kernel::curves::CubicStanding;
 use quick_xml::Reader;
 use quick_xml::events::{BytesRef, BytesStart, Event};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::curves::CubicStanding;
 use std::collections::HashMap;
 use std::ops::Range;
 
@@ -93,7 +93,7 @@ fn geom_is_finite(g: &Geom2) -> bool {
     }
 }
 
-const OUT_OF_RANGE: &str = "SVG geometry is out of range: a transform or size scales a shape past the largest number SolidCraft can store";
+const OUT_OF_RANGE: &str = "SVG geometry is out of range: a transform or size scales a shape past the largest number FORMA can store";
 
 fn numbers(s: &str) -> Vec<f64> {
     numbers_of(s, false)
@@ -333,7 +333,7 @@ impl SvgLeftOut {
     }
 }
 
-/// A cubic of an imported drawing that is kept as drawn although SolidCraft's curve check
+/// A cubic of an imported drawing that is kept as drawn although FORMA's curve check
 /// refuses it (or could not check it), so a body made from it would fail: the reading warns
 /// about it by name rather than refusing the file (#16190).
 #[derive(Clone, Debug, PartialEq)]
@@ -354,7 +354,7 @@ impl std::fmt::Display for CurveWarning {
         write!(f, "curve {n} of the drawing, from ({:.4}, {:.4}) to ({:.4}, {:.4}) mm, ", a.x, a.y, b.x, b.y)?;
         match &self.unchecked {
             None => f.write_str(
-                "bends too sharply or slows almost to a stop near an end: SolidCraft's curve check refuses it, so a body made from it will fail. Move its handles away from its ends, or draw it as a line",
+                "bends too sharply or slows almost to a stop near an end: FORMA's curve check refuses it, so a body made from it will fail. Move its handles away from its ends, or draw it as a line",
             ),
             Some(why) => write!(f, "could not be checked: {why}"),
         }
@@ -403,7 +403,7 @@ impl Out {
         // is that line; one the kernel's curve check refuses is split exactly into pieces it keeps
         // (lines where a piece lies within the zone tolerance of its chord). Only a cubic that no
         // such split serves stays as drawn, with a warning naming it (#16190).
-        let pieces = match solidcraft_kernel::curves::cubic_pieces(p.map(|q| [q.x, q.y, 0.0])) {
+        let pieces = match forma_kernel::curves::cubic_pieces(p.map(|q| [q.x, q.y, 0.0])) {
             Ok(pieces) => pieces,
             Err(e) => {
                 let number = self.g.len() + 1;
@@ -1419,7 +1419,7 @@ pub fn decode_svg(bytes: &[u8]) -> Result<String> {
     }
     if bytes.starts_with(&[0x1f, 0x8b]) {
         return Err(IoError::Invalid(
-            "this SVG is gzip-compressed (an .svgz file); SolidCraft reads plain SVG only: save it as plain (uncompressed) SVG in a vector editor first"
+            "this SVG is gzip-compressed (an .svgz file); FORMA reads plain SVG only: save it as plain (uncompressed) SVG in a vector editor first"
                 .into(),
         ));
     }
@@ -1483,9 +1483,9 @@ pub fn svg_nothing_to_import(text: &str) -> String {
         );
     }
     if external_uses > 0 {
-        return "the SVG's shapes are drawn with <use> from another file, which SolidCraft does not follow; save the drawing as a single self-contained SVG first".into();
+        return "the SVG's shapes are drawn with <use> from another file, which FORMA does not follow; save the drawing as a single self-contained SVG first".into();
     }
-    "the SVG has no shapes SolidCraft reads (path, line, rect, circle, ellipse, polyline, polygon or text)".into()
+    "the SVG has no shapes FORMA reads (path, line, rect, circle, ellipse, polyline, polygon or text)".into()
 }
 
 #[cfg(test)]
@@ -1569,7 +1569,7 @@ mod tests {
 
     /// The parser recurses over groups and reads numbers out of a document the user did not write,
     /// so none of these may panic: `catch_unwind` turns one into a failed test, the way
-    /// `hostile_files_never_panic` does for STEP (solidcraft#469).
+    /// `hostile_files_never_panic` does for STEP (forma#469).
     #[test]
     fn hostile_svg_never_panics() {
         let good = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="50mm" viewBox="0 0 100 50">
@@ -1729,12 +1729,12 @@ mod tests {
                 })
                 .collect();
             let region = Region2 { outer: Loop2 { segs }, holes: Vec::new() };
-            let bodies = solidcraft_kernel::extrude(&Plane::XY, &[region], 0.0, 2.0).unwrap();
+            let bodies = forma_kernel::extrude(&Plane::XY, &[region], 0.0, 2.0).unwrap();
             assert_eq!(bodies.len(), 1, "{name}");
-            let measured = solidcraft_kernel::measure_mass(&bodies[0]).unwrap();
+            let measured = forma_kernel::measure_mass(&bodies[0]).unwrap();
             assert!((measured.volume - volume).abs() < 0.005, "{name}: {measured:?}");
-            let check = solidcraft_kernel::validity(&bodies[0]);
-            assert!(check.ok() && matches!(check.smlib, Some(solidcraft_kernel::SmlibCheck::Valid)), "{name}: {check:?}");
+            let check = forma_kernel::validity(&bodies[0]);
+            assert!(check.ok() && matches!(check.smlib, Some(forma_kernel::SmlibCheck::Valid)), "{name}: {check:?}");
         }
     }
 
@@ -2279,7 +2279,7 @@ mod tests {
     }
 
     /// A transform that scales a shape past the range of `f64` is refused with a clear error
-    /// instead of handing the sketch an infinite curve (solidcraft#5020).
+    /// instead of handing the sketch an infinite curve (forma#5020).
     #[test]
     fn geometry_scaled_to_infinity_is_refused() {
         let doc = |body: &str| format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100mm" height="100mm">{body}</svg>"#);

@@ -2,8 +2,8 @@
 //! does not see, and handed to its builder; and Tangent Chain on a sketch's 3D curves, which
 //! follows them as that path does.
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
+use forma_geom::prelude::*;
+use forma_kernel::api::record::Vec3;
 
 use crate::ModelState;
 use crate::weld::{WeldPath, WeldPick, WeldSettings};
@@ -22,8 +22,8 @@ pub fn float_path(s: &WeldSettings, state: &ModelState) -> Option<Result<FloatPa
 /// `path` with Tangent Chain on (FP06, FP30): each curve it names brings every curve of `sketch`
 /// that carries it on smoothly, as the Weld panel adds them while picking; read afresh at each
 /// build, so the weld follows the chain as the sketch changes. Each curve is taken once.
-fn chained_path(path: &WeldPath, sketch: &solidcraft_sketch::Sketch) -> WeldPath {
-    let tolerance = solidcraft_geom::TANGENT_CHAIN;
+fn chained_path(path: &WeldPath, sketch: &forma_sketch::Sketch) -> WeldPath {
+    let tolerance = forma_geom::TANGENT_CHAIN;
     let mut curves: Vec<String> = Vec::new();
     for id in &path.curves {
         let chain = match sketch.curve_index(id) {
@@ -57,7 +57,7 @@ pub fn chain_edge_picks(s: &mut WeldSettings, state: &ModelState) {
                 if picks.iter().chain(&more).any(taken) {
                     continue;
                 }
-                let Ok(Some(mid)) = solidcraft_kernel::edge_middle(&body.body, i) else { continue };
+                let Ok(Some(mid)) = forma_kernel::edge_middle(&body.body, i) else { continue };
                 more.push(WeldPick {
                     point: None,
                     edge: Some([mid.x, mid.y, mid.z]),
@@ -137,7 +137,7 @@ pub fn build_floating(s: &WeldSettings, state: &ModelState) -> Result<BuiltWeld,
     let path = float_path(s, state).ok_or(WeldBuildRefusal::Picks("a floating weld needs a path"))??;
     // a seam along a sketch curve on the top sheet (SE16): on the parts it lies on
     if s.weld_type == "seam" {
-        let parts: Vec<(&str, &solidcraft_kernel::Body)> = state.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
+        let parts: Vec<(&str, &forma_kernel::Body)> = state.bodies.iter().map(|b| (b.name.as_str(), &b.body)).collect();
         let segs = path.paths.first().ok_or(WeldBuildRefusal::Picks("a seam weld along a sketch needs a curve"))?;
         return crate::weld_build::seam_along(s, &parts, segs);
     }
@@ -151,17 +151,17 @@ pub fn float_tie(settings: &WeldSettings, state: &ModelState) -> Option<Tie> {
 }
 
 /// Tangent Chain on a sketch's 3D curves: curve `start` with every 3D curve that carries it on
-/// smoothly, in both directions, as [`solidcraft_sketch::Sketch::tangent_chain`] follows the flat
+/// smoothly, in both directions, as [`forma_sketch::Sketch::tangent_chain`] follows the flat
 /// ones: each ends where the one before does (to 1e-6), turning no more than `tolerance` radians
 /// there, and the chain stops where two curves both carry it on. `start` comes first; a closed or
 /// unknown curve is a chain of its own.
-pub fn wire_tangent_chain(sketch: &solidcraft_sketch::Sketch, start: &str, tolerance: f64) -> Vec<String> {
+pub fn wire_tangent_chain(sketch: &forma_sketch::Sketch, start: &str, tolerance: f64) -> Vec<String> {
     const MEETS: f64 = 1e-6;
     /// Where a curve ends, and the way out past it.
     type WireEnd = (Vec3, Vec3);
-    let ends = |wire: &solidcraft_sketch::Wire| -> Option<[WireEnd; 2]> {
+    let ends = |wire: &forma_sketch::Wire| -> Option<[WireEnd; 2]> {
         let piece = crate::eval::wire_piece(wire).ok()?;
-        let segs = solidcraft_kernel::path_segs(&solidcraft_kernel::PointPath { pieces: vec![piece] }).ok()?;
+        let segs = forma_kernel::path_segs(&forma_kernel::PointPath { pieces: vec![piece] }).ok()?;
         let (first, last) = (segs.first()?, segs.last()?);
         Some([(first.start(), -first.tangents()?.0), (last.end(), last.tangents()?.1)])
     };
@@ -193,7 +193,7 @@ pub fn wire_tangent_chain(sketch: &solidcraft_sketch::Sketch, start: &str, toler
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
-    use solidcraft_kernel::PathSeg;
+    use forma_kernel::PathSeg;
 
     /// A sketch's 3D curves, drawn end to end: a line, an arc that leaves it tangent in a plane
     /// across the sketch's, a spline and a control point spline. A weld's path takes them as the arc
@@ -201,9 +201,9 @@ mod tests {
     /// and stops at the corner after them.
     #[test]
     fn a_sketch_s_3d_curves_are_followed_as_drawn_and_chained() {
-        use solidcraft_sketch::WireSpace::World;
+        use forma_sketch::WireSpace::World;
         let v = Vec3::new;
-        let mut sketch = solidcraft_sketch::Sketch::new();
+        let mut sketch = forma_sketch::Sketch::new();
         let way = v(0.0, 0.6, 0.8);
         let side = 50.0 * 0.5f64.sqrt();
         let start = v(40.0, 0.0, 0.0);
@@ -214,7 +214,7 @@ mod tests {
         let arc = sketch.add_drawn_arc_in(&[end, through, start], World).unwrap();
         let on = [end, end + v(30.0, 0.0, 0.0), end + v(50.0, 20.0, 10.0), end + v(80.0, 20.0, 30.0)];
         let spline = sketch.add_drawn_wire_in(&on, World).unwrap();
-        let tolerance = solidcraft_geom::TANGENT_CHAIN;
+        let tolerance = forma_geom::TANGENT_CHAIN;
         let chain = |id: &str| wire_tangent_chain(&sketch, id, tolerance);
         assert_eq!(chain(&line), [line.clone(), arc.clone()]);
         assert_eq!(chain(&arc), [arc.clone(), line.clone()]);
@@ -223,7 +223,7 @@ mod tests {
 
         let segs = |id: &str| {
             let wire = sketch.wires.iter().find(|w| w.id == id).unwrap();
-            solidcraft_kernel::path_segs(&solidcraft_kernel::PointPath { pieces: vec![crate::eval::wire_piece(wire).unwrap()] }).unwrap()
+            forma_kernel::path_segs(&forma_kernel::PointPath { pieces: vec![crate::eval::wire_piece(wire).unwrap()] }).unwrap()
         };
         assert!(matches!(segs(&line)[..], [PathSeg::Line { .. }]));
         let [piece @ PathSeg::Arc { a, center, .. }] = segs(&arc)[..] else { panic!("the arc itself") };
@@ -232,6 +232,6 @@ mod tests {
         let controlled = sketch.add_drawn_control_in(&on, 3, World).unwrap();
         let wire = sketch.wires.iter().find(|w| w.id == controlled).unwrap();
         let piece = crate::eval::wire_piece(wire).unwrap();
-        assert!(matches!(&piece, solidcraft_kernel::PointPiece::Spans(segs) if matches!(segs[..], [PathSeg::Bezier(_)])), "{piece:?}");
+        assert!(matches!(&piece, forma_kernel::PointPiece::Spans(segs) if matches!(segs[..], [PathSeg::Bezier(_)])), "{piece:?}");
     }
 }

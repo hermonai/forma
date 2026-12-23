@@ -19,9 +19,9 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
+use forma_geom::Mesh;
 use solidcore_record::Vec3;
 use solidcore_record::brep::Brep;
-use solidcraft_geom::Mesh;
 
 use crate::Result;
 use crate::body::{Body, MeshTolerance};

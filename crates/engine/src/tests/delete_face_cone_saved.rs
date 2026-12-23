@@ -1,5 +1,5 @@
 use super::*;
-use solidcraft_derive::json;
+use forma_derive::json;
 
 /// The feature `name`'s error, if it failed.
 fn error_of(s: &Session, name: &str) -> Option<String> {
@@ -7,8 +7,8 @@ fn error_of(s: &Session, name: &str) -> Option<String> {
     s.model.results.iter().find(|r| r.id == id).and_then(|r| r.error.clone())
 }
 
-/// `delete-face-chamfered-hole-wall-refused-0.69.0.sc`, saved by SolidCraft 0.69.0
-/// (`solidcraft-cli run --save`): a 40 x 30 x 20 plate (`Pad`), a hole of radius 10 through it at
+/// `delete-face-chamfered-hole-wall-refused-0.69.0.sc`, saved by FORMA 0.69.0
+/// (`forma run --save`): a 40 x 30 x 20 plate (`Pad`), a hole of radius 10 through it at
 /// (20, 15) (`Hole`), its top rim chamfered 1 (`Bevel`) and a Delete Face on the hole's wall
 /// (`Delete`), which 0.69.0 refused ("to remove a tangent chain of rounds..."). Its model was
 /// saved up to the chamfer: the plate less the hole and the chamfer's ring, the frustum from

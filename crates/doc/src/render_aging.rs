@@ -4,8 +4,8 @@ use crate::{
     DocError, Result,
     render_surface::{RenderBodyTarget, bounded_sequence},
 };
+use forma_render::job::aging::{AgingLayer, AgingStack, BodyTarget, MAX_AGING_LAYERS};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use solidcraft_render::job::aging::{AgingLayer, AgingStack, BodyTarget, MAX_AGING_LAYERS};
 use std::ops::{Deref, DerefMut};
 
 fn invalid(message: impl Into<String>) -> DocError {
@@ -161,8 +161,8 @@ impl<'de> Deserialize<'de> for SavedAgingStack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use forma_render::job::aging::AgingKind;
     use serde_json::json;
-    use solidcraft_render::job::aging::AgingKind;
     #[test]
     fn saved_layers_roundtrip_stable_occurrences_and_keep_untargeted_legacy_fields() {
         let original = AgingLayer::preset(AgingKind::Dust);

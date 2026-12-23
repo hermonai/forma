@@ -3,14 +3,14 @@
 #[path = "penumbra_workspace_probe/render_plan.rs"]
 #[allow(dead_code)]
 mod render_plan;
-use render_plan::*;
-use serde_json::{Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     Session,
     render_preparation::{Kind, finish_retained, prepare},
 };
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CancelToken, CpuHost, JobId, Phase};
+use forma_gpu::wavefront;
+use forma_render::job::{CancelToken, CpuHost, JobId, Phase};
+use render_plan::*;
+use serde_json::{Value, json};
 use std::{
     error::Error,
     fs,
@@ -34,7 +34,7 @@ fn request(plan: Plan, settings: &Value) -> Result<Value, &'static str> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    forma_engine_app::install();
     let output = std::env::args_os().nth(1).ok_or("usage: penumbra_workspace_probe NEW_OUTPUT_DIR")?;
     fs::create_dir(&output)?;
     let out = fs::canonicalize(output)?;

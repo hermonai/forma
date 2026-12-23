@@ -918,7 +918,7 @@ mod tests {
         assert_eq!(side_codes.len(), 4);
     }
 
-    /// solidcraft#32946's review: an edge that would not even meet (G0) says so; it is not read
+    /// forma#32946's review: an edge that would not even meet (G0) says so; it is not read
     /// as G0. The code is the same either way.
     #[test]
     fn continuity_lost_names_an_edge_that_would_come_apart() {

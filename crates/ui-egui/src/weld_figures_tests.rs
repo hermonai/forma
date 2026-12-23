@@ -161,7 +161,7 @@ fn fillet_sketch_shows_its_face_side_and_depth() {
 
 #[test]
 fn every_groove_shape_has_its_own_sketch() {
-    let grooves = solidcraft_engine::doc::weld::ALL_GROOVES;
+    let grooves = forma_engine::doc::weld::ALL_GROOVES;
     let drawn: Vec<_> = (0..grooves.len()).map(|groove| check(&WeldPanelState { groove, ..panel(WeldType::Butt) })).collect();
     // on a sketch (T79) with its thickness dimensioned
     for (groove, name) in grooves.iter().enumerate() {
@@ -293,7 +293,7 @@ fn a_click_on_a_letter_asks_for_its_box() {
         output.textures_delta.clear();
     };
     run(Vec::new(), &mut focus);
-    let at = solidcraft_ui_registry::rect_of("weld:dimension:a").expect("the throat's letter is a click target").center();
+    let at = forma_ui_registry::rect_of("weld:dimension:a").expect("the throat's letter is a click target").center();
     let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     run(vec![egui::Event::PointerMoved(at)], &mut focus);
     run(vec![button(true)], &mut focus);

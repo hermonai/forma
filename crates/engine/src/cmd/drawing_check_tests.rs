@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use solidcraft_derive::json;
-use solidcraft_doc::naming;
-use solidcraft_geom::cell::{Content, Format, Part, Source};
-use solidcraft_geom::title_block::{CellKind, default_block};
+use forma_derive::json;
+use forma_doc::naming;
+use forma_geom::cell::{Content, Format, Part, Source};
+use forma_geom::title_block::{CellKind, default_block};
 
 use super::*;
 use crate::drawing_scene::tests::{front_and_top, reopened, with_the_model};
@@ -51,7 +51,7 @@ fn id(v: &Value) -> u64 {
 
 /// A folder of this test's own.
 fn folder(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-drawing-check-{}-{test}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-drawing-check-{}-{test}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -312,7 +312,7 @@ fn each_sheet_reports_its_records_against_the_limit() {
     let sheets = reply["records"].as_array().unwrap();
     assert_eq!(sheets.len(), 2, "{reply}");
     assert_eq!((&sheets[1]["sheet"], sheets[1]["views"].as_array().map(Vec::len)), (&empty, Some(0)), "{reply}");
-    let limit = solidcraft_geom::paper::MAX_RECORDS as u64;
+    let limit = forma_geom::paper::MAX_RECORDS as u64;
     assert!(sheets.iter().all(|sheet| sheet["limit"] == json!(limit)), "{reply}");
     let views = sheets[0]["views"].as_array().unwrap();
     // A sheet's views come in id order, and ids are random, so the two views are compared as a set.
@@ -1104,9 +1104,9 @@ fn suppressed_and_rolled_back_features_are_not_applicable() {
 fn imported_and_aligned_faces_are_named_from_exact_history() {
     let mut source = Session::default();
     run(&mut source, "solid.box", json!({"length": 100, "width": 60, "height": 10, "body_name": "Plate"}));
-    let step = solidcraft_io::export(&source.model.state(), &[], solidcraft_io::Format::Step, "Plate").unwrap();
-    let imported = solidcraft_io::step_import_feature(&step, "plate.step").unwrap();
-    let mut doc = solidcraft_doc::Document::new("Imported plate");
+    let step = forma_io::export(&source.model.state(), &[], forma_io::Format::Step, "Plate").unwrap();
+    let imported = forma_io::step_import_feature(&step, "plate.step").unwrap();
+    let mut doc = forma_doc::Document::new("Imported plate");
     let import = doc.add_feature(imported.kind, None).unwrap();
     doc.feature_mut(import).unwrap().body_names = imported.body_names;
     let mut s = Session::new(doc);
@@ -1186,7 +1186,7 @@ fn hostile_saved_names_cover_nothing() {
     for name in ["", "|", "F1", "F99:top|F1:-y", "Plate:face:0|Plate:face:1", deep.as_str(), long.as_str(), wide.as_str()] {
         let mut d = (**s.drawing("test").unwrap()).clone();
         let dimension = d.dimensions.first_mut().map(Arc::make_mut).unwrap();
-        let solidcraft_doc::drawing::dimension::DimensionKind::Length { edge, .. } = &mut dimension.kind else { panic!("a length") };
+        let forma_doc::drawing::dimension::DimensionKind::Length { edge, .. } = &mut dimension.kind else { panic!("a length") };
         edge.name = name.to_string();
         s.doc_mut().put_drawing(Arc::new(d));
         let reply = s.execute(CHECK, &json!({})).unwrap_or_else(|e| panic!("{}: {e}", name.len()));
@@ -1231,7 +1231,7 @@ fn a_sheet_note_refused_after_field_expansion_is_reported_when_checking_and_expo
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10}));
     let sheet_name = format!("I{}", " ".repeat(64));
-    let limit = solidcraft_sketch::MAX_PAPER_TEXT_CHARS;
+    let limit = forma_sketch::MAX_PAPER_TEXT_CHARS;
     assert_eq!(63 * sheet_name.chars().count() + 1, limit);
     run(&mut s, "drawing.create", json!({"standard_views": false, "first_sheet_name": sheet_name, "omit_first_sheet_title_block": true}));
     let sheet = ids::encode(s.drawing(CHECK).unwrap().sheets[0].id);
@@ -1242,7 +1242,7 @@ fn a_sheet_note_refused_after_field_expansion_is_reported_when_checking_and_expo
     };
     let [drawn, refused] = [(20, "I"), (40, "II")].map(|(y, tail)| {
         let stored = content(tail);
-        assert_eq!(stored.0.len(), solidcraft_geom::cell::MAX_PARTS);
+        assert_eq!(stored.0.len(), forma_geom::cell::MAX_PARTS);
         stored.validate().unwrap();
         run(&mut s, "drawing.note.add", json!({"anchor": {"sheet": sheet}, "at": [20, y], "content": stored, "cap_mm": 0.5}))["note"].clone()
     });
@@ -1274,7 +1274,7 @@ fn a_sheet_note_refused_after_field_expansion_is_reported_when_checking_and_expo
 /// view, and the plate's feature.
 fn drawn_apart(
     annotate: impl FnOnce(&mut Session, u64),
-    apart: impl FnOnce(&Session, &mut solidcraft_doc::drawing_view::ViewOverrides),
+    apart: impl FnOnce(&Session, &mut forma_doc::drawing_view::ViewOverrides),
 ) -> (Session, u64, u64) {
     let (mut s, _) = plate();
     let bolt = run(&mut s, "component.create", json!({"name": "Bolt"}))["occurrence"].as_u64().unwrap();
@@ -1299,12 +1299,12 @@ fn drawn_apart(
 
 /// [`drawn_apart`] with the view drawing Apart.
 fn exploded(annotate: impl FnOnce(&mut Session, u64)) -> (Session, u64, u64) {
-    drawn_apart(annotate, |s, set| set.exploded = Some(solidcraft_doc::drawing_view::Exploded::View(s.doc.assembly.exploded[0].id)))
+    drawn_apart(annotate, |s, set| set.exploded = Some(forma_doc::drawing_view::Exploded::View(s.doc.assembly.exploded[0].id)))
 }
 
 /// [`drawn_apart`] with the view in a position of its own: Turn at half a radian.
 fn posed(annotate: impl FnOnce(&mut Session, u64)) -> (Session, u64, u64) {
-    use solidcraft_doc::drawing_view::{JointPose, Pose};
+    use forma_doc::drawing_view::{JointPose, Pose};
     drawn_apart(annotate, |s, set| {
         let turn = s.doc.assembly.joints.iter().find(|j| j.name == "Turn").unwrap().id;
         set.pose = Some(Pose::Joints(vec![JointPose { joint: turn, values: vec![0.5] }].into()));
@@ -1404,7 +1404,7 @@ fn a_note_on_an_exploded_view_is_checked_as_any_views_and_covers_its_feature() {
 fn automatic_mark_findings_name_the_view_and_check_accepted_geometry() {
     use crate::drawing_scene::{AnnotationFailure, SheetObject};
     use cad_values::Seg2;
-    use solidcraft_geom::paper::Group;
+    use forma_geom::paper::Group;
 
     let (mut s, _) = plate();
     let (sheet, view) = drawn(&mut s);

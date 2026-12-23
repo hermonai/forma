@@ -22,12 +22,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use cad_values::{Seg2, Vec2, Vec3};
-use solidcraft_doc::ModelState;
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::section::CurveAccuracy;
-use solidcraft_geom::{Aabb2, EPS, Similarity2};
-use solidcraft_kernel::hlr::{self, HlrError, Source, Visibility};
+use forma_doc::ModelState;
+use forma_geom::drawing_view::ViewFrame;
+use forma_geom::prelude::*;
+use forma_geom::section::CurveAccuracy;
+use forma_geom::{Aabb2, EPS, Similarity2};
+use forma_kernel::hlr::{self, HlrError, Source, Visibility};
 
 use super::lines::{LineRequest, Piece, ViewLine, continues, flatten_paper_arc, joined_sweep, on_arc, paper_arc_fits, within};
 use super::{SectionEdges, ShownSet};
@@ -291,7 +291,7 @@ impl PreparedBodies {
         self.meshes = None;
         self.body_meshes.only_of(state);
         let at: BTreeMap<&str, usize> = state.bodies.iter().enumerate().map(|(index, body)| (body.name.as_str(), index)).collect();
-        let cell = |body: &solidcraft_doc::ModelBody| Arc::as_ptr(&body.display_identity()) as *const ();
+        let cell = |body: &forma_doc::ModelBody| Arc::as_ptr(&body.display_identity()) as *const ();
         // Where a body of the old state is in the new one, when it is there unchanged. The old
         // state is held until this returns, so no cell of its bodies can have gone and come back.
         let same = |index: usize| -> Option<usize> {
@@ -393,7 +393,7 @@ pub(super) fn lines(
         let boxes = || {
             boxes
                 .get_or_init(|| {
-                    solidcraft_kernel::map_on_threads(placed, mesh_lines::every_core(), |item| view_box(item, &basis))
+                    forma_kernel::map_on_threads(placed, mesh_lines::every_core(), |item| view_box(item, &basis))
                         .into_iter()
                         .map(Option::flatten)
                         .collect::<Vec<ViewBox>>()
@@ -788,7 +788,7 @@ fn prepare(
     let ready = |i| index_of(i).and_then(|index| prepared.bodies.get(&index)).filter(|body| !matches!(body, Ok(Group { def: None, .. })));
     // Classify drawn and tangent edges side by side: on a many-body assembly with cold display
     // meshes, calling `edges(item)` serially tessellates every unique body on one thread (#20484).
-    let results = solidcraft_kernel::map_on_threads(&firsts, mesh_lines::every_core(), |(i, item)| {
+    let results = forma_kernel::map_on_threads(&firsts, mesh_lines::every_core(), |(i, item)| {
         if cancel() {
             return None;
         }
@@ -839,7 +839,7 @@ fn prepare(
     // view waiting on it alone while the other workers have finished.
     let order = mesh_lines::heaviest_first(wanted.iter().map(|(body, ..)| body.map_or(0, |b| b.face_count())));
     let jobs: Vec<_> = order.iter().filter_map(|&k| wanted.get(k)).collect();
-    let in_order = solidcraft_kernel::map_on_threads(&jobs, hlr_workers(), |(body, omit, left_out)| {
+    let in_order = forma_kernel::map_on_threads(&jobs, hlr_workers(), |(body, omit, left_out)| {
         // A body not started by the time of a cancel is not prepared at all: the workers take
         // every queued body, and preparing one reads and copies it before the kernel looks.
         if cancel() {
@@ -912,7 +912,7 @@ enum Made {
 ///  `omit` is the section's edges that draw differently ([`SectionEdges`]), `left_out` the tangent
 /// edges a view hiding them leaves out.
 fn prepare_body(
-    body: Option<&solidcraft_kernel::Body>,
+    body: Option<&forma_kernel::Body>,
     opts: &hlr::Options,
     cancel: &(dyn Fn() -> bool + Sync),
     omit: Option<&SectionEdges>,
@@ -1052,11 +1052,11 @@ fn joined(path: &mut Vec<Seg2>, seg: Seg2) {
 /// way of the interval's end when that lies beyond both (the arc turns back there), so the pieces
 /// of one edge stay end to end.
 ///
-/// [`linear_image`]: solidcraft_kernel::curves::linear_image
+/// [`linear_image`]: forma_kernel::curves::linear_image
 fn edge_on(a: Vec2, apex: Vec2, b: Vec2, w: f64) -> Option<Vec<Seg2>> {
     let scale = [a, apex, b].into_iter().fold(1.0_f64, |s, p| s.max(p.len()));
     let roundoff = 64.0 * f64::EPSILON * scale;
-    let [low, high] = solidcraft_kernel::curves::linear_image(&[a, apex, b], 2, &[0., 0., 0., 1., 1., 1.], &[1., w, 1.], roundoff).ok()??;
+    let [low, high] = forma_kernel::curves::linear_image(&[a, apex, b], 2, &[0., 0., 0., 1., 1., 1.], &[1., w, 1.], roundoff).ok()??;
     // The kernel pads each end of the interval by its accuracy, at most 8192 ε of the span (1e-10
     // at least): an end counts as a turn only when it lies past the segment a-b by more than that.
     let span = [apex, b].into_iter().fold(1.0_f64, |s, p| s.max(a.dist(p)));
@@ -1223,7 +1223,7 @@ mod tests {
 
     #[test]
     fn scaling_a_view_reuses_hlr_after_its_prepared_bodies_are_evicted() {
-        use solidcraft_geom::drawing_view::NamedView;
+        use forma_geom::drawing_view::NamedView;
 
         let mut s = crate::Session::default();
         s.execute("solid.box", &serde_json::json!({"length": 100, "width": 50, "height": 20, "body_name": "Block"})).unwrap();
@@ -1395,11 +1395,11 @@ mod tests {
     fn a_flat_piece_of_ellipse_is_no_arc_of_a_huge_circle() {
         let (a, apex, b) = (Vec2::new(0.0, 0.0), Vec2::new(3.0, 1e-5), Vec2::new(6.0, 0.0));
         let w = 1.0 - 1e-10;
-        let basis = solidcraft_geom::drawing_view::NamedView::Front.basis();
+        let basis = forma_geom::drawing_view::NamedView::Front.basis();
         let frame = ViewFrame::new(basis, "1:1".parse().unwrap(), Vec2::ZERO, Vec2::ZERO).unwrap();
         assert_eq!(circular(a, apex, b, w), None);
         let (path, _) = on_paper(&[Seg2::Conic { a, apex, b, w }], CurveAccuracy::Analytic, &frame, 0.01, false);
-        assert!(solidcraft_geom::paper::check_path(&path, false).is_ok(), "{path:?}");
+        assert!(forma_geom::paper::check_path(&path, false).is_ok(), "{path:?}");
         let chord = frame.seg_to_paper(&Seg2::Line { a, b });
         assert!(path.first().is_some_and(|s| s.start().dist(chord.start()) < 1e-9), "{path:?}");
         assert!(path.last().is_some_and(|s| s.end().dist(chord.end()) < 1e-9), "{path:?}");
@@ -1409,13 +1409,13 @@ mod tests {
     /// scene's coordinate limit (#34580) is drawn as chords so the sheet accepts it.
     #[test]
     fn a_huge_radius_arc_or_circular_conic_draws_as_chords_on_paper() {
-        let basis = solidcraft_geom::drawing_view::NamedView::Front.basis();
+        let basis = forma_geom::drawing_view::NamedView::Front.basis();
         let frame = ViewFrame::new(basis, "1:1".parse().unwrap(), Vec2::ZERO, Vec2::ZERO).unwrap();
         let r = 200_000.0;
         let sweep = 20.0 / r;
         let arc = Seg2::Arc { center: Vec2::new(-r, 0.0), radius: r, start: -sweep / 2.0, sweep };
         let (path, _) = on_paper(&[arc], CurveAccuracy::Analytic, &frame, 0.01, false);
-        assert!(solidcraft_geom::paper::check_path(&path, false).is_ok(), "{path:?}");
+        assert!(forma_geom::paper::check_path(&path, false).is_ok(), "{path:?}");
         assert!(path.iter().all(|s| matches!(s, Seg2::Line { .. })), "{path:?}");
 
         let half = sweep / 2.0;
@@ -1424,7 +1424,7 @@ mod tests {
         let apex = Vec2::new(r * (1.0 / half.det_cos() - 1.0), 0.0);
         let conic = Seg2::Conic { a, apex, b, w: half.det_cos() };
         let (cpath, _) = on_paper(&[conic], CurveAccuracy::Analytic, &frame, 0.01, false);
-        assert!(solidcraft_geom::paper::check_path(&cpath, false).is_ok(), "{cpath:?}");
+        assert!(forma_geom::paper::check_path(&cpath, false).is_ok(), "{cpath:?}");
         assert!(cpath.iter().all(|s| matches!(s, Seg2::Line { .. })), "{cpath:?}");
     }
 
@@ -1526,7 +1526,7 @@ mod tests {
     /// under single-threaded HLR (#20484).
     #[test]
     fn base_view_lines_on_multi_body_assembly_match_serial_hlr() {
-        use solidcraft_geom::drawing_view::NamedView;
+        use forma_geom::drawing_view::NamedView;
 
         let mut s = crate::Session::default();
         for row in 0..2 {

@@ -1978,7 +1978,7 @@ fn doc_len(units: &str) -> f64 {
 /// point and text expressions, equation formulas and text words. How many references changed.
 /// [`Document::rename_param`] renames a design's sketches with it, and the model the solved
 /// copies it keeps of them (#611).
-pub(crate) fn rename_param_in_sketch(sketch: &mut solidcraft_sketch::Sketch, old: &str, new: &str) -> usize {
+pub(crate) fn rename_param_in_sketch(sketch: &mut forma_sketch::Sketch, old: &str, new: &str) -> usize {
     rename_param_in_sketch_with(
         sketch,
         &ParameterRename { old, new, lookup: &|key| (key == old).then_some(new), numeric: &|e| expr::rename_reference(e, old, new) },
@@ -2002,7 +2002,7 @@ fn check_rewritten_len(old: &str, new: &str, before: &str, after: &str, what: &s
     Ok(())
 }
 
-fn rename_param_in_sketch_with(sketch: &mut solidcraft_sketch::Sketch, plan: &ParameterRename<'_>) -> Result<usize> {
+fn rename_param_in_sketch_with(sketch: &mut forma_sketch::Sketch, plan: &ParameterRename<'_>) -> Result<usize> {
     let ParameterRename { old, new, lookup, numeric } = *plan;
     let mut n = 0;
     for param in sketch.dimension_params_mut() {
@@ -3336,8 +3336,8 @@ pub(crate) mod param_rows_tests {
     use std::collections::{BTreeMap, BTreeSet};
 
     use cad_values::Vec3;
+    use forma_sketch::{Link, Sketch};
     use serde_json::json;
-    use solidcraft_sketch::{Link, Sketch};
 
     use super::{ParamRow, thread_size_references};
     use crate::expr::{self, Expr, Kind};

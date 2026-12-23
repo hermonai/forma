@@ -1,9 +1,9 @@
 //! In Assemble mode (#28099) a left-button drag on a free part repositions it (#2804); outside the
 //! mode parts don't move loosely.
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
 
 use crate::scenario::Harness;
 
@@ -332,7 +332,7 @@ fn in_assemble_mode_the_outermost_free_placement_moves() {
 }
 
 /// The world placement of `path`, exactly.
-fn world(h: &Harness, path: &[u64]) -> solidcraft_engine::doc::Mat {
+fn world(h: &Harness, path: &[u64]) -> forma_engine::doc::Mat {
     h.app.session.occurrence_placement(path).expect("placement").world
 }
 
@@ -400,7 +400,7 @@ fn on_subassembly_align_moves_a_part_in_a_free_subassembly_not_the_subassembly()
     h.frames(2);
     assert!(h.app.dialog.is_none(), "OK closes it: {:?}", h.app.status);
     assert_eq!(world(&h, &[free]), stays, "the subassembly stays");
-    let moved = solidcraft_engine::doc::apply_point(&world(&h, &[free, leaf]), from);
+    let moved = forma_engine::doc::apply_point(&world(&h, &[free, leaf]), from);
     assert!((moved.z - 10.0).abs() < 1e-6, "the part's top face lies in the base's top plane: {moved:?}");
 }
 
@@ -822,10 +822,10 @@ fn align_on_the_mode_tab_puts_a_face_flush_on_another_parts_face() {
         h.frames(2);
         assert!(h.app.dialog.is_none(), "OK closes it: {:?}", h.app.status);
         let w = h.app.session.occurrence_placement(&[free]).expect("placement").world;
-        let corner = solidcraft_engine::doc::apply_point(&w, Vec3::new(20.0, 0.0, 0.0));
+        let corner = forma_engine::doc::apply_point(&w, Vec3::new(20.0, 0.0, 0.0));
         // Where on the faces the clicks land is the view's (a snap point near the pointer may take
         // them); the faces' planes meet exactly.
-        let moved = solidcraft_engine::doc::apply_point(&w, from);
+        let moved = forma_engine::doc::apply_point(&w, from);
         assert!((moved.z - 10.0).abs() < 1e-6, "the top face lies in the base's top plane: {moved:?}");
         let want = if flip { 0.0 } else { 20.0 };
         assert!((corner.z - want).abs() < 1e-6, "flip {flip}: a bottom corner at z {want}: {corner:?}");
@@ -842,7 +842,7 @@ fn align_on_the_mode_tab_puts_a_face_flush_on_another_parts_face() {
     h.step(&json!({"click": {"handle": "dialog:ok"}})).ok();
     h.frames(2);
     assert!(
-        h.app.session.occurrence_placement(&[free]).expect("placement").world == solidcraft_engine::doc::IDENTITY,
+        h.app.session.occurrence_placement(&[free]).expect("placement").world == forma_engine::doc::IDENTITY,
         "both faces on the part that moves: refused"
     );
 }

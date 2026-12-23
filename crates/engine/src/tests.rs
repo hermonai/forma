@@ -1,9 +1,9 @@
 use cad_geom::det::DetMath;
-use solidcraft_geom::MeshGeom;
+use forma_geom::MeshGeom;
 use std::f64::consts::PI;
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::*;
 #[cfg(test)]
@@ -30,7 +30,7 @@ mod weld_tests {
         s.execute("weld.create", &spot("SP001", Some("Fixture"), 40.)).unwrap();
         let ids = |s: &Session| s.doc.welds.iter().flat_map(|w| w.settings.sources().map(ToString::to_string)).collect::<Vec<_>>();
         assert_eq!(ids(&s), ["`SP001` of `BIW`", "`SP001`", "`SP001` of `Fixture`"]);
-        let back = solidcraft_doc::format::read(&serde_json::to_string(&s.doc).unwrap()).unwrap();
+        let back = forma_doc::format::read(&serde_json::to_string(&s.doc).unwrap()).unwrap();
         assert_eq!(back.welds, s.doc.welds);
         let before = s.doc.welds.clone();
         for (again, why) in [
@@ -61,7 +61,7 @@ mod weld_tests {
         let s = Session::default();
         let settings = |p: Value| crate::cmd::weld::settings_of(&s, &p);
         let mut saved = Vec::new();
-        for groove in solidcraft_doc::weld::GROOVES {
+        for groove in forma_doc::weld::GROOVES {
             let settings = settings(json!({"weld_type":"butt", "groove":groove, "penetration":"partial", "size":{"h":"1 mm","s":"2 mm"}, "root":"backing_run", "root_gap":"0 mm", "add_fillet":true, "symbol_standard":"iso2553_2019_b"})).unwrap();
             assert_eq!(settings.groove, *groove);
             assert_eq!(settings.size["s"], 2.);
@@ -69,7 +69,7 @@ mod weld_tests {
             assert!(settings.add_fillet);
             saved.push(settings);
         }
-        for root in solidcraft_doc::weld::ROOTS {
+        for root in forma_doc::weld::ROOTS {
             saved.push(settings(json!({"weld_type":"butt", "root":root})).unwrap());
             assert_eq!(saved.last().unwrap().root, *root);
         }
@@ -81,7 +81,7 @@ mod weld_tests {
         }
         saved.push(settings(json!({"weld_type":"tack","tack_mode":"count","size":{"l":"5 mm","n":"2+3"}})).unwrap());
         assert_eq!(saved.last().unwrap().size["n"], 5.);
-        let back: Vec<solidcraft_doc::weld::WeldSettings> = serde_json::from_value(serde_json::to_value(&saved).unwrap()).unwrap();
+        let back: Vec<forma_doc::weld::WeldSettings> = serde_json::from_value(serde_json::to_value(&saved).unwrap()).unwrap();
         assert_eq!(back, saved, "read back as saved");
         for invalid in [
             json!({"weld_type":"butt","groove":"unknown"}),
@@ -115,8 +115,8 @@ mod weld_tests {
         let (doc, saved) = crate::io::read_design_file(&path, None::<fn(crate::io::DesignPreview)>).unwrap();
         let s = Session::opened(doc, saved.as_ref());
         let state = s.model.state();
-        let parts: Vec<&solidcraft_kernel::Body> = state.bodies.iter().map(|b| &b.body).collect();
-        use solidcraft_doc::weld_joints::{DEFAULT_REACH_MM, FoundJoint, PickedJoint, find_joints, find_joints_among};
+        let parts: Vec<&forma_kernel::Body> = state.bodies.iter().map(|b| &b.body).collect();
+        use forma_doc::weld_joints::{DEFAULT_REACH_MM, FoundJoint, PickedJoint, find_joints, find_joints_among};
         // Where finding among all parts fails, each pair on its own (no third part cutting a
         // run), the pairs that fail named, so the picture shows what is found.
         let joints = find_joints_among(&parts, DEFAULT_REACH_MM).unwrap_or_else(|e| {
@@ -166,7 +166,7 @@ mod weld_tests {
         assert_eq!(s.doc.welds[0].settings.size["a"], 6.35);
         assert_eq!(
             s.doc.welds[0].symbol.as_ref().unwrap().arrow_side.as_ref().unwrap().size,
-            Some(solidcraft_feature_weld::symbol_drawing::Size::Throat(6.35))
+            Some(forma_feature_weld::symbol_drawing::Size::Throat(6.35))
         );
         assert_eq!((s.doc.features.len(), s.model.state().bodies.len()), (features, bodies), "a graphic: no feature, no body");
         assert_eq!(s.execute("weld.create", &second).unwrap()["number"], "W2");
@@ -221,7 +221,7 @@ mod weld_tests {
     #[test]
     fn weld_all_panel_type_ids_and_delete() {
         let mut s = Session::default();
-        for id in solidcraft_doc::weld::TYPES {
+        for id in forma_doc::weld::TYPES {
             crate::cmd::weld::settings_of(&s, &json!({"weld_type":id})).unwrap();
         }
         for n in 0..2 {
@@ -352,7 +352,7 @@ mod weld_tests {
         let refused = s.execute("weld.create", &weld(25.0)).unwrap_err().to_string();
         assert!(refused.contains("is not on edge"), "{refused}");
         assert_eq!(s.doc, before);
-        s.execute("weld.create", &weld(20.0 + solidcraft_doc::weld_build::TOUCH + chord / 2.0)).unwrap();
+        s.execute("weld.create", &weld(20.0 + forma_doc::weld_build::TOUCH + chord / 2.0)).unwrap();
         let pick = &s.doc.welds[0].settings.picks["line"][0];
         let at = pick.edge.expect("an edge pick");
         assert!(((at[0] * at[0] + at[1] * at[1]).sqrt() - 20.0).abs() < 1e-6 && at[2].abs() < 1e-6, "on the rim: {at:?}");
@@ -371,7 +371,7 @@ mod weld_tests {
         s.execute("sheet.flange", &json!({"sketch": "Base"})).unwrap();
         s.execute("sheet.flange", &json!({"edges":[[60,0,2]],"height":"30 mm","angle":"90 deg"})).unwrap();
         let sheet = s.model.state().bodies[0].name.clone();
-        let pick = solidcraft_doc::weld::WeldPick {
+        let pick = forma_doc::weld::WeldPick {
             point: None,
             edge: None,
             face: Some([60.0, 45.0, 2.0]),
@@ -381,9 +381,9 @@ mod weld_tests {
             from_edges: None,
             source: None,
         };
-        let mut settings = solidcraft_doc::weld::WeldSettings::default();
+        let mut settings = forma_doc::weld::WeldSettings::default();
         settings.picks.insert("line".into(), vec![pick]);
-        s.doc_mut().welds.push(solidcraft_doc::weld::WeldRecord {
+        s.doc_mut().welds.push(forma_doc::weld::WeldRecord {
             id: 900,
             number: 1,
             label: None,
@@ -618,12 +618,12 @@ mod weld_tests {
         assert!(!beads.is_empty(), "the fillet draws its bead: {:?}", s.weld_problem(id));
         for bead in &beads {
             assert_eq!(s.weld_of_body(&bead.name), Some(id));
-            let [r, g, b] = solidcraft_doc::weld_process::BLUE.map(|c| f32::from(c) / 255.0);
+            let [r, g, b] = forma_doc::weld_process::BLUE.map(|c| f32::from(c) / 255.0);
             assert_eq!(bead.body.color(), Some([r, g, b]));
         }
         assert!(Arc::ptr_eq(&s.with_weld_beads(world.clone()), &shown), "unchanged welds draw the same world");
         // W68: another colour recolours the beads as they are, with no build; none is weld blue again
-        for (colour, seen) in [(Some([200u8, 30, 30]), [200u8, 30, 30]), (None, solidcraft_doc::weld_process::BLUE)] {
+        for (colour, seen) in [(Some([200u8, 30, 30]), [200u8, 30, 30]), (None, forma_doc::weld_process::BLUE)] {
             s.doc_mut().welds[0].settings.bead_colour = colour;
             let recoloured = s.with_weld_beads(world.clone());
             for (bead, was) in recoloured.bodies.iter().skip(2).zip(&beads) {
@@ -707,7 +707,7 @@ mod weld_tests {
         let world = s.world_state().unwrap();
         let _ = s.with_weld_beads(world.clone());
         let shift = |x: f64, y: f64, z: f64| {
-            let mut m = solidcraft_doc::IDENTITY;
+            let mut m = forma_doc::IDENTITY;
             m[3] = [x, y, z, 1.0];
             m
         };
@@ -715,7 +715,7 @@ mod weld_tests {
         assert_eq!(carried.len(), 1, "the stem's fillet goes with it");
         let weld = &carried[0];
         assert!(!weld.beads.is_empty());
-        assert!(weld.fits(&solidcraft_doc::IDENTITY), "where it was built");
+        assert!(weld.fits(&forma_doc::IDENTITY), "where it was built");
         assert!(weld.fits(&shift(10.0, 0.0, 0.0)), "slid along the joint, on the longer plate still");
         assert!(weld.fits(&shift(0.0, 0.0, 0.2)), "a gap within ISO 5817 level C");
         assert!(!weld.fits(&shift(0.0, 0.0, 5.0)), "lifted 5 mm off the plate");
@@ -739,7 +739,7 @@ mod weld_tests {
         s.execute("sketch.finish", &json!({})).unwrap();
         s.execute("solid.extrude", &json!({"distance":40})).unwrap();
         let stem = s.model.state().bodies.iter().find(|b| b.name != "Plate").expect("the stem").name.clone();
-        let pick = |body: &str| solidcraft_doc::weld::WeldPick {
+        let pick = |body: &str| forma_doc::weld::WeldPick {
             point: None,
             edge: None,
             face: Some([0.0, 0.0, 0.0]),
@@ -749,7 +749,7 @@ mod weld_tests {
             from_edges: None,
             source: None,
         };
-        let mut settings = solidcraft_doc::weld::WeldSettings::default();
+        let mut settings = forma_doc::weld::WeldSettings::default();
         settings.picks.insert("line".into(), vec![pick("Plate"), pick(&stem)]);
         let was = s.world_state().unwrap();
         s.execute("sketch.edit", &json!({"sketch":"Foot"})).unwrap();
@@ -759,10 +759,10 @@ mod weld_tests {
         let now = s.world_state().unwrap();
         let (a, b) = (&was.body(&stem).unwrap().body, &now.body(&stem).unwrap().body);
         assert_eq!((a.vertex_count(), a.face_count()), (b.vertex_count(), b.face_count()), "the same vertices and faces");
-        assert!(solidcraft_doc::weld_beads::carried_motion(&settings, &was, &now).is_none(), "the beads are built again");
+        assert!(forma_doc::weld_beads::carried_motion(&settings, &was, &now).is_none(), "the beads are built again");
         // the same parts moved as one are carried
         s.execute("solid.move", &json!({"bodies":["Plate", stem],"translate":[5,0,0]})).unwrap();
-        assert!(solidcraft_doc::weld_beads::carried_motion(&settings, &now, &s.world_state().unwrap()).is_some());
+        assert!(forma_doc::weld_beads::carried_motion(&settings, &now, &s.world_state().unwrap()).is_some());
     }
     /// Welded parts act as one fixed joint (#24180): moving or aligning one moves the parts welded
     /// to it in the same feature, and its beads are carried by the move, not built again. A copy
@@ -788,7 +788,7 @@ mod weld_tests {
             let shown = s.with_weld_beads(world.clone());
             (world.clone(), shown.bodies[world.bodies.len()..].to_vec())
         };
-        let min_x = |w: &Arc<solidcraft_doc::ModelState>, name: &str| w.body(name).unwrap().body.exact_bounds().unwrap().min.x;
+        let min_x = |w: &Arc<forma_doc::ModelState>, name: &str| w.body(name).unwrap().body.exact_bounds().unwrap().min.x;
         let (was, before) = beads(&s);
         assert!(!before.is_empty());
 
@@ -798,7 +798,7 @@ mod weld_tests {
         for (name, x) in [("Plate", -45.0), ("Stem", -45.0), ("Block", 200.0)] {
             assert!((min_x(&now, name) - x).abs() < 1e-9, "{name} at {}", min_x(&now, name));
         }
-        let m = solidcraft_doc::weld_beads::carried_motion(&s.doc.welds[0].settings, &was, &now).expect("the parts moved as one");
+        let m = forma_doc::weld_beads::carried_motion(&s.doc.welds[0].settings, &was, &now).expect("the parts moved as one");
         assert!(m[3].iter().zip([5.0, 0.0, 0.0, 1.0]).all(|(a, b)| (a - b).abs() < 1e-9), "{m:?}");
         assert_eq!(after.len(), before.len());
         for (a, b) in after.iter().zip(&before) {
@@ -881,7 +881,7 @@ mod weld_tests {
         let picks = json!({"line":[{"face":[50,30,10],"body":"Base","index":0},{"face":[50,45,40],"body":"Stem","index":3}]});
         let id =
             s.execute("weld.create", &json!({"weld_type":"fillet","size":{"a":"4 mm"},"face":"flat","picks":picks})).unwrap()["id"].as_u64().unwrap();
-        let names = |st: &solidcraft_doc::ModelState| st.bodies.iter().map(|b| b.name.clone()).collect::<Vec<_>>();
+        let names = |st: &forma_doc::ModelState| st.bodies.iter().map(|b| b.name.clone()).collect::<Vec<_>>();
         let world = s.world_state().unwrap();
         assert!(!names(&world).iter().any(|n| n.contains("W1")), "{:?}", names(&world));
         let drawn = s.drawn_world_state().unwrap();
@@ -1217,7 +1217,7 @@ fn edge_picks_on_bodies_apart_keep_the_body_they_lie_on() {
         s
     };
     let kept = |s: &Session| match &s.doc.features.last().unwrap().kind {
-        solidcraft_doc::FeatureKind::Chamfer { body, .. } => body.as_ref().map(|b| b.0.clone()),
+        forma_doc::FeatureKind::Chamfer { body, .. } => body.as_ref().map(|b| b.0.clone()),
         k => panic!("{k:?}"),
     };
     let each = |s: &Session| ["Low", "High"].map(|b| s.model.state().body(b).unwrap().measure().unwrap().volume);
@@ -1275,19 +1275,18 @@ fn a_construction_plane_on_the_cut_face_of_a_split_body_finds_its_half() {
     let x = |s: &Session| {
         let state = s.model.state();
         let plane = state.construct.iter().find(|c| c.feature == mid).unwrap();
-        let solidcraft_doc::construct::ConstructGeom::Plane(plane) = &plane.geom else { panic!("construction plane") };
+        let forma_doc::construct::ConstructGeom::Plane(plane) = &plane.geom else { panic!("construction plane") };
         assert!(plane.normal().cross(cad_values::Vec3::new(1.0, 0.0, 0.0)).len() < 1e-9, "{plane:?}");
         plane.origin.x
     };
     assert!((x(&s) - 5.0).abs() < 1e-9, "{}", x(&s));
     // Saved, the cut face keeps the half it was picked on; the outer face's name needs none.
-    let solidcraft_doc::FeatureKind::ConstructionPlane { plane: solidcraft_doc::PlaneRef::Midplane { a, b, .. } } = &s.doc.feature(mid).unwrap().kind
-    else {
+    let forma_doc::FeatureKind::ConstructionPlane { plane: forma_doc::PlaneRef::Midplane { a, b, .. } } = &s.doc.feature(mid).unwrap().kind else {
         panic!("a midplane")
     };
-    assert!(matches!(&**a, solidcraft_doc::construct::GeoRef::Face { body: Some(on), .. } if *on == body), "{a:?}");
-    assert!(matches!(&**b, solidcraft_doc::construct::GeoRef::Face { body: None, name: Some(_), .. }), "{b:?}");
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
+    assert!(matches!(&**a, forma_doc::construct::GeoRef::Face { body: Some(on), .. } if *on == body), "{a:?}");
+    assert!(matches!(&**b, forma_doc::construct::GeoRef::Face { body: None, name: Some(_), .. }), "{b:?}");
+    let mut reopened = Session { doc: forma_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert!((x(&reopened) - 5.0).abs() < 1e-9, "{}", x(&reopened));
     run(&mut s, "parameters.change", json!({"name": "cut", "expression": "16 mm"}));
@@ -1313,7 +1312,7 @@ fn a_construction_plane_on_the_cut_face_of_a_split_body_finds_its_half() {
         let f = run(&mut s, "construct.plane.offset", json!({"base": base, "offset": 5, "name": name}))["feature"].as_u64().unwrap();
         let state = s.model.state();
         let plane = state.construct.iter().find(|c| c.feature == f).unwrap();
-        let solidcraft_doc::construct::ConstructGeom::Plane(plane) = &plane.geom else { panic!("construction plane") };
+        let forma_doc::construct::ConstructGeom::Plane(plane) = &plane.geom else { panic!("construction plane") };
         assert!(plane.normal().cross(cad_values::Vec3::new(1.0, 0.0, 0.0)).len() < 1e-9, "{half}: {plane:?}");
         assert!((plane.origin.x - want).abs() < 1e-9, "{half}: {plane:?}");
     }
@@ -1326,7 +1325,7 @@ fn an_edge_along_another_bodys_seam_is_picked() {
     let mut s = Session::default();
     run(&mut s, "solid.cylinder", json!({"radius": 10, "height": 10, "body_name": "Rod"}));
     let rod = s.model.state().body("Rod").unwrap().body.clone();
-    let mesh = rod.mesh(&solidcraft_kernel::MeshTolerance::chord(0.06)).unwrap();
+    let mesh = rod.mesh(&forma_kernel::MeshTolerance::chord(0.06)).unwrap();
     let seam = mesh.edges.iter().zip(&mesh.seams).find(|(_, seam)| **seam).unwrap().0[0];
     // The box's quarter past the seam's line is outside the cylinder: they touch along it.
     run(
@@ -1336,7 +1335,7 @@ fn an_edge_along_another_bodys_seam_is_picked() {
     );
     run(&mut s, "solid.chamfer", json!({"edges": [[seam.x, seam.y, 5]], "distance": 1}));
     let kept = match &s.doc.features.last().unwrap().kind {
-        solidcraft_doc::FeatureKind::Chamfer { body, .. } => body.as_ref().map(|b| b.0.clone()),
+        forma_doc::FeatureKind::Chamfer { body, .. } => body.as_ref().map(|b| b.0.clone()),
         k => panic!("{k:?}"),
     };
     assert_eq!(kept.as_deref(), Some("Block"));
@@ -1372,7 +1371,7 @@ fn a_later_round_at_a_mitred_corner_is_blended_with_the_rounds_there() {
     let rounds = [cad_values::Vec3::new(20.0 - k, 10.0, 20.0 - k), cad_values::Vec3::new(10.0, k, 20.0 - k)];
     let named = |s: &mut Session, at: cad_values::Vec3| {
         let st = s.model.state();
-        let (d, index) = solidcraft_doc::appearance::nearest_face(st.body("Box").unwrap(), at).unwrap();
+        let (d, index) = forma_doc::appearance::nearest_face(st.body("Box").unwrap(), at).unwrap();
         // Found on the display mesh, whose facets lie within its chord of the faces.
         assert!(d < 0.05, "{at:?} is {d} off the nearest face");
         let faces = run(s, "model.faces", json!({"body": "Box"}))["faces"].as_array().cloned().unwrap_or_default();
@@ -1413,9 +1412,8 @@ fn legacy_certified_auto_projection_rebuilds_after_name_migration() {
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     saved["format"] = json!("solvecraft/13");
     saved.as_object_mut().unwrap().remove("format_pending");
-    let loaded = solidcraft_doc::Document::from_json(&saved.to_string()).unwrap();
-    let solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { anchor: Some(anchor), .. }, sketch } =
-        &loaded.feature(id).unwrap().kind
+    let loaded = forma_doc::Document::from_json(&saved.to_string()).unwrap();
+    let forma_doc::FeatureKind::Sketch { plane: forma_doc::PlaneRef::Face { anchor: Some(anchor), .. }, sketch } = &loaded.feature(id).unwrap().kind
     else {
         panic!("certified face sketch")
     };
@@ -1426,7 +1424,7 @@ fn legacy_certified_auto_projection_rebuilds_after_name_migration() {
     run(&mut reopened, "solid.extrude", json!({"sketch": id, "distance": 5, "operation": "join"}));
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()), "{:?}", reopened.model.results);
     assert!(rel(volume(&mut reopened), PI * 100.0 * 25.0) < 5e-4);
-    let again = solidcraft_doc::Document::from_json(&reopened.doc.to_json()).unwrap();
+    let again = forma_doc::Document::from_json(&reopened.doc.to_json()).unwrap();
     assert!(rel(volume(&mut Session::new(again)), PI * 100.0 * 25.0) < 5e-4);
 }
 
@@ -1441,13 +1439,12 @@ fn join_extrude_from_a_chamfered_top_face() {
     run(&mut s, "solid.chamfer", json!({"edges": [[10, 0, 20]], "distance": "bevel"}));
     let base = volume(&mut s);
     let id = run(&mut s, "sketch.create", json!({"plane": {"face": [0, 0, 20]}}))["sketch"].as_u64().unwrap();
-    let solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { anchor: Some(anchor), .. }, sketch } =
-        &s.doc.feature(id).unwrap().kind
+    let forma_doc::FeatureKind::Sketch { plane: forma_doc::PlaneRef::Face { anchor: Some(anchor), .. }, sketch } = &s.doc.feature(id).unwrap().kind
     else {
         panic!("the chamfered cap retains its exact original construction support");
     };
     assert_eq!(anchor.target.origin_feature, source);
-    assert!(matches!(anchor.target.certificate, Some(solidcraft_doc::config::FaceCertificate::ExtrudeCap { high: true, .. })));
+    assert!(matches!(anchor.target.certificate, Some(forma_doc::config::FaceCertificate::ExtrudeCap { high: true, .. })));
     assert!(!sketch.links.is_empty());
     assert!(sketch.links.iter().all(|link| link.auto_face && !link.lost));
     // The default linked cap outline is radius8; no explicit fixed plane or
@@ -1460,7 +1457,7 @@ fn join_extrude_from_a_chamfered_top_face() {
         run(&mut s, "parameters.change", json!({"name":"height","expression":format!("{height} mm")}));
         run(&mut s, "parameters.change", json!({"name":"bevel","expression":format!("{bevel} mm")}));
         let expected = PI * (100. * height - (10. * bevel * bevel - bevel * bevel * bevel / 3.) + (10. - bevel) * (10. - bevel) * 5.);
-        let loaded = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let loaded = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
         let mut cold = Session::new(loaded);
         let warm_volume = volume(&mut s);
         let cold_volume = volume(&mut cold);
@@ -1474,15 +1471,15 @@ fn join_extrude_from_a_chamfered_top_face() {
             assert!((solved.plane.origin.z - height).abs() < 1e-8);
             assert!(solved.sketch.links.iter().all(|link| link.auto_face && !link.lost));
             let body = &state.bodies[0];
-            assert_eq!(body.body.classify_point(cad_values::Vec3::new(0., 0., height + 4.)).unwrap(), solidcraft_kernel::PointClass::Inside);
-            assert_eq!(body.body.classify_point(cad_values::Vec3::new(0., 0., height + 6.)).unwrap(), solidcraft_kernel::PointClass::Outside);
+            assert_eq!(body.body.classify_point(cad_values::Vec3::new(0., 0., height + 4.)).unwrap(), forma_kernel::PointClass::Inside);
+            assert_eq!(body.body.classify_point(cad_values::Vec3::new(0., 0., height + 6.)).unwrap(), forma_kernel::PointClass::Outside);
             assert_eq!(
                 body.body.classify_point(cad_values::Vec3::new(10. - bevel - 0.5, 0., height + 4.)).unwrap(),
-                solidcraft_kernel::PointClass::Inside
+                forma_kernel::PointClass::Inside
             );
             assert_eq!(
                 body.body.classify_point(cad_values::Vec3::new(10. - bevel + 0.5, 0., height + 4.)).unwrap(),
-                solidcraft_kernel::PointClass::Outside
+                forma_kernel::PointClass::Outside
             );
         }
     }
@@ -1628,11 +1625,11 @@ fn a_copied_component_gives_its_cut_bodys_name_to_the_largest_piece() {
     let copied = pn["component"].as_u64().unwrap();
     let state = s.model.state();
     let volumes = |feature: u64| -> Vec<f64> {
-        state.bodies.iter().filter(|b| b.feature == feature).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect()
+        state.bodies.iter().filter(|b| b.feature == feature).map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect()
     };
     for component in [cid, copied] {
-        let features: Vec<&solidcraft_doc::Feature> = s.doc.features.iter().filter(|f| f.component == component).collect();
-        let (plate, slab) = (features.first().unwrap(), features.iter().find(|f| solidcraft_doc::names_pieces_by_size(f)).unwrap());
+        let features: Vec<&forma_doc::Feature> = s.doc.features.iter().filter(|f| f.component == component).collect();
+        let (plate, slab) = (features.first().unwrap(), features.iter().find(|f| forma_doc::names_pieces_by_size(f)).unwrap());
         let (kept, cut) = (volumes(plate.id), volumes(slab.id));
         assert!(kept.len() == 1 && (kept[0] - 802.0).abs() < 1e-6, "component {component}: {kept:?}");
         assert!(cut.len() == 1 && (cut[0] - 16.0).abs() < 1e-6, "component {component}: {cut:?}");
@@ -1822,7 +1819,7 @@ fn turning_keep_removed_material_on_or_off_never_moves_a_split_pieces_name() {
     redefine(&mut s, true);
     assert_eq!(names(&s), ["Plate", "Slab", "RightHalf"]);
     assert_eq!((bounds(&s, "RightHalf"), bounds(&s, "Slab")), (right, [19.0, 21.0]));
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
+    let mut reopened = Session { doc: forma_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert_eq!(names(&reopened), ["Plate", "Slab", "RightHalf"]);
     assert_eq!((bounds(&reopened, "RightHalf"), bounds(&reopened, "Slab")), (right, [19.0, 21.0]));
@@ -1871,7 +1868,7 @@ fn a_design_saved_with_kept_and_piece_names_in_one_list_keeps_every_name() {
     slot.insert("requested_body_names".into(), json!(["Slab", "Half"]));
     saved.as_object_mut().unwrap().remove("format_pending");
     saved["format"] = json!("solidcraft/86");
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&saved.to_string()).unwrap().into(), ..Session::default() };
+    let mut reopened = Session { doc: forma_doc::Document::from_json(&saved.to_string()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert_eq!(names(&reopened), ["Plate", "Slab", "Half"]);
     assert_eq!(bounds(&reopened), before);
@@ -1914,7 +1911,7 @@ fn a_suppressed_cut_saved_with_kept_and_piece_names_in_one_list_keeps_every_name
     slot.insert("suppressed".into(), json!(true));
     saved.as_object_mut().unwrap().remove("format_pending");
     saved["format"] = json!("solidcraft/86");
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&saved.to_string()).unwrap().into(), ..Session::default() };
+    let mut reopened = Session { doc: forma_doc::Document::from_json(&saved.to_string()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert_eq!(names(&reopened), ["Plate"]);
     run(&mut reopened, "timeline.suppress", json!({"feature": "Slot", "suppressed": false}));
@@ -2073,7 +2070,7 @@ fn join_touching_along_an_edge_keeps_a_separate_body() {
 
 /// #34911: two parallel cylinders overlapping by one tolerance (0.00001 mm) or tangent over a
 /// shorter span meet along a line, not at a point; both the join result and `document.inspect`
-/// (which `solidcraft-cli eval` reports) carry the line-contact notice, while a true point contact
+/// (which `forma eval` reports) carry the line-contact notice, while a true point contact
 /// between two spheres still says `at_point`.
 #[test]
 fn join_touching_along_a_line_reports_along_line_and_inspect_shows_notice() {
@@ -2187,11 +2184,11 @@ fn cylinder_cut_at_sphere_equator_leaves_a_valid_hemisphere() {
     assert_eq!(state.bodies.len(), 1);
     let body = &state.bodies[0].body;
     assert!(body.validity().is_empty(), "{:?}", body.validity());
-    let measured = solidcraft_kernel::measure(body).unwrap();
+    let measured = forma_kernel::measure(body).unwrap();
     assert!((measured.bbox.min.z + 10.0).abs() < 1e-6);
     assert!(measured.bbox.max.z.abs() < 1e-6);
-    assert_eq!(body.classify_point(Vec3::new(0., 0., -5.)).unwrap(), solidcraft_kernel::PointClass::Inside);
-    assert_eq!(body.classify_point(Vec3::new(0., 0., 5.)).unwrap(), solidcraft_kernel::PointClass::Outside);
+    assert_eq!(body.classify_point(Vec3::new(0., 0., -5.)).unwrap(), forma_kernel::PointClass::Inside);
+    assert_eq!(body.classify_point(Vec3::new(0., 0., 5.)).unwrap(), forma_kernel::PointClass::Outside);
 }
 
 /// Area two discs of radii `r1`, `r2` with centres `d` apart have in common.
@@ -2456,7 +2453,7 @@ fn peg_front_round(from: f64) -> f64 {
 /// wall comes back from SMLib a cylinder of radius 8.
 #[test]
 fn rounds_on_a_bar_running_tangent_into_a_cylinder() {
-    use solidcraft_kernel::api::eval::SurfaceEval as _;
+    use forma_kernel::api::eval::SurfaceEval as _;
     let mut s = Session::default();
     let v0 = peg(&mut s);
     run(&mut s, "solid.fillet", json!({"edges": [[20, 0, 10]], "radius": 2}));
@@ -2479,19 +2476,19 @@ fn rounds_on_a_bar_running_tangent_into_a_cylinder() {
     let state = s.model.state();
     let rec = state.bodies[0].body.record();
     let p0 = cad_values::Vec3::new(32.0, 8.0, 15.0);
-    let on: Vec<&solidcraft_kernel::api::record::brep::Surface> = rec
+    let on: Vec<&forma_kernel::api::record::brep::Surface> = rec
         .faces
         .iter()
         .map(|f| &f.surface)
         .filter(|s| {
-            let e = solidcraft_kernel::record_surface(s).ok();
+            let e = forma_kernel::record_surface(s).ok();
             e.and_then(|e| e.project(p0, None, 1e-6).and_then(|uv| e.point(uv))).is_some_and(|q| q.dist(p0) < 1e-6)
         })
         .collect();
     let kinds: Vec<String> = on.iter().map(|s| format!("{s:?}").chars().take(48).collect()).collect();
     assert!(
         !on.is_empty()
-            && on.iter().all(|s| matches!(s, solidcraft_kernel::api::record::brep::Surface::Cylinder { radius, .. } if (radius - 8.0).abs() < 1e-9)),
+            && on.iter().all(|s| matches!(s, forma_kernel::api::record::brep::Surface::Cylinder { radius, .. } if (radius - 8.0).abs() < 1e-9)),
         "{kinds:?}"
     );
 }
@@ -2620,7 +2617,7 @@ fn box_fillet_cut_part() {
     let l: Vec<String> = r["curves"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
     let corner = s.doc.sketch(s.active_sketch.unwrap()).unwrap().curves[0].clone();
     let start = match corner.kind {
-        solidcraft_sketch::CurveKind::Line { a, .. } => s.doc.sketch(s.active_sketch.unwrap()).unwrap().points[a].id.clone(),
+        forma_sketch::CurveKind::Line { a, .. } => s.doc.sketch(s.active_sketch.unwrap()).unwrap().points[a].id.clone(),
         _ => panic!(),
     };
     run(&mut s, "sketch.constraint.coincident", json!({"a": start, "b": "origin"}));
@@ -2657,7 +2654,7 @@ fn box_fillet_cut_part() {
     assert!(rel(volume(&mut s), expect2) < 5e-4);
 
     // Export STL and STEP.
-    let dir = std::env::temp_dir().join(format!("solidcraft-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("part.stl");
     run(&mut s, "file.export", json!({"path": stl.to_string_lossy()}));
@@ -2728,7 +2725,7 @@ fn revolved_planar_faces_come_out_whole() {
 /// Controls, which measured before the fix too: square (dx 0) the edge sweeps a plane, a rise
 /// of 1e-9 is not written as a cone, and at dx 1e-5 the cone is tall enough to read back. The
 /// 1e-6 relative bound is Measure's accuracy with room (the doc of
-/// `solidcraft_smlib::MEASURE_ACCURACY`: analytic primitives within 2e-7 of their
+/// `forma_smlib::MEASURE_ACCURACY`: analytic primitives within 2e-7 of their
 /// closed forms): it shows the body measures at the right volume, not that it resolves the
 /// rise (1e-9 changes the volume by 1e-10 relative).
 #[test]
@@ -2964,7 +2961,7 @@ fn an_old_split_revolve_reopens_with_both_named_faces() {
     let names = [2, 3].map(|i| legacy["features"][i]["plane"]["face"]["name"].as_str().unwrap().to_owned());
     assert_eq!(names, ["F2:side:round#[F2:side:base]", "F2:side:round"]);
 
-    let dir = std::env::temp_dir().join(format!("solidcraft-split-revolve-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-split-revolve-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("legacy.solidcraft");
     std::fs::write(&path, legacy.to_string()).unwrap();
@@ -2979,7 +2976,7 @@ fn an_old_split_revolve_reopens_with_both_named_faces() {
             .zip(picks)
             .map(|(name, pick)| {
                 let pick = Vec3::from(pick);
-                let (face, _) = solidcraft_doc::naming::face_on_body(body, name, pick).unwrap();
+                let (face, _) = forma_doc::naming::face_on_body(body, name, pick).unwrap();
                 let (distance, exact_face) = body.body.nearest_face(pick).unwrap();
                 assert!(distance < 1e-5, "{name}: {distance}");
                 assert_eq!(face, exact_face, "{name}");
@@ -3404,11 +3401,8 @@ fn hostile_params_never_panic() {
                         // ran one after another on every thread (over half an hour in CI).
                         let mut start = Session::default();
                         // Hostile plugin ids must never name packages in the user's real install folder.
-                        start.plugin_state.plugins_dir = Some(solidcraft_io::vfs::temp_dir().join(format!(
-                            "solidcraft-hostile-plugins-{}-{}",
-                            std::process::id(),
-                            id.replace('.', "-")
-                        )));
+                        start.plugin_state.plugins_dir =
+                            Some(forma_io::vfs::temp_dir().join(format!("forma-hostile-plugins-{}-{}", std::process::id(), id.replace('.', "-"))));
                         let _ = start.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10}));
                         let _ = start.execute("sketch.create", &json!({"plane": "XY"}));
                         let _ = start.execute("sketch.rectangle.two_point", &json!({"p0": [0, 0], "p1": [5, 5]}));
@@ -3538,13 +3532,13 @@ fn command_ids_resolve_one_way() {
     assert!(command_specs().iter().all(|c| normalize_command_id(c.id) == Some(c.id)), "a registered id that does not read as itself");
 }
 
-/// Only SolidCraft's own dotted ids name commands; other ids are unknown commands.
+/// Only FORMA's own dotted ids name commands; other ids are unknown commands.
 #[test]
 fn only_own_ids_name_commands() {
     for old in ["Extrude", "SketchCreate", "FusionFilletEdgesCommand"] {
         assert!(find_command(old).is_none(), "{old}");
         let mut s = Session::default();
-        let err = s.execute(old, &solidcraft_derive::json!({})).unwrap_err();
+        let err = s.execute(old, &forma_derive::json!({})).unwrap_err();
         assert!(matches!(err, crate::EngineError::UnknownCommand(_)), "{old}: {err}");
     }
 }
@@ -3554,7 +3548,7 @@ fn only_own_ids_name_commands() {
 #[test]
 fn unknown_commands_suggest_the_closest_ids() {
     let mut s = Session::default();
-    let mut msg = |id: &str| s.execute(id, &solidcraft_derive::json!({})).unwrap_err().to_string();
+    let mut msg = |id: &str| s.execute(id, &forma_derive::json!({})).unwrap_err().to_string();
     assert_eq!(msg("file.open"), "unknown command `file.open` (did you mean `doc.open`, `panel.open` or `drawing.open`?)");
     assert!(msg("solid.extrud").starts_with("unknown command `solid.extrud` (did you mean `solid.extrude`"), "{}", msg("solid.extrud"));
     assert!(msg("tab.window.clsoe").starts_with("unknown command `tab.window.clsoe` (did you mean `tab.window.close`"));
@@ -3585,9 +3579,9 @@ fn unknown_commands_suggest_the_closest_ids() {
 #[test]
 fn an_occurrence_given_a_bodys_name_says_it_is_a_body() {
     let mut s = Session::default();
-    s.execute("solid.box", &solidcraft_derive::json!({"length": 36, "width": 18, "height": 2, "body_name": "Board"})).unwrap();
+    s.execute("solid.box", &forma_derive::json!({"length": 36, "width": 18, "height": 2, "body_name": "Board"})).unwrap();
     let mut refused = |occurrence: &str| {
-        let p = solidcraft_derive::json!({"occurrence": occurrence, "direction": [0, 0, -1], "from": 0, "to": 25, "step": 1});
+        let p = forma_derive::json!({"occurrence": occurrence, "direction": [0, 0, -1], "from": 0, "to": 25, "step": 1});
         s.execute("inspect.sweep_clearance", &p).unwrap_err().to_string()
     };
     let error = refused("Board");
@@ -3748,7 +3742,7 @@ fn silhouette_is_an_agent_command_not_a_toolbar_button() {
 fn silhouette_stops_when_cancelled() {
     let mut s = Session::default();
     silhouette_box(&mut s, "Box", 0.0, 20.0, 30.0);
-    let stop = solidcraft_kernel::Stop::new();
+    let stop = forma_kernel::Stop::new();
     stop.stop();
     let err = stop.within(|| s.execute("inspect.silhouette", &json!({"rows": 60}))).unwrap_err();
     assert!(matches!(err, crate::EngineError::Cancelled(_)), "{err:?}");
@@ -3862,7 +3856,7 @@ fn timeline_edits_reresolve_references() {
 
 /// A 40 × 30 × 20 box exported to a STEP file in a fresh temp directory.
 fn step_box_file(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-step-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 40, "width": 30, "height": 20}));
@@ -3966,7 +3960,7 @@ fn step_open_then_model_on_it() {
 /// join was refused past the comparison budget.
 #[test]
 fn join_onto_a_finely_faceted_import() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-faceted-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-step-faceted-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let n = 4000;
     let mut pts: Vec<[f64; 2]> =
@@ -4088,8 +4082,8 @@ fn step_insert_shell_and_errors() {
     assert_eq!(*d.doc, *before);
 }
 
-fn body_volume(st: &solidcraft_doc::ModelState) -> f64 {
-    st.bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum()
+fn body_volume(st: &forma_doc::ModelState) -> f64 {
+    st.bodies.iter().map(|b| forma_kernel::measure(&b.body).unwrap().volume).sum()
 }
 
 /// What an import found wrong is told where it is (`document.inspect`'s `defects`, the Browser's
@@ -4097,7 +4091,7 @@ fn body_volume(st: &solidcraft_doc::ModelState) -> f64 {
 /// the component that would have held it. The bodies that read are all there.
 #[test]
 fn step_insert_tells_which_body_and_component_its_problems_are_in() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-defects-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-step-defects-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("parts.step");
     let mut source = Session::default();
@@ -4160,7 +4154,7 @@ fn step_insert_tells_which_body_and_component_its_problems_are_in() {
 /// ownership behind.
 #[test]
 fn step_insert_delete_removes_assembly_and_undo_restores_it() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-delete-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-step-delete-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("parts.step");
     let mut source = Session::default();
@@ -4175,7 +4169,7 @@ fn step_insert_delete_removes_assembly_and_undo_restores_it() {
     let kept = s.doc_mut().add_component(Some("Kept"), 0).unwrap();
     let kept_occurrence = s.doc.occurrence_of(kept).unwrap().clone();
     let imported = run(&mut s, "file.insert_step", json!({"path": path.to_string_lossy(), "name": "Imported"}))["component"].as_u64().unwrap();
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.find_feature("Imported").unwrap().made_component, Some(imported), "the insert keeps the component it made through save");
     run(&mut s, "solid.mirror", json!({"bodies": ["Part"], "plane": {"origin": [0, 30, 0], "normal": [0, 1, 0]}}));
     assert!(s.model.state().body("Part (3)").is_some());
@@ -4409,8 +4403,8 @@ fn twisted_ruled_faces_are_meshed_to_the_chord_tolerance() {
     run(&mut s, "solid.loft", json!({"sections": [{"sketch": "Bottom"}, {"sketch": "Top"}], "operation": "new"}));
     let st = s.model.state();
     let body = &st.bodies.first().unwrap().body;
-    let exact = solidcraft_kernel::measure(body).unwrap().volume;
-    let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.05)).unwrap();
+    let exact = forma_kernel::measure(body).unwrap().volume;
+    let mesh = body.mesh(&forma_kernel::MeshTolerance::chord(0.05)).unwrap();
     let volume: f64 = mesh
         .triangles
         .iter()
@@ -4494,7 +4488,7 @@ fn a_hole_position_of_expressions_follows_the_parameters() {
     run(&mut s, "solid.hole", json!({"position": [80, 10, 4], "clearance": "M5", "name": "Fixed"}));
     let centre_y = |s: &Session| {
         let st = s.model.state();
-        solidcraft_kernel::measure(&st.body("Plate").unwrap().body).unwrap().centroid.y
+        forma_kernel::measure(&st.body("Plate").unwrap().body).unwrap().centroid.y
     };
     let hole = |s: &Session, name: &str| -> Value {
         let saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
@@ -4574,7 +4568,7 @@ fn a_hole_off_a_barrels_middle_drills_as_it_did_before_the_side_was_a_torus() {
     let st = s.model.state();
     let points = [([18.0, 0.0, 14.0], [-0.96, 0.0, -0.28]), ([18.0, 0.0, -14.0], [-0.96, 0.0, 0.28]), ([20.0, 0.0, 0.0], [-1.0, 0.0, 0.0])];
     for ((at, want), main) in points.into_iter().zip(on_main_dirs) {
-        let got = solidcraft_doc::hole_direction_at(&st, cad_values::Vec3::new(at[0], at[1], at[2]), &[]).unwrap();
+        let got = forma_doc::hole_direction_at(&st, cad_values::Vec3::new(at[0], at[1], at[2]), &[]).unwrap();
         eprintln!("barrel hole at {at:?} drills ({:.12}, {:.12}, {:.12})", got.x, got.y, got.z);
         let off = |w: [f64; 3]| (got.x - w[0]).abs().max((got.y - w[1]).abs()).max((got.z - w[2]).abs());
         assert!(off(want) < 1e-2, "at {at:?}: drills {got:?}, want {want:?}");
@@ -4633,7 +4627,7 @@ fn auto_extrude_joins_side_contact_elbow_and_keeps_new_body_explicit() {
             assert!(body.validity().is_empty());
             assert_eq!(body.lumps().unwrap().len(), 1);
             assert_eq!(body.face_count(), 8, "the two flat elbow sides must be single faces");
-            assert_eq!(body.classify_point(cad_values::Vec3::new(5.0, 10.0, 25.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
+            assert_eq!(body.classify_point(cad_values::Vec3::new(5.0, 10.0, 25.0)).unwrap(), forma_kernel::PointClass::Inside);
         }
     }
 }
@@ -4655,11 +4649,7 @@ fn auto_extrude_joins_corner_screw_boss() {
     let body = &st.bodies.first().unwrap().body;
     assert_eq!(body.lumps().unwrap().len(), 1);
     assert!(body.validity().is_empty());
-    assert_eq!(
-        body.classify_point(cad_values::Vec3::new(10.0, 10.0, 32.0)).unwrap(),
-        solidcraft_kernel::PointClass::Outside,
-        "the screw hole stays open"
-    );
+    assert_eq!(body.classify_point(cad_values::Vec3::new(10.0, 10.0, 32.0)).unwrap(), forma_kernel::PointClass::Outside, "the screw hole stays open");
 }
 
 #[test]
@@ -5302,7 +5292,7 @@ fn saved_sections_are_kept_switched_and_saved_with_the_design() {
     run(&mut s, "inspect.section.rename", json!({"section": "Wall", "name": "Inner wall"}));
 
     // Saved and reopened, both are there and still show.
-    let reopened: solidcraft_doc::Document = serde_json::from_str(&serde_json::to_string(&*s.doc).unwrap()).unwrap();
+    let reopened: forma_doc::Document = serde_json::from_str(&serde_json::to_string(&*s.doc).unwrap()).unwrap();
     assert_eq!(reopened.saved_sections.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Inner wall", "End"]);
     let mut again = Session::new(reopened);
     assert_eq!(run(&mut again, "inspect.section.list", json!({}))["shown"], Value::Null);
@@ -5348,21 +5338,16 @@ fn saved_sections_far_from_the_origin_are_told_apart() {
 /// A saved section from a damaged file is refused rather than shown.
 #[test]
 fn saved_section_with_a_bad_plane_is_not_shown() {
-    let mut doc = solidcraft_doc::Document::new("Damaged");
-    let plane = |id: u64, normal: cad_values::Vec3| solidcraft_doc::SavedSectionPlane {
-        id,
-        origin: cad_values::Vec3::ZERO,
-        normal,
-        hidden: false,
-        slice: None,
-    };
+    let mut doc = forma_doc::Document::new("Damaged");
+    let plane =
+        |id: u64, normal: cad_values::Vec3| forma_doc::SavedSectionPlane { id, origin: cad_values::Vec3::ZERO, normal, hidden: false, slice: None };
     for (name, planes) in [
         ("zero normal", vec![plane(1, cad_values::Vec3::ZERO)]),
         ("id zero", vec![plane(0, cad_values::Vec3::X)]),
         ("same id twice", vec![plane(1, cad_values::Vec3::X), plane(1, cad_values::Vec3::Y)]),
         ("too many", (1..=9).map(|i| plane(i, cad_values::Vec3::X)).collect()),
     ] {
-        doc.saved_sections.push(solidcraft_doc::SavedSection { name: name.into(), planes, hatch: true });
+        doc.saved_sections.push(forma_doc::SavedSection { name: name.into(), planes, hatch: true });
     }
     let mut s = Session::new(doc);
     for name in ["zero normal", "id zero", "same id twice", "too many"] {
@@ -5707,7 +5692,7 @@ fn press_pull_on_a_blend_keeps_its_stored_radius_in_millimetres() {
     let off = 4.0 * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
     let out = run(&mut s, "solid.press_pull", json!({"face": [off, off, 100], "distance": "=w"}));
     let radius = out["radius"].as_str().unwrap();
-    let mm = Document::eval_as_features(&s.doc.evaluation_values(), radius, solidcraft_doc::expr::Kind::Length).unwrap();
+    let mm = Document::eval_as_features(&s.doc.evaluation_values(), radius, forma_doc::expr::Kind::Length).unwrap();
     assert!((mm - 29.4).abs() < 1e-9, "{radius} = {mm}");
     assert_eq!(s.model.result(id).and_then(|r| r.error.clone()), None);
 }
@@ -5734,7 +5719,7 @@ fn press_pull_on_a_fillet_with_a_radius_per_edge_changes_it() {
     assert_eq!(out["edited"], "Round", "{out}");
     assert!(rel(volume(&mut s), left(1.0, 4.0)) < 1e-6, "{}", volume(&mut s));
     let radius = out["radius"].as_str().unwrap();
-    let mm = Document::eval_as_features(&s.doc.evaluation_values(), radius, solidcraft_doc::expr::Kind::Length).unwrap();
+    let mm = Document::eval_as_features(&s.doc.evaluation_values(), radius, forma_doc::expr::Kind::Length).unwrap();
     assert!((mm - 4.0).abs() < 1e-9, "the changed radius: {radius}");
     run(&mut s, "solid.press_pull", json!({"face": at(0.0, 1.0), "distance": 1}));
     assert!(rel(volume(&mut s), left(2.0, 4.0)) < 1e-6, "{}", volume(&mut s));
@@ -5756,8 +5741,8 @@ fn press_pull_on_a_fillet_with_a_radius_per_edge_changes_it() {
         run(&mut s, "solid.fillet", json!({"edges": edges, "radius": 1, "edge_radii": [1, 3, 2, 4], "tangent_chain": false}));
         let r = [1.0, 3.0, 2.0, 4.0][pressed];
         run(&mut s, "solid.press_pull", json!({"face": at(r * off), "distance": 0.5}));
-        let solidcraft_doc::FeatureKind::Fillet { radius, edge_radii, .. } = &s.doc.features[1].kind else { panic!("a fillet") };
-        let mm = |e: &solidcraft_doc::Expr| Document::eval_as_features(&s.doc.evaluation_values(), e, solidcraft_doc::expr::Kind::Length).unwrap();
+        let forma_doc::FeatureKind::Fillet { radius, edge_radii, .. } = &s.doc.features[1].kind else { panic!("a fillet") };
+        let mm = |e: &forma_doc::Expr| Document::eval_as_features(&s.doc.evaluation_values(), e, forma_doc::expr::Kind::Length).unwrap();
         let mut want = vec![1.0, 3.0, 2.0, 4.0];
         want[pressed] += 0.5;
         assert_eq!(edge_radii.iter().map(mm).collect::<Vec<_>>(), want, "pressed {pressed}");
@@ -5813,7 +5798,7 @@ fn extrude_a_body_face() {
 /// solid features.
 #[test]
 fn threemf_export_open_insert() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-3mf-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-3mf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 40, "width": 30, "height": 20}));
@@ -5859,7 +5844,7 @@ fn threemf_export_open_insert() {
         let out = dir.join(format!("mix-{assembly}.step"));
         let r = run(&mut s, "file.export", json!({"path": out.to_string_lossy()}));
         assert_eq!(r["skipped"], json!([mesh.clone()]), "{r}");
-        let imp = solidcraft_kernel::step_import(&std::fs::read_to_string(&out).unwrap()).unwrap();
+        let imp = forma_kernel::step_import(&std::fs::read_to_string(&out).unwrap()).unwrap();
         assert_eq!(imp.bodies.len(), if assembly { 3 } else { 2 }, "{r}");
     }
     assert!(s.execute("file.insert_mesh", &json!({"path": dir.join("x.step").to_string_lossy()})).is_err());
@@ -5885,7 +5870,7 @@ fn threemf_export_open_insert() {
 /// written out here, not read from the table that scales the file.
 #[test]
 fn stl_cube_of_one_unit_comes_in_as_that_many_millimetres() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-stl-units-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-stl-units-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("one.stl");
     let mut s = Session::default();
@@ -5895,7 +5880,7 @@ fn stl_cube_of_one_unit_comes_in_as_that_many_millimetres() {
         let mut t = Session::default();
         let r = run(&mut t, "file.insert_mesh", json!({"path": stl.to_string_lossy(), "units": units}));
         assert_eq!(r["units"], units, "{r}");
-        let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &t.doc.features[0].kind else { panic!("{units}: not a mesh import") };
+        let forma_doc::FeatureKind::MeshImport { meshes, .. } = &t.doc.features[0].kind else { panic!("{units}: not a mesh import") };
         for axis in 0..3 {
             let along: Vec<f64> = meshes[0].positions.chunks(3).map(|p| p[axis]).collect();
             let (lo, hi) = (along.iter().cloned().fold(f64::MAX, f64::min), along.iter().cloned().fold(f64::MIN, f64::max));
@@ -5910,7 +5895,7 @@ fn stl_cube_of_one_unit_comes_in_as_that_many_millimetres() {
 /// within floating-point precision, for each unitless mesh format: STL, OBJ and PLY (with faces).
 #[test]
 fn a_unit_on_import_matches_importing_in_millimetres_then_scaling() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-unit-vs-scale-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-unit-vs-scale-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // A cube one unit across, as the three formats write it.
     let corners = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
@@ -5986,7 +5971,7 @@ fn a_hole_at_a_sketch_with_no_points_says_the_sketch_has_none() {
     listed["points"] = json!([]);
     let err = s.execute("solid.hole", &listed).unwrap_err().to_string();
     assert!(err.contains("`points` must list 1…10000 sketch point ids"), "{err}");
-    assert_eq!(s.doc.features.iter().filter(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Hole { .. })).count(), 0);
+    assert_eq!(s.doc.features.iter().filter(|f| matches!(f.kind, forma_doc::FeatureKind::Hole { .. })).count(), 0);
     // A sketch with a point but past the history marker is not built: it is not said to have none.
     run(&mut s, "sketch.edit", json!({"sketch": "Lines"}));
     run(&mut s, "sketch.point", json!({"point": [30, 30]}));
@@ -6044,12 +6029,12 @@ fn holes_at_sketch_points_threads_and_components() {
     assert_eq!(r["components"].as_array().map(|a| a.len()), Some(1));
     // Saved and loaded with the components.
     let text = s.doc.to_json();
-    let back = solidcraft_doc::Document::from_json(&text).unwrap();
+    let back = forma_doc::Document::from_json(&text).unwrap();
     assert_eq!(back.components.len(), 2);
     let assigned = r["components"][0]["component"].as_u64().unwrap();
     let transfer = r["components"][0]["feature"].as_u64().unwrap();
     assert!(
-        matches!(&back.feature(transfer).unwrap().kind, solidcraft_doc::FeatureKind::BodyTransfer { bodies, to, .. } if bodies == &["Shaft"] && *to == assigned)
+        matches!(&back.feature(transfer).unwrap().kind, forma_doc::FeatureKind::BodyTransfer { bodies, to, .. } if bodies == &["Shaft"] && *to == assigned)
     );
     let reopened = Session::new(back);
     assert_eq!(reopened.model.state().body("Shaft").unwrap().component, assigned);
@@ -6197,7 +6182,7 @@ fn a_components_envelope_bounds_its_parts_where_they_are_placed() {
     let out = run(&mut s, "solid.bounding_solid", json!({"component": "Bought", "body_name": "Bought Envelope"}));
     assert_eq!(out["created_bodies"], json!(["Bought Envelope"]), "{out}");
     let f = s.doc.features.last().unwrap();
-    assert!(matches!(f.kind, solidcraft_doc::FeatureKind::BoundingSolid { contents: true, .. }) && f.component == bought);
+    assert!(matches!(f.kind, forma_doc::FeatureKind::BoundingSolid { contents: true, .. }) && f.component == bought);
     assert!(s.active_component == 0, "the active component is left as it was");
     let b = bounds(&mut s);
     assert!(close(b, [0.0, 0.0, 0.0, 22.0, 10.0, 14.0]), "{b:?}");
@@ -6211,8 +6196,8 @@ fn a_components_envelope_bounds_its_parts_where_they_are_placed() {
     let b = bounds(&mut s);
     assert!(close(b, [100.0, 0.0, 0.0, 127.0, 10.0, 17.0]), "{b:?}");
     // It survives saving and opening, and `bodies` with `component` is refused.
-    let back = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
-    assert!(matches!(back.features.last().unwrap().kind, solidcraft_doc::FeatureKind::BoundingSolid { contents: true, .. }));
+    let back = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    assert!(matches!(back.features.last().unwrap().kind, forma_doc::FeatureKind::BoundingSolid { contents: true, .. }));
     assert!(Session::new(back).model.state().body("Bought Envelope").is_some());
     let e = s.execute("solid.bounding_solid", &json!({"component": "Bought", "bodies": ["Plate"]})).unwrap_err().to_string();
     assert!(e.contains("not both"), "{e}");
@@ -6270,7 +6255,7 @@ fn booleans_across_the_walls_of_a_non_uniformly_scaled_body() {
     let planes = |s: &Session, name: &str| {
         let st = s.model.state();
         let body = st.bodies.iter().find(|b| b.name == name).unwrap();
-        body.body.record().faces.iter().all(|f| matches!(f.surface, solidcraft_kernel::api::record::brep::Surface::Plane { .. }))
+        body.body.record().faces.iter().all(|f| matches!(f.surface, forma_kernel::api::record::brep::Surface::Plane { .. }))
     };
     let measured = |s: &mut Session, name: &str| run(s, "inspect.measure", json!({"bodies": [name]}))["total"]["volume_mm3"].as_f64().unwrap();
     // A 20 x 20 x 10 box scaled by [a, b, c], and a cylinder r5 from z = -5 to 35, its axis at
@@ -6366,7 +6351,7 @@ fn a_pipe_follows_a_chain_of_a_bodys_edges() {
     // The path is saved as the body and its points, and comes back the same.
     let saved = s.doc.to_json();
     assert!(saved.contains("\"path_body\"") && saved.contains("\"path_edges\""), "{saved}");
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&saved).unwrap());
     let v2 = run(&mut reopened, "inspect.measure", json!({"bodies": ["Tube"]}))["total"]["volume_mm3"].as_f64().unwrap();
     assert!(rel(v2, v) < 1e-9, "{v2} vs {v}");
 }
@@ -6642,11 +6627,11 @@ fn components_occurrences_and_world_placement() {
     assert_eq!(s.world_state().unwrap().body("Base").unwrap().component, 0);
     run(&mut s, "timeline.roll_to", json!({}));
     // Saved and loaded; older designs get occurrences.
-    let back = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let back = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(back.occurrences.len(), s.doc.occurrences.len());
     let mut old: serde_json::Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     old.as_object_mut().unwrap().remove("occurrences");
-    let migrated = solidcraft_doc::Document::from_json(&old.to_string()).unwrap();
+    let migrated = forma_doc::Document::from_json(&old.to_string()).unwrap();
     assert_eq!(migrated.occurrences.len(), migrated.components.len());
 }
 
@@ -6683,7 +6668,7 @@ fn feature_inputs_are_parameters() {
     assert!(rel(volume(&mut s), 24.0 * 12.0 * 25.4) < 1e-9);
     assert!(s.execute("parameters.import", &json!({"text": "name,expression\nw,1/"})).is_err());
     // Saved and reloaded, the names stay.
-    let back = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let back = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(back.features[0].param_names, s.doc.features[0].param_names);
 }
 
@@ -6704,15 +6689,15 @@ fn rolling_back_and_forward_leaves_no_projection_warnings() {
 
 #[cfg(feature = "solidcore")]
 /// Export STEP, validate the file, read it back: no warnings, same volume, area and faces.
-fn step_round_trip(s: &mut Session, tag: &str) -> solidcraft_kernel::StepImport {
-    let p = std::env::temp_dir().join(format!("solidcraft-steprt-{tag}-{}.step", std::process::id()));
+fn step_round_trip(s: &mut Session, tag: &str) -> forma_kernel::StepImport {
+    let p = std::env::temp_dir().join(format!("forma-steprt-{tag}-{}.step", std::process::id()));
     run(s, "file.export", json!({"path": p.to_string_lossy()}));
     let text = std::fs::read_to_string(&p).unwrap();
     let _ = std::fs::remove_file(&p);
-    solidcraft_kernel::step_validate(&text).unwrap();
-    assert_eq!(solidcraft_kernel::step_orientation_errors(&text).unwrap(), Vec::<String>::new());
+    forma_kernel::step_validate(&text).unwrap();
+    assert_eq!(forma_kernel::step_orientation_errors(&text).unwrap(), Vec::<String>::new());
     assert!(text.contains("AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF"));
-    let imp = solidcraft_kernel::step_import(&text).unwrap();
+    let imp = forma_kernel::step_import(&text).unwrap();
     assert!(imp.warnings.is_empty(), "{:?}", imp.warnings);
     imp
 }
@@ -6727,7 +6712,7 @@ fn sample_plate_step_round_trip() {
     assert_eq!(imp.bodies.len(), st.bodies.len());
     for (a, b) in st.bodies.iter().zip(&imp.bodies) {
         assert_eq!(a.name, b.name);
-        let (ma, mb) = (solidcraft_kernel::measure(&a.body).unwrap(), solidcraft_kernel::measure(&b.body).unwrap());
+        let (ma, mb) = (forma_kernel::measure(&a.body).unwrap(), forma_kernel::measure(&b.body).unwrap());
         assert!(rel(mb.volume, ma.volume) < 1e-4, "{} vs {}", mb.volume, ma.volume);
         assert!(rel(mb.area, ma.area) < 1e-4, "{} vs {}", mb.area, ma.area);
         assert!(b.file_faces <= a.body.face_count() && b.file_faces >= ma.merged.faces.min(a.body.face_count()));
@@ -6737,7 +6722,7 @@ fn sample_plate_step_round_trip() {
 
 /// #22579: a bent strip with two cuts whose slanted sides cross 7e-5 mm inside the strip's
 /// outer line (edges about 7e-5 mm long), the lower cut kinked 1.85e-5 mm from the inner arc's
-/// end. The body passes SMLib's full check where it is built; read back from SolidCraft's own
+/// end. The body passes SMLib's full check where it is built; read back from FORMA's own
 /// STEP export it must pass it too, not come back as "needs repair".
 #[test]
 fn bent_strip_with_micrometre_cuts_passes_the_check_after_a_step_round_trip() {
@@ -6779,16 +6764,16 @@ fn bent_strip_with_micrometre_cuts_passes_the_check_after_a_step_round_trip() {
     let st = s.world_state().unwrap();
     assert_eq!(st.bodies.len(), 1);
     let source = &st.bodies[0].body;
-    assert_eq!(solidcraft_kernel::failing_check(source).unwrap(), solidcraft_kernel::Checked::Passed, "the body as built");
-    let p = std::env::temp_dir().join(format!("solidcraft-22579-{}.step", std::process::id()));
+    assert_eq!(forma_kernel::failing_check(source).unwrap(), forma_kernel::Checked::Passed, "the body as built");
+    let p = std::env::temp_dir().join(format!("forma-22579-{}.step", std::process::id()));
     run(&mut s, "file.export", json!({"path": p.to_string_lossy()}));
     let text = std::fs::read_to_string(&p).unwrap();
     let _ = std::fs::remove_file(&p);
-    let imp = solidcraft_kernel::step_import(&text).unwrap();
+    let imp = forma_kernel::step_import(&text).unwrap();
     assert_eq!(imp.bodies.len(), 1, "{:?}", imp.warnings);
     let back = &imp.bodies[0].body;
-    assert_eq!(solidcraft_kernel::failing_check(back).unwrap(), solidcraft_kernel::Checked::Passed, "read back: {:?}", imp.warnings);
-    let (ma, mb) = (solidcraft_kernel::measure(source).unwrap(), solidcraft_kernel::measure(back).unwrap());
+    assert_eq!(forma_kernel::failing_check(back).unwrap(), forma_kernel::Checked::Passed, "read back: {:?}", imp.warnings);
+    let (ma, mb) = (forma_kernel::measure(source).unwrap(), forma_kernel::measure(back).unwrap());
     assert!(rel(mb.volume, ma.volume) < 1e-6, "{} vs {}", mb.volume, ma.volume);
     assert_eq!(back.face_count(), source.face_count());
 }
@@ -6813,7 +6798,7 @@ fn material_and_appearance_colours_export_to_step() {
         (None, None) => true,
         _ => false,
     };
-    let check = |imp: &solidcraft_kernel::StepImport| {
+    let check = |imp: &forma_kernel::StepImport| {
         for (name, c) in want {
             let b = imp.bodies.iter().find(|b| b.name == name).unwrap_or_else(|| panic!("no body {name}"));
             assert!(same(b.body.color(), c), "{name}: {:?} vs {c:?}", b.body.color());
@@ -6821,7 +6806,7 @@ fn material_and_appearance_colours_export_to_step() {
     };
     check(&step_round_trip(&mut s, "colours"));
     // Open the export and export again: the file's colours are kept.
-    let p = std::env::temp_dir().join(format!("solidcraft-colours-{}.step", std::process::id()));
+    let p = std::env::temp_dir().join(format!("forma-colours-{}.step", std::process::id()));
     run(&mut s, "file.export", json!({"path": p.to_string_lossy()}));
     let mut s2 = Session::default();
     run(&mut s2, "doc.open", json!({"path": p.to_string_lossy()}));
@@ -6836,7 +6821,7 @@ fn obj_export_writes_the_colours_of_the_bodies() {
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Red Box"}));
     run(&mut s, "appearance.assign", json!({"bodies": ["Red Box"], "color": "#d03030"}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-objcolours-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-objcolours-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let obj = dir.join("part.obj");
     run(&mut s, "file.export", json!({"path": obj.to_string_lossy(), "format": "obj"}));
@@ -6855,7 +6840,7 @@ fn obj_export_keeps_a_dot_of_the_name_in_the_material_library_name() {
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Red Box"}));
     run(&mut s, "appearance.assign", json!({"bodies": ["Red Box"], "color": "#d03030"}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-objdotted-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-objdotted-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("rev 1.mtl"), "another export's library").unwrap();
     for (file, library) in [("rev 1.2", "rev 1.2.mtl"), ("part.OBJ", "part.mtl"), ("looks.mtl", "looks.mtl.mtl")] {
@@ -6888,7 +6873,7 @@ fn face_colours_and_opacity_export() {
     assert_eq!(paint.faces[0].face, top);
     assert!((paint.faces[0].color[0] - 1.0).abs() < 1e-3 && paint.faces[0].color[1].abs() < 1e-3, "{paint:?}");
     // Opened again, the face keeps its colour (shown and exported).
-    let p = std::env::temp_dir().join(format!("solidcraft-facecol-{}.step", std::process::id()));
+    let p = std::env::temp_dir().join(format!("forma-facecol-{}.step", std::process::id()));
     run(&mut s, "file.export", json!({"path": p.to_string_lossy()}));
     let mut s2 = Session::default();
     run(&mut s2, "doc.open", json!({"path": p.to_string_lossy()}));
@@ -6907,8 +6892,8 @@ fn iges_export_and_open() {
     run(&mut s, "solid.box", json!({"length": 40, "width": 30, "height": 5, "body_name": "Plate"}));
     run(&mut s, "solid.cylinder", json!({"radius": 4, "height": 20, "base": [10, 10, 5], "body_name": "Pin"}));
     run(&mut s, "appearance.assign", json!({"bodies": ["Pin"], "color": "#ff0000"}));
-    let want: Vec<f64> = s.world_state().unwrap().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
-    let p = std::env::temp_dir().join(format!("solidcraft-iges-{}.igs", std::process::id()));
+    let want: Vec<f64> = s.world_state().unwrap().bodies.iter().map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
+    let p = std::env::temp_dir().join(format!("forma-iges-{}.igs", std::process::id()));
     run(&mut s, "file.export", json!({"path": p.to_string_lossy()}));
     // An empty string (the author and the organization of a design that names none) is a null
     // field: a Hollerith count is at least one, so `0H` is not a string.
@@ -6935,7 +6920,7 @@ fn iges_export_and_open() {
     let names: Vec<&str> = st.bodies.iter().map(|b| b.name.as_str()).collect();
     assert_eq!(names, ["Plate", "Pin"]);
     for (b, v) in st.bodies.iter().zip(&want) {
-        assert!(rel(solidcraft_kernel::measure(&b.body).unwrap().volume, *v) < 1e-4);
+        assert!(rel(forma_kernel::measure(&b.body).unwrap().volume, *v) < 1e-4);
     }
     assert_eq!(st.bodies[1].body.color(), Some([1.0, 0.0, 0.0]));
 }
@@ -6981,7 +6966,7 @@ fn split_body_plane_trim_keeps_the_chosen_piece_in_one_feature() {
     run(&mut s, "edit.redo", json!({}));
     assert!(rel(volume(&mut s), 100.0) < 1e-9);
 
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(reopened.model.state().bodies.len(), 1);
     assert!(reopened.model.state().body("Block").is_some());
     assert!(rel(volume(&mut reopened), 100.0) < 1e-9);
@@ -7059,8 +7044,7 @@ fn split_body_by_a_face() {
     run(&mut s, "solid.cylinder", json!({"radius": 4, "height": 40, "base": [5, 10, -5], "body_name": "Tool"}));
     run(&mut s, "solid.split_body", json!({"body": "Block", "tool": {"body": "Tool", "point": [9, 10, 10]}}));
     let st = s.world_state().unwrap();
-    let mut v: Vec<f64> =
-        st.bodies.iter().filter(|b| b.name.starts_with("Block")).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
+    let mut v: Vec<f64> = st.bodies.iter().filter(|b| b.name.starts_with("Block")).map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
     v.sort_by(f64::total_cmp);
     let core = PI * 16.0 * 30.0;
     assert!(v.len() == 2 && rel(v[0], core) < 1e-3 && rel(v[1], 6000.0 - core) < 1e-3, "{v:?}");
@@ -7083,13 +7067,13 @@ fn split_body_by_a_face_keeps_the_name_at_the_selected_point() {
     // The cylinder's core is πr²h, the rest is the box's volume minus that core.
     let core = PI * 16.0 * 30.0;
     for (point, volume) in [([5, 10, 10], core), ([1, 1, 10], 6000.0 - core)] {
-        let mut s = Session::new(solidcraft_doc::Document::from_json(&before).unwrap());
+        let mut s = Session::new(forma_doc::Document::from_json(&before).unwrap());
         run(&mut s, "solid.split_body", input(point));
-        let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
         for session in [s, reopened] {
             let state = session.model.state();
-            let named = solidcraft_kernel::measure(&state.body("Block").unwrap().body).unwrap().volume;
-            let other = solidcraft_kernel::measure(&state.body("Block (1)").unwrap().body).unwrap().volume;
+            let named = forma_kernel::measure(&state.body("Block").unwrap().body).unwrap().volume;
+            let other = forma_kernel::measure(&state.body("Block (1)").unwrap().body).unwrap().volume;
             assert!(rel(named, volume) < 1e-3 && rel(other, 6000.0 - volume) < 1e-3, "{named}, {other}");
             assert_eq!(state.bodies.len(), 3);
         }
@@ -7111,7 +7095,7 @@ fn split_body_by_a_face_follows_the_face() {
     let volumes = |s: &Session| {
         let st = s.world_state().unwrap();
         let mut v: Vec<f64> =
-            st.bodies.iter().filter(|b| b.name.starts_with("Post")).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
+            st.bodies.iter().filter(|b| b.name.starts_with("Post")).map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
         v.sort_by(f64::total_cmp);
         v
     };
@@ -7138,7 +7122,7 @@ fn split_body_by_a_sketch_line() {
     let volumes = |s: &Session| {
         let st = s.world_state().unwrap();
         let mut v: Vec<f64> =
-            st.bodies.iter().filter(|b| b.name.starts_with("Block")).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
+            st.bodies.iter().filter(|b| b.name.starts_with("Block")).map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
         v.sort_by(f64::total_cmp);
         v
     };
@@ -7168,8 +7152,7 @@ fn split_body_by_a_sketch_line() {
 /// The volumes of the bodies named `prefix…`, smallest first.
 fn volumes_of(s: &Session, prefix: &str) -> Vec<f64> {
     let st = s.world_state().unwrap();
-    let mut v: Vec<f64> =
-        st.bodies.iter().filter(|b| b.name.starts_with(prefix)).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
+    let mut v: Vec<f64> = st.bodies.iter().filter(|b| b.name.starts_with(prefix)).map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
     v.sort_by(f64::total_cmp);
     v
 }
@@ -7323,7 +7306,7 @@ fn split_body_by_sketch_curves() {
     run(&mut s, "sketch.finish", json!({}));
     run(&mut s, "solid.split_body", json!({"body": "Block", "sketch": sk, "curves": ["cut"]}));
     check(volumes_of(&s, "Block"), [2400.0, 3600.0]);
-    let kept = |s: &Session| solidcraft_kernel::measure(&s.world_state().unwrap().body("Block").unwrap().body).unwrap().volume;
+    let kept = |s: &Session| forma_kernel::measure(&s.world_state().unwrap().body("Block").unwrap().body).unwrap().volume;
     let by_plane = kept(&s);
     // As drawn it crosses the box too: the same pieces, cut by the line's own strip, and the
     // same piece keeps the body's name (the sheet's back is the plane's first side).
@@ -7377,7 +7360,7 @@ fn split_body_by_a_spline_cuts_one_face_per_side() {
             feature.as_object_mut().unwrap().remove("whole_curves");
         }
     }
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&old.to_string()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&old.to_string()).unwrap());
     assert_eq!(faces(&reopened), a, "a split saved before keeps its faces");
     let sk = reopened.doc.find_feature("Cut").unwrap().id;
     run(
@@ -7386,7 +7369,7 @@ fn split_body_by_a_spline_cuts_one_face_per_side() {
         json!({"feature": "Split1", "command": "solid.split_body", "params": {"body": "Block", "sketch": sk, "line": "s1"}}),
     );
     assert_eq!(faces(&reopened), a, "Edit Feature keeps the faces the split has");
-    let cold = Session::new(solidcraft_doc::Document::from_json(&whole.doc.to_json()).unwrap());
+    let cold = Session::new(forma_doc::Document::from_json(&whole.doc.to_json()).unwrap());
     assert_eq!(faces(&cold), w);
 }
 
@@ -7438,11 +7421,11 @@ fn measuring_an_assembly_past_the_walks_limit_says_bodies_are_left_out() {
     assert!(whole.get("warnings").is_none(), "{whole}");
     // Levels 0..=64: the occurrence of level k has a path k + 1 long, so the last one's path is
     // MAX_PLACEMENT_DEPTH + 1 long and the walk places it but nothing inside it.
-    let depth = solidcraft_doc::MAX_PLACEMENT_DEPTH as u64;
+    let depth = forma_doc::MAX_PLACEMENT_DEPTH as u64;
     let doc = s.doc_mut();
     for level in 0..=depth {
         let (id, parent) = (1000 + level, if level == 0 { 0 } else { 1000 + level - 1 });
-        doc.components.push(solidcraft_doc::Component { id, name: format!("L{level}"), parent, ..Default::default() });
+        doc.components.push(forma_doc::Component { id, name: format!("L{level}"), parent, ..Default::default() });
         // From JSON, so a field another change adds to occurrences takes its default here.
         let placed = json!({"id": 5000 + level, "component": id, "parent": parent, "name": format!("L{level}")});
         doc.occurrences.push(serde_json::from_value(placed).unwrap());
@@ -7613,7 +7596,7 @@ fn material_a_root_cut_keeps_in_two_pieces_of_a_placed_part_stays_in_the_part() 
     for b in world.bodies.iter().filter(|b| b.name != "Block") {
         let bounds = b.mesh().bounds();
         kept.push([bounds.min.x, bounds.max.x].map(|x| (x * 1e6).round() / 1e6));
-        assert!((solidcraft_kernel::measure(&b.body).unwrap().volume - 40.0).abs() < 1e-6, "{}", b.name);
+        assert!((forma_kernel::measure(&b.body).unwrap().volume - 40.0).abs() < 1e-6, "{}", b.name);
     }
     kept.sort_by(|a, b| a[0].total_cmp(&b[0]));
     assert_eq!(kept, [[31.0, 33.0], [36.0, 38.0]]);
@@ -7646,7 +7629,7 @@ fn material_a_cut_keeps_from_a_body_with_a_legacy_offset_is_shown_where_it_was()
     };
     assert_eq!(bounds("Block"), [30.0, 40.0, 0.0, 10.0]);
     assert_eq!(bounds("Core"), [31.0, 33.0, 2.0, 4.0]);
-    assert!((solidcraft_kernel::measure(&world.body("Core").unwrap().body).unwrap().volume - 40.0).abs() < 1e-6);
+    assert!((forma_kernel::measure(&world.body("Core").unwrap().body).unwrap().volume - 40.0).abs() < 1e-6);
     assert_eq!(body_components(&s), [("Block".to_string(), component), ("Core".to_string(), component)]);
 }
 
@@ -7669,7 +7652,7 @@ fn split_body_twice_and_join_keep_a_legacy_body_offset() {
         let body = world.body(name).unwrap();
         let bounds = body.mesh().bounds();
         assert!((bounds.min.x - xmin).abs() < 1e-6 && (bounds.max.x - xmax).abs() < 1e-6, "{name}: {bounds:?}");
-        let measured = solidcraft_kernel::measure(&body.body).unwrap().volume;
+        let measured = forma_kernel::measure(&body.body).unwrap().volume;
         assert!((measured - volume).abs() < 1e-6, "{name}: {measured}");
     }
 }
@@ -7697,7 +7680,7 @@ fn split_body_of_a_body_of_two_pieces_splits_both() {
     assert_eq!(st.bodies.len(), 2, "{:?}", st.bodies.iter().map(|b| &b.name).collect::<Vec<_>>());
     for b in &st.bodies {
         // Each half holds the half of both squares: two pieces, half the body each.
-        assert!(rel(solidcraft_kernel::measure(&b.body).unwrap().volume, 4000.0) < 1e-6, "{}", b.name);
+        assert!(rel(forma_kernel::measure(&b.body).unwrap().volume, 4000.0) < 1e-6, "{}", b.name);
         assert_eq!(b.body.lumps().unwrap().len(), 2, "{}", b.name);
     }
 }
@@ -7756,10 +7739,10 @@ fn split_body_makes_each_piece_that_does_not_touch_a_body() {
     for plane in [json!({"origin": [0, 0, 2], "normal": [0, 0, 1]}), picked] {
         let mut s = Session::default();
         cap(&mut s);
-        let whole = solidcraft_kernel::measure(&s.world_state().unwrap().body("Cap").unwrap().body).unwrap().volume;
+        let whole = forma_kernel::measure(&s.world_state().unwrap().body("Cap").unwrap().body).unwrap().volume;
         run(&mut s, "solid.split_body", json!({"body": "Cap", "plane": plane}));
         let st = s.world_state().unwrap();
-        let volume = |n: &str| solidcraft_kernel::measure(&st.body(n).unwrap().body).unwrap().volume;
+        let volume = |n: &str| forma_kernel::measure(&st.body(n).unwrap().body).unwrap().volume;
         let names: Vec<&str> = st.bodies.iter().map(|b| b.name.as_str()).collect();
         assert_eq!(names, ["Cap", "Cap (1)", "Cap (2)"], "{plane}");
         assert!(st.bodies.iter().all(|b| b.body.lumps().unwrap().len() == 1), "{plane}");
@@ -7789,7 +7772,7 @@ fn a_variable_round_peaking_halfway_round_a_cone_rim_builds_at_every_height() {
             s
         };
         let rim = json!([[0.0, -0.5, height]]);
-        let vol = |s: &Session| solidcraft_kernel::measure(&s.world_state().unwrap().body("C").unwrap().body).unwrap().volume;
+        let vol = |s: &Session| forma_kernel::measure(&s.world_state().unwrap().body("C").unwrap().body).unwrap().volume;
         let constant = |r: f64| {
             let mut s = cone();
             run(&mut s, "solid.fillet", json!({"edges": rim, "radius": r}));
@@ -7816,12 +7799,12 @@ fn chord_and_variable_fillets() {
     run(&mut s, "solid.box", json!({"length": 10, "width": 20, "height": 30, "body_name": "B"}));
     run(&mut s, "solid.fillet", json!({"edges": [[10, 10, 30]], "radius": 4, "type": "chord"}));
     let r = 4.0 / 2f64.sqrt();
-    let v = solidcraft_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
+    let v = forma_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
     assert!(rel(v, 6000.0 - (1.0 - PI / 4.0) * r * r * 20.0) < 1e-4, "{v}");
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 20, "height": 30, "body_name": "B"}));
     run(&mut s, "solid.fillet", json!({"edges": [[10, 10, 30]], "radius": 2, "type": "variable", "radius2": 5, "start": [10, 0, 30]}));
-    let v = solidcraft_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
+    let v = forma_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
     let removed = (1.0 - PI / 4.0) * 20.0 * (4.0 + 10.0 + 25.0) / 3.0;
     assert!(rel(v, 6000.0 - removed) < 1e-4, "{v}");
     assert!(s.execute("solid.fillet", &json!({"edges": [[10, 10, 30]], "radius": 2, "type": "variable"})).is_err());
@@ -7829,7 +7812,7 @@ fn chord_and_variable_fillets() {
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 20, "height": 30, "body_name": "B"}));
     run(&mut s, "solid.fillet", json!({"edges": [[10, 10, 30]], "radius": 4, "type": "variable", "radius2": 0, "start": [10, 0, 30]}));
-    let v = solidcraft_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
+    let v = forma_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
     assert!(rel(v, 6000.0 - (1.0 - PI / 4.0) * 20.0 * 16.0 / 3.0) < 1e-4, "{v}");
     // A radius through a middle point (a user parameter), straight between: 2 → 4 → 2.
     let mut s = Session::default();
@@ -7840,7 +7823,7 @@ fn chord_and_variable_fillets() {
         "solid.fillet",
         json!({"edges": [[10, 10, 30]], "radius": 2, "type": "variable", "radius2": 2, "start": [10, 0, 30], "mid": [[0.5, "waist"]]}),
     );
-    let vol = |s: &Session| solidcraft_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
+    let vol = |s: &Session| forma_kernel::measure(&s.world_state().unwrap().body("B").unwrap().body).unwrap().volume;
     // Integrating the union of the rolling balls, as in the kernel's corner-law test.
     // Compare the removed material directly, so the surrounding 6000 mm³ cannot mask an error.
     let removed = 6000.0 - vol(&s);
@@ -7864,10 +7847,10 @@ fn two_distance_fillet_reopens_and_rebuilds() {
     run(&mut s, "parameters.add", json!({"name":"side","expression":"2 mm"}));
     let params = json!({"type":"two_distance","edges":[[21,6.5,9]],"distance":"5 mm","distance2":"side","flip":true,"name":"Round"});
     run(&mut s, "solid.fillet", params);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let round = reopened.doc.find_feature("Round").unwrap();
-    assert!(matches!(&round.kind, solidcraft_doc::FeatureKind::Fillet {
-        style: solidcraft_doc::FilletStyle::TwoDistance { distance2, flip: true }, ..
+    assert!(matches!(&round.kind, forma_doc::FeatureKind::Fillet {
+        style: forma_doc::FilletStyle::TwoDistance { distance2, flip: true }, ..
     } if distance2.as_str() == "side"));
     let expected = |d: f64| 21.0 * 13.0 * 9.0 - 13.0 * 5.0 * d * (1.0 - PI / 4.0);
     assert!((volume(&mut reopened) - expected(2.0)).abs() < 1e-3);
@@ -7884,21 +7867,17 @@ fn components_export_as_step_assembly() {
     run(&mut s, "component.create", json!({"name": "Pin"}));
     run(&mut s, "solid.cylinder", json!({"radius": 2, "height": 10, "base": [5, 5, 5]}));
     run(&mut s, "occurrence.copy", json!({"component": "Pin", "translate": [20, 0, 0]}));
-    let want: f64 = s.world_state().unwrap().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum();
+    let want: f64 = s.world_state().unwrap().bodies.iter().map(|b| forma_kernel::measure(&b.body).unwrap().volume).sum();
     let imp = step_round_trip(&mut s, "asm");
     assert_eq!(imp.bodies.len(), 3, "{:?}", imp.bodies.iter().map(|b| &b.name).collect::<Vec<_>>());
-    let got: f64 = imp.bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum();
+    let got: f64 = imp.bodies.iter().map(|b| forma_kernel::measure(&b.body).unwrap().volume).sum();
     assert!(rel(got, want) < 1e-4, "{got} vs {want}");
     let root = &imp.tree[0];
     assert_eq!(root.children.len(), 2);
     assert!(root.children.iter().all(|c| c.name == "Pin"));
     // The second pin sits 20 mm along X from the first.
-    let xs: Vec<f64> = imp
-        .bodies
-        .iter()
-        .filter(|b| b.path.last().is_some_and(|p| p == "Pin"))
-        .map(|b| solidcraft_kernel::measure(&b.body).unwrap().centroid.x)
-        .collect();
+    let xs: Vec<f64> =
+        imp.bodies.iter().filter(|b| b.path.last().is_some_and(|p| p == "Pin")).map(|b| forma_kernel::measure(&b.body).unwrap().centroid.x).collect();
     assert_eq!(xs.len(), 2);
     assert!(((xs[0] - xs[1]).abs() - 20.0).abs() < 1e-6, "{xs:?}");
 }
@@ -7960,7 +7939,7 @@ fn step_assembly_export_can_omit_occurrence_instance_suffix() {
     run(&mut s, "file.export", json!({"path": dir.path().join("part.obj"), "instance_suffix": "no"}));
 
     // The clean STEP assembly still round-trips with every body and both placements intact.
-    let imp = solidcraft_kernel::step_import(&clean_text).unwrap();
+    let imp = forma_kernel::step_import(&clean_text).unwrap();
     assert_eq!(imp.bodies.len(), 4);
 }
 
@@ -7979,10 +7958,10 @@ fn components_export_as_step_assembly_with_a_rounded_rotation() {
     let (cos, sin) = (0.86603, 0.5);
     let copy = doc.occurrences.last_mut().unwrap();
     copy.transform = [[cos, sin, 0.0, 0.0], [-sin, cos, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [20.0, 0.0, 0.0, 1.0]];
-    let doc = solidcraft_io::read_design(&solidcraft_io::write_design(&doc).unwrap()).unwrap();
+    let doc = forma_io::read_design(&forma_io::write_design(&doc).unwrap()).unwrap();
     let mut s = Session::opened(doc, None);
-    let centroids = |bodies: Vec<&solidcraft_kernel::Body>| {
-        let mut c: Vec<[f64; 3]> = bodies.into_iter().map(|b| solidcraft_kernel::measure(b).unwrap().centroid).map(|c| [c.x, c.y, c.z]).collect();
+    let centroids = |bodies: Vec<&forma_kernel::Body>| {
+        let mut c: Vec<[f64; 3]> = bodies.into_iter().map(|b| forma_kernel::measure(b).unwrap().centroid).map(|c| [c.x, c.y, c.z]).collect();
         c.sort_by(|a, b| a[0].total_cmp(&b[0]));
         c
     };
@@ -8152,7 +8131,7 @@ fn appearances_by_face_body_and_component() {
     assert_eq!(look(&mut s, "Shell")["appearance"]["name"], "Brass");
     // Saved and opened again.
     run(&mut s, "appearance.assign", json!({"faces": [[5, 5, 10]], "color": "#00ff00"}));
-    let back = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let back = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(back.appearances, s.doc.appearances);
     assert!(s.execute("appearance.assign", &json!({"bodies": ["Shell"], "appearance": "Unobtainium"})).is_err());
     assert!(s.execute("appearance.assign", &json!({"color": "#ffffff"})).is_err(), "no target");
@@ -8279,7 +8258,7 @@ fn in_design_lists_material_and_imported_looks_with_their_sources() {
     assert_eq!((wrapped["faces"].as_array().map(Vec::len), &wrapped["sources"]), (Some(6), &json!(["assigned"])), "{wrapped}");
 
     // Plain, Brassy and Red through STEP: their colours come back as imported paint.
-    let dir = std::env::temp_dir().join(format!("solidcraft-in-design-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-in-design-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Looks.step");
     run(&mut s, "file.export_step", json!({"path": path.to_string_lossy(), "bodies": ["Plain", "Brassy", "Red"]}));
@@ -8369,16 +8348,16 @@ fn cached_evaluation_matches_from_scratch() {
     );
     run(&mut s, "solid.box", json!({"corner": [-50, 0, 0], "length": 10, "width": 10, "height": 10, "body_name": "Side"}));
     let same = |s: &Session, what: &str| {
-        let mut fresh = solidcraft_doc::Model::new();
+        let mut fresh = forma_doc::Model::new();
         fresh.no_cache = true;
         fresh.evaluate(&s.doc);
-        let errs = |m: &solidcraft_doc::Model| m.results.iter().map(|r| (r.id, r.error.clone(), r.skipped)).collect::<Vec<_>>();
+        let errs = |m: &forma_doc::Model| m.results.iter().map(|r| (r.id, r.error.clone(), r.skipped)).collect::<Vec<_>>();
         assert_eq!(errs(&s.model), errs(&fresh), "{what}: feature results");
-        let shape = |st: &solidcraft_doc::ModelState| {
+        let shape = |st: &forma_doc::ModelState| {
             st.bodies
                 .iter()
                 .map(|b| {
-                    let m = solidcraft_kernel::measure(&b.body).unwrap();
+                    let m = forma_kernel::measure(&b.body).unwrap();
                     // Volume and area to 1e-9: two evaluations from scratch differ in the last
                     // bits too (the kernel's tessellation is not bit-for-bit repeatable).
                     (b.name.clone(), b.feature, (m.volume * 1e6).round(), (m.area * 1e6).round(), m.faces, m.edges, m.vertices, m.merged.faces)
@@ -8389,20 +8368,19 @@ fn cached_evaluation_matches_from_scratch() {
         assert_eq!(s.model.state().sketches.len(), fresh.state().sketches.len(), "{what}: sketches");
     };
     // Two evaluations from scratch agree to the same precision.
-    let mut a = solidcraft_doc::Model::new();
+    let mut a = forma_doc::Model::new();
     a.no_cache = true;
     a.evaluate(&s.doc);
-    let mut b = solidcraft_doc::Model::new();
+    let mut b = forma_doc::Model::new();
     b.no_cache = true;
     b.evaluate(&s.doc);
-    let vols = |m: &solidcraft_doc::Model| {
-        m.state().bodies.iter().map(|x| (solidcraft_kernel::measure(&x.body).unwrap().volume * 1e6).round()).collect::<Vec<_>>()
-    };
+    let vols =
+        |m: &forma_doc::Model| m.state().bodies.iter().map(|x| (forma_kernel::measure(&x.body).unwrap().volume * 1e6).round()).collect::<Vec<_>>();
     assert_eq!(vols(&a), vols(&b));
     same(&s, "built");
     let hits = |s: &Session| s.model.cache.lock().map(|c| c.hits).unwrap_or(0);
     // The sample's sketch and its cut are both called Holes: the sketch by its id (#11258).
-    let holes = s.doc.features.iter().find(|f| f.name == "Holes" && matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. })).unwrap().id;
+    let holes = s.doc.features.iter().find(|f| f.name == "Holes" && matches!(f.kind, forma_doc::FeatureKind::Sketch { .. })).unwrap().id;
     for (step, (id, p)) in [
         ("parameters.change", json!({"name": "width", "expression": "90 mm"})),
         ("parameters.change", json!({"name": "width", "expression": "80 mm"})),
@@ -8450,29 +8428,29 @@ fn a_sketch_on_a_plane_turned_about_a_model_edge_follows_it_after_a_change() {
         .features
         .iter()
         .find_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::ConstructionPlane { plane } if f.name == "Turned" => Some(plane.clone()),
+            forma_doc::FeatureKind::ConstructionPlane { plane } if f.name == "Turned" => Some(plane.clone()),
             _ => None,
         })
         .unwrap();
-    assert!(matches!(turned, solidcraft_doc::PlaneRef::AtAngle { line: Some(_), .. }), "{turned:?}");
+    assert!(matches!(turned, forma_doc::PlaneRef::AtAngle { line: Some(_), .. }), "{turned:?}");
     run(&mut s, "solid.extrude", json!({"sketch": "Profile", "distance": 2, "operation": "new", "name": "Fin"}));
     let id = s.doc.find_feature("Profile").unwrap().id;
-    if let Some(solidcraft_doc::FeatureKind::Sketch { plane, .. }) = s.doc_mut().feature_mut(id).map(|f| &mut f.kind) {
+    if let Some(forma_doc::FeatureKind::Sketch { plane, .. }) = s.doc_mut().feature_mut(id).map(|f| &mut f.kind) {
         *plane = turned;
     }
     s.refresh();
     let same = |s: &Session, what: &str| {
-        let mut fresh = solidcraft_doc::Model::new();
+        let mut fresh = forma_doc::Model::new();
         fresh.no_cache = true;
         fresh.evaluate(&s.doc);
         assert!(fresh.results.iter().all(|r| r.error.is_none()), "{what}");
         assert!(s.model.results.iter().all(|r| r.error.is_none()), "{what}");
-        let shape = |st: &solidcraft_doc::ModelState| {
+        let shape = |st: &forma_doc::ModelState| {
             let mut v = st
                 .bodies
                 .iter()
                 .map(|b| {
-                    let m = solidcraft_kernel::measure(&b.body).unwrap();
+                    let m = forma_kernel::measure(&b.body).unwrap();
                     let c = [m.centroid.x, m.centroid.y, m.centroid.z].map(|v| (v * 1e6).round());
                     (b.name.clone(), (m.volume * 1e6).round(), c, m.faces)
                 })
@@ -8512,9 +8490,9 @@ fn fillet_follows_its_edge_after_an_upstream_resize() {
 }
 
 mod naming {
+    use forma_derive::json;
+    use forma_geom::MeshGeom;
     use serde_json::Value;
-    use solidcraft_derive::json;
-    use solidcraft_geom::MeshGeom;
 
     use super::run;
     use crate::Session;
@@ -8532,7 +8510,7 @@ mod naming {
     fn reselect(s: &Session, name: &str) -> Option<String> {
         let id = s.doc.find_feature(name).map(|f| f.id)?;
         let error = s.model.result(id).and_then(|r| r.error.clone())?;
-        solidcraft_doc::reselect_parts(&error).filter(|(feature, _)| *feature == name).map(|(_, reference)| reference.to_string())
+        forma_doc::reselect_parts(&error).filter(|(feature, _)| *feature == name).map(|(_, reference)| reference.to_string())
     }
 
     /// A 40 x 30 x 10 block (sketch S: l1…l4 counter-clockwise from the origin), a hole H, a
@@ -8694,8 +8672,8 @@ mod naming {
         run(&mut s, "edit.undo", json!({}));
         assert_eq!(attached(&s), Some(10.));
         assert!((top(&mut s) - 15.).abs() < 1e-6);
-        let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
-        let mut model = solidcraft_doc::Model::new();
+        let reopened = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let mut model = forma_doc::Model::new();
         model.evaluate(&reopened);
         assert_eq!(model.state().sketch(reopened.find_feature("Top").unwrap().id).unwrap().plane.origin.z, 10.);
         assert!((model.state().bodies[0].mesh().bounds().max.z - 15.).abs() < 1e-6);
@@ -8703,7 +8681,7 @@ mod naming {
         // no strong anchor: that name finds no face today. The sketch fails, asking for its face
         // again, and so does the peg on it; the block builds.
         let mut old = (*s.doc).clone();
-        let solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { anchor, name, .. }, sketch } =
+        let forma_doc::FeatureKind::Sketch { plane: forma_doc::PlaneRef::Face { anchor, name, .. }, sketch } =
             &mut old.features.iter_mut().find(|f| f.name == "Top").unwrap().kind
         else {
             panic!("fixture must contain a face sketch");
@@ -8717,10 +8695,10 @@ mod naming {
             }
         }
         old.format = "solidcraft/10".into();
-        let legacy = Session::new(solidcraft_doc::Document::from_json(&old.to_json()).unwrap());
+        let legacy = Session::new(forma_doc::Document::from_json(&old.to_json()).unwrap());
         let error = |s: &Session, name: &str| s.model.results.iter().find(|r| r.id == s.doc.find_feature(name).unwrap().id).unwrap().error.clone();
-        let reference = format!("{}{saved}", solidcraft_doc::naming::LEGACY_MARK);
-        assert_eq!(error(&legacy, "Top").as_deref().and_then(solidcraft_doc::reselect_parts), Some(("Top", reference.as_str())));
+        let reference = format!("{}{saved}", forma_doc::naming::LEGACY_MARK);
+        assert_eq!(error(&legacy, "Top").as_deref().and_then(forma_doc::reselect_parts), Some(("Top", reference.as_str())));
         assert!(error(&legacy, "Peg").is_some());
         assert!(error(&legacy, "Block").is_none());
         // An upstream join that trims the certified face: the attachment stays on what is left
@@ -8797,7 +8775,7 @@ fn counterbore_for_a_cap_screw_head() {
     // The material a through hole of diameter `hole` with a counterbore `dk` wide and `k` deep removes.
     let removed = |hole: f64, dk: f64, k: f64| PI * hole * hole / 4.0 * (10.0 - k) + PI * dk * dk / 4.0 * k;
     let recess = |s: &Session| match s.doc.features.last().map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Counterbore { cb_diameter, cb_depth, .. }, .. }) => {
+        Some(forma_doc::FeatureKind::Hole { hole: forma_doc::HoleKind::Counterbore { cb_diameter, cb_depth, .. }, .. }) => {
             (cb_diameter.as_str().to_string(), cb_depth.as_str().to_string())
         }
         other => panic!("not a counterbore: {other:?}"),
@@ -8837,7 +8815,7 @@ fn counterbore_for_a_cap_screw_head() {
 /// change it.
 #[test]
 fn a_clearance_hole_keeps_the_bolt_it_was_sized_for() {
-    use solidcraft_doc::{FeatureKind, HoleClearance, HoleKind};
+    use forma_doc::{FeatureKind, HoleClearance, HoleKind};
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 40, "width": 40, "height": 10}));
     // The size written with its pitch, the fit and the head by their other names.
@@ -8851,7 +8829,7 @@ fn a_clearance_hole_keeps_the_bolt_it_was_sized_for() {
         "solid.hole",
         json!({"position": [30, 20, 10], "diameter": 4, "type": "counterbore", "cb_diameter": 8, "cb_depth": 3, "name": "Plain"}),
     );
-    let mm = |s: &Session, e: &solidcraft_doc::Expr| (s.doc.eval(e, solidcraft_doc::expr::Kind::Length).unwrap() * 1e6).round() / 1e6;
+    let mm = |s: &Session, e: &forma_doc::Expr| (s.doc.eval(e, forma_doc::expr::Kind::Length).unwrap() * 1e6).round() / 1e6;
     let hole = |s: &Session, name: &str| {
         let f = s.doc.features.iter().find(|f| f.name == name).unwrap();
         match &f.kind {
@@ -8915,7 +8893,7 @@ fn countersink_for_a_countersunk_screw_head() {
         PI * h / 12.0 * (d * d + d * hole + hole * hole) + PI * hole * hole / 4.0 * (10.0 - h)
     };
     let recess = |s: &Session| match s.doc.features.last().map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Countersink { cs_diameter, cs_angle, .. }, .. }) => {
+        Some(forma_doc::FeatureKind::Hole { hole: forma_doc::HoleKind::Countersink { cs_diameter, cs_angle, .. }, .. }) => {
             (cs_diameter.as_str().to_string(), cs_angle.as_str().to_string())
         }
         other => panic!("not a countersink: {other:?}"),
@@ -8992,7 +8970,7 @@ fn press_pull_on_curved_faces() {
     // an Offset Face, not taken for the shell's fillet. The wall is a round of 3 in the cavity's
     // corner, tangent to the inner walls x = 38 and y = 38, its normals pointing at its axis (a
     // fillet in a concave edge of the body): pulled 0.5 into the cavity it goes back at
-    // 3 + 0.5 = 3.5, still tangent to them (solidcraft#23043). The corner's area between the
+    // 3 + 0.5 = 3.5, still tangent to them (forma#23043). The corner's area between the
     // walls and the round, (1 - pi/4) r², grows from r = 3 to 3.5, 18 high.
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 40, "width": 40, "height": 20}));
@@ -9063,12 +9041,8 @@ fn press_pull_on_a_chamfer_face_edits_the_chamfer() {
     run(&mut t, "solid.chamfer", json!({"edges": [[40, 0, 10]], "distance": 3, "name": "Bevel"}));
     let out = run(&mut t, "solid.press_pull", json!({"face": [36.98, 0, 10], "distance": 1}));
     assert!(out.get("edited").is_none(), "{out}");
-    assert!(matches!(t.doc.features.last().map(|f| &f.kind), Some(solidcraft_doc::FeatureKind::Extrude { .. })), "an extrude added: {out}");
-    assert!(
-        matches!(&t.doc.features[1].kind, solidcraft_doc::FeatureKind::Chamfer { distance, .. } if distance == "3"),
-        "{:?}",
-        t.doc.features[1].kind
-    );
+    assert!(matches!(t.doc.features.last().map(|f| &f.kind), Some(forma_doc::FeatureKind::Extrude { .. })), "an extrude added: {out}");
+    assert!(matches!(&t.doc.features[1].kind, forma_doc::FeatureKind::Chamfer { distance, .. } if distance == "3"), "{:?}", t.doc.features[1].kind);
     // Too far in (past zero) or too far out: an error, the chamfer as it was.
     let on = [39.0, 1.0, 10.0];
     for d in [-10.0, 1e9] {
@@ -9089,7 +9063,7 @@ fn press_pull_on_a_chamfer_face_edits_the_chamfer() {
         let out = run(&mut s, "solid.press_pull", json!({"face": [40.0 - u, u, 10.0], "distance": 1}));
         assert_eq!(out["edited"], "Bevel", "{extra}: {out}");
         assert_eq!(s.doc.features.len(), 2, "{extra}");
-        let Some(solidcraft_doc::FeatureKind::Chamfer { distance2, angle, .. }) = s.doc.features.last().map(|f| &f.kind) else { panic!("{extra}") };
+        let Some(forma_doc::FeatureKind::Chamfer { distance2, angle, .. }) = s.doc.features.last().map(|f| &f.kind) else { panic!("{extra}") };
         assert_eq!(distance2.as_ref().map(|e| e.to_string()), extra.get("distance2").map(|v| v.to_string()), "{extra}");
         assert_eq!(angle.as_ref().map(|e| e.to_string()), extra.get("angle").and_then(|v| v.as_str()).map(str::to_string), "{extra}");
         assert!(volume(&mut s) < v0 - 1.0, "{extra}: a bigger chamfer cuts more");
@@ -9283,11 +9257,11 @@ fn a_chamfers_corner_is_mitred_or_chamfered() {
     // Saved as `corner: chamfer`; a chamfer saved without it reads as the mitre.
     let mut saved = serde_json::to_value(&s.doc.features[1]).unwrap();
     assert_eq!(saved["corner"], "chamfer", "{saved}");
-    let read: solidcraft_doc::Feature = serde_json::from_value(saved.clone()).unwrap();
-    assert!(matches!(read.kind, solidcraft_doc::FeatureKind::Chamfer { corner: solidcraft_doc::ChamferCorner::Chamfer, .. }), "{:?}", read.kind);
+    let read: forma_doc::Feature = serde_json::from_value(saved.clone()).unwrap();
+    assert!(matches!(read.kind, forma_doc::FeatureKind::Chamfer { corner: forma_doc::ChamferCorner::Chamfer, .. }), "{:?}", read.kind);
     saved.as_object_mut().unwrap().remove("corner");
-    let read: solidcraft_doc::Feature = serde_json::from_value(saved).unwrap();
-    assert!(matches!(read.kind, solidcraft_doc::FeatureKind::Chamfer { corner: solidcraft_doc::ChamferCorner::Mitre, .. }), "{:?}", read.kind);
+    let read: forma_doc::Feature = serde_json::from_value(saved).unwrap();
+    assert!(matches!(read.kind, forma_doc::FeatureKind::Chamfer { corner: forma_doc::ChamferCorner::Mitre, .. }), "{:?}", read.kind);
     // Equal-distance chamfers only, and only the words it knows.
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10}));
@@ -9525,12 +9499,11 @@ fn a_hole_leaves_hidden_bodies_alone() {
             run(&mut s, "browser.visibility", json!({"items": ["Block"], "visible": false}));
         }
         // The name of the plate's face that is picked, before the hole takes the point away.
-        let picked =
-            solidcraft_doc::naming::face_name_at_body(s.world_state().unwrap().body("Plate").unwrap(), cad_values::Vec3::new(20.0, 20.0, 0.0));
+        let picked = forma_doc::naming::face_name_at_body(s.world_state().unwrap().body("Plate").unwrap(), cad_values::Vec3::new(20.0, 20.0, 0.0));
         let r = s.execute("solid.hole", &json!({"position": [20, 20, 0], "diameter": 5, "depth": 10, "name": "Hole1"})).unwrap();
         (s, r, picked)
     };
-    let vol = |s: &Session, name: &str| solidcraft_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
+    let vol = |s: &Session, name: &str| forma_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
     let (block, plate) = (40.0 * 40.0 * 20.0, 40.0 * 40.0 * 5.0);
     let (mut hidden, r, picked) = setup(true);
     assert_eq!(r["changed_bodies"], json!(["Plate"]));
@@ -9558,7 +9531,7 @@ fn a_hole_drills_its_picked_body_and_an_edit_keeps_its_scope() {
         run(&mut s, "solid.box", json!({"corner": [0, 0, 5], "length": 40, "width": 40, "height": 5, "operation": "new", "body_name": "Upper"}));
         s
     };
-    let vol = |s: &Session, name: &str| solidcraft_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
+    let vol = |s: &Session, name: &str| forma_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
     let plate = 40.0 * 40.0 * 5.0;
     let hole = |d: f64| json!({"position": [20, 20, 10], "direction": [0, 0, -1], "diameter": d, "depth": 20, "name": "Hole1"});
 
@@ -9598,9 +9571,9 @@ fn a_hole_made_with_a_hidden_body_replays_the_same() {
         run(&mut s, "solid.hole", json!({"position": [20, 20, 0], "diameter": 5, "depth": 3, "name": "Hole1"}));
         s
     };
-    let vol = |s: &Session, name: &str| solidcraft_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
+    let vol = |s: &Session, name: &str| forma_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
     // A new session evaluated from the saved text alone, as a rebuild from scratch does.
-    let scratch = |s: &Session| Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let scratch = |s: &Session| Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let s = build(5.0);
     let (block, plate) = (vol(&s, "Block"), vol(&s, "Plate"));
     assert_eq!(block, 40.0 * 40.0 * 20.0, "the hidden body is not drilled");
@@ -9610,7 +9583,7 @@ fn a_hole_made_with_a_hidden_body_replays_the_same() {
         assert_eq!(vol(s, "Plate"), plate, "{what}: Plate");
     };
     // (1) Save and reopen.
-    let dir = std::env::temp_dir().join(format!("solidcraft-hole-history-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-hole-history-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("hole.solidcraft");
     let mut saved = build(5.0);
@@ -9690,7 +9663,7 @@ fn appearances_survive_later_features() {
     // Exported with a body colour and the red face, then opened: the colours come in as the
     // body's own; a hole afterwards keeps them.
     run(&mut s, "appearance.assign", json!({"bodies": ["B"], "color": "#2050c0"}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-paint-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-paint-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let step = dir.join("painted.step");
     run(&mut s, "file.export", json!({"path": step.to_string_lossy()}));
@@ -9711,7 +9684,7 @@ fn appearances_survive_later_features() {
 /// The original #2 RGB import acceptance, including later topology and placement edits.
 #[test]
 fn imported_rgb_appearances_survive_edits_reopen_and_step_export() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-imported-rgb-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-imported-rgb-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let input = dir.join("rgb.step");
     let saved = dir.join("edited.solidcraft");
@@ -10020,7 +9993,7 @@ fn extrude_from_a_slanted_face_starts_on_the_face() {
     let names =
         legacy["features"].as_array_mut().and_then(|f| f.last_mut()).and_then(Value::as_object_mut).and_then(|post| post.remove("face_names"));
     assert!(names.is_some(), "the post had stored face names");
-    let dir = std::env::temp_dir().join(format!("solidcraft-17639-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-17639-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let design = dir.join("post.solidcraft");
     std::fs::write(&design, legacy.to_string()).unwrap();
@@ -10447,8 +10420,8 @@ fn the_arrow_and_the_build_agree_where_an_extrude_from_a_slanted_face_starts() {
                     let st = s.world_state().unwrap();
                     let centre = cad_values::Vec3::new(3.0, -2.0, 5.0);
                     let plane = cad_values::Plane::from_normal(centre, cad_values::Vec3::new(1.0, 0.0, 0.0)).unwrap();
-                    let ends = solidcraft_doc::ExtrudeEnds { to: None, through_all, tapered: taper, two_sided };
-                    let arrow = solidcraft_doc::from_slope_height(
+                    let ends = forma_doc::ExtrudeEnds { to: None, through_all, tapered: taper, two_sided };
+                    let arrow = forma_doc::from_slope_height(
                         &st,
                         &plane,
                         centre,
@@ -10548,7 +10521,7 @@ fn revolve_to_a_construction_plane_through_its_axis_follows_it() {
     run(&mut s, "solid.revolve", json!({"sketch": "S", "axis": "Z", "to": {"plane": "Wall"}}));
     let want = ring_turned(turn_to_wall(towards_y, 60.0));
     assert!(rel(volume(&mut s), want) < 1e-6, "{} {want}", volume(&mut s));
-    let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let doc = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
     let mut cold = Session::new(doc);
     let want = ring_turned(turn_to_wall(towards_y, 30.0));
     for current in [&mut s, &mut cold] {
@@ -10620,7 +10593,7 @@ fn a_revolve_edit_that_sends_the_stored_to_point_keeps_the_plane() {
     for other in [false, true] {
         let (mut s, towards_y) = revolve_reference_ring();
         let id = run(&mut s, "solid.revolve", json!({"sketch": "S", "axis": "Z", "to": {"plane": "Wall"}}))["feature"].clone();
-        let solidcraft_doc::FeatureKind::Revolve { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
+        let forma_doc::FeatureKind::Revolve { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
             panic!("a revolve to an object")
         };
         let side = if towards_y { 1.0 } else { -1.0 };
@@ -10639,11 +10612,11 @@ fn a_revolve_edit_that_sends_the_stored_to_point_keeps_the_plane() {
 fn a_revolve_redefined_with_its_stored_point_after_its_plane_was_deleted_keeps_the_point() {
     let (mut s, _) = revolve_reference_ring();
     let id = run(&mut s, "solid.revolve", json!({"sketch": "S", "axis": "Z", "to": {"plane": "Wall"}}))["feature"].as_u64().unwrap();
-    let solidcraft_doc::FeatureKind::Revolve { to: Some(at), .. } = s.doc.feature(id).unwrap().kind.clone() else { panic!("a revolve to a plane") };
+    let forma_doc::FeatureKind::Revolve { to: Some(at), .. } = s.doc.feature(id).unwrap().kind.clone() else { panic!("a revolve to a plane") };
     run(&mut s, "timeline.delete", json!({"feature": "Wall"}));
     let params = json!({"sketch": "S", "axis": "Z", "to": [at.0.x, at.0.y, at.0.z]});
     run(&mut s, "timeline.redefine", json!({"feature": id, "command": "solid.revolve", "params": params}));
-    let solidcraft_doc::FeatureKind::Revolve { to, to_ref, .. } = &s.doc.feature(id).unwrap().kind else { panic!("a revolve") };
+    let forma_doc::FeatureKind::Revolve { to, to_ref, .. } = &s.doc.feature(id).unwrap().kind else { panic!("a revolve") };
     assert!(to_ref.is_none() && to.is_some_and(|p| p.0.dist(at.0) < 1e-9), "{to:?} {to_ref:?}");
 }
 
@@ -10659,7 +10632,7 @@ fn a_revolve_redefined_with_its_stored_to_point_on_a_curved_face_keeps_the_plane
     let id = run(&mut s, "solid.revolve", json!({"sketch": "S", "axis": "Z", "to": {"plane": "Wall"}, "operation": "new"}))["feature"].clone();
     let want = ring_turned(turn_to_wall(towards_y, 60.0)) + pin;
     assert!(rel(volume(&mut s), want) < 1e-6, "{} {want}", volume(&mut s));
-    let solidcraft_doc::FeatureKind::Revolve { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
+    let forma_doc::FeatureKind::Revolve { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
         panic!("a revolve to an object")
     };
     assert!(((stored.0.x.det_powi(2) + stored.0.y.det_powi(2)).sqrt() - 1.0).abs() < 1e-9, "{stored:?}");
@@ -10668,7 +10641,7 @@ fn a_revolve_redefined_with_its_stored_to_point_on_a_curved_face_keeps_the_plane
     let r = s.model.result(id.as_u64().unwrap()).and_then(|r| r.error.clone());
     assert!(r.is_none(), "{r:?}");
     let revolve = s.doc.feature(id.as_u64().unwrap()).unwrap();
-    assert!(matches!(&revolve.kind, solidcraft_doc::FeatureKind::Revolve { to_ref: Some(_), .. }));
+    assert!(matches!(&revolve.kind, forma_doc::FeatureKind::Revolve { to_ref: Some(_), .. }));
     assert!(revolve.face_names.is_empty(), "{:?}", revolve.face_names);
     assert!(rel(volume(&mut s), want) < 1e-6, "{} {want}", volume(&mut s));
     run(&mut s, "parameters.change", json!({"name": "A", "expression": "30 deg"}));
@@ -10685,7 +10658,7 @@ fn a_revolve_redefined_with_its_stored_to_point_on_a_curved_face_keeps_the_plane
 fn a_revolve_redefined_about_an_axis_through_its_stored_to_point_keeps_the_plane() {
     let (mut s, _) = revolve_reference_ring();
     let id = run(&mut s, "solid.revolve", json!({"sketch": "S", "axis": "Z", "to": {"plane": "XZ"}}))["feature"].clone();
-    let solidcraft_doc::FeatureKind::Revolve { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
+    let forma_doc::FeatureKind::Revolve { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
         panic!("a revolve to an object")
     };
     let at = [stored.0.x, stored.0.y, stored.0.z];
@@ -10693,7 +10666,7 @@ fn a_revolve_redefined_about_an_axis_through_its_stored_to_point_keeps_the_plane
     let params = json!({"sketch": "S", "axis": {"origin": at, "dir": [0, 0, 1]}, "to": at});
     run(&mut s, "timeline.redefine", json!({"feature": id, "command": "solid.revolve", "params": params}));
     let revolve = s.doc.feature(id.as_u64().unwrap()).unwrap();
-    assert!(matches!(&revolve.kind, solidcraft_doc::FeatureKind::Revolve { to_ref: Some(_), .. }));
+    assert!(matches!(&revolve.kind, forma_doc::FeatureKind::Revolve { to_ref: Some(_), .. }));
     let want = PI * (256.0 - 121.0) * 5.0 / 2.0;
     assert!(rel(volume(&mut s), want) < 1e-6, "{} {want}", volume(&mut s));
 }
@@ -10731,13 +10704,13 @@ fn a_revolve_in_a_component_to_a_root_plane_follows_the_component_turning() {
     run(&mut probe, "solid.revolve", json!({"sketch": "S", "axis": "Z", "angle": "90 deg"}));
     let towards_y = run(&mut probe, "inspect.measure", json!({}))["bodies"][0]["bbox"]["max"][1].as_f64().unwrap_or(0.0) > 1.0;
     let id = run(&mut s, "solid.revolve", json!({"sketch": "S", "axis": "Z", "to": {"plane": "Wall"}}))["feature"].clone();
-    let solidcraft_doc::FeatureKind::Revolve { to_ref: Some(r), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
+    let forma_doc::FeatureKind::Revolve { to_ref: Some(r), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
         panic!("a revolve to an object")
     };
     let reference = serde_json::to_value(r).unwrap();
     run(&mut s, "timeline.edit", json!({"feature": id, "set": {"to": null, "to_ref": reference}}));
     let revolve = s.doc.feature(id.as_u64().unwrap()).unwrap();
-    assert!(matches!(&revolve.kind, solidcraft_doc::FeatureKind::Revolve { to: None, to_ref: Some(_), .. }), "{:?}", revolve.kind);
+    assert!(matches!(&revolve.kind, forma_doc::FeatureKind::Revolve { to: None, to_ref: Some(_), .. }), "{:?}", revolve.kind);
     run(&mut s, "component.activate", json!({"component": 0}));
     assert!(rel(volume(&mut s), ring_turned(turn_to_wall(towards_y, 60.0))) < 1e-6, "{}", volume(&mut s));
     run(&mut s, "occurrence.move", json!({"occurrence": c["occurrence"], "axis": [0, 0, 1], "angle": "15 deg"}));
@@ -10844,7 +10817,7 @@ fn shell_separates_a_free_standing_pocket_liner() {
             assert!(b.body.validity().is_empty(), "{} must be closed", b.name);
             assert_eq!(b.body.material_region_count(), 1);
         }
-        let volumes: Vec<_> = bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).collect();
+        let volumes: Vec<_> = bodies.iter().map(|b| forma_kernel::measure(&b.body).unwrap().volume).collect();
         let outer = 100.0 * 100.0 * 50.0 - 96.0 * 96.0 * 48.0;
         let liner = PI * ((22.0 * 22.0 - 20.0 * 20.0) * 30.0 + 22.0 * 22.0 * 2.0);
         assert!((volumes[0] - outer).abs() < outer * 1e-9, "{volumes:?}");
@@ -10862,14 +10835,14 @@ fn shell_separates_a_free_standing_pocket_liner() {
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     let feature = saved["features"].as_array_mut().unwrap().last_mut().unwrap();
     feature["body"] = json!("Part");
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&saved.to_string()).unwrap().into(), ..Session::default() };
+    let mut reopened = Session { doc: forma_doc::Document::from_json(&saved.to_string()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()), "{:?}", reopened.model.results);
     let state = reopened.model.state();
-    let liner = solidcraft_kernel::measure(&state.body("Part (1)").unwrap().body).unwrap().volume;
+    let liner = forma_kernel::measure(&state.body("Part (1)").unwrap().body).unwrap().volume;
     let want = PI * ((22.0 * 22.0 - 20.0 * 20.0) * 30.0 + 22.0 * 22.0 * 3.0);
     assert!((liner - want).abs() < want * 1e-9, "{liner}, want {want}");
-    let outer = solidcraft_kernel::measure(&state.body("Part").unwrap().body).unwrap().volume;
+    let outer = forma_kernel::measure(&state.body("Part").unwrap().body).unwrap().volume;
     assert!((outer - (100.0 * 100.0 * 50.0 - 96.0 * 96.0 * 48.0)).abs() < outer * 1e-9);
 }
 
@@ -11199,7 +11172,7 @@ fn hole_to_a_construction_plane_follows_it() {
     let v0 = volume(&mut s);
     run(&mut s, "solid.hole", json!({"position": [20, 15, 20], "diameter": 4, "to": {"plane": "Floor"}}));
     assert!(rel(v0 - volume(&mut s), PI * 4.0 * 12.0) < 1e-6, "{}", v0 - volume(&mut s));
-    let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let doc = forma_doc::Document::from_json(&s.doc.to_json()).unwrap();
     let mut cold = Session::new(doc);
     for current in [&mut s, &mut cold] {
         run(current, "parameters.change", json!({"name": "D", "expression": "6 mm"}));
@@ -11355,7 +11328,7 @@ fn hole_on_an_offset_body_to_a_sketch_point_reads_it_in_the_bodys_frame() {
     run(&mut s, "component.create", json!({"name": "Part"}));
     run(&mut s, "solid.box", json!({"length": 40, "width": 30, "height": 20, "body_name": "Alpha"}));
     run(&mut s, "component.activate", json!({"component": 0}));
-    let mut up = solidcraft_doc::IDENTITY;
+    let mut up = forma_doc::IDENTITY;
     up[3][2] = 100.0;
     std::sync::Arc::make_mut(&mut s.doc).body_offsets.insert("Alpha".into(), up);
     s.model.evaluate(&s.doc);
@@ -11454,7 +11427,7 @@ fn a_hole_edit_that_sends_the_stored_to_point_keeps_the_plane() {
         let mut s = hole_reference_box();
         let v0 = volume(&mut s);
         let id = run(&mut s, "solid.hole", json!({"position": [20, 15, 20], "diameter": 4, "to": {"plane": "Floor"}}))["feature"].clone();
-        let solidcraft_doc::FeatureKind::Hole { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
+        let forma_doc::FeatureKind::Hole { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
             panic!("a hole to an object")
         };
         let point = to.unwrap_or([stored.0.x, stored.0.y, stored.0.z]);
@@ -11480,7 +11453,7 @@ fn a_hole_redefined_with_a_stored_to_point_behind_it_keeps_the_plane() {
     );
     let id = run(&mut s, "solid.hole", json!({"position": [20, 15, 20], "diameter": 4, "to": {"plane": "Ramp"}}))["feature"].clone();
     assert!(rel(v0 - volume(&mut s), PI * 4.0 * 15.0) < 1e-6, "{}", v0 - volume(&mut s));
-    let solidcraft_doc::FeatureKind::Hole { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
+    let forma_doc::FeatureKind::Hole { to: Some(stored), .. } = &s.doc.feature(id.as_u64().unwrap()).unwrap().kind else {
         panic!("a hole to an object")
     };
     assert!(stored.0.z > 20.0, "the stored point lies behind the hole: {stored:?}");
@@ -11488,7 +11461,7 @@ fn a_hole_redefined_with_a_stored_to_point_behind_it_keeps_the_plane() {
     run(&mut s, "timeline.redefine", json!({"feature": id, "command": "solid.hole", "params": params}));
     assert!(rel(v0 - volume(&mut s), PI * 9.0 * 15.0) < 1e-6, "{}", v0 - volume(&mut s));
     let f = s.doc.feature(id.as_u64().unwrap()).unwrap();
-    assert!(matches!(&f.kind, solidcraft_doc::FeatureKind::Hole { to_ref: Some(_), .. }), "{:?}", f.kind);
+    assert!(matches!(&f.kind, forma_doc::FeatureKind::Hole { to_ref: Some(_), .. }), "{:?}", f.kind);
     assert_eq!(f.face_names.len(), 1, "only the position names a face: {:?}", f.face_names);
 }
 
@@ -11513,7 +11486,7 @@ fn a_hole_in_a_placed_component_redefined_with_its_stored_to_point_keeps_the_pla
     run(&mut s, "occurrence.ground", json!({"occurrence": "Part:1", "grounded": false}));
     run(&mut s, "occurrence.move", json!({"occurrence": "Part:1", "translate": [0, 0, 10]}));
     let f = s.doc.feature(id.as_u64().unwrap()).unwrap();
-    let solidcraft_doc::FeatureKind::Hole { to: Some(stored), position_in_component: true, .. } = &f.kind else {
+    let forma_doc::FeatureKind::Hole { to: Some(stored), position_in_component: true, .. } = &f.kind else {
         panic!("a hole kept in its component's frame, to an object: {:?}", f.kind)
     };
     assert!(stored.0.z > 20.0, "the stored point lies behind the hole: {stored:?}");
@@ -11522,7 +11495,7 @@ fn a_hole_in_a_placed_component_redefined_with_its_stored_to_point_keeps_the_pla
     run(&mut s, "timeline.redefine", json!({"feature": id, "command": "solid.hole", "params": params}));
     assert!(rel(v0 - volume(&mut s), PI * 9.0 * 15.0) < 1e-6, "{}", v0 - volume(&mut s));
     let f = s.doc.feature(id.as_u64().unwrap()).unwrap();
-    assert!(matches!(&f.kind, solidcraft_doc::FeatureKind::Hole { to_ref: Some(_), .. }), "{:?}", f.kind);
+    assert!(matches!(&f.kind, forma_doc::FeatureKind::Hole { to_ref: Some(_), .. }), "{:?}", f.kind);
 }
 
 /// A `timeline.edit` that replaces a Hole's To plane with a point on a face makes that point a
@@ -11533,7 +11506,7 @@ fn a_hole_edit_that_replaces_its_to_plane_with_a_point_names_its_face() {
     let id = run(&mut s, "solid.hole", json!({"position": [20, 15, 20], "diameter": 4, "to": {"plane": "Floor"}, "name": "H"}))["feature"].clone();
     run(&mut s, "timeline.edit", json!({"feature": "H", "set": {"to": [20, 15, 0]}}));
     let f = s.doc.feature(id.as_u64().unwrap()).unwrap();
-    assert!(matches!(&f.kind, solidcraft_doc::FeatureKind::Hole { to_ref: None, .. }), "{:?}", f.kind);
+    assert!(matches!(&f.kind, forma_doc::FeatureKind::Hole { to_ref: None, .. }), "{:?}", f.kind);
     let made = run(&mut s, "solid.hole", json!({"position": [30, 15, 20], "diameter": 4, "to": [30, 15, 0]}))["feature"].clone();
     let plain = s.doc.feature(made.as_u64().unwrap()).unwrap().face_names.len();
     assert_eq!(plain, 2);
@@ -11568,16 +11541,20 @@ fn a_deleted_sketch_point_drops_only_its_own_hole() {
     assert_eq!(h.warning.as_deref(), Some("sketch point(s) `b` no longer in the sketch: not drilled there (edit the Hole to drop them)"));
     assert!(
         s.model.state().bodies.iter().all(|b| b.body.classify_point(cad_values::Vec3::new(15.0, 10.0, 5.0)).expect("classify the point at `a`")
-            == solidcraft_kernel::PointClass::Outside),
+            == forma_kernel::PointClass::Outside),
         "the hole at `a` is drilled"
     );
     assert!(
-        s.model.state().bodies.iter().any(|b| b.body.classify_point(cad_values::Vec3::new(45.0, 10.0, 5.0)).expect("classify the point at `b`")
-            == solidcraft_kernel::PointClass::Inside),
+        s.model
+            .state()
+            .bodies
+            .iter()
+            .any(|b| b.body.classify_point(cad_values::Vec3::new(45.0, 10.0, 5.0)).expect("classify the point at `b`")
+                == forma_kernel::PointClass::Inside),
         "`b`'s spot is solid"
     );
     let f = s.doc.find_feature("Holes").unwrap();
-    assert!(matches!(&f.kind, solidcraft_doc::FeatureKind::Hole { points: Some(sp), .. } if sp.ids == ["a", "b"]), "{:?}", f.kind);
+    assert!(matches!(&f.kind, forma_doc::FeatureKind::Hole { points: Some(sp), .. } if sp.ids == ["a", "b"]), "{:?}", f.kind);
 
     // Undo puts `b` back, and its hole with it.
     run(&mut s, "edit.undo", json!({}));
@@ -11622,10 +11599,10 @@ fn a_hole_at_a_merged_sketch_point_is_drilled_under_the_points_old_id() {
         let [body] = st.bodies.as_slice() else { panic!("one body, got {}", st.bodies.len()) };
         assert_eq!(body.body.face_count(), 4);
         let at = |x: f64| body.body.classify_point([x, 0.0, 2.5].into()).expect("classify a point in the disc");
-        assert_eq!(at(10.0), solidcraft_kernel::PointClass::Outside, "the hole is at the merged point");
-        assert_eq!(at(0.0), solidcraft_kernel::PointClass::Inside, "and nowhere else");
+        assert_eq!(at(10.0), forma_kernel::PointClass::Outside, "the hole is at the merged point");
+        assert_eq!(at(0.0), forma_kernel::PointClass::Inside, "and nowhere else");
         let f = s.doc.find_feature("Hole1").unwrap();
-        assert!(matches!(&f.kind, solidcraft_doc::FeatureKind::Hole { points: Some(sp), .. } if sp.ids == ids), "{:?}", f.kind);
+        assert!(matches!(&f.kind, forma_doc::FeatureKind::Hole { points: Some(sp), .. } if sp.ids == ids), "{:?}", f.kind);
     };
 
     // The issue's script: merged, dimensioned through `c1.center`, then the Hole at `c1.center`.
@@ -11651,7 +11628,7 @@ fn a_hole_at_a_merged_sketch_point_is_drilled_under_the_points_old_id() {
     let [body] = st.bodies.as_slice() else { panic!("one body, got {}", st.bodies.len()) };
     assert_eq!(body.body.face_count(), 5);
     let at = |z: f64| body.body.classify_point([10.0, 0.0, z].into()).expect("classify a point in the disc");
-    assert_eq!((at(1.5), at(4.0)), (solidcraft_kernel::PointClass::Outside, solidcraft_kernel::PointClass::Inside));
+    assert_eq!((at(1.5), at(4.0)), (forma_kernel::PointClass::Outside, forma_kernel::PointClass::Inside));
 
     // The Hole first, at the circle's own centre point; the merge comes later, in the sketch.
     let mut s = Session::default();
@@ -11739,7 +11716,7 @@ fn combine_keep_tools_and_new_component() {
     assert!(st.body("B").is_some(), "the tool is kept");
     let a = st.body("A").unwrap();
     assert_eq!(s.doc.body_component("A", a.feature), comp);
-    assert!(rel(solidcraft_kernel::measure(&a.body).unwrap().volume, 4000.0) < 1e-9);
+    assert!(rel(forma_kernel::measure(&a.body).unwrap().volume, 4000.0) < 1e-9);
 }
 
 /// A Combine cut with an offset grows the tool before it cuts (#3774): a 10 mm cube inside a
@@ -11752,7 +11729,7 @@ fn combine_cut_offset_leaves_a_clearance() {
     run(&mut s, "solid.box", json!({"length": 40, "width": 40, "height": 20, "body_name": "Block"}));
     run(&mut s, "solid.box", json!({"corner": [15, 15, 5], "length": 10, "width": 10, "height": 10, "body_name": "Pin"}));
     run(&mut s, "solid.combine", json!({"target": "Block", "tools": ["Pin"], "operation": "cut", "keep_tools": true, "offset": "gap"}));
-    let vol = |s: &Session, name: &str| solidcraft_kernel::measure(&s.model.state().body(name).unwrap().body).unwrap().volume;
+    let vol = |s: &Session, name: &str| forma_kernel::measure(&s.model.state().body(name).unwrap().body).unwrap().volume;
     assert!(rel(vol(&s, "Block"), 32000.0 - 11.0f64.det_powi(3)) < 1e-9, "{}", vol(&s, "Block"));
     assert!(rel(vol(&s, "Pin"), 1000.0) < 1e-9, "the tool is not grown: {}", vol(&s, "Pin"));
     run(&mut s, "parameters.change", json!({"name": "gap", "expression": "1 mm"}));
@@ -11775,7 +11752,7 @@ fn combine_cut_offset_round_edges() {
     assert!(st.body("Pin").is_none(), "the cut uses the tool up");
     let (a, d) = (10.0f64, 1.0f64);
     let grown = a.det_powi(3) + 6.0 * a * a * d + 3.0 * PI * a * d * d + 4.0 / 3.0 * PI * d.det_powi(3);
-    let v = solidcraft_kernel::measure(&st.body("Block").unwrap().body).unwrap().volume;
+    let v = forma_kernel::measure(&st.body("Block").unwrap().body).unwrap().volume;
     assert!(rel(v, 32000.0 - grown) < 1e-9, "{v} vs {}", 32000.0 - grown);
     let saved = serde_json::to_value(&s.doc.features.last().unwrap().kind).unwrap();
     assert_eq!(saved["offset_edges"], "round", "{saved}");
@@ -11819,7 +11796,7 @@ fn combine_cut_offset_round_invalid_tool_is_refused_naming_offset() {
         "solid.combine",
         json!({"target": "Target", "tools": ["Band"], "operation": "cut", "keep_tools": true, "name": "Direct cut"}),
     );
-    let direct_vol = solidcraft_kernel::measure(&without_offset.model.state().body("Target").unwrap().body).unwrap().volume;
+    let direct_vol = forma_kernel::measure(&without_offset.model.state().body("Target").unwrap().body).unwrap().volume;
     assert!(direct_vol < 46_000.0, "Band must overlap Target without offset, got volume {direct_vol}");
 
     // With a 0.5 mm round offset: either a valid grown tool cuts material from Target, or the
@@ -11832,7 +11809,7 @@ fn combine_cut_offset_round_invalid_tool_is_refused_naming_offset() {
     );
     match res {
         Ok(val) => {
-            let vol = solidcraft_kernel::measure(&s.model.state().body("Target").unwrap().body).unwrap().volume;
+            let vol = forma_kernel::measure(&s.model.state().body("Target").unwrap().body).unwrap().volume;
             assert!(
                 vol < direct_vol,
                 "if the 0.5 mm round offset cut succeeds it must remove more material than the un-offset cut ({direct_vol:.2}), got {vol:.2} (reply={val})"
@@ -11876,18 +11853,18 @@ fn pin_into_pilot() -> Value {
 #[test]
 fn combine_placement_puts_the_tool_against_the_target() {
     use cad_values::Vec3;
-    use solidcraft_kernel::PointClass;
+    use forma_kernel::PointClass;
     let mut s = plate_and_far_pin();
     let p = json!({"target": "Plate", "tools": ["Pin"], "operation": "cut", "keep_tools": true, "placement": pin_into_pilot()});
     let reply = run(&mut s, "solid.combine", p);
     // Concentric and flush leave the pin free only to turn about its axis.
     assert_eq!(reply["dof"], 1, "{reply}");
-    let vol = |s: &Session, name: &str| solidcraft_kernel::measure(&s.model.state().body(name).unwrap().body).unwrap().volume;
+    let vol = |s: &Session, name: &str| forma_kernel::measure(&s.model.state().body(name).unwrap().body).unwrap().volume;
     let class = |s: &Session, at: Vec3| s.model.state().body("Plate").unwrap().body.classify_point(at).unwrap();
     let want = 60000.0 - PI * 25.0 * 10.0;
     assert!(rel(vol(&s, "Plate"), want) < 1e-6, "{} vs {want}", vol(&s, "Plate"));
     assert!(rel(vol(&s, "Pin"), PI * 25.0 * 30.0) < 1e-9, "the pin is not cut or moved");
-    let pin = solidcraft_kernel::measure(&s.model.state().body("Pin").unwrap().body).unwrap();
+    let pin = forma_kernel::measure(&s.model.state().body("Pin").unwrap().body).unwrap();
     assert!((pin.centroid - Vec3::new(200.0, 200.0, 15.0)).len() < 1e-6, "the pin stays where it stands: {:?}", pin.centroid);
     // The 10 mm hole is round the pilot: 4.5 mm off its axis is cut, 5.5 mm is not.
     assert_eq!(class(&s, Vec3::new(34.5, 20.0, 5.0)), PointClass::Outside);
@@ -11939,7 +11916,7 @@ fn combine_placement_round_trips_as_saved() {
     let mut s = plate_and_far_pin();
     let p = json!({"target": "Plate", "tools": ["Pin"], "operation": "cut", "keep_tools": true, "placement": pin_into_pilot()});
     run(&mut s, "solid.combine", p);
-    let vol = |s: &Session| solidcraft_kernel::measure(&s.model.state().body("Plate").unwrap().body).unwrap().volume;
+    let vol = |s: &Session| forma_kernel::measure(&s.model.state().body("Plate").unwrap().body).unwrap().volume;
     let before = vol(&s);
     let saved = serde_json::to_value(&s.doc.features.last().unwrap().kind).unwrap();
     run(&mut s, "edit.undo", json!({}));
@@ -11992,7 +11969,7 @@ fn combine_placement_numbers_take_the_design_unit() {
     let saved = serde_json::to_value(&s.doc.features.last().unwrap().kind).unwrap();
     assert_eq!(saved["placement"][1]["offset"], "1 in", "{saved}");
     assert_eq!(saved["placement"][1]["angle"], "15 deg", "{saved}");
-    let gap = solidcraft_doc::Document::eval_as_features(&s.doc.evaluation_values(), "1 in", solidcraft_doc::expr::Kind::Length).unwrap();
+    let gap = forma_doc::Document::eval_as_features(&s.doc.evaluation_values(), "1 in", forma_doc::expr::Kind::Length).unwrap();
     assert!((gap - 25.4).abs() < 1e-9, "{gap}");
 }
 
@@ -12013,7 +11990,7 @@ fn combine_placement_takes_a_between_faces_pick_with_a_snap() {
     ]);
     let p = json!({"target": "Plate", "tools": ["Key"], "operation": "cut", "keep_tools": true, "placement": placement});
     let reply = run(&mut s, "solid.combine", p);
-    let plate = solidcraft_kernel::measure(&s.model.state().body("Plate").unwrap().body).unwrap().volume;
+    let plate = forma_kernel::measure(&s.model.state().body("Plate").unwrap().body).unwrap().volume;
     assert!(rel(plate, 59000.0) < 1e-9, "{plate}: {reply}");
 }
 
@@ -12030,7 +12007,7 @@ fn combine_placement_follows_a_renamed_parameter_in_its_references() {
     ]);
     let p = json!({"target": "Plate", "tools": ["Pin"], "operation": "cut", "keep_tools": true, "placement": placement});
     run(&mut s, "solid.combine", p);
-    let vol = |s: &Session| solidcraft_kernel::measure(&s.model.state().body("Plate").unwrap().body).unwrap().volume;
+    let vol = |s: &Session| forma_kernel::measure(&s.model.state().body("Plate").unwrap().body).unwrap().volume;
     let want = 60000.0 - PI * 25.0 * 10.0;
     assert!(rel(vol(&s), want) < 1e-6, "{} vs {want}", vol(&s));
     run(&mut s, "parameters.rename", json!({"name": "zoff", "new_name": "pin_drop"}));
@@ -12080,7 +12057,7 @@ fn pin_pocket(extra: &[(&str, [f64; 3], [f64; 3])], params: Value) -> (Session, 
         o.extend(extra.clone());
     }
     run(&mut s, "solid.combine", p);
-    let v = solidcraft_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap().volume;
+    let v = forma_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap().volume;
     (s, v)
 }
 
@@ -12091,7 +12068,7 @@ fn combine_cut_offset_of_picked_faces() {
     // A face is a point on it, in any of the forms a face takes (`{point}` too).
     let (s, v) = pin_pocket(&[], json!({"tools": ["Pin"], "offset": 0.5, "offset_faces": [{"point": [15, 20, 10]}, [25, 20, 10]]}));
     assert!(rel(v, 32000.0 - 11.0 * 10.0 * 15.0) < 1e-9, "{v}");
-    let pin = solidcraft_kernel::measure(&s.model.state().body("Pin").unwrap().body).unwrap().volume;
+    let pin = forma_kernel::measure(&s.model.state().body("Pin").unwrap().body).unwrap().volume;
     assert!(rel(pin, 3000.0) < 1e-9, "the tool is not changed: {pin}");
 }
 
@@ -12639,13 +12616,13 @@ fn the_unsaved_changes_answer_follows_every_change() {
 
 #[cfg(feature = "solidcore")]
 /// The bodies of `state` that keep a kernel form now.
-fn warm_bodies(state: &solidcraft_doc::ModelState) -> Vec<&str> {
+fn warm_bodies(state: &forma_doc::ModelState) -> Vec<&str> {
     state.bodies.iter().filter(|b| b.body.holds_kernel_form()).map(|b| b.name.as_str()).collect()
 }
 
 #[cfg(feature = "solidcore")]
 /// Every body of `state` is given its SMLib form, as an operation on it would.
-fn warm(state: &solidcraft_doc::ModelState) {
+fn warm(state: &forma_doc::ModelState) {
     for b in &state.bodies {
         b.body.smlib().unwrap();
     }
@@ -12731,7 +12708,7 @@ fn a_model_put_back_from_an_earlier_copy_lets_go_of_the_bodies_it_replaces() {
 #[test]
 fn a_body_the_cache_keeps_after_its_state_is_gone_lets_go_of_its_forms() {
     let mut s = Session::default();
-    *s.model.cache.lock().unwrap() = solidcraft_doc::EvalCache::with_budget(1);
+    *s.model.cache.lock().unwrap() = forma_doc::EvalCache::with_budget(1);
     build_block_beside_a_cube(&mut s);
     let first = s.model.state();
     warm(&first);
@@ -12759,7 +12736,7 @@ fn a_body_the_cache_keeps_after_its_state_is_gone_lets_go_of_its_forms() {
 fn the_first_edit_of_a_model_not_evaluated_here_lets_go_of_the_bodies_it_replaces() {
     let mut s = block_beside_a_cube();
     // The cache as a design just opened has it: nothing noted of the model it shows.
-    *s.model.cache.lock().unwrap() = solidcraft_doc::EvalCache::default();
+    *s.model.cache.lock().unwrap() = forma_doc::EvalCache::default();
     let first = s.model.state();
     warm(&first);
     run(&mut s, "parameters.change", json!({"name": "w", "expression": "50 mm"}));
@@ -12976,7 +12953,7 @@ fn special_files_are_refused_by_every_file_command() {
         assert!(r.as_ref().is_err_and(|e| e.to_string().contains("not a regular file")), "{cmd}: {r:?}");
     }
     // The commands that check the extension first need a special file with the right name.
-    let dir = std::env::temp_dir().join(format!("solidcraft-special-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-special-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     for (cmd, name) in [("file.insert_step", "x.step"), ("file.insert_mesh", "x.3mf"), ("sketch.insert_dxf", "x.dxf")] {
         let p = dir.join(name);
@@ -13142,7 +13119,7 @@ fn default_extrude_profiles_leave_the_gap_where_a_projected_corner_meets_a_strip
     assert_eq!(timeline_errors(&s), Vec::<String>::new());
     let state = s.model.state();
     let grid = state.bodies.iter().find(|b| b.name == "Grid").unwrap();
-    let v = solidcraft_kernel::measure(&grid.body).unwrap().volume;
+    let v = forma_kernel::measure(&grid.body).unwrap().volume;
     assert!(rel(v, 4.0 * 12.0 - 4.0) < 1e-6, "{v}");
 }
 
@@ -13157,7 +13134,7 @@ fn default_extrude_profiles_on_an_ellipse_follow_a_deleted_hole() {
     let hole = run(&mut s, "sketch.circle.center", json!({"center": [0, 0], "radius": 3}))["curves"].clone();
     run(&mut s, "sketch.finish", json!({}));
     run(&mut s, "solid.extrude", json!({"sketch": "Oval", "distance": 5, "name": "Disc"}));
-    assert_eq!(saved_profiles(&s, "Disc"), solidcraft_doc::ProfileSel::DrawnMaterial);
+    assert_eq!(saved_profiles(&s, "Disc"), forma_doc::ProfileSel::DrawnMaterial);
     assert!(rel(volume(&mut s), PI * (200.0 - 9.0) * 5.0) < 1e-6);
     run(&mut s, "sketch.edit", json!({"sketch": sk}));
     let items: Vec<_> = hole.as_array().unwrap().iter().map(|id| json!({"type": "sketch_curve", "id": id})).collect();
@@ -13168,8 +13145,8 @@ fn default_extrude_profiles_on_an_ellipse_follow_a_deleted_hole() {
 }
 
 /// The profiles an extrude saves when `profiles` is left out: the feature named `name`'s.
-fn saved_profiles(s: &Session, name: &str) -> solidcraft_doc::ProfileSel {
-    use solidcraft_doc::FeatureKind;
+fn saved_profiles(s: &Session, name: &str) -> forma_doc::ProfileSel {
+    use forma_doc::FeatureKind;
     match &s.doc.features.iter().find(|f| f.name == name).unwrap().kind {
         FeatureKind::Extrude { profiles, .. } => profiles.clone(),
         other => panic!("{name} is not an extrude: {other:?}"),
@@ -13199,7 +13176,7 @@ fn timeline_errors(s: &Session) -> Vec<String> {
 fn default_extrude_profiles_follow_a_redrawn_outline() {
     let mut s = Session::default();
     let (sk, square) = holed_slab(&mut s);
-    assert_eq!(saved_profiles(&s, "Slab"), solidcraft_doc::ProfileSel::DrawnMaterial);
+    assert_eq!(saved_profiles(&s, "Slab"), forma_doc::ProfileSel::DrawnMaterial);
     run(&mut s, "solid.cylinder", json!({"base": [5, 5, -1], "radius": 1, "height": 10, "operation": "cut", "name": "Pin"}));
     let hole = std::f64::consts::PI * 25.0;
     let pin = std::f64::consts::PI * 5.0;
@@ -13217,7 +13194,7 @@ fn default_extrude_profiles_follow_a_redrawn_outline() {
     let actual = volume(&mut s);
     assert!(rel(actual, expected) < 1e-6, "redrawn: {actual} vs {expected}");
     // Saved and opened, the rule stays a rule.
-    let dir = std::env::temp_dir().join(format!("solidcraft-drawn-material-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-drawn-material-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("slab.json");
     run(&mut s, "file.save", json!({"path": path.to_string_lossy()}));
@@ -13225,7 +13202,7 @@ fn default_extrude_profiles_follow_a_redrawn_outline() {
     assert!(text.contains(r#""drawn_material""#), "the saved design names the rule");
     let mut opened = Session::default();
     run(&mut opened, "doc.open", json!({"path": path.to_string_lossy()}));
-    assert_eq!(saved_profiles(&opened, "Slab"), solidcraft_doc::ProfileSel::DrawnMaterial);
+    assert_eq!(saved_profiles(&opened, "Slab"), forma_doc::ProfileSel::DrawnMaterial);
     let actual = volume(&mut opened);
     assert!(rel(actual, expected) < 1e-6, "reopened: {actual} vs {expected}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -13248,7 +13225,7 @@ fn default_extrude_profiles_follow_a_replaced_side_and_a_deleted_hole() {
     let actual = volume(&mut s);
     assert!(rel(actual, expected) < 1e-6, "roofed: {actual} vs {expected}");
     run(&mut s, "sketch.edit", json!({"sketch": sk}));
-    let circle = s.doc.sketch(sk).unwrap().curves.iter().find(|c| matches!(c.kind, solidcraft_sketch::CurveKind::Circle { .. })).unwrap().id.clone();
+    let circle = s.doc.sketch(sk).unwrap().curves.iter().find(|c| matches!(c.kind, forma_sketch::CurveKind::Circle { .. })).unwrap().id.clone();
     run(&mut s, "selection.delete", json!({"items": [{"type": "sketch_curve", "id": circle}]}));
     run(&mut s, "sketch.finish", json!({}));
     assert_eq!(timeline_errors(&s), Vec::<String>::new());
@@ -13266,11 +13243,11 @@ fn default_extrude_profiles_stay_all_without_holes_and_picks_stay_picks() {
     run(&mut s, "sketch.line", json!({"points": [[0, 0], [40, 0], [40, 40], [0, 40]], "closed": true}));
     run(&mut s, "sketch.finish", json!({}));
     run(&mut s, "solid.extrude", json!({"sketch": "Plain", "distance": 5, "name": "Plain slab"}));
-    assert_eq!(saved_profiles(&s, "Plain slab"), solidcraft_doc::ProfileSel::All);
+    assert_eq!(saved_profiles(&s, "Plain slab"), forma_doc::ProfileSel::All);
     let mut s = Session::default();
     holed_slab(&mut s);
     run(&mut s, "solid.extrude", json!({"sketch": "Plate", "distance": 5, "start_offset": 10, "profiles": [{"point": [2, 2]}], "name": "Picked"}));
-    assert!(matches!(saved_profiles(&s, "Picked"), solidcraft_doc::ProfileSel::Curves { .. }), "{:?}", saved_profiles(&s, "Picked"));
+    assert!(matches!(saved_profiles(&s, "Picked"), forma_doc::ProfileSel::Curves { .. }), "{:?}", saved_profiles(&s, "Picked"));
 }
 
 /// `{"type": "drawn_material"}` is held only by the features whose default it is, and not by a
@@ -13289,16 +13266,16 @@ fn drawn_material_is_taken_only_where_it_is_the_default() {
     let extra = s.execute("solid.extrude", &json!({"sketch": "Plate", "distance": 5, "profiles": {"type": "drawn_material", "loops": []}}));
     assert!(extra.is_err());
     run(&mut s, "solid.extrude", json!({"sketch": "Plate", "distance": 5, "start_offset": 10, "profiles": given, "name": "Again"}));
-    assert_eq!(saved_profiles(&s, "Again"), solidcraft_doc::ProfileSel::DrawnMaterial);
+    assert_eq!(saved_profiles(&s, "Again"), forma_doc::ProfileSel::DrawnMaterial);
     let redefined = json!({"sketch": "Plate", "distance": 6, "start_offset": 10, "profiles": given});
     run(&mut s, "timeline.redefine", json!({"feature": "Again", "command": "solid.extrude", "params": redefined}));
-    assert_eq!(saved_profiles(&s, "Again"), solidcraft_doc::ProfileSel::DrawnMaterial);
+    assert_eq!(saved_profiles(&s, "Again"), forma_doc::ProfileSel::DrawnMaterial);
     // Timeline Edit can't bring it to a patch, or make an extrude that holds it thin.
     run(&mut s, "surface.patch", json!({"sketch": "Plate", "profiles": [{"point": [2, 2]}], "name": "Skin"}));
     assert!(refused(s.execute("timeline.edit", &json!({"feature": "Skin", "set": {"profiles": given}}))));
     let wall = json!({"curves": ["l1"], "thickness": "1", "outline": true});
     assert!(refused(s.execute("timeline.edit", &json!({"feature": "Slab", "set": {"thin": wall}}))));
-    assert_eq!(saved_profiles(&s, "Slab"), solidcraft_doc::ProfileSel::DrawnMaterial);
+    assert_eq!(saved_profiles(&s, "Slab"), forma_doc::ProfileSel::DrawnMaterial);
     // Nor hide it in a mixed list, or in the profiles a thin wall along curves leaves unread.
     let mixed = json!({"type": "mixed", "picks": [given]});
     assert!(refused(s.execute("timeline.edit", &json!({"feature": "Again", "set": {"profiles": mixed}}))));
@@ -13330,9 +13307,9 @@ fn the_default_pick_names_the_regions_it_builds_on_a_face_sketch() {
         let areas = |s: &Session| {
             let st = s.model.state();
             let ss = st.sketch(sk).unwrap();
-            let sel = solidcraft_doc::ProfileSel::DrawnMaterial;
-            let named: f64 = solidcraft_doc::profile_selection_indices(ss, &sel).unwrap().iter().map(|i| ss.profiles[*i].area).sum();
-            let built: f64 = solidcraft_doc::select_profiles(ss, &sel).unwrap().iter().map(|r| r.area()).sum();
+            let sel = forma_doc::ProfileSel::DrawnMaterial;
+            let named: f64 = forma_doc::profile_selection_indices(ss, &sel).unwrap().iter().map(|i| ss.profiles[*i].area).sum();
+            let built: f64 = forma_doc::select_profiles(ss, &sel).unwrap().iter().map(|r| r.area()).sum();
             (named, built)
         };
         let (named, built) = areas(&s);
@@ -13358,14 +13335,14 @@ fn the_default_pick_keeps_its_hole_once_a_projected_edge_cuts_the_plate() {
     run(&mut s, "sketch.rectangle.two_point", json!({"p0": [20, 15], "p1": [40, 25]}));
     run(&mut s, "sketch.finish", json!({}));
     run(&mut s, "solid.extrude", json!({"sketch": "Top", "distance": 5, "name": "Slab"}));
-    assert_eq!(saved_profiles(&s, "Slab"), solidcraft_doc::ProfileSel::DrawnMaterial);
+    assert_eq!(saved_profiles(&s, "Slab"), forma_doc::ProfileSel::DrawnMaterial);
     assert!(rel(volume(&mut s), 60.0 * 40.0 * 20.0 + 600.0 * 5.0) < 1e-6);
     run(&mut s, "timeline.edit", json!({"feature": "Base", "set": {"length": "45"}}));
     assert_eq!(timeline_errors(&s), Vec::<String>::new());
     let st = s.model.state();
     let ss = st.sketch(sk).unwrap();
     let named: f64 =
-        solidcraft_doc::profile_selection_indices(ss, &solidcraft_doc::ProfileSel::DrawnMaterial).unwrap().iter().map(|i| ss.profiles[*i].area).sum();
+        forma_doc::profile_selection_indices(ss, &forma_doc::ProfileSel::DrawnMaterial).unwrap().iter().map(|i| ss.profiles[*i].area).sum();
     assert!((named - 600.0).abs() < 1e-6, "{named}");
     assert!(rel(volume(&mut s), 45.0 * 40.0 * 20.0 + 600.0 * 5.0) < 1e-6);
 }
@@ -13387,7 +13364,7 @@ fn default_extrude_profiles_on_a_holed_face_keep_the_face_pick() {
     run(&mut s, "sketch.finish", json!({}));
     run(&mut s, "solid.extrude", json!({"sketch": "Top", "distance": 5, "operation": "join", "name": "Riser"}));
     let saved = saved_profiles(&s, "Riser");
-    assert!(matches!(saved, solidcraft_doc::ProfileSel::LinkedFaces { .. }), "{saved:?}");
+    assert!(matches!(saved, forma_doc::ProfileSel::LinkedFaces { .. }), "{saved:?}");
     let expected = (1600.0 - std::f64::consts::PI * 25.0) * 15.0;
     let actual = volume(&mut s);
     assert!(rel(actual, expected) < 1e-6, "{actual} vs {expected}");
@@ -13490,7 +13467,7 @@ fn extruding_a_sketch_on_a_side_face_takes_the_whole_drawn_profile() {
         run(&mut s2, "solid.extrude", json!({"sketch": id, "distance": 5, "operation": "new", "body_name": "Rib", "profiles": selection.clone()}));
         let state = s2.model.state();
         let rib = state.bodies.iter().find(|b| b.name == "Rib").unwrap();
-        let v = rib.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-2)).unwrap().measure().volume;
+        let v = rib.body.mesh(&forma_kernel::MeshTolerance::chord(1e-2)).unwrap().measure().volume;
         assert!(rel(v, 500.0) < 1e-6, "{selection}: {v}");
     }
 }
@@ -13512,7 +13489,7 @@ fn a_pick_bounded_by_a_projected_rim_takes_only_that_region() {
     run(&mut s2, "solid.extrude", json!({"sketch": id, "distance": 5, "operation": "new", "body_name": "Pad", "profiles": [{"point": [12, 7]}]}));
     let state = s2.model.state();
     let pad = state.bodies.iter().find(|b| b.name == "Pad").unwrap();
-    let v = pad.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-2)).unwrap().measure().volume;
+    let v = pad.body.mesh(&forma_kernel::MeshTolerance::chord(1e-2)).unwrap().measure().volume;
     // The square with the hole's rim cut out of it, not the whole square. The mesh measures the
     // round rim as a polygon, so the volume is a little under the analytic one.
     let want = (400.0 - PI * 25.0) * 5.0;
@@ -13538,21 +13515,18 @@ fn the_default_pick_is_what_was_drawn_around_a_projected_rim() {
         run(&mut s, "solid.extrude", json!({"sketch": id, "distance": 5, "operation": "new", "body_name": "Pad", "name": "Pad"}));
         let material = if drawn_hole { 400.0 - 9.0 } else { 400.0 };
         let saved = saved_profiles(&s, "Pad");
-        let expected = if drawn_hole { solidcraft_doc::ProfileSel::DrawnMaterial } else { solidcraft_doc::ProfileSel::All };
+        let expected = if drawn_hole { forma_doc::ProfileSel::DrawnMaterial } else { forma_doc::ProfileSel::All };
         assert_eq!(saved, expected);
         let state = s.model.state();
         let ss = state.sketch(id).unwrap();
-        let built: f64 = solidcraft_doc::select_profiles(ss, &saved).unwrap().iter().map(|r| r.area()).sum();
+        let built: f64 = forma_doc::select_profiles(ss, &saved).unwrap().iter().map(|r| r.area()).sum();
         // The default pick names the regions it builds; `All` names every solved profile, the
         // face's projected outline among them, as it always has.
-        let named: f64 = solidcraft_doc::profile_selection_indices(ss, &solidcraft_doc::ProfileSel::DrawnMaterial)
-            .unwrap()
-            .iter()
-            .map(|i| ss.profiles[*i].area)
-            .sum();
+        let named: f64 =
+            forma_doc::profile_selection_indices(ss, &forma_doc::ProfileSel::DrawnMaterial).unwrap().iter().map(|i| ss.profiles[*i].area).sum();
         assert!((built - material).abs() < 1e-6 && (named - material).abs() < 1e-6, "drawn hole {drawn_hole}: built {built}, named {named}");
         let pad = state.bodies.iter().find(|b| b.name == "Pad").unwrap();
-        let v = solidcraft_kernel::measure(&pad.body).unwrap().volume;
+        let v = forma_kernel::measure(&pad.body).unwrap().volume;
         assert!(rel(v, material * 5.0) < 1e-6, "drawn hole {drawn_hole}: {v}");
     }
 }
@@ -13592,13 +13566,13 @@ fn an_exact_pick_of_a_region_cut_by_the_face_outline_takes_only_that_region() {
         }
         run(&mut s2, "solid.extrude", p);
         let state = s2.model.state();
-        let Some(solidcraft_doc::FeatureKind::Extrude { profiles, .. }) = s2.doc.features.last().map(|f| &f.kind) else { panic!("an extrude") };
-        let count = solidcraft_doc::profile_selection_indices(state.sketch(id).unwrap(), profiles).unwrap().len();
+        let Some(forma_doc::FeatureKind::Extrude { profiles, .. }) = s2.doc.features.last().map(|f| &f.kind) else { panic!("an extrude") };
+        let count = forma_doc::profile_selection_indices(state.sketch(id).unwrap(), profiles).unwrap().len();
         let v = state
             .bodies
             .iter()
             .filter(|b| b.name.starts_with("Pad"))
-            .map(|b| b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-2)).unwrap().measure().volume)
+            .map(|b| b.body.mesh(&forma_kernel::MeshTolerance::chord(1e-2)).unwrap().measure().volume)
             .sum();
         (v, count)
     };
@@ -13649,7 +13623,7 @@ fn a_picked_region_whose_outline_folds_back_for_micrometres_extrudes() {
         run(&mut s2, "solid.extrude", p);
         let state = s2.model.state();
         let body = state.bodies.iter().find(|b| b.name == "Coast").expect("the extruded body");
-        let v = body.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-4)).unwrap().measure().volume;
+        let v = body.body.mesh(&forma_kernel::MeshTolerance::chord(1e-4)).unwrap().measure().volume;
         assert!(rel(v, area * 10.0) < 1e-3, "{profiles}: {v} vs {}", area * 10.0);
     }
 }
@@ -13792,7 +13766,7 @@ fn renaming_a_pattern_copy_keeps_the_other_copies_names() {
 /// Three solids in one STEP file that carry the same label: the file written for three boxes, each
 /// named `X`.
 fn step_three_solids_labelled_x(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-step-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::default();
     for (i, label) in ["Aa", "Bb", "Cc"].iter().enumerate() {
@@ -14054,7 +14028,7 @@ fn a_named_multi_profile_extrude_is_built_once() {
     // stored on the feature, and an evaluation from scratch gives the same names
     let stored = s.doc.features.iter().find(|f| f.body_names.first().is_some_and(|n| n == "Peg")).map(|f| f.body_names.clone());
     assert_eq!(stored, Some(expected.clone()));
-    s.model = solidcraft_doc::Model::new();
+    s.model = forma_doc::Model::new();
     s.refresh();
     let names: Vec<String> = s.model.state().bodies.iter().map(|b| b.name.clone()).collect();
     assert_eq!(names, expected);
@@ -14090,7 +14064,7 @@ fn a_design_saved_before_format_14_with_fewer_body_names_opens_and_names_every_b
     legacy["format"] = json!("solidcraft/13");
     let extrude = legacy["features"].as_array_mut().unwrap().iter_mut().find(|f| f["type"] == "extrude").unwrap();
     extrude["body_names"] = json!(["Ribs"]);
-    let dir = std::env::temp_dir().join(format!("solidcraft-373-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-373-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let design = dir.join("ribs.solidcraft");
     std::fs::write(&design, legacy.to_string()).unwrap();
@@ -14196,7 +14170,7 @@ fn a_round_whose_contact_line_misses_the_seam_it_joins_across_names_the_radius_t
     assert!(rel(volume(&mut s), 36554.03) < 1e-5, "{}", volume(&mut s));
     // The kernel's own refusal: without the search that builds candidates to confirm the size.
     let mut s = sphere_with_a_cylindrical_cut();
-    s.set_validation(solidcraft_kernel::Validation::Off);
+    s.set_validation(forma_kernel::Validation::Off);
     let e = s.execute("solid.fillet", &json!({"edges": loop_edges, "radius": 6})).unwrap_err().to_string();
     assert!(!e.contains("Unable to Compute Geometry"), "{e}");
     assert!(e.contains("larger than the faces beside its edges allow"), "{e}");
@@ -15054,7 +15028,7 @@ fn pattern_copies_added_after_a_rename_keep_their_numbers() {
     assert_eq!(names(&s), ["X", "Second", "X (3)"]);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(names(&s), ["X", "Second", "X (3)", "X (4)", "X (5)"]);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(names(&reopened), ["X", "Second", "X (3)", "X (4)", "X (5)"]);
     run(&mut s, "timeline.edit", json!({"feature": "Pat", "set": {"pattern": {"count1": "2"}}}));
     assert_eq!(names(&s), ["X", "Second"]);
@@ -15098,7 +15072,7 @@ fn pattern_copies_of_several_bodies_keep_their_names_when_the_count_changes() {
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(names(&s), ["Base", "Post", "Base (2)", "Base (3)", "Base (4)", "Lens", "Post (2)", "Post (3)"]);
     run(&mut s, "edit.redo", json!({}));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(names(&reopened), ["Base", "Post", "Base (2)", "Base (3)", "Lens", "Post (2)"]);
 
     // Copying only the post now: the post's copies keep their names.
@@ -15127,11 +15101,11 @@ fn an_older_pattern_of_several_bodies_opens_with_the_names_it_was_saved_with() {
         pending.retain(|change| change != "pattern-names-by-source");
     }
     // 0.42.0 folded the change into format 56, so a build before it wrote 55.
-    file["format"] = serde_json::Value::String(solidcraft_doc::format::format_string(55));
+    file["format"] = serde_json::Value::String(forma_doc::format::format_string(55));
     file.as_object_mut().unwrap().remove("format_pending");
     let pattern = file["features"].as_array_mut().unwrap().iter_mut().find(|f| f["name"] == "Pat").unwrap();
     pattern["body_names"] = json!(["Base (2)", "Base (3)", "Base (4)", "Post (2)", "Post (3)", "Post (4)"]);
-    let doc = solidcraft_doc::Document::from_json(&file.to_string()).unwrap();
+    let doc = forma_doc::Document::from_json(&file.to_string()).unwrap();
     assert!(doc.features.iter().any(|f| f.name == "Pat" && f.pattern_names_in_order));
 
     let mut s = Session::opened_at(doc, None, None);
@@ -15195,7 +15169,7 @@ fn names_an_edit_gives_a_pattern_of_two_bodies_name_its_copies_in_order() {
     run(&mut s, "timeline.edit", json!({"feature": "Pat", "set": {"body_names": ["Left", "Right"]}}));
     assert_eq!(shape(&mut s, "Left"), ("box", 30.0), "{:?}", names(&s));
     assert_eq!(shape(&mut s, "Right"), ("box", 60.0), "{:?}", names(&s));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(names(&reopened), names(&s));
 
     // Names given with a change to the bodies are the new copies' names, in order, even when one
@@ -15236,7 +15210,7 @@ fn a_side_drawn_in_two_collinear_pieces_extrudes_into_one_face() {
     let st = s.model.state();
     let body = st.body("Body1").unwrap();
     let edge = format!("F2:side:{}|F2:top", pieces[1]);
-    let at = solidcraft_doc::naming::find_edge(body, &edge, cad_values::Vec3::new(15.0, 0.0, 5.0)).unwrap();
+    let at = forma_doc::naming::find_edge(body, &edge, cad_values::Vec3::new(15.0, 0.0, 5.0)).unwrap();
     assert!(at.y.abs() < 1e-9 && (at.z - 5.0).abs() < 1e-9, "{edge} at {at:?}");
     // A sketch attaches to the joined side as to any side.
     assert_eq!(run(&mut s, "sketch.create", json!({"plane": {"face": [15, 0, 2.5]}}))["attachment"], "exact_face");
@@ -15283,7 +15257,7 @@ fn a_tapered_side_drawn_in_two_collinear_pieces_is_one_face() {
 /// model evaluating the renamed design gives; undo does the same.
 #[test]
 fn renaming_an_imported_assembly_body_reads_nothing_again() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-rename-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-step-rename-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut a = Session::default();
     run(&mut a, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Cube"}));
@@ -15317,7 +15291,7 @@ fn renaming_an_imported_assembly_body_reads_nothing_again() {
 /// rename keeps the siblings' names, so the model is the one evaluating the renamed design gives.
 #[test]
 fn renaming_an_imported_body_with_numbered_siblings_evaluates_nothing() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-rename-siblings-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-step-rename-siblings-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut a = Session::default();
     run(&mut a, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Bolt"}));
@@ -15367,9 +15341,8 @@ fn renaming_a_body_later_features_change_evaluates_nothing() {
         json!({"features": ["Hole1"], "dir1": [1, 0, 0], "count1": 3, "spacing1": 25, "dir2": [0, 1, 0], "count2": 2, "spacing2": 25}),
     );
     run(&mut s, "solid.chamfer", json!({"edges": [[40, 0, 10], [80, 25, 10]], "distance": 1}));
-    let looks = |st: &solidcraft_doc::ModelState| {
-        st.bodies.iter().map(|b| (b.name.clone(), (*solidcraft_doc::naming::face_names(b)).clone())).collect::<Vec<_>>()
-    };
+    let looks =
+        |st: &forma_doc::ModelState| st.bodies.iter().map(|b| (b.name.clone(), (*forma_doc::naming::face_names(b)).clone())).collect::<Vec<_>>();
     let before = looks(&s.model.state());
     let v = body_volume(&s.model.state());
     let old = before.first().map(|b| b.0.clone()).unwrap();
@@ -15435,9 +15408,8 @@ fn renaming_a_split_body_evaluates_nothing() {
         );
     }
     run(&mut s, "solid.split_body", json!({"body": "Caisson", "plane": {"origin": [0, 0, 80], "normal": [0, 0, 1]}}));
-    let looks = |st: &solidcraft_doc::ModelState| {
-        st.bodies.iter().map(|b| (b.name.clone(), (*solidcraft_doc::naming::face_names(b)).clone())).collect::<Vec<_>>()
-    };
+    let looks =
+        |st: &forma_doc::ModelState| st.bodies.iter().map(|b| (b.name.clone(), (*forma_doc::naming::face_names(b)).clone())).collect::<Vec<_>>();
     let before = looks(&s.model.state());
     assert!(before.iter().any(|b| b.0 == "Caisson (1)"), "{:?}", before.iter().map(|b| &b.0).collect::<Vec<_>>());
     let v = body_volume(&s.model.state());
@@ -15475,7 +15447,7 @@ fn renaming_a_body_keeps_its_copies_consistent_with_rebuilding() {
     fresh.refresh();
     assert_eq!(names(&fresh), names(&s));
     for (a, b) in fresh.model.state().bodies.iter().zip(&s.model.state().bodies) {
-        assert_eq!(solidcraft_doc::naming::face_names(a), solidcraft_doc::naming::face_names(b));
+        assert_eq!(forma_doc::naming::face_names(a), forma_doc::naming::face_names(b));
     }
 }
 
@@ -15568,7 +15540,7 @@ fn renaming_a_parameter_recomputes_nothing() {
     let bodies = |s: &Session| s.model.state().bodies.iter().map(|b| b.name.clone()).collect::<Vec<_>>();
     let shown = (volume(&mut s), bodies(&s));
     let length = |s: &Session| {
-        let f = s.doc.features.iter().find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Box { .. })).unwrap();
+        let f = s.doc.features.iter().find(|f| matches!(f.kind, forma_doc::FeatureKind::Box { .. })).unwrap();
         serde_json::to_value(&f.kind).unwrap()["length"].clone()
     };
     for (command, params) in [
@@ -15625,15 +15597,15 @@ fn renaming_a_parameter_a_sketch_reads_recomputes_nothing() {
     run(&mut s, "solid.extrude", json!({"sketch": "Slot", "distance": 10, "operation": "cut", "name": "Cut"}));
     let sketches = |s: &Session| {
         let drawn = s.doc.features.iter().filter_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Sketch { sketch, .. } => Some(serde_json::to_string(sketch).unwrap()),
+            forma_doc::FeatureKind::Sketch { sketch, .. } => Some(serde_json::to_string(sketch).unwrap()),
             _ => None,
         });
         drawn.collect::<Vec<_>>()
     };
     // What each result keeps that evaluating the design again gives, to the bit: its outcome, and
     // the bodies, solved sketches and construction geometry after it.
-    let model = |m: &solidcraft_doc::Model| {
-        let result = |r: &solidcraft_doc::FeatureResult| {
+    let model = |m: &forma_doc::Model| {
+        let result = |r: &forma_doc::FeatureResult| {
             let st = &r.state;
             let bodies = st.bodies.iter().map(|b| (&b.name, b.feature, b.component)).collect::<Vec<_>>();
             let outcome = format!("{} {} {:?} {:?} {}", r.id, r.name, r.error, r.warning, r.skipped);
@@ -15748,13 +15720,13 @@ fn creating_a_component_recomputes_nothing() {
     let mut legacy = (*s.doc).clone();
     let mut legacy_face = false;
     for f in &mut legacy.features {
-        if let solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { anchor, .. }, .. } = &mut f.kind {
+        if let forma_doc::FeatureKind::Sketch { plane: forma_doc::PlaneRef::Face { anchor, .. }, .. } = &mut f.kind {
             *anchor = None;
             legacy_face = true;
         }
     }
     assert!(legacy_face, "the face extrude's sketch is on a face plane");
-    let mut s = Session::new(solidcraft_doc::Document::from_json(&legacy.to_json()).unwrap());
+    let mut s = Session::new(forma_doc::Document::from_json(&legacy.to_json()).unwrap());
     assert!(s.model.results.iter().all(|r| r.error.is_none()), "the legacy design evaluates");
     for name in ["First", "Second"] {
         run(&mut s, "component.create", json!({"name": name}));
@@ -15801,7 +15773,7 @@ fn a_cut_leaves_hidden_bodies_alone() {
         run(&mut s, "solid.extrude", json!({"distance": 30, "direction": "negative", "operation": "cut"}));
         s
     };
-    let vol = |s: &Session, name: &str| solidcraft_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
+    let vol = |s: &Session, name: &str| forma_kernel::measure(&s.world_state().unwrap().body(name).unwrap().body).unwrap().volume;
     let full = 20.0 * 20.0 * 10.0;
     let mut hidden = setup(true);
     assert!((vol(&hidden, "Below") - full).abs() < 1e-6, "the hidden body is not cut");
@@ -15827,7 +15799,7 @@ fn join_leaves_a_hidden_body_alone() {
     run(&mut s, "solid.extrude", json!({"sketch": "Rim", "profiles": [{"point": [3, 3]}], "distance": 3, "operation": "join"}));
     let st = s.model.state();
     assert_eq!(st.bodies.len(), 2);
-    let v = |n: &str| solidcraft_kernel::measure(&st.body(n).unwrap().body).unwrap().volume;
+    let v = |n: &str| forma_kernel::measure(&st.body(n).unwrap().body).unwrap().volume;
     assert!(rel(v("Plate"), 8816.0) < 1e-9 && rel(v("Plate (2)"), 8000.0) < 1e-9);
     let f = s.doc.features.last().unwrap();
     assert_eq!(f.participants, vec!["Plate".to_string()]);
@@ -15919,10 +15891,10 @@ fn a_command_check_that_panics_refuses_the_command() {
 /// sizes alone made them M30, M6 and another size than M39.
 #[test]
 fn second_choice_metric_threads_are_known_by_name() {
-    use solidcraft_doc::thread_forms::ThreadItem;
-    use solidcraft_kernel::threads::{FitRule, ThreadSide};
+    use forma_doc::thread_forms::ThreadItem;
+    use forma_kernel::threads::{FitRule, ThreadSide};
     for (name, dia, pitch) in [("M3.5", 3.5, 0.6), ("M7", 7.0, 1.0), ("M33", 33.0, 3.5), ("M39", 39.0, 4.0), ("M45", 45.0, 4.5), ("M64", 64.0, 6.0)] {
-        let thread = solidcraft_doc::read_thread(name).unwrap();
+        let thread = forma_doc::read_thread(name).unwrap();
         assert_eq!((thread.major_diameter, thread.pitch), (dia, pitch), "{name}");
         assert_eq!((thread.series, thread.designation.as_str()), (ThreadItem::IsoMetricCoarse, name));
         let mut s = Session::default();
@@ -15931,10 +15903,10 @@ fn second_choice_metric_threads_are_known_by_name() {
         assert!((named["thread"]["pitch"].as_f64().unwrap() - pitch).abs() < 1e-9, "{named}");
     }
     // The smallest second-choice size, by name only (no shaft that thin is cut here).
-    let m1_1 = solidcraft_doc::read_thread("M1.1").unwrap();
+    let m1_1 = forma_doc::read_thread("M1.1").unwrap();
     assert_eq!((m1_1.major_diameter, m1_1.pitch), (1.1, 0.25));
     assert_eq!(m1_1.designation, "M1.1");
-    let fits = |diameter: f64, side: ThreadSide| solidcraft_kernel::threads::fit(ThreadItem::IsoMetricCoarse, diameter, side, FitRule::Nominal);
+    let fits = |diameter: f64, side: ThreadSide| forma_kernel::threads::fit(ThreadItem::IsoMetricCoarse, diameter, side, FitRule::Nominal);
     assert_eq!(fits(33.0, ThreadSide::External).as_deref(), Some("M33"));
     assert_eq!(fits(7.0, ThreadSide::External).as_deref(), Some("M7"));
     assert_eq!(fits(39.0, ThreadSide::Internal).as_deref(), Some("M39"), "a 39 mm hole is sized M39 automatically");
@@ -16049,7 +16021,7 @@ fn a_notched_half_torus_rounds_its_flat_face_loops() {
         let bad = body.validity();
         assert!(bad.is_empty() && body.shell_count() == 1, "notch {with_notch}: {bad:?}, {} shells", body.shell_count());
         let class = |p| body.classify_point(p).unwrap();
-        use solidcraft_kernel::PointClass::{Inside, Outside};
+        use forma_kernel::PointClass::{Inside, Outside};
         for (what, p) in [("inner rim", at(22.1, PI, 0.1)), ("outer rim", at(37.9, PI, 0.1))] {
             assert_eq!(class(p), Outside, "notch {with_notch}: the {what}'s corner is rounded away");
         }
@@ -16161,7 +16133,7 @@ fn step_evaluation_byte_budget_bounds_unshared_states_and_keeps_undo_exact() {
     let newest = s.undo.last().and_then(|step| step.evaluated.as_ref()).expect("second rename kept evaluation");
     let newest_bytes = s.model.step_evaluation_ledger().try_charge(newest, usize::MAX).expect("unbounded charge succeeds");
     assert!(
-        newest_bytes >= 36 * std::mem::size_of::<solidcraft_doc::ModelBody>(),
+        newest_bytes >= 36 * std::mem::size_of::<forma_doc::ModelBody>(),
         "expected unshared container bytes for 8 rebuilt states (36 body slots), got {newest_bytes}"
     );
 
@@ -16182,7 +16154,7 @@ fn step_evaluation_byte_budget_bounds_unshared_states_and_keeps_undo_exact() {
     let kept_live = s.model.kept_evaluation().expect("settled model after renames");
     let full_retained = empty.model.step_evaluation_ledger().try_charge(&kept_live, usize::MAX).expect("unbounded charge succeeds");
     assert!(
-        full_retained >= (36 + 28) * std::mem::size_of::<solidcraft_doc::ModelBody>(),
+        full_retained >= (36 + 28) * std::mem::size_of::<forma_doc::ModelBody>(),
         "expected ledger to charge both renamed states and NamingOrigin::before ancestors (64 body slots), got {full_retained}"
     );
 
@@ -16289,7 +16261,7 @@ fn undo_superseded_payload_budget_evicts_oldest_and_respects_sharing_and_min_ste
     let make_step_doc = |label: &str, step: Arc<str>| -> Arc<Document> {
         let mut doc = Document::new(label);
         doc.add_feature(
-            solidcraft_doc::FeatureKind::Import {
+            forma_doc::FeatureKind::Import {
                 file: format!("{label}.step"),
                 step,
                 components: Vec::new(),
@@ -16302,10 +16274,10 @@ fn undo_superseded_payload_budget_evicts_oldest_and_respects_sharing_and_min_ste
         .unwrap();
         Arc::new(doc)
     };
-    let make_records_doc = |label: &str, records: solidcraft_kernel::SharedRecords| -> Arc<Document> {
+    let make_records_doc = |label: &str, records: forma_kernel::SharedRecords| -> Arc<Document> {
         let mut doc = Document::new(label);
         doc.add_feature(
-            solidcraft_doc::FeatureKind::Import {
+            forma_doc::FeatureKind::Import {
                 file: format!("{label}.rec"),
                 step: Arc::from(""),
                 components: Vec::new(),
@@ -16365,7 +16337,7 @@ fn undo_superseded_payload_budget_evicts_oldest_and_respects_sharing_and_min_ste
     // 5. Distinct superseded `SharedRecords` payloads are also counted and evicted oldest-first.
     s.undo.clear();
     for i in 0..6 {
-        let rec = solidcraft_kernel::SharedRecords::new(solidcraft_kernel::ImportRecords::new(
+        let rec = forma_kernel::SharedRecords::new(forma_kernel::ImportRecords::new(
             Vec::new(),
             Vec::new(),
             vec![format!("R{i:03}{}", "B".repeat(1024))],
@@ -16432,18 +16404,18 @@ fn reopen_projected_circle_with_saved_quarter_arc_profile() {
     run(&mut s, "sketch.finish", json!({}));
     // Emulate the old saved partition, using only this command-built cap.
     let feature = s.doc_mut().features.iter_mut().find(|f| f.name == "Top").unwrap();
-    let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut feature.kind else { panic!("sketch") };
+    let forma_doc::FeatureKind::Sketch { sketch, .. } = &mut feature.kind else { panic!("sketch") };
     let saved_link = sketch.links[0].clone();
     let points = [Vec2::new(2., 0.), Vec2::new(0., 2.), Vec2::new(-2., 0.), Vec2::new(0., -2.)];
-    let arcs: Vec<_> = (0..4).map(|i| solidcraft_sketch::LinkGeom::Arc { c: Vec2::ZERO, a: points[i], b: points[(i + 1) % 4] }).collect();
-    *sketch = solidcraft_sketch::Sketch::new();
-    sketch.add_link(solidcraft_sketch::LinkKind::Project, saved_link.source.clone(), &arcs).unwrap();
+    let arcs: Vec<_> = (0..4).map(|i| forma_sketch::LinkGeom::Arc { c: Vec2::ZERO, a: points[i], b: points[(i + 1) % 4] }).collect();
+    *sketch = forma_sketch::Sketch::new();
+    sketch.add_link(forma_sketch::LinkKind::Project, saved_link.source.clone(), &arcs).unwrap();
     sketch.links[0] = saved_link;
     // Cold evaluation must preserve the four curve names before the feature captures them.
-    let mut s = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut s = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     run(&mut s, "solid.extrude", json!({"sketch":"Top", "profiles":[0], "distance":5, "operation":"new", "body_name":"Cap"}));
     let faces = run(&mut s, "model.faces", json!({"body":"Cap"}));
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(forma_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(run(&mut reopened, "model.faces", json!({"body":"Cap"})), faces);
     let inspected = run(&mut reopened, "sketch.inspect", json!({"sketch":"Top"}));
     assert_eq!(inspected["curves"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap()).collect::<Vec<_>>(), ["a1", "a2", "a3", "a4"]);
@@ -16452,11 +16424,11 @@ fn reopen_projected_circle_with_saved_quarter_arc_profile() {
 }
 
 pub(crate) fn sheet_of(s: &Session) -> String {
-    solidcraft_doc::ids::encode(s.drawing("test").unwrap().sheets[0].id)
+    forma_doc::ids::encode(s.drawing("test").unwrap().sheets[0].id)
 }
 
 pub(crate) fn id_of(reply: &Value) -> u64 {
-    solidcraft_doc::ids::decode(reply["table"].as_str().unwrap()).unwrap()
+    forma_doc::ids::decode(reply["table"].as_str().unwrap()).unwrap()
 }
 
 /// Use the same first-level parts list layout as the on-sheet AS-03 recipe.
@@ -16478,9 +16450,9 @@ pub(crate) fn w23_add_parts_list(s: &mut Session, sheet: Value) -> Value {
 /// The W23 parts list explicitly prints its part-number column.
 pub(crate) fn w23_assert_table_on_paper(s: &Session, table: u64, columns: &[&str], expected: &[Vec<String>]) {
     use crate::drawing_table_paper::{drawing_space, place};
-    use solidcraft_geom::cell::HAlign;
-    use solidcraft_geom::paper::Item;
-    use solidcraft_sketch::PaperFonts;
+    use forma_geom::cell::HAlign;
+    use forma_geom::paper::Item;
+    use forma_sketch::PaperFonts;
 
     let d = s.drawing("test").unwrap().clone();
     let built = crate::drawing_scene::build(s, &d, d.sheets[0].id).unwrap();
@@ -16673,7 +16645,7 @@ fn a_face_look_given_again_wins_over_a_later_one_on_the_same_face() {
     assert_eq!(shown(&s), shown(&green));
 }
 
-/// `tetrahedron-pocket-0.67.1.sc`, saved by SolidCraft 0.67.1: a 20 mm block about the origin
+/// `tetrahedron-pocket-0.67.1.sc`, saved by FORMA 0.67.1: a 20 mm block about the origin
 /// and the regular tetrahedron with corners (3, 3, 3), (3, -3, -3), (-3, 3, -3), (-3, -3, 3)
 /// (edge e = 6 sqrt 2; a 6 mm cube split by four planes), cut from the block by Pocket, a
 /// combine whose clearance is the parameter `gap`, its edges round. Saved at 0 mm (a plain cut,
@@ -16702,7 +16674,7 @@ fn a_tetrahedron_pocket_saved_by_0_67_1_grows_its_clearance_to_steiners_body() {
     assert!(rel(a, want_a) < 1e-8, "A {a} vs {want_a}");
 }
 
-/// `tetrahedron-pocket-gap-0.03-0.67.1.sc`, saved by SolidCraft 0.67.1: the design of
+/// `tetrahedron-pocket-gap-0.03-0.67.1.sc`, saved by FORMA 0.67.1: the design of
 /// `tetrahedron-pocket-0.67.1.sc` (a 20 mm block, the regular tetrahedron of edge e = 6 sqrt 2
 /// cut from it by Pocket, a combine whose round clearance is the parameter `gap`) saved at
 /// gap 0.03 mm, which 0.67.1 built (its corner balls missed their far sides by 0.03 x 0.27,

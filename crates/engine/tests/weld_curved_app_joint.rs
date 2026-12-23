@@ -1,21 +1,21 @@
 //! A fillet all around a joint of several parts, built
-//! the way the app builds it (`solidcraft_doc::weld_build`) with the curved builder switched on,
+//! the way the app builds it (`forma_doc::weld_build`) with the curved builder switched on,
 //! against the same roots built straight with [`fillet_sewn`] and `trimmed`; and the triangle
 //! builder still there with it off.
 //!
 //! Every line of the Test_Frame report starts with APP. That one runs with:
-//! `cargo test -p solidcraft-engine --test weld_curved_app_joint -- --ignored --nocapture`
+//! `cargo test -p forma-engine --test weld_curved_app_joint -- --ignored --nocapture`
 //! (the model from TEST_FRAME).
 
 use std::time::Instant;
 
-use solidcraft_doc::weld::{WeldPick, WeldSettings};
-use solidcraft_doc::weld_build::{WeldEdit, build_weld_with, curved_joint_ends, curved_joint_roots, fillet_joint_roots};
-use solidcraft_doc::weld_contact::Root;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::Body;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_weld_curved::{Cover, Ends, Finish, Joint, Size, fillet_sewn, fillet_sewn_ended};
+use forma_doc::weld::{WeldPick, WeldSettings};
+use forma_doc::weld_build::{WeldEdit, build_weld_with, curved_joint_ends, curved_joint_roots, fillet_joint_roots};
+use forma_doc::weld_contact::Root;
+use forma_geom::prelude::*;
+use forma_kernel::Body;
+use forma_kernel::api::Vec3;
+use forma_weld_curved::{Cover, Ends, Finish, Joint, Size, fillet_sewn, fillet_sewn_ended};
 
 /// The longest (seconds) a joint's beads may take to be shown.
 const SLOW: f64 = 12.0;
@@ -53,7 +53,7 @@ fn same(a: &[f64], b: &[f64]) -> bool {
 fn straight(parts: &[(&str, &Body)], roots: &[Root], size: Size, s: &WeldSettings) -> (Vec<Body>, Vec<Body>) {
     let covers: Vec<Cover> = parts.iter().map(|p| Cover::new(p.1)).collect();
     let joined: Vec<(&Root, Ends)> = roots.iter().zip(curved_joint_ends(s, parts, roots)).collect();
-    let made = solidcraft_kernel::map_on_threads(&joined, usize::MAX, |(r, ends)| {
+    let made = forma_kernel::map_on_threads(&joined, usize::MAX, |(r, ends)| {
         let others: Vec<&Cover> = covers.iter().enumerate().filter(|(k, _)| *k != r.rest && *k != r.below).map(|(_, c)| c).collect();
         let joint =
             Joint { wall: parts[r.rest].1, wall_face: r.wall, edge: r.edge, seat: parts[r.below].1, seat_face: r.support_face, others: &others };
@@ -84,7 +84,7 @@ fn reach(bodies: &[Body]) -> [f64; 6] {
 
 #[test]
 fn two_posts_on_a_plate_take_curved_beads_only_with_the_switch_on() {
-    let block = |lo: [f64; 3], hi: [f64; 3]| solidcraft_kernel::box_solid(lo.into(), hi.into()).unwrap();
+    let block = |lo: [f64; 3], hi: [f64; 3]| forma_kernel::box_solid(lo.into(), hi.into()).unwrap();
     let plate = block([-60.0, -40.0, -8.0], [60.0, 40.0, 0.0]);
     let posts = [block([-40.0, -10.0, 0.0], [-20.0, 10.0, 40.0]), block([20.0, -10.0, 0.0], [40.0, 10.0, 40.0])];
     let parts = [("one", &posts[0]), ("two", &posts[1]), ("plate", &plate)];
@@ -158,7 +158,7 @@ fn body_names(records: &serde_json::Value, n: usize) -> Vec<String> {
 /// Test_Frame's bodies and their names.
 fn frame() -> (Vec<String>, Vec<Body>) {
     let path = std::env::var("TEST_FRAME").expect("TEST_FRAME names the model");
-    let file = solidcraft_io::read_design_file_once(&path, None::<fn(solidcraft_io::DesignPreview)>, false).expect("the model reads");
+    let file = forma_io::read_design_file_once(&path, None::<fn(forma_io::DesignPreview)>, false).expect("the model reads");
     let model = file.model.or(file.stale).expect("the model has geometry");
     let names = body_names(&model.records, model.bodies.len());
     (names, model.bodies.to_vec())
@@ -200,7 +200,7 @@ fn upper_picks(parts: &[(&str, &Body)]) -> (Vec<WeldPick>, Vec<WeldPick>) {
 fn frame_faces_told_by_formula_are_the_kernels() {
     let (names, bodies) = frame();
     let parts: Vec<(&str, &Body)> = names.iter().map(String::as_str).zip(&bodies).collect();
-    let (asked, told, wrong) = solidcraft_doc::weld_touch::touch_check(&parts, 0.05);
+    let (asked, told, wrong) = forma_doc::weld_touch::touch_check(&parts, 0.05);
     println!("TOUCH {asked} points asked about, {told} told by formula, {} of those not as the kernel tells", wrong.len());
     for line in wrong.iter().take(12) {
         println!("TOUCH WRONG {line}");
@@ -257,7 +257,7 @@ fn frame_upper_joint_wait() {
     let roots = curved_joint_roots(&throat(3.0), &parts).expect("the clicks name a joint for the curved builder");
     println!("WAIT {} clicks, {} bodies: the joint read in {:.2} s ({} roots)", clicks.len(), parts.len(), seconds(started), roots.len());
     let started = Instant::now();
-    let _ = solidcraft_doc::weld_build::fillet_runs_closed(&throat(3.0), &parts);
+    let _ = forma_doc::weld_build::fillet_runs_closed(&throat(3.0), &parts);
     println!("WAIT the panel's own question whether the weld is a ring: {:.2} s", seconds(started));
 
     let concave = fillet_around(&[("a", 3.0), ("h", 1.0)], "concave", clicks.clone());
@@ -352,14 +352,14 @@ fn frame_upper_joint_wait() {
         let counts: Vec<usize> = [4, 6, 8, 12, 16, 24].into_iter().filter(|n| *n <= threads).collect();
         for &n in &counts {
             let started = Instant::now();
-            let sewn = solidcraft_kernel::map_on_threads(&queue, n, |(r, _)| joint(r, &covers));
+            let sewn = forma_kernel::map_on_threads(&queue, n, |(r, _)| joint(r, &covers));
             let sewing = seconds(started);
             assert_eq!(sewn.into_iter().flatten().flatten().count(), queue.len());
             println!("WAIT THREADS {what}, sewn on {n}: {sewing:.3} s");
         }
         // Each root's own set of parts, closed beforehand: then no two beads share a part that
         // the kernel has to lock, and what is still slower than alone is not the lock.
-        let own: Vec<Vec<Cover>> = solidcraft_kernel::map_on_threads(&queue, threads, |_| {
+        let own: Vec<Vec<Cover>> = forma_kernel::map_on_threads(&queue, threads, |_| {
             let own: Vec<Cover> = parts.iter().map(|p| Cover::new(p.1)).collect();
             for cover in &own {
                 let _ = cover.prepare();
@@ -374,7 +374,7 @@ fn frame_upper_joint_wait() {
         for shared in [true, false] {
             for &n in &counts {
                 let started = Instant::now();
-                let cut = solidcraft_kernel::map_on_threads(&items, n, |&i| {
+                let cut = forma_kernel::map_on_threads(&items, n, |&i| {
                     let (r, sewn) = &queue[i];
                     let set = if shared { &covers } else { &own[i] };
                     let others: Vec<&Cover> = set.iter().enumerate().filter(|(k, _)| *k != r.rest && *k != r.below).map(|(_, c)| c).collect();
@@ -434,7 +434,7 @@ fn frame_edges_picked_one_by_one_take_curved_beads() {
         match task.build(&s, &parts) {
             Ok(built) => {
                 if let Some(note) =
-                    built.notices.iter().filter_map(solidcraft_doc::weld_build::WeldNotice::text).find(|note| note.starts_with("No bead on"))
+                    built.notices.iter().filter_map(forma_doc::weld_build::WeldNotice::text).find(|note| note.starts_with("No bead on"))
                 {
                     wrong.push(format!("{what}: {note}"));
                 }
@@ -445,7 +445,7 @@ fn frame_edges_picked_one_by_one_take_curved_beads() {
                     built.bodies.len(),
                     started.elapsed().as_secs_f64()
                 );
-                for note in built.notices.iter().filter_map(solidcraft_doc::weld_build::WeldNotice::text) {
+                for note in built.notices.iter().filter_map(forma_doc::weld_build::WeldNotice::text) {
                     println!("APP {what}, told: {note}");
                 }
             }
@@ -494,7 +494,7 @@ fn frame_holes_in_a_beam_take_beads_all_round() {
         match WeldEdit::with_curved(true).next_task().build(&s, &parts) {
             Ok(built) => {
                 println!("APP {what}: {} of {} edges have a root, {} solids", edges.len(), expected.len(), built.bodies.len());
-                let notes: Vec<_> = built.notices.iter().filter_map(solidcraft_doc::weld_build::WeldNotice::text).collect();
+                let notes: Vec<_> = built.notices.iter().filter_map(forma_doc::weld_build::WeldNotice::text).collect();
                 for note in &notes {
                     println!("APP {what}, told: {note}");
                 }
@@ -550,7 +550,7 @@ fn frame_holes_in_a_beam_take_beads_all_round() {
             Ok(built) => {
                 let volume: f64 = volumes(&built.bodies).iter().sum();
                 println!("APP {what}: {shown} solids of {shown_volume:.1} mm3 shown first; {} solids, {volume:.1} mm3 built", built.bodies.len());
-                for note in built.notices.iter().filter_map(solidcraft_doc::weld_build::WeldNotice::text) {
+                for note in built.notices.iter().filter_map(forma_doc::weld_build::WeldNotice::text) {
                     println!("APP {what}, told: {note}");
                     if note.starts_with("No bead on") {
                         wrong.push(format!("{what}: {note}"));
@@ -589,7 +589,7 @@ fn frame_holes_in_a_beam_take_beads_all_round() {
             let s = WeldSettings { ends: ends.into(), all_around: false, ..fillet_around(&[("a", 3.0)], "standard", picks.clone()) };
             match WeldEdit::with_curved(true).next_task().build(&s, &parts) {
                 Ok(built) => {
-                    for note in built.notices.iter().filter_map(solidcraft_doc::weld_build::WeldNotice::text) {
+                    for note in built.notices.iter().filter_map(forma_doc::weld_build::WeldNotice::text) {
                         println!("APP ends, {what}, {ends}, told: {note}");
                     }
                     if built.bodies.is_empty() {
@@ -614,15 +614,15 @@ fn frame_holes_in_a_beam_take_beads_all_round() {
 
 /// What a bead's drawing took up to 16 Dec, 13:47, for every line of it: whether each point lies on
 /// or in one of the weld's other beads. Kept here to be timed beside what it takes now.
-fn lines_in_others(mesh: &solidcraft_geom::Mesh, others: &[&solidcraft_geom::Mesh]) -> usize {
+fn lines_in_others(mesh: &forma_geom::Mesh, others: &[&forma_geom::Mesh]) -> usize {
     const TOUCH: f64 = 0.05;
-    let box_of = |m: &solidcraft_geom::Mesh| m.positions.iter().fold((m.positions[0], m.positions[0]), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+    let box_of = |m: &forma_geom::Mesh| m.positions.iter().fold((m.positions[0], m.positions[0]), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
     let others: Vec<_> = others.iter().map(|m| (*m, box_of(m))).collect();
-    let on_or_in = |m: &solidcraft_geom::Mesh, p: Vec3| {
+    let on_or_in = |m: &forma_geom::Mesh, p: Vec3| {
         let mut nearest = (f64::INFINITY, false);
         for t in &m.triangles {
             let [a, b, c] = t.map(|k| m.positions[k as usize]);
-            let off = p - solidcraft_geom::compare::closest_on_triangle(p, a, b, c);
+            let off = p - forma_geom::compare::closest_on_triangle(p, a, b, c);
             if off.len() < nearest.0 {
                 nearest = (off.len(), off.dot((b - a).cross(c - a)) < 0.0);
             }
@@ -696,9 +696,9 @@ fn frame_post_on_two_tubes_is_one_weld() {
     }
     // without its section lines a bead keeps its outline alone
     let outline = |b: &Body| {
-        let mesh = b.mesh(&solidcraft_kernel::MeshTolerance::display_of(b.size())).expect("a mesh");
+        let mesh = b.mesh(&forma_kernel::MeshTolerance::display_of(b.size())).expect("a mesh");
         let lines = |sections: bool| {
-            let drawn = solidcraft_doc::weld_contact::bead_mesh(&mesh, sections);
+            let drawn = forma_doc::weld_contact::bead_mesh(&mesh, sections);
             (0..drawn.edges.len()).filter(|&e| drawn.shaded_edge_visible(e)).count()
         };
         (lines(false), lines(true))
@@ -713,7 +713,7 @@ fn frame_post_on_two_tubes_is_one_weld() {
         let line = s.picks["line"].iter().take(picks).cloned().collect();
         let some = WeldSettings { picks: [("line".to_owned(), line)].into_iter().collect(), ..s.clone() };
         let started = Instant::now();
-        let closed = solidcraft_doc::weld_build::fillet_runs_closed(&some, &parts);
+        let closed = forma_doc::weld_build::fillet_runs_closed(&some, &parts);
         let asked = started.elapsed().as_secs_f64();
         let started = Instant::now();
         let beads = WeldEdit::with_curved(true).next_task().draft_beads(&some, &parts).map_or(0, |(beads, _)| beads.len());
@@ -724,8 +724,8 @@ fn frame_post_on_two_tubes_is_one_weld() {
     }
     let mut inside = 0;
     for (k, b) in shown.iter().enumerate() {
-        let mesh = b.mesh(&solidcraft_kernel::MeshTolerance::display_of(b.size())).expect("a mesh");
-        let drawn = solidcraft_doc::weld_contact::bead_mesh(&mesh, true);
+        let mesh = b.mesh(&forma_kernel::MeshTolerance::display_of(b.size())).expect("a mesh");
+        let drawn = forma_doc::weld_contact::bead_mesh(&mesh, true);
         let visible = (0..drawn.edges.len()).filter(|&e| drawn.shaded_edge_visible(e)).count();
         // the lines within the bead's own face: both faces at one face out of the weld the same way
         // there (at a toe or an end they do not, and on a leg they face into a part)
@@ -958,7 +958,7 @@ fn frame_upper_joint_as_the_app_builds_it() {
         if waited > SLOW {
             wrong.push(format!("{what}: {waited:.0} s until a bead is shown"));
         }
-        for note in built.notices.iter().filter_map(solidcraft_doc::weld_build::WeldNotice::text) {
+        for note in built.notices.iter().filter_map(forma_doc::weld_build::WeldNotice::text) {
             println!("APP {what}, told: {note}");
             if note.starts_with("No bead on") {
                 wrong.push(format!("{what}: {note}"));
@@ -966,10 +966,10 @@ fn frame_upper_joint_as_the_app_builds_it() {
         }
         // What the window's own thread does with the beads once they are built, and what it did.
         let started = Instant::now();
-        let meshes: Vec<_> = built.bodies.iter().filter_map(|b| b.mesh(&solidcraft_kernel::MeshTolerance::display_of(b.size())).ok()).collect();
+        let meshes: Vec<_> = built.bodies.iter().filter_map(|b| b.mesh(&forma_kernel::MeshTolerance::display_of(b.size())).ok()).collect();
         let meshed = started.elapsed().as_secs_f64();
         let started = Instant::now();
-        let drawn: usize = meshes.iter().map(|m| solidcraft_doc::weld_contact::bead_mesh(m, true).edges.len()).sum();
+        let drawn: usize = meshes.iter().map(|m| forma_doc::weld_contact::bead_mesh(m, true).edges.len()).sum();
         let now = started.elapsed().as_secs_f64();
         let started = Instant::now();
         let hidden: usize = (0..meshes.len())

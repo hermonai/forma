@@ -18,8 +18,8 @@
 use cad_geom::loop_lines::{LoopCorner, StraightRun, circle_marks, facing, foot, loop_circle, parallel, same_way, straight_runs};
 use cad_geom::vec_geom::reading_way;
 use cad_values::{Seg2, Vec2};
+use forma_geom::prelude::*;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
 
 use super::require;
 use crate::config::MAX_REFERENCE_NAME_BYTES;
@@ -346,12 +346,7 @@ impl FlatFeatures {
     /// sheet records it (see `HoleRecord`): the one cut every recorded piece of whose loop lies on
     /// the circle, the hole's panel's chart moved into the flat ([`SurfaceSheet::develop`]). None
     /// where no record or two disagree.
-    fn hole_maker(
-        sheet: &SurfaceSheet,
-        placements: &[Option<solidcraft_feature_sheet_metal::Rigid2>],
-        centre: Vec2,
-        radius: f64,
-    ) -> Option<SheetPart> {
+    fn hole_maker(sheet: &SurfaceSheet, placements: &[Option<forma_feature_sheet_metal::Rigid2>], centre: Vec2, radius: f64) -> Option<SheetPart> {
         let small = (sheet.sheet.thickness * 1e-3).max(1e-6);
         let mut found: Option<SheetPart> = None;
         for h in &sheet.holes {

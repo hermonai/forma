@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use cad_values::{Vec2, Vec3};
+use forma_geom::prelude::*;
 use serde_json::{Map, Value, json};
-use solidcraft_geom::prelude::*;
 
 use super::CommandSpec;
 use super::measure_sel::{resolve, sketch_of};
@@ -74,7 +74,7 @@ fn identity(sel: &Sel) -> Map<String, Value> {
 /// What resolving items shares: each body's placement and edge names, worked out once.
 struct Context<'a> {
     s: &'a Session,
-    st: std::sync::Arc<solidcraft_doc::ModelState>,
+    st: std::sync::Arc<forma_doc::ModelState>,
     /// World body name → (definition name, component, occurrence path); only in an assembly.
     placements: Option<BTreeMap<String, (String, u64, Vec<u64>)>>,
     edge_names: BTreeMap<String, Vec<String>>,
@@ -108,12 +108,12 @@ impl<'a> Context<'a> {
             Sel::Face { body, index, .. } => {
                 self.body_info(body, v);
                 if let Some(b) = self.st.body(body) {
-                    let names = solidcraft_doc::naming::face_names(b);
+                    let names = forma_doc::naming::face_names(b);
                     if let Some(n) = names.get(*index).filter(|n| !n.is_empty()) {
                         v.insert("name".into(), json!(n));
-                        v.insert("name_exact".into(), json!(solidcraft_doc::naming::face_name_exact(b, *index)));
+                        v.insert("name_exact".into(), json!(forma_doc::naming::face_name_exact(b, *index)));
                     }
-                    v.insert("surface".into(), surface(solidcraft_kernel::face_surface(&b.body, *index), dir));
+                    v.insert("surface".into(), surface(forma_kernel::face_surface(&b.body, *index), dir));
                 }
             }
             Sel::Edge { body, index, .. } => {
@@ -121,13 +121,13 @@ impl<'a> Context<'a> {
                 if let Some(b) = self.st.body(body) {
                     // Its ends from its exact curve; an intersection curve, which the record holds
                     // only as its surfaces, has none to give.
-                    if let Ok(segs) = solidcraft_kernel::edge_path(&b.body, *index)
+                    if let Ok(segs) = forma_kernel::edge_path(&b.body, *index)
                         && let (Some(a), Some(z)) = (segs.first(), segs.last())
                     {
                         v.insert("start".into(), json!(a.start()));
                         v.insert("end".into(), json!(z.end()));
                     }
-                    let names = self.edge_names.entry(body.clone()).or_insert_with(|| solidcraft_doc::naming::edge_names(b));
+                    let names = self.edge_names.entry(body.clone()).or_insert_with(|| forma_doc::naming::edge_names(b));
                     if let Some(n) = names.get(*index).filter(|n| !n.is_empty()) {
                         v.insert("name".into(), json!(n));
                     }
@@ -251,7 +251,7 @@ impl<'a> Context<'a> {
             Entity::Midpoint => {
                 v.insert("entity".into(), json!("midpoint"));
                 let line = sk.curve_index(id).and_then(|i| sk.curves.get(i)).and_then(|c| match c.kind {
-                    solidcraft_sketch::CurveKind::Line { a, b } => Some((sk.point(a)?, sk.point(b)?)),
+                    forma_sketch::CurveKind::Line { a, b } => Some((sk.point(a)?, sk.point(b)?)),
                     _ => None,
                 });
                 if let Some((a, b)) = line {
@@ -302,7 +302,7 @@ fn anchor_of(s: &Session, sel: &Sel) -> Option<Vec3> {
             let origin = s.doc.assembly.origins.iter().find(|origin| &origin.name == name)?;
             // Where its triad is shown: with its part, when that has a move not captured yet.
             let frame = s.placed_document().origin_world(&s.model.state(), &origin.origin).ok()?;
-            Some(solidcraft_doc::apply_point(&frame, Vec3::ZERO))
+            Some(forma_doc::apply_point(&frame, Vec3::ZERO))
         }
         // A construction or origin point: where it sits.
         Sel::ConstructionPoint { name, feature } => super::measure_sel::construction_point_at(s, name, *feature),
@@ -319,7 +319,7 @@ fn anchor_of(s: &Session, sel: &Sel) -> Option<Vec3> {
         Sel::SketchCurve { id, sketch } => sketch_curve_point(s, *sketch, id),
         Sel::ExternalSketchCurve { sketch, id } => sketch_curve_point(s, Some(*sketch), id),
         // An occurrence: where it is placed in the world.
-        Sel::Occurrence { path } => s.occurrence_placement(path).ok().map(|p| solidcraft_doc::apply_point(&p.world, Vec3::ZERO)),
+        Sel::Occurrence { path } => s.occurrence_placement(path).ok().map(|p| forma_doc::apply_point(&p.world, Vec3::ZERO)),
         Sel::Feature { .. } | Sel::SketchConstraint { .. } | Sel::Profile { .. } | Sel::Drawing { .. } => None,
     }
 }
@@ -342,7 +342,7 @@ fn sketch_midpoint(s: &Session, id: &str) -> Option<Vec3> {
     let st = s.world_state().ok()?;
     let ss = sketch_of(s, &st, None, |sk| sk.curve_index(id).is_some())?;
     let curve = ss.sketch.curve_index(id).and_then(|i| ss.sketch.curves.get(i))?;
-    let solidcraft_sketch::CurveKind::Line { a, b } = curve.kind else { return None };
+    let forma_sketch::CurveKind::Line { a, b } = curve.kind else { return None };
     let (a, b) = (ss.sketch.point(a)?, ss.sketch.point(b)?);
     Some(ss.plane.to_world(a.lerp(b, 0.5)))
 }
@@ -355,12 +355,12 @@ fn sketch_curve_point(s: &Session, sketch: Option<u64>, id: &str) -> Option<Vec3
     let curve = ss.sketch.curve_index(id).and_then(|i| ss.sketch.curves.get(i))?;
     let at = |i: usize| ss.sketch.point(i);
     match curve.kind {
-        solidcraft_sketch::CurveKind::Line { a, b } => {
+        forma_sketch::CurveKind::Line { a, b } => {
             let (a, b) = (at(a)?, at(b)?);
             Some(ss.plane.to_world(a.lerp(b, 0.5)))
         }
-        solidcraft_sketch::CurveKind::Circle { c, .. } | solidcraft_sketch::CurveKind::Ellipse { c, .. } => Some(ss.plane.to_world(at(c)?)),
-        solidcraft_sketch::CurveKind::Arc { c, a, b } => {
+        forma_sketch::CurveKind::Circle { c, .. } | forma_sketch::CurveKind::Ellipse { c, .. } => Some(ss.plane.to_world(at(c)?)),
+        forma_sketch::CurveKind::Arc { c, a, b } => {
             let (centre, a, b) = (at(c)?, at(a)?, at(b)?);
             let radius = (a - centre).len();
             let start = (a - centre).angle();
@@ -380,8 +380,8 @@ fn kind_name(v: Option<Value>) -> Value {
 
 /// A face's surface: an analytic one with its defining values, else a plane when the face is
 /// flat (`normal` from its triangles), else `other`.
-fn surface(s: Option<solidcraft_kernel::FaceSurface>, planar: Option<Vec3>) -> Value {
-    use solidcraft_kernel::FaceSurface as F;
+fn surface(s: Option<forma_kernel::FaceSurface>, planar: Option<Vec3>) -> Value {
+    use forma_kernel::FaceSurface as F;
     match s {
         Some(F::Plane { normal, point }) => json!({"type": "plane", "normal": normal, "point": point}),
         Some(F::Cylinder { origin, axis, radius }) => json!({"type": "cylinder", "origin": origin, "axis": axis, "radius": radius}),

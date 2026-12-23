@@ -2,21 +2,21 @@
 
 use crate::ui_kit::{Status, StatusTip};
 use egui::{Rect, pos2};
-use serde_json::{Value, json};
-use solidcraft_engine::doc::{
+use forma_engine::doc::{
     FeatureKind, FeatureResult, PlaneRef, SketchId,
     construct::{AxisDef, PointDef},
     kernel::{ImportReport, IssueKind},
 };
+use serde_json::{Value, json};
 
-use solidcraft_engine::schema::edit::PlaybackAction;
+use forma_engine::schema::edit::PlaybackAction;
 
 use crate::SolveApp;
 use crate::history_bar;
 use crate::ui_kit::Item;
-use solidcraft_engine::doc::Document;
-use solidcraft_engine::doc::ids::ObjectId;
-use solidcraft_theme::Tokens;
+use forma_engine::doc::Document;
+use forma_engine::doc::ids::ObjectId;
+use forma_theme::Tokens;
 use std::sync::Arc;
 
 /// Whether the History timeline bar is open now. The panel layout holds the effective state (a
@@ -134,7 +134,7 @@ pub(crate) fn transport_availability(app: &SolveApp, control: crate::ui_kit::His
         }
         return playback_ready(app);
     }
-    let command = solidcraft_engine::find_command("timeline.roll_to").ok_or_else(|| tr!("cmd.timeline_roll_to").to_owned())?;
+    let command = forma_engine::find_command("timeline.roll_to").ok_or_else(|| tr!("cmd.timeline_roll_to").to_owned())?;
     let info = command.info(&app.session);
     if info.enabled { Ok(()) } else { Err(info.disabled_reason.unwrap_or_else(|| info.label.to_owned())) }
 }
@@ -144,7 +144,7 @@ pub(crate) fn transport_availability(app: &SolveApp, control: crate::ui_kit::His
 pub(crate) fn history_is_list(app: &SolveApp) -> bool {
     app.panel_runtime().is_none_or(|runtime| {
         !runtime.layout().layout().sections.iter().any(|section| {
-            section.location.zone() == solidcraft_engine::panels::Zone::Bottom && section.tabs.iter().any(|instance| instance.0 == "history")
+            section.location.zone() == forma_engine::panels::Zone::Bottom && section.tabs.iter().any(|instance| instance.0 == "history")
         })
     })
 }
@@ -155,7 +155,7 @@ pub(crate) fn history_is_list(app: &SolveApp) -> bool {
 /// turns "History steps by component" off.
 fn transport_view(app: &SolveApp) -> crate::timeline_fold::View {
     let doc = &app.session.doc;
-    use solidcraft_engine::panels::{SectionLocation, Zone};
+    use forma_engine::panels::{SectionLocation, Zone};
 
     let side_history = app.panel_runtime().is_some_and(|runtime| {
         let layout = runtime.layout().layout();
@@ -238,7 +238,7 @@ fn geometry_feature(app: &SolveApp, body: &str, face: Option<usize>) -> Option<u
 }
 
 /// [`geometry_feature`] for a body already found.
-fn body_feature(app: &SolveApp, model_body: &solidcraft_engine::doc::ModelBody, face: Option<usize>) -> Option<u64> {
+fn body_feature(app: &SolveApp, model_body: &forma_engine::doc::ModelBody, face: Option<usize>) -> Option<u64> {
     let owner = app.session.doc.feature(model_body.feature);
     // An imported mesh can only highlight its import feature. Looking up a geometric face
     // name here would scan the mesh on the UI thread the first time its face is hovered.
@@ -253,7 +253,7 @@ fn body_feature(app: &SolveApp, model_body: &solidcraft_engine::doc::ModelBody, 
 }
 
 /// Whether `model_body` is an imported mesh, whose faces all light its import feature.
-pub(crate) fn imported_mesh(app: &SolveApp, model_body: &solidcraft_engine::doc::ModelBody) -> bool {
+pub(crate) fn imported_mesh(app: &SolveApp, model_body: &forma_engine::doc::ModelBody) -> bool {
     model_body.body.triangle_mesh().is_some()
         && app
             .session
@@ -265,23 +265,23 @@ pub(crate) fn imported_mesh(app: &SolveApp, model_body: &solidcraft_engine::doc:
 /// The face names of `model_body` as what follows the pointer reads them, at every frame: those
 /// already worked out, else `None` until [`name_followed`] has had them worked out. The web build
 /// has no thread to do that on, so there they are worked out here.
-pub(crate) fn followed_names(model_body: &solidcraft_engine::doc::ModelBody) -> Option<std::sync::Arc<Vec<String>>> {
+pub(crate) fn followed_names(model_body: &forma_engine::doc::ModelBody) -> Option<std::sync::Arc<Vec<String>>> {
     if cfg!(target_arch = "wasm32") {
-        Some(solidcraft_engine::doc::naming::face_names(model_body))
+        Some(forma_engine::doc::naming::face_names(model_body))
     } else {
-        solidcraft_engine::doc::naming::face_names_ready(model_body)
+        forma_engine::doc::naming::face_names_ready(model_body)
     }
 }
 
 /// Whether [`name_followed`] still has to have the face names of `model_body` worked out. An
 /// imported mesh's are never asked for: all its faces are its import's.
-pub(crate) fn names_missing(app: &SolveApp, model_body: &solidcraft_engine::doc::ModelBody) -> bool {
+pub(crate) fn names_missing(app: &SolveApp, model_body: &forma_engine::doc::ModelBody) -> bool {
     !imported_mesh(app, model_body) && followed_names(model_body).is_none()
 }
 
 /// The feature that made face `index` of `model_body`, as Edit Feature finds it, read from
 /// [`followed_names`]; `None` while they are not known.
-pub(crate) fn followed_face_feature(app: &SolveApp, model_body: &solidcraft_engine::doc::ModelBody, index: usize) -> Option<u64> {
+pub(crate) fn followed_face_feature(app: &SolveApp, model_body: &forma_engine::doc::ModelBody, index: usize) -> Option<u64> {
     if imported_mesh(app, model_body) {
         return Some(model_body.feature);
     }
@@ -318,7 +318,7 @@ pub(crate) fn finish_naming() {
 /// `true` while names are being worked out: the window keeps drawing until they are, so the light
 /// moves without waiting for the pointer to.
 pub(crate) fn name_followed(app: &SolveApp) -> bool {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     if naming_at_work() {
         return true;
     }
@@ -342,7 +342,7 @@ pub(crate) fn name_followed(app: &SolveApp) -> bool {
 
 /// Works out the face names of `bodies` in `world`, in that order, on a thread of its own;
 /// `false` when none was started (one is still at work, or no thread: the web build).
-fn name_in_background(world: std::sync::Arc<solidcraft_engine::doc::ModelState>, bodies: Vec<String>) -> bool {
+fn name_in_background(world: std::sync::Arc<forma_engine::doc::ModelState>, bodies: Vec<String>) -> bool {
     if cfg!(target_arch = "wasm32") || naming_at_work() {
         return false;
     }
@@ -352,7 +352,7 @@ fn name_in_background(world: std::sync::Arc<solidcraft_engine::doc::ModelState>,
             .name("pick-names".into())
             .spawn(move || {
                 for b in bodies.iter().filter_map(|name| world.body(name)) {
-                    let _ = solidcraft_engine::doc::naming::face_names(b);
+                    let _ = forma_engine::doc::naming::face_names(b);
                 }
             })
             .ok();
@@ -405,7 +405,7 @@ pub(crate) fn hovered_feature(app: &SolveApp) -> Option<u64> {
 /// axis or point picked in the view. A curve, point, midpoint or dimension picked in the open
 /// sketch names no sketch: it lights the open one.
 pub(crate) fn picked_feature(app: &SolveApp) -> Option<u64> {
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
     app.session.selection.iter().find_map(|selection| match selection {
         Sel::Face { body, index, .. } => geometry_feature(app, body, Some(*index)),
         Sel::Edge { body, .. } => geometry_feature(app, body, None),
@@ -435,8 +435,8 @@ pub(crate) fn from_view(app: &SolveApp) -> [Option<u64>; 2] {
 /// Whether `item` is a curve, point, midpoint or constraint of the open sketch that names no
 /// sketch: it means whichever sketch is open, and a pick of it outlives Finish Sketch (a command
 /// started from it takes it).
-fn of_open_sketch(item: &solidcraft_engine::Sel) -> bool {
-    use solidcraft_engine::Sel;
+fn of_open_sketch(item: &forma_engine::Sel) -> bool {
+    use forma_engine::Sel;
     matches!(item, Sel::SketchCurve { sketch: None, .. } | Sel::SketchPoint { .. } | Sel::SketchMidpoint { .. } | Sel::SketchConstraint { .. })
 }
 
@@ -535,7 +535,7 @@ pub(crate) fn icon_of(k: &FeatureKind) -> &'static str {
     match k {
         FeatureKind::Sketch { .. } => "sketch",
         // A cut reads apart from a join in History (#16273).
-        FeatureKind::Extrude { operation: solidcraft_engine::doc::Operation::Cut, .. } => "extrude_cut",
+        FeatureKind::Extrude { operation: forma_engine::doc::Operation::Cut, .. } => "extrude_cut",
         FeatureKind::Extrude { .. } => "extrude",
         FeatureKind::SurfaceExtrude { .. } => "surface_extrude",
         FeatureKind::Unstitch { .. } => "surface_unstitch",
@@ -568,8 +568,8 @@ pub(crate) fn icon_of(k: &FeatureKind) -> &'static str {
         FeatureKind::Wedge { .. } => "wedge",
         FeatureKind::Combine { .. } => "combine",
         FeatureKind::FingerJoint { .. } => "finger_joint",
-        FeatureKind::Pattern { pattern: solidcraft_engine::doc::PatternKind::Rectangular { .. }, .. } => "pattern_rect",
-        FeatureKind::Pattern { pattern: solidcraft_engine::doc::PatternKind::Path { .. }, .. } => "pattern_path",
+        FeatureKind::Pattern { pattern: forma_engine::doc::PatternKind::Rectangular { .. }, .. } => "pattern_rect",
+        FeatureKind::Pattern { pattern: forma_engine::doc::PatternKind::Path { .. }, .. } => "pattern_path",
         FeatureKind::Pattern { .. } => "pattern_circ",
         FeatureKind::Mirror { .. } => "mirror",
         FeatureKind::ConstructionPlane { plane } => construction_plane_icon(plane),
@@ -636,7 +636,7 @@ pub(crate) fn icon_of(k: &FeatureKind) -> &'static str {
         FeatureKind::Stitch { .. } => "surface_stitch",
         FeatureKind::Thicken { .. } => "surface_thicken",
         // A law extension (a strip at an angle to the surface) has its own drawing.
-        FeatureKind::SurfaceExtend { mode: solidcraft_engine::doc::ExtendMode::Law, .. } => "surface_extend_law",
+        FeatureKind::SurfaceExtend { mode: forma_engine::doc::ExtendMode::Law, .. } => "surface_extend_law",
         FeatureKind::SurfaceExtend { .. } => "surface_extend",
         FeatureKind::SurfaceTrim { .. } => "surface_trim",
         FeatureKind::SurfaceFillet { .. } | FeatureKind::SurfaceChamfer { .. } => "surface_fillet",
@@ -753,14 +753,13 @@ pub(crate) fn delete_params(features: &[u64], groups: &[ObjectId]) -> Value {
 /// feature itself, or the construction plane, axis or point the 3D view or the Construction
 /// folder picked. One mapping for both directions with [`viewport_sel_of_feature`], so
 /// the lists, the History and the 3D view agree on a construction feature (#17000).
-pub(crate) fn feature_of_sel(doc: &Document, sel: &solidcraft_engine::Sel) -> Option<u64> {
-    use solidcraft_engine::Sel;
+pub(crate) fn feature_of_sel(doc: &Document, sel: &forma_engine::Sel) -> Option<u64> {
+    use forma_engine::Sel;
     match sel {
         Sel::Feature { id } => Some(*id),
         Sel::Plane { name, feature } | Sel::Axis { name, feature } | Sel::ConstructionPoint { name, feature } => {
-            let same_kind = |f: &solidcraft_engine::doc::Feature| {
-                f.kind.is_construction()
-                    && std::mem::discriminant(&solidcraft_engine::browser_find::construction_sel(f)) == std::mem::discriminant(sel)
+            let same_kind = |f: &forma_engine::doc::Feature| {
+                f.kind.is_construction() && std::mem::discriminant(&forma_engine::browser_find::construction_sel(f)) == std::mem::discriminant(sel)
             };
             match feature {
                 // The picked feature by its id (#28984).
@@ -775,8 +774,8 @@ pub(crate) fn feature_of_sel(doc: &Document, sel: &solidcraft_engine::Sel) -> Op
 
 /// What the 3D view lights for a selected construction feature: the plane, axis or point
 /// itself, picked by name. `None` for any other feature.
-pub(crate) fn viewport_sel_of_feature(doc: &Document, id: u64) -> Option<solidcraft_engine::Sel> {
-    doc.feature(id).filter(|f| f.kind.is_construction()).map(solidcraft_engine::browser_find::construction_sel)
+pub(crate) fn viewport_sel_of_feature(doc: &Document, id: u64) -> Option<forma_engine::Sel> {
+    doc.feature(id).filter(|f| f.kind.is_construction()).map(forma_engine::browser_find::construction_sel)
 }
 
 /// The selected timeline features, in timeline order.
@@ -822,7 +821,7 @@ impl MenuRule {
 /// Delete's label in a feature's menu: how many features it deletes when that is more than one.
 pub(crate) fn delete_label(count: usize) -> String {
     match count {
-        1 => solidcraft_ui_text::tr_label("Delete").to_string(),
+        1 => forma_ui_text::tr_label("Delete").to_string(),
         n => tr!("timeline.delete_many", count = &n.to_string()),
     }
 }
@@ -840,7 +839,7 @@ pub(crate) fn suppress_selected(app: &SolveApp, id: u64) -> Option<(String, Valu
     }
     let all_suppressed = targets.iter().all(|id| app.session.doc.feature(*id).is_some_and(|f| f.suppressed));
     let key = if all_suppressed { "timeline.unsuppress_many" } else { "timeline.suppress_many" };
-    let label = solidcraft_ui_text::format(key, &[("count", &targets.len().to_string())]);
+    let label = forma_ui_text::format(key, &[("count", &targets.len().to_string())]);
     Some((label, json!({ "features": targets, "suppressed": !all_suppressed })))
 }
 
@@ -868,7 +867,7 @@ fn after_marker(app: &SolveApp, id: u64, index: usize, marker: usize, shown: Opt
         return None;
     }
     let key = if ids.len() == 1 { "timeline.delete_after_marker_one" } else { "timeline.delete_after_marker_other" };
-    Some((solidcraft_ui_text::format(key, &[("count", &ids.len().to_string())]), ids))
+    Some((forma_ui_text::format(key, &[("count", &ids.len().to_string())]), ids))
 }
 
 /// The optional delete-after-marker entry as menu data.
@@ -921,7 +920,7 @@ pub(crate) fn feature_items(app: &SolveApp, id: u64) -> Vec<Item> {
     // On several selected features the entry for them all takes this one's place. With the
     // rule off it is an extra entry, and this one still acts on this feature alone.
     if !rule.many {
-        v.push(Item::action("timeline.suppress", solidcraft_ui_text::tr_by_id(suppress), "suppress").with(json!({ "feature": id })));
+        v.push(Item::action("timeline.suppress", forma_ui_text::tr_by_id(suppress), "suppress").with(json!({ "feature": id })));
     }
     if let Some((label, params)) = suppress_selected(app, id) {
         v.push(Item::action("timeline.suppress", &label, "suppress").with(params));
@@ -978,14 +977,14 @@ pub(crate) fn feature_status_tip(name: &str, ty: &str, result: Option<&FeatureRe
 
 /// Where each feature's result is in `results`, by feature id: the first result of an id, as
 /// `Model::result` finds it.
-pub(crate) fn result_index(results: &[solidcraft_engine::doc::FeatureResult]) -> std::collections::HashMap<u64, usize> {
+pub(crate) fn result_index(results: &[forma_engine::doc::FeatureResult]) -> std::collections::HashMap<u64, usize> {
     results.iter().enumerate().rev().map(|(k, r)| (r.id, k)).collect()
 }
 
 /// The common start of a feature tooltip and its copied status message: its name and type,
 /// then its error and its warning, each labelled.
 pub(crate) fn status_tip(name: &str, ty: &str, error: Option<&str>, warning: Option<&str>) -> StatusTip {
-    let line = |key: &str, message: &str| solidcraft_ui_text::format(key, &[("message", &crate::i18n::tr_diagnostic(message))]);
+    let line = |key: &str, message: &str| forma_ui_text::format(key, &[("message", &crate::i18n::tr_diagnostic(message))]);
     let display_name = crate::i18n::tr_name(name);
     StatusTip {
         head: format!("{display_name}  ({ty})"),
@@ -1008,7 +1007,7 @@ pub(crate) fn transfer_tip(doc: &Document, kind: &FeatureKind) -> Option<String>
     };
     let bodies = bodies.iter().map(|b| crate::i18n::tr_name(&b.0)).collect::<Vec<_>>().join(", ");
     let (from, to) = (component(*from), component(*to));
-    Some(solidcraft_ui_text::format("timeline.body_transfer_moves", &[("bodies", &bodies), ("from", &from), ("to", &to)]))
+    Some(forma_ui_text::format("timeline.body_transfer_moves", &[("bodies", &bodies), ("from", &from), ("to", &to)]))
 }
 
 /// In-place Fillet <-> Chamfer conversion menu item for History, Browser and 2D Timeline menus
@@ -1019,9 +1018,9 @@ pub(crate) fn convert_blend_items(kind: &FeatureKind, id: u64) -> Vec<Item> {
         FeatureKind::Chamfer { .. } => ("timeline.convert_to_fillet", "fillet", "fillet"),
         _ => return Vec::new(),
     };
-    let refusal = solidcraft_engine::convert_blend_refusal(kind);
+    let refusal = forma_engine::convert_blend_refusal(kind);
     vec![
-        Item::action("solid.convert_blend", solidcraft_ui_text::tr_by_id(label_key), icon)
+        Item::action("solid.convert_blend", forma_ui_text::tr_by_id(label_key), icon)
             .with(json!({ "feature": id, "target": target }))
             .off_because(refusal),
     ]
@@ -1059,7 +1058,7 @@ pub(crate) fn feature_tooltip(
         "CapturePosition" => "Capture Position",
         other => other,
     };
-    let kind = solidcraft_ui_text::tr_label(kind_name);
+    let kind = forma_ui_text::tr_label(kind_name);
     let mut lines = Vec::new();
     // Greyed out says only "not shown": say why (#8100).
     if rolled {
@@ -1069,7 +1068,7 @@ pub(crate) fn feature_tooltip(
     lines.extend(sketch_state.map(|state| state.text()));
     if let Some(distance) = result.and_then(FeatureResult::hole_start_distance) {
         let distance = format!("{distance:.6}");
-        lines.push(solidcraft_ui_text::format("timeline.hole_start_moved", &[("distance", distance.trim_end_matches('0').trim_end_matches('.'))]));
+        lines.push(forma_ui_text::format("timeline.hole_start_moved", &[("distance", distance.trim_end_matches('0').trim_end_matches('.'))]));
     }
     lines.extend(result.map(|r| format!("{:.1} ms", r.ms)));
     lines.push(tr!("timeline.feature_hint").to_string());
@@ -1191,8 +1190,8 @@ pub(crate) fn import_warning_status(app: &SolveApp, reply: &Value) -> Option<Str
     // Both the report and the fallback are built from the thread's locale. The direct command
     // paths (`open_path`, `insert_path_with`) call us outside the frame's language scope, so enter
     // it here to keep every sentence in the app's language.
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
-    let language = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+    let _language = forma_ui_text::scope(&app.preferences.language);
+    let language = forma_ui_text::Locale::for_language(&app.preferences.language);
     import_status(app, reply).or_else(|| {
         let w = reply.get("warnings").and_then(Value::as_array).filter(|w| !w.is_empty())?;
         Some(tr!(
@@ -1207,7 +1206,7 @@ pub(crate) fn import_warning_status(app: &SolveApp, reply: &Value) -> Option<Str
 /// The window shows a design's results without waiting for SMLib's check of the bodies its last
 /// features keep: the checks end beside the window, and a check that refuses a feature's bodies
 /// fails that feature, as it would have failed had the evaluation waited
-/// ([`solidcraft_engine::Session::set_background_checks`]). A frame is asked for while a check
+/// ([`forma_engine::Session::set_background_checks`]). A frame is asked for while a check
 /// runs, so its outcome lands within a frame of its end.
 pub(crate) fn tick_feature_checks(app: &mut SolveApp, ctx: &egui::Context) {
     app.session.set_background_checks(true);
@@ -1222,7 +1221,7 @@ pub(crate) fn tick_feature_checks(app: &mut SolveApp, ctx: &egui::Context) {
 const OPEN_REBUILD_IDLE: f32 = 1.5;
 
 /// A design that opened as another build's saved model is the user's at once, while this build
-/// rebuilds it beside the window ([`solidcraft_engine::Session::settle_recheck`]): started once
+/// rebuilds it beside the window ([`forma_engine::Session::settle_recheck`]): started once
 /// the window has been idle a moment (no input, no file being read or saved, no feature editor
 /// open), so it never competes with what the user does first, and taken on an idle frame too.
 /// The running rebuild asks for no frames: it wakes the window once when it ends, and a body that
@@ -1317,7 +1316,7 @@ pub(crate) fn import_summary(report: &ImportReport) -> String {
     let parts_of = |kind| parts.get(&kind).map_or(0, std::collections::BTreeSet::len);
     let faces_of = |kind| faces.get(&kind).copied().unwrap_or(0);
     let counted =
-        |key: &str, n: usize| solidcraft_ui_text::format(&format!("{key}_{}", if n == 1 { "one" } else { "other" }), &[("count", &n.to_string())]);
+        |key: &str, n: usize| forma_ui_text::format(&format!("{key}_{}", if n == 1 { "one" } else { "other" }), &[("count", &n.to_string())]);
     let mut out = Vec::new();
     if report.parts > 1 && report.solids < report.parts {
         out.push(tr!("import_report.solids", solids = &report.solids.to_string(), parts = &report.parts.to_string()));
@@ -1375,17 +1374,17 @@ pub(crate) fn pick_feature_into_dialog(app: &mut SolveApp, id: u64, modifiers: e
         && let Some(construction) = viewport_sel_of_feature(&app.session.doc, id)
     {
         let hit = match &construction {
-            solidcraft_engine::Sel::Plane { name, feature } => {
+            forma_engine::Sel::Plane { name, feature } => {
                 Some(crate::viewport::Hit::Plane { name: name.clone(), point: Default::default(), feature: *feature })
             }
-            solidcraft_engine::Sel::Axis { name, feature } => Some(crate::viewport::Hit::Axis { name: name.clone(), feature: *feature }),
-            solidcraft_engine::Sel::ConstructionPoint { name, feature } => {
+            forma_engine::Sel::Axis { name, feature } => Some(crate::viewport::Hit::Axis { name: name.clone(), feature: *feature }),
+            forma_engine::Sel::ConstructionPoint { name, feature } => {
                 Some(crate::viewport::Hit::ConstructionPoint { name: name.clone(), feature: *feature })
             }
             _ => None,
         };
         if let Some(sel) = app.dialog.as_ref().zip(hit.as_ref()).and_then(|(d, hit)| d.candidate(&app.session, hit)) {
-            if matches!(sel, solidcraft_engine::Sel::Plane { .. })
+            if matches!(sel, forma_engine::Sel::Plane { .. })
                 && app.dialog.as_ref().is_some_and(crate::command_sketch::plane_starts_sketch)
                 && let Some(d) = app.dialog.take()
             {
@@ -1410,7 +1409,7 @@ pub(crate) fn pick_feature_into_dialog(app: &mut SolveApp, id: u64, modifiers: e
     let Some(d) = app.dialog.as_mut().filter(|d| d.active_input().is_some_and(|i| i.accept & crate::selection::FEATURES != 0)) else {
         return false;
     };
-    let feature = solidcraft_engine::Sel::Feature { id };
+    let feature = forma_engine::Sel::Feature { id };
     // The chat's picker takes a picked step out on a plain click too, as the model view does.
     let toggle = modifiers.command || modifiers.ctrl || matches!(d.kind, crate::dialogs::Kind::ChatContext);
     if toggle || !d.active_input().is_some_and(|i| i.items.contains(&feature)) {
@@ -1426,7 +1425,7 @@ fn select_one(app: &mut SolveApp, id: u64) {
     app.tree.timeline_anchor = Some(anchor_key(id));
     let _ = app.run("select.set", json!({"items": [{"type": "feature", "id": id}]}));
     // Its dimensions on the model, as a click on one of its faces shows them (#6642).
-    crate::feature_dims::clicked(app, Some(&solidcraft_engine::Sel::Feature { id }), None);
+    crate::feature_dims::clicked(app, Some(&forma_engine::Sel::Feature { id }), None);
 }
 
 /// Ctrl+click on a feature: add it to the selection, or take it out.
@@ -1434,8 +1433,7 @@ fn toggle_feature(app: &mut SolveApp, id: u64) {
     app.tree.timeline_anchor = Some(anchor_key(id));
     let selected = selected_feature_ids(app);
     if selected.contains(&id) {
-        let rest: Vec<_> =
-            app.session.selection.iter().filter(|s| !matches!(s, solidcraft_engine::Sel::Feature { id: f } if *f == id)).cloned().collect();
+        let rest: Vec<_> = app.session.selection.iter().filter(|s| !matches!(s, forma_engine::Sel::Feature { id: f } if *f == id)).cloned().collect();
         let _ = app.run("select.set", json!({ "items": rest }));
     } else {
         let _ = app.run("select.set", json!({ "items": [{"type": "feature", "id": id}], "add": true }));
@@ -1461,7 +1459,7 @@ pub(crate) fn stop_playback(app: &mut SolveApp) {
     }
 }
 
-pub(crate) fn playback_command_info(app: &SolveApp, command: &solidcraft_engine::CommandSpec) -> solidcraft_engine::CommandInfo {
+pub(crate) fn playback_command_info(app: &SolveApp, command: &forma_engine::CommandSpec) -> forma_engine::CommandInfo {
     let mut info = command.info(&app.session);
     if app.timeline_playback.is_some() {
         info.label = "Stop History";
@@ -1601,7 +1599,7 @@ type BarFeature = (u64, String, &'static str, bool, &'static str, TimelineKind);
 
 /// What the bar reads from one feature: id, name, icon, suppressed, type name and kind. The rows
 /// are built from it and checked against it, so the check compares exactly what the build reads.
-fn bar_feature(f: &solidcraft_engine::doc::Feature) -> (u64, &str, &'static str, bool, &'static str, TimelineKind) {
+fn bar_feature(f: &forma_engine::doc::Feature) -> (u64, &str, &'static str, bool, &'static str, TimelineKind) {
     (f.id, f.name.as_str(), icon_of(&f.kind), f.suppressed, f.kind.type_name(), TimelineKind::of(&f.kind))
 }
 
@@ -1732,7 +1730,7 @@ impl BarResults {
     /// The result of the feature `id` at `at` in the design. A feature without a result has
     /// none; a place that no longer holds this id (a click earlier in the frame ran a command) is
     /// searched for.
-    fn get<'m>(&self, model: &'m solidcraft_engine::doc::Model, at: usize, id: u64) -> Option<&'m FeatureResult> {
+    fn get<'m>(&self, model: &'m forma_engine::doc::Model, at: usize, id: u64) -> Option<&'m FeatureResult> {
         match self {
             Self::InPlace => model.results.get(at).filter(|r| r.id == id).or_else(|| model.result(id)),
             Self::Indexed(index) => index.get(&id).and_then(|k| model.results.get(*k).filter(|r| r.id == id).or_else(|| model.result(id))),
@@ -1740,14 +1738,14 @@ impl BarResults {
     }
 }
 
-/// The History Play control's names: SolidCraft's commands that play and stop History, and
+/// The History Play control's names: FORMA's commands that play and stop History, and
 /// "Play from the start" while Play starts over (#10798).
 pub(crate) fn play_labels(app: &SolveApp) -> crate::ui_kit::PlayLabels<'static> {
     let play = if play_starts_over(app) { tr!("ui.history_play_from_start") } else { tr!("cmd.timeline_play") };
     crate::ui_kit::PlayLabels { play, stop: tr!("cmd.timeline_stop") }
 }
 
-/// The bar as SolidCraft describes it; the strip sets the marker's slot and the step count.
+/// The bar as FORMA describes it; the strip sets the marker's slot and the step count.
 fn bar(app: &SolveApp, floating: bool) -> history_bar::Bar<'static> {
     let t = Tokens::get();
     history_bar::Bar {
@@ -1884,7 +1882,7 @@ fn click_feature(app: &mut SolveApp, order: &[u64], id: u64, modifiers: egui::Mo
     }
 }
 
-/// SolidCraft's entries of the bar: its features, and its folded runs, folders, joints and trays.
+/// FORMA's entries of the bar: its features, and its folded runs, folders, joints and trays.
 struct BarSteps<'a> {
     app: &'a mut SolveApp,
     history: &'a crate::timeline_fold::History,
@@ -1914,7 +1912,7 @@ impl history_bar::Contents for BarSteps<'_> {
         // The features picked in the design or in the open dialog, collected once for the
         // strip: the dialog built its item list again for every chip.
         let doc = &app.session.doc;
-        let feature_of = |selection: &solidcraft_engine::Sel| feature_of_sel(doc, selection);
+        let feature_of = |selection: &forma_engine::Sel| feature_of_sel(doc, selection);
         let picked: std::collections::HashSet<u64> = app
             .session
             .selection
@@ -2058,9 +2056,9 @@ pub(crate) fn find_in_browser(app: &mut SolveApp, ids: &[u64]) {
 
 #[cfg(test)]
 mod tests {
+    use forma_engine::doc::ids::ObjectId;
+    use forma_engine::doc::{FeatureKind, PlaneRef};
     use serde_json::json;
-    use solidcraft_engine::doc::ids::ObjectId;
-    use solidcraft_engine::doc::{FeatureKind, PlaneRef};
 
     use crate::scenario::Harness;
 
@@ -2358,7 +2356,7 @@ mod tests {
     fn history_status_translates_prefixes_and_both_diagnostics() {
         crate::i18n::install();
         let diagnostic = "there is no body to cut or intersect in component 'Mount'; the tool may overlap 'Plate' in component 'Base' — activate that component or pick the body as a target";
-        let _language = solidcraft_ui_text::scope("ja");
+        let _language = forma_ui_text::scope("ja");
         let translated = crate::i18n::tr_diagnostic(diagnostic);
         assert_ne!(translated, diagnostic);
         assert_eq!(
@@ -2371,7 +2369,7 @@ mod tests {
             super::status_tip("My feature", "ExtrudeFeature", None, Some("Custom part: 1.25 mm")).plain(),
             "My feature  (ExtrudeFeature)\n警告: Custom part: 1.25 mm"
         );
-        let _english = solidcraft_ui_text::scope("en");
+        let _english = forma_ui_text::scope("en");
         assert_eq!(
             super::status_tip("Box", "BoxFeature", Some("error"), Some("warning")).plain(),
             "Box  (BoxFeature)\nError: error\nWarning: warning"
@@ -2383,8 +2381,8 @@ mod tests {
     #[test]
     fn an_import_summary_counts_parts_and_faces_in_plain_words() {
         crate::i18n::install();
-        use solidcraft_engine::doc::kernel::{ImportIssue, ImportReport, IssueKind};
-        let _english = solidcraft_ui_text::scope("en");
+        use forma_engine::doc::kernel::{ImportIssue, ImportReport, IssueKind};
+        let _english = forma_ui_text::scope("en");
         let issue = |kind, item: Option<u64>, faces, detail: &str| ImportIssue {
             kind,
             item,
@@ -2453,7 +2451,7 @@ mod tests {
             let marker = crate::scenario::rect_of("history:marker").unwrap().center();
             h.call("ui.move", json!({"x": marker.x, "y": marker.y}));
             h.frames(90);
-            let expected = solidcraft_ui_text::Locale::for_language("ja").text("ui.history_marker_tip");
+            let expected = forma_ui_text::Locale::for_language("ja").text("ui.history_marker_tip");
             let output = egui::FullOutput { shapes: h.shapes.clone(), ..Default::default() };
             let texts: Vec<_> = crate::test_support::text_shapes(&output).map(|t| t.galley.text()).collect();
             assert!(texts.contains(&expected), "left={left}: {texts:?}");
@@ -2476,8 +2474,8 @@ mod tests {
         h.step(&json!({"click": {"handle": "timeline:First"}, "button": "right"})).unwrap();
         let texts = painted(&h);
         assert!(!texts.iter().any(|t| t == "Suppress Features"), "the English literal is painted in the Japanese UI: {texts:?}");
-        let ja = solidcraft_ui_text::Locale::for_language("ja").text("timeline.suppress_features").to_string();
-        let ja_unsuppress = solidcraft_ui_text::Locale::for_language("ja").text("timeline.unsuppress_features").to_string();
+        let ja = forma_ui_text::Locale::for_language("ja").text("timeline.suppress_features").to_string();
+        let ja_unsuppress = forma_ui_text::Locale::for_language("ja").text("timeline.unsuppress_features").to_string();
         assert!(texts.contains(&ja), "the item must read {ja}: {texts:?}");
         h.step(&json!({"key": "Escape"})).unwrap();
         // A suppressed feature offers the other way round.
@@ -2491,14 +2489,14 @@ mod tests {
         h.step(&json!({"key": "Escape"})).unwrap();
         // The English wording is the one the menu always showed: the change adds messages, it
         // does not reword the item.
-        assert_eq!(solidcraft_ui_text::Locale::for_language("en").text("timeline.suppress_features"), "Suppress Features");
-        assert_eq!(solidcraft_ui_text::Locale::for_language("en").text("timeline.unsuppress_features"), "Unsuppress Features");
+        assert_eq!(forma_ui_text::Locale::for_language("en").text("timeline.suppress_features"), "Suppress Features");
+        assert_eq!(forma_ui_text::Locale::for_language("en").text("timeline.unsuppress_features"), "Unsuppress Features");
     }
 
     #[test]
     fn construction_history_matches_the_tool_that_created_it() {
         use cad_values::Vec3;
-        use solidcraft_engine::doc::{
+        use forma_engine::doc::{
             FeatureKind, PlaneRef,
             construct::{AxisDef, GeoRef, PointDef},
         };
@@ -2537,7 +2535,7 @@ mod tests {
             cases.push((format!("construct.plane.{id}"), FeatureKind::ConstructionPlane { plane }));
         }
         for (id, feature) in cases {
-            let command = solidcraft_engine_app::find_command(&id).unwrap();
+            let command = forma_engine_app::find_command(&id).unwrap();
             let icon = super::icon_of(&feature);
             assert_eq!(icon, command.icon, "{id}: history and toolbar disagree");
             assert!(!crate::icon_svg::resolve(icon).placeholder, "{id}");
@@ -2569,15 +2567,15 @@ mod tests {
             ("solid.finger_joint", json!({"type":"finger_joint", "bodies":["A","B"], "count":3, "clearance":"0"})),
         ];
         for (id, definition) in cases {
-            let feature: solidcraft_engine::doc::FeatureKind = serde_json::from_value(definition).unwrap();
-            let command = solidcraft_engine_app::find_command(id).unwrap();
+            let feature: forma_engine::doc::FeatureKind = serde_json::from_value(definition).unwrap();
+            let command = forma_engine_app::find_command(id).unwrap();
             assert_eq!(super::icon_of(&feature), command.icon, "{id}: history and toolbar disagree");
         }
     }
 
     #[test]
     fn a_path_pattern_keeps_its_path_icon_in_history() {
-        use solidcraft_engine::doc::{FeatureKind, PatternKind};
+        use forma_engine::doc::{FeatureKind, PatternKind};
         let feature = FeatureKind::Pattern {
             faces: Vec::new(),
             faces_body: None,
@@ -2592,7 +2590,7 @@ mod tests {
             join: false,
             blend_copies_together: false,
             pattern: PatternKind::Path {
-                path_sketch: solidcraft_engine::doc::SketchId(0),
+                path_sketch: forma_engine::doc::SketchId(0),
                 path: Vec::new(),
                 path_body: None,
                 path_edges: Vec::new(),
@@ -2610,7 +2608,7 @@ mod tests {
                 straight_spacing: false,
             },
         };
-        assert_eq!(super::icon_of(&feature), solidcraft_engine_app::find_command("solid.pattern.path").unwrap().icon);
+        assert_eq!(super::icon_of(&feature), forma_engine_app::find_command("solid.pattern.path").unwrap().icon);
     }
 
     /// #16273: a cut Extrude has its own History icon, so it no longer reads as a join; a new
@@ -2625,7 +2623,7 @@ mod tests {
             h.app.run("solid.extrude", json!({"sketch": "Base", "distance": distance, "operation": operation, "name": name})).unwrap();
         }
         let feature = |name: &str| h.app.session.doc.find_feature(name).unwrap();
-        let extrude = solidcraft_engine_app::find_command("solid.extrude").unwrap().icon;
+        let extrude = forma_engine_app::find_command("solid.extrude").unwrap().icon;
         assert_eq!(["Pad", "Boss", "Keep"].map(|name| super::icon_of(&feature(name).kind)), [extrude; 3]);
         // The History bar reads the same icon for the row it draws.
         assert_eq!(super::bar_feature(feature("Pocket")).2, "extrude_cut");
@@ -2635,22 +2633,22 @@ mod tests {
     #[test]
     fn capture_position_history_icon_and_tooltip_translate() {
         crate::i18n::install();
-        use solidcraft_engine::doc::FeatureKind;
+        use forma_engine::doc::FeatureKind;
         let feature = FeatureKind::CapturePosition { moves: Vec::new(), joints: Vec::new() };
-        let cmd = solidcraft_engine_app::find_command("component.capture_position").unwrap();
+        let cmd = forma_engine_app::find_command("component.capture_position").unwrap();
         let icon = super::icon_of(&feature);
         assert_eq!(icon, "capture");
         assert_eq!(icon, cmd.icon);
         assert!(!crate::icon_svg::resolve(icon).placeholder);
 
-        let _en = solidcraft_ui_text::scope("en");
+        let _en = forma_ui_text::scope("en");
         let en_tip = super::feature_tooltip("CapturePosition1", "CapturePositionFeature", None, false, None, None);
         assert!(en_tip.head.contains("Capture Position"), "en head: {:?}", en_tip.head);
         assert!(!en_tip.head.contains("CapturePositionFeature"), "en head: {:?}", en_tip.head);
 
-        let _ja = solidcraft_ui_text::scope("ja");
+        let _ja = forma_ui_text::scope("ja");
         let ja_tip = super::feature_tooltip("CapturePosition1", "CapturePositionFeature", None, false, None, None);
-        let ja_expected = solidcraft_ui_text::Locale::for_language("ja").text("cmd.component_capture_position");
+        let ja_expected = forma_ui_text::Locale::for_language("ja").text("cmd.component_capture_position");
         assert!(ja_tip.head.contains(ja_expected), "ja head: {:?}, expected: {ja_expected}", ja_tip.head);
     }
 
@@ -2693,19 +2691,19 @@ mod tests {
         let play = |h: &Harness| {
             crate::context_menu::items(&h.app, &folder).into_iter().find(|i| i.id == "ui.historyTransport" && i.icon == "timeline_play")
         };
-        assert_eq!(play(&h).map(|i| i.label).as_deref(), Some(solidcraft_ui_text::tr_by_id("ui.history_play_from_start")));
+        assert_eq!(play(&h).map(|i| i.label).as_deref(), Some(forma_ui_text::tr_by_id("ui.history_play_from_start")));
         // The bar's controls menu follows a separator.
         let items = crate::context_menu::items(&h.app, &folder);
         assert!(items.iter().any(|i| i.is_sep()) && items.iter().any(|i| i.id == "ui.historyPlayButton"));
         // A right-click on the folder opens the menu; Go to beginning rolls to the start.
-        h.step(&json!({"click": {"browser": solidcraft_ui_text::tr_by_id("ui.history_title")}, "button": "right"})).unwrap();
+        h.step(&json!({"click": {"browser": forma_ui_text::tr_by_id("ui.history_title")}, "button": "right"})).unwrap();
         assert_eq!(h.app.menu.target, folder);
-        h.call("ui.menuPick", json!({"item": solidcraft_ui_text::tr_by_id("ui.history_first")}));
+        h.call("ui.menuPick", json!({"item": forma_ui_text::tr_by_id("ui.history_first")}));
         h.frames(4);
         assert_eq!(h.app.session.doc.marker, Some(0));
         assert_eq!(enabled(&h), state([("first", false), ("back", false), ("play", true), ("forward", true), ("last", true)]));
         // One step forward leaves every control something to do.
-        let forward = crate::context_menu::items(&h.app, &folder).into_iter().find(|i| i.label == solidcraft_ui_text::tr_by_id("ui.history_forward"));
+        let forward = crate::context_menu::items(&h.app, &folder).into_iter().find(|i| i.label == forma_ui_text::tr_by_id("ui.history_forward"));
         crate::context_menu::run_item(&mut h.app, &forward.unwrap(), egui::Pos2::ZERO);
         h.frames(4);
         assert_eq!(h.app.session.doc.marker, Some(1));
@@ -2722,7 +2720,7 @@ mod tests {
         h.app.ui.tab = "INSPECT".into();
         h.frames(3);
         assert!(crate::scenario::handle_at("history:play").is_some(), "Play sits in the History controls by default");
-        let command = solidcraft_engine_app::find_command("timeline.play").unwrap();
+        let command = forma_engine_app::find_command("timeline.play").unwrap();
         let info = crate::render_workspace::interactive_command_info(&h.app, command);
         assert!(info.enabled);
         assert_eq!((info.label, info.icon), ("Play History", "timeline_play"));
@@ -2864,17 +2862,13 @@ mod tests {
     fn playback_at_the_end_starts_over_from_the_first_feature() {
         let mut h = two_boxes(false);
         assert_eq!(h.app.session.doc.marker, None);
-        assert_eq!(super::play_labels(&h.app).play, solidcraft_ui_text::tr_by_id("ui.history_play_from_start"));
+        assert_eq!(super::play_labels(&h.app).play, forma_ui_text::tr_by_id("ui.history_play_from_start"));
         h.app.start("timeline.play");
         h.frames(2);
         assert_eq!(h.app.session.doc.marker, Some(0), "back to the start first");
         assert_eq!(h.app.session.model.state().bodies.len(), 0);
         assert!(h.app.timeline_playback.is_some());
-        assert_eq!(
-            super::play_labels(&h.app).play,
-            solidcraft_ui_text::tr_by_id("cmd.timeline_play"),
-            "away from the end, Play is Play History again"
-        );
+        assert_eq!(super::play_labels(&h.app).play, forma_ui_text::tr_by_id("cmd.timeline_play"), "away from the end, Play is Play History again");
         h.frames(10);
         assert_eq!(h.app.session.doc.marker, Some(0), "leave time to see the start");
         h.frames(40);
@@ -2958,14 +2952,14 @@ mod tests {
             right_click(&mut h, "history:back");
             assert!(h.app.viewport.context_menu.is_some() && h.app.menu.target == Target::HistoryControls, "{dock} {width}");
             let items = crate::context_menu::items(&h.app, &Target::HistoryControls);
-            assert_eq!(items[0].label, solidcraft_ui_text::tr_by_id("ui.history_play_button_hide"));
+            assert_eq!(items[0].label, forma_ui_text::tr_by_id("ui.history_play_button_hide"));
             crate::context_menu::run_item(&mut h.app, &items[0], egui::Pos2::ZERO);
             assert!(!h.app.preferences.history_play_button);
             h.frames(2);
             assert!(crate::scenario::handle_at("history:play").is_none(), "the four controls again; {dock} {width}");
 
             let items = crate::context_menu::items(&h.app, &Target::HistoryControls);
-            assert_eq!(items[0].label, solidcraft_ui_text::tr_by_id("ui.history_play_button_show"));
+            assert_eq!(items[0].label, forma_ui_text::tr_by_id("ui.history_play_button_show"));
             crate::context_menu::run_item(&mut h.app, &items[0], egui::Pos2::ZERO);
             h.frames(2);
             assert!(crate::scenario::handle_at("history:play").is_some(), "and Play back; {dock} {width}");
@@ -3064,7 +3058,7 @@ mod tests {
         assert!(h.app.shell.history.unwrap().contains(last), "the last chip scrolled into view: {last:?}");
         h.step(&json!({"click": {"handle": "timeline:S199"}})).unwrap();
         h.frames(2);
-        assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Feature { id: found }], "the drawn chip is the one clicked");
+        assert_eq!(h.app.session.selection, [forma_engine::Sel::Feature { id: found }], "the drawn chip is the one clicked");
 
         // Scrolled to the end, the chips out of view on the left still hold their slots.
         let target = crate::scenario::handle_at("timeline:S180").unwrap();
@@ -3578,8 +3572,8 @@ mod tests {
         assert_eq!(h.call("ui.prefs", json!({}))["result"]["history_steps_component"], true, "a second click turns it on again");
         for locale in ["ar", "de", "he", "ja", "ko", "vi", "zh"] {
             for id in ["prefs.history_steps_component", "prefs.history_steps_component_note"] {
-                let text = solidcraft_ui_text::Locale::for_language(locale).text(id);
-                assert_ne!(text, solidcraft_ui_text::Locale::for_language("en").text(id), "{locale} translates {id}");
+                let text = forma_ui_text::Locale::for_language(locale).text(id);
+                assert_ne!(text, forma_ui_text::Locale::for_language("en").text(id), "{locale} translates {id}");
             }
         }
     }
@@ -3610,7 +3604,7 @@ mod tests {
             crate::context_menu::run_item(&mut h.app, &item, egui::pos2(0.0, 0.0));
             h.frames(30);
             let last = h.app.session.doc.find_feature("Last").unwrap().id;
-            assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Feature { id: last }], "left={left}");
+            assert_eq!(h.app.session.selection, [forma_engine::Sel::Feature { id: last }], "left={left}");
             assert!(shown(&h), "left={left}: Find in Timeline scrolled the found feature into the timeline");
             assert!(h.app.tree.timeline_reveal.is_none(), "left={left}: the request is done once drawn");
         }
@@ -3656,11 +3650,11 @@ mod tests {
         h.app.run("select.set", json!({"items": [{"type": "sketch_point", "id": point}]})).unwrap();
         crate::timeline::follow_view_pick(&mut h.app);
         assert_eq!(crate::timeline::from_view(&h.app), [None, Some(sketch)], "a point picked in the open sketch lights it");
-        h.app.session.selection = vec![solidcraft_engine::Sel::SketchCurve { id: "x".into(), sketch: None }];
+        h.app.session.selection = vec![forma_engine::Sel::SketchCurve { id: "x".into(), sketch: None }];
         crate::timeline::follow_view_pick(&mut h.app);
         assert_eq!(crate::timeline::picked_feature(&h.app), Some(sketch), "a curve picked in the open sketch lights it");
         h.app.run("sketch.finish", json!({})).unwrap();
-        h.app.session.selection = vec![solidcraft_engine::Sel::SketchPoint { id: "x".into() }];
+        h.app.session.selection = vec![forma_engine::Sel::SketchPoint { id: "x".into() }];
         assert_eq!(crate::timeline::picked_feature(&h.app), None, "with no sketch open, a bare point lights nothing");
 
         // A point picked in the last sketch of the timeline stays picked after Finish Sketch (a
@@ -3705,8 +3699,8 @@ mod tests {
 
             let state = crate::open_meshing::session_world(&h.app.session);
             let body = state.bodies.first().unwrap();
-            let names = solidcraft_engine::doc::naming::face_names(body);
-            let index = names.iter().position(|name| solidcraft_engine::doc::persistent_name::made_by(name) == Some(hole)).unwrap();
+            let names = forma_engine::doc::naming::face_names(body);
+            let index = names.iter().position(|name| forma_engine::doc::persistent_name::made_by(name) == Some(hole)).unwrap();
             let plate = body.name.clone();
             h.app.viewport.hover = Some(crate::viewport::Hit::Face { body: plate.clone(), index, point: cad_values::Vec3::ZERO });
             assert_eq!(crate::timeline::hovered_feature(&h.app), Some(hole), "left={left}: hovering the hole's face finds the hole");
@@ -3730,8 +3724,8 @@ mod tests {
     /// lights once they are known.
     #[test]
     fn hovering_or_picking_a_face_does_not_name_a_body_nobody_named() {
-        use solidcraft_engine::doc::naming::{face_names, face_names_ready};
-        use solidcraft_engine::doc::{ModelBody, ModelState};
+        use forma_engine::doc::naming::{face_names, face_names_ready};
+        use forma_engine::doc::{ModelBody, ModelState};
 
         let mut h = Harness::new();
         h.app.run("solid.box", json!({"length": 20, "width": 20, "height": 10, "name": "Block", "body_name": "Plate"})).unwrap();
@@ -3741,7 +3735,7 @@ mod tests {
             .unwrap();
         let world = crate::open_meshing::session_world(&h.app.session);
         let named = world.bodies.first().unwrap();
-        let index = face_names(named).iter().position(|name| solidcraft_engine::doc::persistent_name::made_by(name) == Some(hole)).unwrap();
+        let index = face_names(named).iter().position(|name| forma_engine::doc::persistent_name::made_by(name) == Some(hole)).unwrap();
 
         // The same shape with nothing worked out: a body whose names nobody has asked for.
         let cold = ModelBody::new(named.name.clone(), named.body.clone(), named.feature);
@@ -3772,7 +3766,7 @@ mod tests {
     /// creator, without the pointer moving or a pick.
     #[test]
     fn a_hovered_face_moves_the_light_to_its_creator_once_the_names_are_known() {
-        use solidcraft_engine::doc::naming::{face_names, face_names_ready};
+        use forma_engine::doc::naming::{face_names, face_names_ready};
         let plate = || {
             let mut h = Harness::new();
             h.app.run("solid.box", json!({"length": 20, "width": 20, "height": 10, "name": "Block", "body_name": "Plate"})).unwrap();
@@ -3789,10 +3783,8 @@ mod tests {
         // The hole's face, found on a second plate, so nobody asks the first one for its names.
         let (twin, made) = plate();
         let twin = crate::open_meshing::session_world(&twin.app.session);
-        let index = face_names(twin.body("Plate").unwrap())
-            .iter()
-            .position(|name| solidcraft_engine::doc::persistent_name::made_by(name) == Some(made))
-            .unwrap();
+        let index =
+            face_names(twin.body("Plate").unwrap()).iter().position(|name| forma_engine::doc::persistent_name::made_by(name) == Some(made)).unwrap();
 
         let (mut h, hole) = plate();
         super::finish_naming();
@@ -3810,7 +3802,7 @@ mod tests {
 
     #[test]
     fn an_imported_mesh_lights_its_import_feature_in_history() {
-        use solidcraft_engine::doc::{Document, MeshData};
+        use forma_engine::doc::{Document, MeshData};
 
         let mut doc = Document::default();
         let mesh = MeshData {
@@ -3822,13 +3814,13 @@ mod tests {
             fan_diagonals: Default::default(),
         };
         let imported = doc.add_feature(FeatureKind::MeshImport { file: "scan.stl".into(), meshes: vec![mesh] }, Some("Import Scan")).unwrap();
-        let mut app = crate::SolveApp::new(solidcraft_engine::Session::new(doc), crate::Services::default());
+        let mut app = crate::SolveApp::new(forma_engine::Session::new(doc), crate::Services::default());
         let world = crate::open_meshing::session_world(&app.session);
         let body = world.bodies.first().unwrap().name.clone();
         let point = cad_values::Vec3::new(0.25, 0.25, 0.0);
         app.viewport.hover = Some(crate::viewport::Hit::Face { body: body.clone(), index: 0, point });
         assert_eq!(super::hovered_feature(&app), Some(imported));
-        app.session.selection = vec![solidcraft_engine::Sel::Face { body, index: 0, point }];
+        app.session.selection = vec![forma_engine::Sel::Face { body, index: 0, point }];
         assert_eq!(super::picked_feature(&app), Some(imported));
     }
 
@@ -4389,7 +4381,7 @@ mod tests {
     #[test]
     fn find_from_a_feature_menu_takes_every_selected_feature() {
         use crate::context_menu::{Target, items, run_item};
-        use solidcraft_engine::Sel;
+        use forma_engine::Sel;
         let (mut h, second, _, sketch) = boxes_fillet_and_sketch();
         let first = ids(&h, &["First"])[0];
         select_features(&mut h, &[first, second, sketch]);
@@ -4429,7 +4421,7 @@ mod tests {
     fn find_from_a_feature_menu_survives_ids_that_name_no_feature() {
         use crate::context_menu::run_item;
         use crate::ui_kit::Item;
-        use solidcraft_engine::Sel;
+        use forma_engine::Sel;
         let (mut h, second, _, sketch) = boxes_fillet_and_sketch();
         let first = ids(&h, &["First"])[0];
         for history_in_browser in [false, true] {
@@ -4718,14 +4710,13 @@ mod tests {
     fn history_strip_body_accents_the_last_done_chip_and_marker() {
         let mut h = two_boxes(false);
         h.app.ui.tab = "SURFACE".into();
-        let t = solidcraft_theme::Tokens::get();
+        let t = forma_theme::Tokens::get();
         let accent = crate::workspace::tab_accent(&t, "SURFACE");
         for marker_position in [None, Some(1), Some(0)] {
             h.app.session.doc_mut().marker = marker_position;
             let marker_index = marker_position.unwrap_or(2);
             for selected in [None, Some(0), Some(1)] {
-                h.app.session.selection =
-                    selected.map(|i| solidcraft_engine::Sel::Feature { id: h.app.session.doc.features[i].id }).into_iter().collect();
+                h.app.session.selection = selected.map(|i| forma_engine::Sel::Feature { id: h.app.session.doc.features[i].id }).into_iter().collect();
                 let ctx = crate::fonts::test_context();
                 let mut out = ctx.run_ui(egui::RawInput::default(), |ui| super::panel_inline(&mut h.app, ui));
                 out.textures_delta.clear();
@@ -5270,7 +5261,7 @@ mod tests {
         h.app.run("sketch.finish", json!({})).unwrap();
         h.app.run("solid.extrude", json!({"sketch": "Plan", "distance": 5, "operation": "new", "name": "Pad"})).unwrap();
         h.frames(2);
-        type Edit = fn(&mut Vec<solidcraft_engine::doc::Feature>);
+        type Edit = fn(&mut Vec<forma_engine::doc::Feature>);
         // Each edit, and whether the revision is counted up after it as a command does.
         let edits: [(&str, Edit, bool); 10] = [
             ("a rename", |f| f[1].name = "Renamed".to_string(), true),
@@ -5462,11 +5453,11 @@ mod tests {
             features.iter().all(|f| seen.insert(f.0))
         };
         // Each feature's result as the strip found it before: the first of its id in a table.
-        let table = |model: &solidcraft_engine::doc::Model, id: u64| {
+        let table = |model: &forma_engine::doc::Model, id: u64| {
             let index = result_index(&model.results);
             index.get(&id).and_then(|k| model.results.get(*k).filter(|r| r.id == id).or_else(|| model.result(id))).map(|r| r as *const _)
         };
-        let compare = |model: &solidcraft_engine::doc::Model, features: &[super::BarFeature], in_place: bool, what: &str| {
+        let compare = |model: &forma_engine::doc::Model, features: &[super::BarFeature], in_place: bool, what: &str| {
             let found = BarResults::of(features, unique(features), &model.results);
             assert_eq!(matches!(found, BarResults::InPlace), in_place, "{what}");
             for (at, feature) in features.iter().enumerate() {
@@ -5545,7 +5536,7 @@ mod tests {
 
     #[test]
     fn has_warning_says_what_warning_text_would() {
-        use solidcraft_engine::doc::kernel::{ImportIssue, ImportReport, IssueKind};
+        use forma_engine::doc::kernel::{ImportIssue, ImportReport, IssueKind};
         let h = two_boxes(false);
         let plain = h.app.session.model.results[0].clone();
         let issue = ImportIssue {
@@ -5774,7 +5765,7 @@ mod tests {
                 h.app.session.doc_mut().body_components.insert("BoxB".into(), a);
             });
             let mut parked = None;
-            let other = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+            let other = forma_engine::Session::new((*h.app.session.doc).clone());
             check(&mut h, b, "another tab's design", true, |h| parked = Some(std::mem::replace(&mut h.app.session, other)));
             check(&mut h, b, "back to the first tab", true, |h| h.app.session = parked.take().expect("the first tab"));
         }
@@ -5785,7 +5776,7 @@ mod tests {
         use crate::context_menu::{Target, items, run_item};
 
         let mut h = Harness::new();
-        let _lang = solidcraft_ui_text::scope("en");
+        let _lang = forma_ui_text::scope("en");
         h.app.home.open = false;
         h.app.run("solid.box", json!({"length": 30, "width": 30, "height": 20, "corner": [0, 0, 0], "body_name": "Block"})).unwrap();
         let box_id = h.app.session.doc.features[0].id;

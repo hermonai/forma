@@ -10,11 +10,11 @@
 
 use std::collections::BTreeMap;
 
+use forma_geom::prelude::*;
+use forma_kernel as kernel;
+use forma_kernel::api::{Loop2, Plane, Seg2, Vec2, Vec3};
+use forma_sketch::Sketch;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel as kernel;
-use solidcraft_kernel::api::{Loop2, Plane, Seg2, Vec2, Vec3};
-use solidcraft_sketch::Sketch;
 
 use super::{ModelState, SolvedSketch};
 use crate::config::ExactSketchCurves;
@@ -684,7 +684,7 @@ pub fn loft_handles(doc: &Document, st: &ModelState, kind: &FeatureKind, compone
             for sec in sections {
                 let ss = super::require_sketch(doc, st, sec.sketch.0, "sketch")?;
                 let ss = super::sketch_in_feature_frame(doc, ss, component)?;
-                let regions = solidcraft_sketch::merge_regions(&super::select_profiles(&ss, &sec.profiles)?);
+                let regions = forma_sketch::merge_regions(&super::select_profiles(&ss, &sec.profiles)?);
                 let [r] = &regions[..] else { return Err(DocError::Invalid("each loft section must be one profile".into())) };
                 holes |= !r.holes.is_empty();
                 let segs = r.outer.segs.clone();

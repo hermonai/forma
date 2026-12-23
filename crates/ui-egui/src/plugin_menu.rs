@@ -24,9 +24,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use forma_engine::Sel;
+use forma_engine::plugin::conditions::{FieldConditions, InputConditions, validate_conditions, visible_values};
 use serde_json::{Map, Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::plugin::conditions::{FieldConditions, InputConditions, validate_conditions, visible_values};
 
 use crate::selection::{Accept, SelInput};
 
@@ -75,7 +75,7 @@ pub(crate) struct State {
     /// The runs waiting in the control queue: each one's request serial and the session it is for.
     pending: Vec<(u64, u64)>,
     /// Trusted folder consent keyed by an internal request serial, never by JSON arguments.
-    folder_consents: std::collections::BTreeMap<u64, solidcraft_engine::plugin::folders::DialogFolders>,
+    folder_consents: std::collections::BTreeMap<u64, forma_engine::plugin::folders::DialogFolders>,
     panel_pick: Option<PanelPick>,
     panel_runs: Vec<PanelRun>,
     /// The dialog the viewport previews this pass, found before the dialogs are taken out of
@@ -89,7 +89,7 @@ struct PanelRun {
     serial: u64,
     session: u64,
     reply: std::sync::mpsc::Receiver<Value>,
-    source_guard: Option<solidcraft_engine::schema::plugin::FormGuard>,
+    source_guard: Option<forma_engine::schema::plugin::FormGuard>,
     /// A successful reply held until its design is in front again.
     received: Option<Value>,
 }
@@ -107,22 +107,16 @@ pub(crate) use crate::plugins::Plugin as Listed;
 struct PanelPick {
     id: u64,
     session: u64,
-    document: Arc<solidcraft_engine::doc::Document>,
+    document: Arc<forma_engine::doc::Document>,
     plugin: String,
     approval: String,
     entry: String,
-    event: solidcraft_engine::plugin::ui::UiEvent,
+    event: forma_engine::plugin::ui::UiEvent,
     previous: Option<Sel>,
 }
 
 /// Panels use the same single-target selection control and viewport picker as entry forms.
-pub(crate) fn start_panel_picking(
-    app: &mut SolveApp,
-    plugin: String,
-    approval: String,
-    entry: String,
-    event: solidcraft_engine::plugin::ui::UiEvent,
-) {
+pub(crate) fn start_panel_picking(app: &mut SolveApp, plugin: String, approval: String, entry: String, event: forma_engine::plugin::ui::UiEvent) {
     if app.tool.is_some() || app.dialog.as_ref().is_some_and(|dialog| !matches!(dialog.kind, crate::dialogs::Kind::PluginPick { .. })) {
         return;
     }
@@ -190,7 +184,7 @@ pub(crate) struct Field {
     /// Actual folder interaction, separate from stored values protected as edits.
     folder_chosen: bool,
     controls: Option<Map<String, Value>>,
-    hook: Option<solidcraft_engine::plugin::dialog::FieldPatch>,
+    hook: Option<forma_engine::plugin::dialog::FieldPatch>,
     hook_baseline: Option<Input>,
     pub(crate) layout: Layout,
     /// A length field's design units per millimetre, as the dialog last drew it: a length typed
@@ -317,7 +311,7 @@ pub(crate) enum Problem {
 /// dialog does not draw (the entry is then run from the agent or the CLI).
 pub(crate) fn form(schema: &Value) -> Option<Vec<(Field, Input)>> {
     validate_conditions(schema).ok()?;
-    solidcraft_engine::plugin::directory_read_fields(schema).ok()?;
+    forma_engine::plugin::directory_read_fields(schema).ok()?;
     let conditions = InputConditions::parse(schema).ok()?;
     let schema = schema.as_object()?;
     if schema.get("type").is_some_and(|t| t != "object") || ["$ref", "oneOf", "anyOf", "allOf", "if", "not"].iter().any(|k| schema.contains_key(*k)) {
@@ -481,14 +475,14 @@ fn field(key: &str, property: &Value, required: bool) -> Option<(Field, Input)> 
                     .map(|option| option.get(key).and_then(Value::as_str).map(str::to_owned))
                     .collect()
             };
-            swatches = named(solidcraft_engine::plugin::swatches::KEY);
-            pictures = named(solidcraft_engine::plugin::swatches::IMAGE_KEY);
+            swatches = named(forma_engine::plugin::swatches::KEY);
+            pictures = named(forma_engine::plugin::swatches::IMAGE_KEY);
             pictured = p
                 .get("oneOf")
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-                .any(|option| option.get(solidcraft_engine::plugin::swatches::IMAGE_KEY).is_some());
+                .any(|option| option.get(forma_engine::plugin::swatches::IMAGE_KEY).is_some());
             let chosen = default.and_then(Value::as_str).and_then(|d| values.iter().position(|o| o == d));
             (Kind::Choice { values, titles }, Input::Choice(chosen))
         }
@@ -671,8 +665,8 @@ fn choices(p: &Map<String, Value>) -> Option<(Vec<String>, Vec<String>, Vec<Stri
                             | "description"
                             | "x-solidcraft-when"
                             | crate::plugin_images::KEY
-                            | solidcraft_engine::plugin::swatches::KEY
-                            | solidcraft_engine::plugin::swatches::IMAGE_KEY
+                            | forma_engine::plugin::swatches::KEY
+                            | forma_engine::plugin::swatches::IMAGE_KEY
                     )
                 }) {
                     return None;
@@ -705,7 +699,7 @@ fn listed_choices(field: &Field) -> Vec<(String, String)> {
         .into_iter()
         .flatten()
         .filter_map(|choice| {
-            let value = solidcraft_engine::plugin::dialog::choice_value(choice).as_str()?;
+            let value = forma_engine::plugin::dialog::choice_value(choice).as_str()?;
             let title = choice.get("title").and_then(Value::as_str).unwrap_or(value);
             Some((value.to_owned(), title.to_owned()))
         })
@@ -965,7 +959,7 @@ fn within(kind: &Kind, value: &Value) -> bool {
 /// A plugin command or importer's icon, on its ribbon button, menu rows and dialog's header: the image
 /// its schema names with `x-solidcraft-icon` when the package has it and it passed the icon check
 /// (`plugin_images`), else the generic plugin icon.
-pub(crate) fn command_icon<'a>(plugin: &'a Listed, entry: &solidcraft_engine::plugin::Entry) -> &'a str {
+pub(crate) fn command_icon<'a>(plugin: &'a Listed, entry: &forma_engine::plugin::Entry) -> &'a str {
     entry
         .input_schema
         .get(crate::plugin_images::KEY)
@@ -976,7 +970,7 @@ pub(crate) fn command_icon<'a>(plugin: &'a Listed, entry: &solidcraft_engine::pl
 
 /// A plugin command's title: its schema title, its declared label or slot name, then the
 /// existing plugin or entry name fallback. The entry id still identifies the command.
-pub(crate) fn command_title(plugin: &Listed, entry: &solidcraft_engine::plugin::Entry) -> String {
+pub(crate) fn command_title(plugin: &Listed, entry: &forma_engine::plugin::Entry) -> String {
     schema_text(entry, "title")
         .map(str::to_owned)
         .or_else(|| slot_label_or_name(entry, "menu"))
@@ -987,7 +981,7 @@ pub(crate) fn command_title(plugin: &Listed, entry: &solidcraft_engine::plugin::
 // Standalone ribbon buttons retain their existing label and hover-name fallback, with the
 // schema's title before the bare entry id (#29501), so a button never shows a raw id when its
 // entry has a title.
-fn standalone_ribbon_title(plugin: &Listed, entry: &solidcraft_engine::plugin::Entry) -> String {
+fn standalone_ribbon_title(plugin: &Listed, entry: &forma_engine::plugin::Entry) -> String {
     match slot_name(entry, "menu") {
         Some(name) => name,
         None if plugin.entries.len() == 1 => plugin.name.clone(),
@@ -995,7 +989,7 @@ fn standalone_ribbon_title(plugin: &Listed, entry: &solidcraft_engine::plugin::E
     }
 }
 
-fn schema_text<'a>(entry: &'a solidcraft_engine::plugin::Entry, key: &str) -> Option<&'a str> {
+fn schema_text<'a>(entry: &'a forma_engine::plugin::Entry, key: &str) -> Option<&'a str> {
     entry.input_schema.get(key).and_then(Value::as_str).map(str::trim).filter(|text| !text.is_empty())
 }
 
@@ -1006,7 +1000,7 @@ fn command_description<'a>(plugin: &'a Listed, name: &str) -> Option<&'a str> {
 }
 
 /// The name of the entry's first slot of `kind` (`menu` or `ribbon`).
-fn slot_name(entry: &solidcraft_engine::plugin::Entry, kind: &str) -> Option<String> {
+fn slot_name(entry: &forma_engine::plugin::Entry, kind: &str) -> Option<String> {
     entry
         .slots
         .iter()
@@ -1015,13 +1009,13 @@ fn slot_name(entry: &solidcraft_engine::plugin::Entry, kind: &str) -> Option<Str
         .and_then(|slot| slot["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).map(str::to_owned))
 }
 
-fn slot_label_or_name(entry: &solidcraft_engine::plugin::Entry, kind: &str) -> Option<String> {
+fn slot_label_or_name(entry: &forma_engine::plugin::Entry, kind: &str) -> Option<String> {
     for slot in &entry.slots {
         match slot {
-            solidcraft_engine::plugin::UiSlot::Ribbon { label: Some(l), .. } if kind == "ribbon" && !l.trim().is_empty() => {
+            forma_engine::plugin::UiSlot::Ribbon { label: Some(l), .. } if kind == "ribbon" && !l.trim().is_empty() => {
                 return Some(l.trim().to_owned());
             }
-            solidcraft_engine::plugin::UiSlot::Menu { label: Some(l), .. } if kind == "menu" && !l.trim().is_empty() => {
+            forma_engine::plugin::UiSlot::Menu { label: Some(l), .. } if kind == "menu" && !l.trim().is_empty() => {
                 return Some(l.trim().to_owned());
             }
             _ => {}
@@ -1038,12 +1032,12 @@ fn slot_label_or_name(entry: &solidcraft_engine::plugin::Entry, kind: &str) -> O
 /// Existing declarations without an explicit `model_group` setting retain prior
 /// inclusion behavior (they continue to appear in the Model tab Plugins group).
 /// An explicit `model_group: false` (on the entry or its ribbon slot) opts out.
-pub(crate) fn entry_shows_in_model_group(entry: &solidcraft_engine::plugin::Entry) -> bool {
+pub(crate) fn entry_shows_in_model_group(entry: &forma_engine::plugin::Entry) -> bool {
     if let Some(explicit) = entry.model_group {
         return explicit;
     }
     for slot in &entry.slots {
-        if let solidcraft_engine::plugin::UiSlot::Ribbon { model_group: Some(explicit), .. } = slot {
+        if let forma_engine::plugin::UiSlot::Ribbon { model_group: Some(explicit), .. } = slot {
             return *explicit;
         }
     }
@@ -1054,7 +1048,7 @@ pub(crate) fn entry_shows_in_model_group(entry: &solidcraft_engine::plugin::Entr
 /// docked panel of the plugin runs (a panel helper) stays out, unless it also declares a `menu` or
 /// `ribbon` slot (#22060). An entry that declares `"host_ui": false` (#30268) always stays out (the
 /// manifest allows it no slots). Either remains a `<plugin>.<entry>` command for panels, scripts and MCP.
-fn listed_in_menus(plugin: &Listed, entry: &solidcraft_engine::plugin::Entry) -> bool {
+fn listed_in_menus(plugin: &Listed, entry: &forma_engine::plugin::Entry) -> bool {
     entry.host_ui != Some(false)
         && (!plugin.panel_entries.contains(&entry.name) || slot_name(entry, "menu").is_some() || slot_name(entry, "ribbon").is_some())
 }
@@ -1083,7 +1077,7 @@ pub(crate) struct RibbonButton {
 
 /// A saved individual pin always keeps the entry accessible as its own button. Toolbar layouts
 /// store namespaced command ids; accept the Model Plugins button id too.
-fn individually_pinned(app: &SolveApp, plugin: &Listed, entry: &solidcraft_engine::plugin::Entry) -> bool {
+fn individually_pinned(app: &SolveApp, plugin: &Listed, entry: &forma_engine::plugin::Entry) -> bool {
     let command = format!("{}.{}", plugin.id, entry.name);
     let button = format!("{RIBBON_PREFIX}{}:{}", plugin.id, entry.name);
     app.toolbar_custom.panels.values().any(|ids| ids.iter().any(|id| *id == command || *id == button))
@@ -1140,7 +1134,7 @@ pub(crate) fn ribbon_buttons(app: &SolveApp) -> Vec<RibbonButton> {
 }
 
 /// Resolve a group id against the current inventory, so removed or disabled plugins cannot open.
-fn ribbon_group<'a>(app: &'a SolveApp, id: &str) -> Option<(usize, &'a solidcraft_engine::plugin::RibbonGroup)> {
+fn ribbon_group<'a>(app: &'a SolveApp, id: &str) -> Option<(usize, &'a forma_engine::plugin::RibbonGroup)> {
     let (plugin, index) = id.strip_prefix(RIBBON_GROUP_PREFIX)?.split_once(':')?;
     let index = index.parse::<usize>().ok()?;
     let (p, plugin) = app.plugin_menu.listed.iter().enumerate().find(|(_, p)| p.id == plugin && shown(app, p))?;
@@ -1178,11 +1172,11 @@ fn ribbon_group_rows(app: &SolveApp, id: &str) -> Vec<crate::ui_kit::Item> {
 /// A group's rows in declared order, `row` making each entry's (None leaves the entry out). A
 /// declared separator is drawn only between two rows that are shown, so leaving entries out never
 /// leaves a line first, last or doubled.
-fn group_rows(group: &solidcraft_engine::plugin::RibbonGroup, row: impl Fn(&String) -> Option<crate::ui_kit::Item>) -> Vec<crate::ui_kit::Item> {
+fn group_rows(group: &forma_engine::plugin::RibbonGroup, row: impl Fn(&String) -> Option<crate::ui_kit::Item>) -> Vec<crate::ui_kit::Item> {
     let mut rows: Vec<crate::ui_kit::Item> = Vec::new();
     let mut separate = false;
     for name in &group.entries {
-        if name == solidcraft_engine::plugin::RibbonGroup::SEPARATOR {
+        if name == forma_engine::plugin::RibbonGroup::SEPARATOR {
             separate = !rows.is_empty();
         } else if let Some(item) = row(name) {
             if std::mem::take(&mut separate) {
@@ -1277,7 +1271,7 @@ pub(crate) fn rows(app: &SolveApp) -> Vec<crate::ui_kit::Item> {
         }
     }
     for (p, plugin) in app.plugin_menu.listed.iter().enumerate().filter(|(_, p)| shown(app, p) && !p.entries.is_empty()) {
-        let row = |e: usize, entry: &solidcraft_engine::plugin::Entry| {
+        let row = |e: usize, entry: &forma_engine::plugin::Entry| {
             // Keep the menu's unillustrated rows for entries without an annotation.
             let icon = if entry.input_schema.get(crate::plugin_images::KEY).is_some() { command_icon(plugin, entry) } else { "" };
             let mut item = Item::action(&format!("entry:{p}:{e}"), &format!("{}…", command_title(plugin, entry)), icon);
@@ -1387,7 +1381,7 @@ pub(crate) fn toggle_below(app: &mut SolveApp, ctx: &egui::Context, rect: egui::
 
 /// Read the installed plugins again, as the menu shows them when it opens.
 pub(crate) fn refresh(app: &mut SolveApp) {
-    solidcraft_engine::plugin::sync_panels(&mut app.session);
+    forma_engine::plugin::sync_panels(&mut app.session);
     app.plugin_menu.listed = list(app, app.session.plugin_state.plugins_dir().as_deref());
     app.plugin_menu.loaded = true;
 }
@@ -1396,7 +1390,7 @@ pub(crate) fn refresh(app: &mut SolveApp) {
 /// Take a background discovery's plugins as the listed ones. No file is read here but the panel
 /// declarations of the plugins that have panels, and only when the installed plugins changed.
 pub(crate) fn adopt(app: &mut SolveApp, plugins: &[Listed]) {
-    solidcraft_engine::plugin::sync_panels(&mut app.session);
+    forma_engine::plugin::sync_panels(&mut app.session);
     let mut listed = plugins.to_vec();
     for plugin in &mut listed {
         plugin.disabled = !crate::plugins::enabled(app, &plugin.id);
@@ -1572,8 +1566,8 @@ pub(crate) struct EntryDialog {
     /// The selected path stays host-side. A replacement invalidates all earlier hook work.
     pub(crate) source: Option<String>,
     /// The authority of the caller that supplied the file, retained across normal UI frames.
-    pub(crate) source_scope: Option<solidcraft_engine::io::vfs::PathScope>,
-    pub(crate) file: Option<solidcraft_engine::plugin::dialog::FileFacts>,
+    pub(crate) source_scope: Option<forma_engine::io::vfs::PathScope>,
+    pub(crate) file: Option<forma_engine::plugin::dialog::FileFacts>,
     pub(crate) file_generation: u64,
     file_job: Option<FileJob>,
     file_failed: bool,
@@ -1589,7 +1583,7 @@ pub(crate) struct EntryDialog {
     pub(crate) replace_existing: bool,
     /// The design the selection fields' picks were made on. A change to it (an edit, an undo, an
     /// update) clears them: a reference into an older model never stands for another item.
-    pub(crate) picked_on: Option<Arc<solidcraft_engine::doc::Document>>,
+    pub(crate) picked_on: Option<Arc<forma_engine::doc::Document>>,
     /// While drawing a new sketch, this dialog waits for its picked faces to be checked.
     sketch_faces: Option<SketchFaces>,
     /// The picks were cleared because the design changed: the dialog says so until the next pick.
@@ -1600,7 +1594,7 @@ pub(crate) struct EntryDialog {
     /// it straight away, and this dialog is never drawn. Its reply is taken as a panel action's
     /// is: a failure goes to the status bar and the dialog closes either way.
     pub(crate) quiet: bool,
-    pub(crate) form_guard: Option<solidcraft_engine::schema::plugin::FormGuard>,
+    pub(crate) form_guard: Option<forma_engine::schema::plugin::FormGuard>,
     pub(crate) changed: bool,
     /// A stale Apply finished revalidation; only then ask the person to Apply again.
     revalidated: bool,
@@ -1621,18 +1615,18 @@ pub(crate) struct EntryDialog {
 
 struct FileJob {
     generation: u64,
-    reply: std::sync::mpsc::Receiver<Result<solidcraft_engine::plugin::ImportDialog, String>>,
+    reply: std::sync::mpsc::Receiver<Result<forma_engine::plugin::ImportDialog, String>>,
 }
 
 /// One bounded worker per dialog; generations invalidate replies before any field is touched.
-type HookReply = Result<solidcraft_engine::plugin::dialog::Update, String>;
+type HookReply = Result<forma_engine::plugin::dialog::Update, String>;
 type PendingHook = (u64, std::sync::mpsc::Receiver<HookReply>);
 
 struct HookState {
     schema: Value,
     generation: u64,
     observed: Vec<Input>,
-    document: Arc<solidcraft_engine::doc::Document>,
+    document: Arc<forma_engine::doc::Document>,
     changed_at: f64,
     submitted: Option<u64>,
     pending: Option<PendingHook>,
@@ -1663,7 +1657,7 @@ fn hook_values(fields: &[(Field, Input)]) -> Value {
     Value::Object(values)
 }
 
-fn apply_hook_reply(dialog: &mut EntryDialog, generation: u64, update: solidcraft_engine::plugin::dialog::Update) -> bool {
+fn apply_hook_reply(dialog: &mut EntryDialog, generation: u64, update: forma_engine::plugin::dialog::Update) -> bool {
     let Some(hook) = &mut dialog.hook else { return false };
     if generation != hook.generation {
         return false;
@@ -1792,17 +1786,16 @@ fn poll_hooks(app: &mut SolveApp, ctx: &egui::Context) {
         hook.submitted = Some(generation);
         hook.pending = crate::control_job::spawn(None, Default::default(), move || {
             let result = (|| {
-                let mut package =
-                    solidcraft_engine::plugin::with_installed(&session, &plugin.path, || solidcraft_engine::plugin::read_package(&plugin.path))?;
+                let mut package = forma_engine::plugin::with_installed(&session, &plugin.path, || forma_engine::plugin::read_package(&plugin.path))?;
                 if package.approval != plugin.approval {
-                    return Err(solidcraft_engine::EngineError::Other("plugin approval changed".into()));
+                    return Err(forma_engine::EngineError::Other("plugin approval changed".into()));
                 }
                 // File facts are already bound by the host's importer worker. The guest sees
                 // values only, and its patches are checked against those same constraints.
                 if let Some(declared) = package.manifest.runtime.as_mut().and_then(|r| r.entries.iter_mut().find(|e| e.name == entry)) {
                     declared.input_schema = schema;
                 }
-                solidcraft_engine::plugin::update_dialog(&session, &package, &entry, &values, &protected, false)
+                forma_engine::plugin::update_dialog(&session, &package, &entry, &values, &protected, false)
             })();
             result.map_err(|e| e.to_string())
         })
@@ -1817,11 +1810,11 @@ fn poll_hooks(app: &mut SolveApp, ctx: &egui::Context) {
 pub(crate) struct Running {
     serial: u64,
     reply: std::sync::mpsc::Receiver<Value>,
-    ticket: std::sync::Arc<solidcraft_control::Ticket>,
+    ticket: std::sync::Arc<forma_control::Ticket>,
     /// A successful reply waits here while another design tab is active.
     received: Option<Value>,
     /// The design copied by the worker at dispatch, retained with any deferred reply.
-    source_guard: Option<solidcraft_engine::schema::plugin::FormGuard>,
+    source_guard: Option<forma_engine::schema::plugin::FormGuard>,
 }
 
 /// Open the dialog of entry `e` of listed plugin `p`, as its button or menu item does. An entry
@@ -1838,7 +1831,7 @@ fn open_entry_as(app: &mut SolveApp, p: usize, e: usize, pressed: bool) {
     if !shown(app, &plugin) {
         return;
     }
-    if entry.kind == solidcraft_engine::plugin::EntryKind::Importer && entry.file_first {
+    if entry.kind == forma_engine::plugin::EntryKind::Importer && entry.file_first {
         pick_entry_file(app, &plugin, &entry.name, None);
         return;
     }
@@ -1867,10 +1860,10 @@ fn pick_entry_file(app: &mut SolveApp, plugin: &Listed, entry_name: &str, dialog
 
 /// File › Open and drops arrive here with a path. Programmatic requests bypass this UI route.
 pub(crate) fn offer_import(app: &mut SolveApp, path: &str) -> bool {
-    if !solidcraft_engine::cmd::runs_plugin_importer(&app.session, "doc.open", &json!({"path":path})) {
+    if !forma_engine::cmd::runs_plugin_importer(&app.session, "doc.open", &json!({"path":path})) {
         return false;
     }
-    let importer = match solidcraft_engine::plugin::importer_for(&app.session, path, None) {
+    let importer = match forma_engine::plugin::importer_for(&app.session, path, None) {
         Ok(Some(importer)) => importer,
         Ok(None) => return false,
         Err(error) => {
@@ -1907,7 +1900,7 @@ fn open_entry_at(app: &mut SolveApp, p: usize, e: usize, source: Option<String>,
     {
         if let Some(source) = source {
             if let Some(dialog) = app.plugin_menu.dialogs.iter_mut().find(|d| d.id == id) {
-                dialog.source_scope = solidcraft_engine::io::vfs::current_scope();
+                dialog.source_scope = forma_engine::io::vfs::current_scope();
             }
             select_file(app, id, source);
         }
@@ -1927,19 +1920,19 @@ fn open_entry_at(app: &mut SolveApp, p: usize, e: usize, source: Option<String>,
     // reply through the usual queue, undo step and checks.
     let quiet = pressed
         && source.is_none()
-        && entry.kind == solidcraft_engine::plugin::EntryKind::Command
+        && entry.kind == forma_engine::plugin::EntryKind::Command
         && !entry.dialog_hook
         && entry.input_schema.get("x-solidcraft-dialog") == Some(&Value::Bool(false))
         && fields.as_ref().is_some_and(Vec::is_empty);
-    let opens = (entry.kind == solidcraft_engine::plugin::EntryKind::Importer).then(|| entry.extensions.clone());
+    let opens = (entry.kind == forma_engine::plugin::EntryKind::Importer).then(|| entry.extensions.clone());
     let saved = if opens.is_some() { remembered(app, &plugin.id, &entry.name).cloned() } else { None };
     if let Some(saved) = &saved
         && let Some(fields) = &mut fields
     {
         refresh_with_memory(fields, Some(saved));
     }
-    let files_output = entry.output == solidcraft_engine::plugin::ExportOutput::Files;
-    let writes = (entry.kind == solidcraft_engine::plugin::EntryKind::Exporter).then(|| entry.extensions.clone());
+    let files_output = entry.output == forma_engine::plugin::ExportOutput::Files;
+    let writes = (entry.kind == forma_engine::plugin::EntryKind::Exporter).then(|| entry.extensions.clone());
     let id = app.plugin_menu.next_dialog;
     app.plugin_menu.next_dialog += 1;
     // What is selected fills the first selection field, as far as that field takes it; the
@@ -1968,7 +1961,7 @@ fn open_entry_at(app: &mut SolveApp, p: usize, e: usize, source: Option<String>,
         submit_label: entry.submit_label().map(str::to_owned),
         icon: command_icon(&plugin, entry).to_owned(),
         entry: entry.name.clone(),
-        read: entry.effect == solidcraft_engine::plugin::Effect::Read,
+        read: entry.effect == forma_engine::plugin::Effect::Read,
         job: entry.job,
         no_preview,
         font_preview: None,
@@ -1982,7 +1975,7 @@ fn open_entry_at(app: &mut SolveApp, p: usize, e: usize, source: Option<String>,
         opens,
         remember: saved.is_some(),
         source: None,
-        source_scope: solidcraft_engine::io::vfs::current_scope(),
+        source_scope: forma_engine::io::vfs::current_scope(),
         file: None,
         file_generation: 0,
         file_job: None,
@@ -2040,8 +2033,7 @@ fn open_entry_at(app: &mut SolveApp, p: usize, e: usize, source: Option<String>,
 /// Open an entry's normal form with stored parameters. Shared by ui.start, deferred guest
 /// requests and future panel row actions (#19516); no plugin code runs here.
 pub(crate) fn open_form(app: &mut SolveApp, plugin_id: &str, entry_name: &str, values: &Value) -> Result<(), String> {
-    let guard =
-        solidcraft_engine::schema::plugin::FormGuard { document_id: app.session.document_id.clone(), revision: app.session.design_revision() };
+    let guard = forma_engine::schema::plugin::FormGuard { document_id: app.session.document_id.clone(), revision: app.session.design_revision() };
     open_form_with_guard(app, plugin_id, entry_name, values, guard)
 }
 
@@ -2050,7 +2042,7 @@ fn open_form_with_guard(
     plugin_id: &str,
     entry_name: &str,
     values: &Value,
-    guard: solidcraft_engine::schema::plugin::FormGuard,
+    guard: forma_engine::schema::plugin::FormGuard,
 ) -> Result<(), String> {
     ensure_listed(app);
     let (p, e) = app
@@ -2061,16 +2053,12 @@ fn open_form_with_guard(
         .find_map(|(p, plugin)| {
             (plugin.id == plugin_id && shown(app, plugin))
                 .then(|| {
-                    plugin
-                        .entries
-                        .iter()
-                        .position(|e| e.name == entry_name && e.kind == solidcraft_engine::plugin::EntryKind::Command)
-                        .map(|e| (p, e))
+                    plugin.entries.iter().position(|e| e.name == entry_name && e.kind == forma_engine::plugin::EntryKind::Command).map(|e| (p, e))
                 })
                 .flatten()
         })
         .ok_or_else(|| tr!(app, "ui.plugin_edit_unknown").to_owned())?;
-    if serde_json::to_vec(values).map_err(|e| e.to_string())?.len() > solidcraft_engine::plugin::MAX_JSON_BYTES {
+    if serde_json::to_vec(values).map_err(|e| e.to_string())?.len() > forma_engine::plugin::MAX_JSON_BYTES {
         return Err(tr!(app, "ui.plugin_edit_unknown").into());
     }
     // An explicit edit request must never overwrite somebody's unsubmitted form.
@@ -2180,13 +2168,13 @@ fn input_value(field: &Field, input: &Input) -> Option<Value> {
     }
 }
 
-type FieldErrors = std::collections::BTreeMap<String, solidcraft_engine::schema::plugin::FormFieldError>;
+type FieldErrors = std::collections::BTreeMap<String, forma_engine::schema::plugin::FormFieldError>;
 
 #[derive(Clone)]
 struct ValidationKey {
-    doc: Arc<solidcraft_engine::doc::Document>,
-    state: Arc<solidcraft_engine::doc::ModelState>,
-    moves: std::collections::BTreeMap<u64, solidcraft_engine::doc::Mat>,
+    doc: Arc<forma_engine::doc::Document>,
+    state: Arc<forma_engine::doc::ModelState>,
+    moves: std::collections::BTreeMap<u64, forma_engine::doc::Mat>,
     values: Value,
 }
 impl ValidationKey {
@@ -2205,7 +2193,7 @@ struct Validation {
 }
 struct Checking {
     key: ValidationKey,
-    progress: Arc<solidcraft_engine::doc::progress::Progress>,
+    progress: Arc<forma_engine::doc::progress::Progress>,
     reply: std::sync::mpsc::Receiver<FieldErrors>,
 }
 impl Drop for Checking {
@@ -2252,13 +2240,13 @@ impl Validation {
         let scratch = app.session.scratch();
         let schema = schema.clone();
         let values = key.values.clone();
-        let progress = Arc::new(solidcraft_engine::doc::progress::Progress::default());
+        let progress = Arc::new(forma_engine::doc::progress::Progress::default());
         let reply = crate::control_job::spawn(Some(Default::default()), progress.clone(), move || {
             #[cfg(test)]
             if let Some(gate) = gate {
                 let _ = gate.lock().ok().and_then(|rx| rx.recv().ok());
             }
-            solidcraft_engine::plugin::form_errors(&scratch, &schema, &values)
+            forma_engine::plugin::form_errors(&scratch, &schema, &values)
         });
         match reply {
             Some(reply) => {
@@ -2271,7 +2259,7 @@ impl Validation {
     }
 }
 fn validation_failed() -> FieldErrors {
-    [("params".into(), solidcraft_engine::schema::plugin::FormFieldError::InvalidValue { reason: "validation worker stopped".into() })].into()
+    [("params".into(), forma_engine::schema::plugin::FormFieldError::InvalidValue { reason: "validation worker stopped".into() })].into()
 }
 
 impl EntryDialog {
@@ -2314,11 +2302,11 @@ impl EntryDialog {
             .into_iter()
             .map(|(key, error)| {
                 let text = match error {
-                    solidcraft_engine::schema::plugin::FormFieldError::MissingPick => tr!(app, "ui.plugin_edit_missing_pick").to_owned(),
-                    solidcraft_engine::schema::plugin::FormFieldError::InvalidValue { reason } if reason == "validation worker stopped" => {
+                    forma_engine::schema::plugin::FormFieldError::MissingPick => tr!(app, "ui.plugin_edit_missing_pick").to_owned(),
+                    forma_engine::schema::plugin::FormFieldError::InvalidValue { reason } if reason == "validation worker stopped" => {
                         tr!(app, "ui.plugin_start_failed").to_owned()
                     }
-                    solidcraft_engine::schema::plugin::FormFieldError::InvalidValue { .. } => {
+                    forma_engine::schema::plugin::FormFieldError::InvalidValue { .. } => {
                         let field = fields.iter().find(|(field, _)| field.key == key);
                         let label = field.map(|(field, _)| field.label.as_str()).unwrap_or(&key);
                         // A required text left empty is refused by its `minLength`: it still
@@ -2401,16 +2389,16 @@ fn start_file_job(app: &mut SolveApp, id: u64) {
     dialog.hook_values = Some(values.clone());
     dialog.file_failed = false;
     dialog.error = None;
-    let mut session = solidcraft_engine::Session::default();
+    let mut session = forma_engine::Session::default();
     session.plugin_state = app.session.plugin_state.clone();
     session.disabled_plugins = app.session.disabled_plugins.clone();
     session.plugin_limits = app.session.plugin_limits;
     let scope = dialog.source_scope.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     let started = std::thread::Builder::new().name("import-dialog".into()).spawn(move || {
-        let result = solidcraft_engine::io::vfs::scoped(scope, || {
+        let result = forma_engine::io::vfs::scoped(scope, || {
             session.plugin_state.refresh_stored();
-            solidcraft_engine::plugin::import_dialog(&session, &folder, &approval, &entry, &source, generation, &values)
+            forma_engine::plugin::import_dialog(&session, &folder, &approval, &entry, &source, generation, &values)
         })
         .map_err(|e| e.to_string());
         let _ = tx.send(result);
@@ -2533,7 +2521,7 @@ fn available_pick_keys(fields: &[(Field, Input)]) -> Vec<String> {
 
 /// Copy `picker`'s picks into `dialog`'s selection fields. When they changed, they date from the
 /// design `doc`.
-fn take_picks(dialog: &mut EntryDialog, picker: &crate::dialogs::Dialog, doc: &Arc<solidcraft_engine::doc::Document>) {
+fn take_picks(dialog: &mut EntryDialog, picker: &crate::dialogs::Dialog, doc: &Arc<forma_engine::doc::Document>) {
     let mut changed = false;
     for (field, value) in dialog.fields.iter_mut().flatten() {
         if let Input::Selection(picks) = value
@@ -2612,8 +2600,8 @@ fn keep_picks(app: &mut SolveApp, picker: &crate::dialogs::Dialog) {
             panel.previous = selected.clone();
             let value = selected
                 .and_then(|selected| serde_json::to_string(&selected).ok())
-                .map(solidcraft_engine::plugin::ui::UiValue::GeometryRef)
-                .unwrap_or(solidcraft_engine::plugin::ui::UiValue::None);
+                .map(forma_engine::plugin::ui::UiValue::GeometryRef)
+                .unwrap_or(forma_engine::plugin::ui::UiValue::None);
             let mut event = panel.event.clone();
             event.value = Some(value);
             let plugin = panel.plugin.clone();
@@ -2631,7 +2619,7 @@ fn keep_picks(app: &mut SolveApp, picker: &crate::dialogs::Dialog) {
 
 /// A face pick needs both its original geometry and its placement in the world.
 /// Weak identities do not keep an old model alive while a sketch is open.
-pub(crate) type SketchFaces = std::collections::BTreeMap<String, (solidcraft_kernel::WeakBodyIdentity, solidcraft_engine::doc::SharedMat)>;
+pub(crate) type SketchFaces = std::collections::BTreeMap<String, (forma_kernel::WeakBodyIdentity, forma_engine::doc::SharedMat)>;
 
 /// Only pause dialogs whose picks are all faces on this revision. Other
 /// selection kinds still follow the usual invalidation rule on a design edit.
@@ -2877,7 +2865,7 @@ impl EntryDialog {
         Ok(values)
     }
 
-    fn folder_consent(&self) -> Result<solidcraft_engine::plugin::folders::DialogFolders, String> {
+    fn folder_consent(&self) -> Result<forma_engine::plugin::folders::DialogFolders, String> {
         let mut folders = Vec::new();
         for (field, input) in self.fields.iter().flatten() {
             if field.grant_read
@@ -2887,11 +2875,11 @@ impl EntryDialog {
                 && let Input::Text(path) = input
                 && !path.is_empty()
             {
-                let folder = solidcraft_engine::plugin::folders::directory(Path::new(path)).map_err(|e| e.to_string())?;
-                folders.push(solidcraft_engine::plugin::FileGrant { name: field.key.clone(), folder, read: true, write: false });
+                let folder = forma_engine::plugin::folders::directory(Path::new(path)).map_err(|e| e.to_string())?;
+                folders.push(forma_engine::plugin::FileGrant { name: field.key.clone(), folder, read: true, write: false });
             }
         }
-        Ok(solidcraft_engine::plugin::folders::DialogFolders {
+        Ok(forma_engine::plugin::folders::DialogFolders {
             plugin: self.plugin.id.clone(),
             approval: self.plugin.approval.clone(),
             entry: self.entry.clone(),
@@ -2911,15 +2899,15 @@ fn directories_allowed(app: &SolveApp, plugin_id: &str, fields: &[(Field, Input)
             if path.is_empty() {
                 continue;
             }
-            solidcraft_engine::plugin::folders::check_directory_path(Path::new(path)).map_err(|e| e.to_string())?;
+            forma_engine::plugin::folders::check_directory_path(Path::new(path)).map_err(|e| e.to_string())?;
             if field.folder_chosen && field.enabled {
                 continue;
             }
-            let read: Vec<_> = grants.iter().filter(|g| g.read).map(|g| solidcraft_engine::plugin::FileGrant { write: false, ..g.clone() }).collect();
-            solidcraft_engine::plugin::require_folder_grant(&read, Path::new(path)).map_err(|e| e.to_string())?;
+            let read: Vec<_> = grants.iter().filter(|g| g.read).map(|g| forma_engine::plugin::FileGrant { write: false, ..g.clone() }).collect();
+            forma_engine::plugin::require_folder_grant(&read, Path::new(path)).map_err(|e| e.to_string())?;
             continue;
         }
-        if let Err(error) = solidcraft_engine::plugin::require_folder_grant(grants, Path::new(path)) {
+        if let Err(error) = forma_engine::plugin::require_folder_grant(grants, Path::new(path)) {
             return Err(error.to_string());
         }
     }
@@ -2982,7 +2970,7 @@ pub(crate) fn preview_drawn(app: &mut SolveApp, id: u64, view: Option<Value>) {
 /// Make `scratch` a dry run of plugin `id`: none of its folder or command-group grants, so a
 /// previewed run reads and writes no file and reaches nothing past the design. Its changes stay
 /// in the scratch session, which is thrown away: nothing is committed or published.
-pub(crate) fn dry_run(scratch: &mut solidcraft_engine::Session, id: &str) {
+pub(crate) fn dry_run(scratch: &mut forma_engine::Session, id: &str) {
     // Requests stay in the preview reply, which is discarded with the scratch design.
     // No preview reply goes through poll_dialog, the only place that opens requested forms.
     scratch.plugin_forms_interactive = true;
@@ -3089,9 +3077,9 @@ pub(crate) fn run_dialog(app: &mut SolveApp, id: u64) -> Result<(), String> {
 }
 
 /// Queue dialog `id`'s request on the control channel's worker, for the design it was opened on.
-fn queue(app: &mut SolveApp, id: u64, request: Value, consent: Option<solidcraft_engine::plugin::folders::DialogFolders>) {
+fn queue(app: &mut SolveApp, id: u64, request: Value, consent: Option<forma_engine::plugin::folders::DialogFolders>) {
     let Some(session) = app.plugin_menu.dialogs.iter().find(|d| d.id == id).map(|d| d.session) else { return };
-    let (req, reply) = solidcraft_control::ControlRequest::new("engine.execute", request);
+    let (req, reply) = forma_control::ControlRequest::new("engine.execute", request);
     let ticket = req.ticket.clone();
     let serial = req.serial;
     app.plugin_menu.pending.push((serial, session));
@@ -3139,7 +3127,7 @@ pub(crate) fn run_panel(app: &mut SolveApp, command: String, params: Value) -> R
     if app.plugin_menu.panel_runs.len() >= 16 {
         return Err(tr!(app, "prefs.plugin_busy").into());
     }
-    let (request, reply) = solidcraft_control::ControlRequest::new("engine.execute", json!({"command":command,"params":params}));
+    let (request, reply) = forma_control::ControlRequest::new("engine.execute", json!({"command":command,"params":params}));
     app.plugin_menu.pending.push((request.serial, app.session.uid));
     app.plugin_menu.panel_runs.push(PanelRun { serial: request.serial, session: app.session.uid, reply, source_guard: None, received: None });
     app.control_held.push_back(request);
@@ -3148,14 +3136,13 @@ pub(crate) fn run_panel(app: &mut SolveApp, command: String, params: Value) -> R
 
 /// A queued run is for the design its dialog was opened on: refused, when its turn comes, if
 /// another design tab is active by then.
-pub(crate) fn check_dispatch(app: &mut SolveApp, req: &solidcraft_control::ControlRequest) -> Result<(), String> {
+pub(crate) fn check_dispatch(app: &mut SolveApp, req: &forma_control::ControlRequest) -> Result<(), String> {
     let Some(at) = app.plugin_menu.pending.iter().position(|(serial, _)| *serial == req.serial) else { return Ok(()) };
     let (_, session) = app.plugin_menu.pending[at];
     if session == app.session.uid {
         // Resolve the lazy design revision before the worker copies this session, so
         // validation and the unchanged live design share the same revision token.
-        let guard =
-            solidcraft_engine::schema::plugin::FormGuard { document_id: app.session.document_id.clone(), revision: app.session.design_revision() };
+        let guard = forma_engine::schema::plugin::FormGuard { document_id: app.session.document_id.clone(), revision: app.session.design_revision() };
         if let Some(run) = app.plugin_menu.panel_runs.iter_mut().find(|run| run.serial == req.serial) {
             run.source_guard = Some(guard.clone());
         }
@@ -3171,7 +3158,7 @@ pub(crate) fn check_dispatch(app: &mut SolveApp, req: &solidcraft_control::Contr
 }
 
 /// Only the internal dialog request with this serial can take its consent onto the worker.
-pub(crate) fn take_folder_consent(app: &mut SolveApp, serial: u64) -> Option<solidcraft_engine::plugin::folders::DialogFolders> {
+pub(crate) fn take_folder_consent(app: &mut SolveApp, serial: u64) -> Option<forma_engine::plugin::folders::DialogFolders> {
     app.plugin_menu.folder_consents.remove(&serial)
 }
 
@@ -3377,7 +3364,7 @@ fn poll_dialog(app: &mut SolveApp, id: u64) {
     open_requested_forms(app, &reply, source_guard);
 }
 
-fn open_requested_forms(app: &mut SolveApp, reply: &Value, source_guard: Option<solidcraft_engine::schema::plugin::FormGuard>) {
+fn open_requested_forms(app: &mut SolveApp, reply: &Value, source_guard: Option<forma_engine::schema::plugin::FormGuard>) {
     if let Some(forms) = reply.pointer("/result/forms").and_then(Value::as_array) {
         let Some(guard) = source_guard else {
             if !forms.is_empty() {
@@ -3468,7 +3455,7 @@ fn docked_card<'a>(
     let moved = crate::frame::dock_offset_of(ctx, &drag_key, window_id.value());
     let drag_bounds = crate::shell::tool_drag_rect(app, vp);
     let anchor = crate::frame::offset_anchor(docked, moved, drag_bounds, side);
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let grow_key = window_id.with("label_grow");
     let label_grow = ctx.data(|d| d.get_temp::<f32>(grow_key)).unwrap_or(0.0).min((vp.width() - t.space_24 - t.form_card_width).max(0.0));
     // The card also widens so its dropdowns show their longest choice in full, up to twice a
@@ -3992,7 +3979,7 @@ fn selection_row(
 ) {
     let names = app.preferences.origin_plane_names.facing(&app.cam);
     // The chip, for scenarios and the agent: the right end of the field's first line.
-    let (top, row) = (ui.cursor().top(), solidcraft_theme::Tokens::get().control_height);
+    let (top, row) = (ui.cursor().top(), forma_theme::Tokens::get().control_height);
     let width = ui.available_width();
     let left = ui.cursor().left();
     crate::scenario::publish_handle(&format!("plugin_dialog:field:{}", field.key), egui::pos2(left + width * 0.8, top + row / 2.0));

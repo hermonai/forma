@@ -16,17 +16,17 @@
 //! axis), where the gap is no longer small. Every pair kept is of two points on the bodies, so a
 //! pair found this way can only bring the answer closer to the minimum.
 
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use cad_geom::facing::{Core, same_way_round};
+use forma_geom::mesh_distance::{MeshClosest, TriangleSet};
+use forma_geom::{Aabb3, Mesh};
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_ops::eval_surface::ExactSurface;
 use solidcore_record::Vec3;
 use solidcore_record::brep::Curve;
-use solidcraft_geom::mesh_distance::{MeshClosest, TriangleSet};
-use solidcraft_geom::{Aabb3, Mesh};
 
 use crate::api::BackendError;
 use crate::api::body_values::Penetration;
@@ -34,7 +34,7 @@ use crate::body::{Body, PointClass};
 use crate::surface_kind::{FaceSurface, surface_of};
 use crate::{KernelError, Result, guard};
 
-pub use solidcraft_kernel_api::body_values::BodyDistance;
+pub use forma_kernel_api::body_values::BodyDistance;
 
 /// A body made ready for distance queries: its mesh's triangles under a hierarchy, and its faces
 /// and edges initialized lazily as individual exact queries need them. Share one between the
@@ -665,7 +665,7 @@ fn interior_candidates(a: &DistanceShape, b: &DistanceShape, region: &Aabb3, cap
     out
 }
 
-pub use solidcraft_kernel_api::body_values::Members;
+pub use forma_kernel_api::body_values::Members;
 
 /// The closest points of edges `edges` of `a` (over each edge's own interval) and the faces (as
 /// they are trimmed) or edges `to` of `b`, on the exact curves and surfaces: the kernel's

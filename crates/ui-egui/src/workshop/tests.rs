@@ -159,7 +159,7 @@ fn bad_links_are_refused() {
         "solidcraft://workshop/model/maker/gears\n",
         "solidcraft://workshop/model\\maker\\gears",
         "solidcraft://user@workshop/model/maker/gears",
-        "SOLIDCRAFT://workshop/model/maker/gears",
+        "FORMA://workshop/model/maker/gears",
     ] {
         assert_eq!(link::parse(bad), None, "{bad:?}");
     }
@@ -183,7 +183,7 @@ fn the_built_in_key_id_is_its_hash() {
 #[test]
 fn a_good_index_resolves_the_newest_version_that_runs() {
     let item = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/maker/gears", None).unwrap();
-    // 2.0.0 needs SolidCraft 99; 1.2.0 runs on this 0.48 nightly.
+    // 2.0.0 needs FORMA 99; 1.2.0 runs on this 0.48 nightly.
     assert_eq!(item.version, semver::Version::new(1, 2, 0));
     assert_eq!(item.tier, Tier::Community);
     assert_eq!(item.author, "A Maker (@maker)");
@@ -208,7 +208,7 @@ fn a_failed_signature_is_refused() {
     assert_eq!(run(tampered, "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
     // No signature header.
     assert_eq!(run(Signed { signature: None, ..good.clone() }, "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
-    // A key SolidCraft doesn't carry.
+    // A key FORMA doesn't carry.
     assert_eq!(
         run(Signed { key_id: Some("0000000000000000".into()), ..good.clone() }, "solidcraft://workshop/plugin/maker/gears", None),
         Err(Refusal::Untrusted)
@@ -313,7 +313,7 @@ fn an_older_or_expired_index_is_refused() {
 #[test]
 fn the_question_shows_what_is_installed() {
     crate::i18n::install();
-    let _language = solidcraft_ui_text::scope("en");
+    let _language = forma_ui_text::scope("en");
     let plugin = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/maker/gears", None).unwrap();
     let q = question(&plugin);
     assert_eq!(q.title, "Install plugin from the Workshop");
@@ -527,7 +527,7 @@ fn the_store_build_refuses_workshop_plugin_installs() {
 }
 
 /// The question as it draws: what it shows, and pictures for review with
-/// `SOLIDCRAFT_WORKSHOP_EVIDENCE=<folder>`.
+/// `FORMA_WORKSHOP_EVIDENCE=<folder>`.
 #[test]
 fn the_question_draws_its_rows_and_buttons() {
     let index = signed(&index_json(&test_key().0));
@@ -558,7 +558,7 @@ fn the_question_draws_its_rows_and_buttons() {
                     if name == "plugin" {
                         assert!(text.contains("commands:sketch") && text.contains("Install"), "{text}");
                     }
-                    if let Ok(directory) = std::env::var("SOLIDCRAFT_WORKSHOP_EVIDENCE") {
+                    if let Ok(directory) = std::env::var("FORMA_WORKSHOP_EVIDENCE").or_else(|_| std::env::var("SOLIDCRAFT_WORKSHOP_EVIDENCE")) {
                         let image = crate::ui_kit::test_raster(&ctx, output.shapes, output.pixels_per_point, bounds, &textures);
                         std::fs::create_dir_all(&directory).unwrap();
                         image.save(Path::new(&directory).join(std::format!("workshop-{name}-{}x{}.png", size.x, size.y))).unwrap();

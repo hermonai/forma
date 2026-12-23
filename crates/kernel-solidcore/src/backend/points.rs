@@ -1,10 +1,10 @@
 //! solidcore's points and picks ([`Points`]): each the solidcore-ops call this crate's callers
 //! made before the interface existed, its refusal's words kept whole.
 
+use forma_kernel_api::points::{Distance, EdgeEnd, PointSetSummary, Points, PointsRefused};
 use solidcore_ops::{measure, pick};
 use solidcore_record::brep::Brep;
 use solidcore_record::{Plane, Vec3};
-use solidcraft_kernel_api::points::{Distance, EdgeEnd, PointSetSummary, Points, PointsRefused};
 
 use super::Solidcore;
 

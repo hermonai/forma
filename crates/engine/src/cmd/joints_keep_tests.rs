@@ -1,10 +1,10 @@
 //! Moving a part its rigid joints hold, with the joints kept (#24112): `occurrence.move`'s
 //! `keep_joints`, `joint.edit`'s `translate_world` and the `offset_axis_world` of `joint.list`.
 
+use forma_derive::json;
+use forma_doc::apply_point;
+use forma_doc::joints;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::apply_point;
-use solidcraft_doc::joints;
 
 use crate::{Session, Vec3};
 

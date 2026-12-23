@@ -1,6 +1,6 @@
 //! A saved design's picture and 3D display meshes, read for file browsers without the kernel.
 //!
-//! Finder icons and Quick Look (apps/solidcraft-quicklook) show a `.sc` design without opening it:
+//! Finder icons and Quick Look (apps/forma-quicklook) show a `.sc` design without opening it:
 //! they read the picture a desktop save keeps at `cache/thumbnail.png` ([`picture`]) and the
 //! display meshes a save may keep at `cache/preview.bin` ([`model`]). Nothing here evaluates or
 //! tessellates the model, and nothing depends on the kernel, so an extension that links this
@@ -34,7 +34,7 @@ const MAX_ENTRIES: usize = 10_000;
 const MAX_CONTAINER_JSON: u64 = 4 << 10;
 /// The saved picture's own bound is 256 KiB; a later, larger picture still fits.
 const MAX_PICTURE: u64 = 8 << 20;
-/// A picture wider or taller than this is not one SolidCraft wrote.
+/// A picture wider or taller than this is not one FORMA wrote.
 const MAX_PICTURE_SIDE: u32 = 4096;
 
 /// The saved picture: PNG bytes and their size in pixels.
@@ -53,7 +53,7 @@ pub fn picture(path: &Path) -> Option<Picture> {
     Some(Picture { png, width, height })
 }
 
-/// The width and height a PNG's header gives, if the bytes start as a PNG SolidCraft could write.
+/// The width and height a PNG's header gives, if the bytes start as a PNG FORMA could write.
 pub fn png_size(png: &[u8]) -> Option<(u32, u32)> {
     if png.get(..8)? != b"\x89PNG\r\n\x1a\n" || png.get(12..16)? != b"IHDR" {
         return None;

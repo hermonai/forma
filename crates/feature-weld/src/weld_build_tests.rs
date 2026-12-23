@@ -6,8 +6,8 @@
 use cad_geom::det::DetMath;
 use std::f64::consts::TAU;
 
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, BoolOp};
+use forma_kernel::profiles::{self, ProfileCurve as Curve};
+use forma_kernel::{Body, BoolOp};
 
 use super::{WeldBuildRefusal, WeldEdit, WeldNotice, build_weld};
 use crate::weld::{WeldOtherSide, WeldPick, WeldRecord, WeldSection, WeldSettings, WeldSpans};
@@ -68,7 +68,7 @@ fn a_weld_that_runs_closed_round_its_joint_gets_the_all_around_mark() {
         s.face = "flat".into();
         s.size_by_leg = true;
     };
-    let rod = solidcraft_kernel::cylinder([0.0, 0.0, 8.0].into(), UP.into(), 10.0, 30.0).unwrap();
+    let rod = forma_kernel::cylinder([0.0, 0.0, 8.0].into(), UP.into(), 10.0, 30.0).unwrap();
     let plate = block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]);
     let side = rod.face_hits_by_ray([30.0, 0.0, 20.0], [-1.0, 0.0, 0.0]).unwrap()[0];
     let top = [20.0, 0.0, 8.0];
@@ -78,10 +78,9 @@ fn a_weld_that_runs_closed_round_its_joint_gets_the_all_around_mark() {
     let kept_off = WeldSettings { all_around_kept_off: true, ..round_rod };
     assert!(!marked(kept_off, &[("rod", &rod), ("plate", &plate)]), "round a rod, kept off");
 
-    let pocket =
-        solidcraft_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 20.0]), &block([-15.0, -15.0, 8.0], [15.0, 15.0, 21.0]), BoolOp::Cut)
-            .unwrap()
-            .unwrap();
+    let pocket = forma_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 20.0]), &block([-15.0, -15.0, 8.0], [15.0, 15.0, 21.0]), BoolOp::Cut)
+        .unwrap()
+        .unwrap();
     let floor = face_at(&pocket, UP, [0.0, 0.0, 8.0]);
     let walls = [
         ([0.0, -15.0, 14.0], [0.0, 1.0, 0.0], [0.0, -10.0, 8.0]),
@@ -109,7 +108,7 @@ fn a_weld_that_runs_closed_round_its_joint_gets_the_all_around_mark() {
 #[test]
 fn a_flare_bevel_groove_weld_builds_from_its_record() {
     let build = |there: bool| {
-        let rod = solidcraft_kernel::cylinder([0.0, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
+        let rod = forma_kernel::cylinder([0.0, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
         let [rod, plate] = placed([rod, block([-30.0, -40.0, 0.0], [30.0, 40.0, 8.0])], there);
         let side = rod.face_hits_by_ray(at([30.0, 0.0, 13.0], there), dir([-1.0, 0.0, 0.0], there)).unwrap()[0];
         let top = at([20.0, 0.0, 8.0], there);
@@ -135,7 +134,7 @@ fn a_flare_bevel_groove_weld_builds_from_its_record() {
 #[test]
 fn a_flare_bevel_bridges_at_most_3_mm() {
     let weld = |gap: f64| {
-        let rod = solidcraft_kernel::cylinder([0.0, -30.0, 13.0 + gap].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
+        let rod = forma_kernel::cylinder([0.0, -30.0, 13.0 + gap].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
         let plate = block([-30.0, -40.0, 0.0], [30.0, 40.0, 8.0]);
         let side = rod.face_hits_by_ray([30.0, 0.0, 13.0 + gap], [-1.0, 0.0, 0.0]).unwrap()[0];
         let top = [20.0, 0.0, 8.0];
@@ -157,7 +156,7 @@ fn a_flare_bevel_bridges_at_most_3_mm() {
 /// or with a backing strip (its root and its pick), it is refused; without them it builds.
 #[test]
 fn a_flare_groove_weld_with_an_added_fillet_or_a_backing_strip_is_refused() {
-    let rod = solidcraft_kernel::cylinder([0.0, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
+    let rod = forma_kernel::cylinder([0.0, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
     let plate = block([-30.0, -40.0, 0.0], [30.0, 40.0, 8.0]);
     let side = rod.face_hits_by_ray([30.0, 0.0, 13.0], [-1.0, 0.0, 0.0]).unwrap()[0];
     let top = [20.0, 0.0, 8.0];
@@ -190,7 +189,7 @@ fn a_flare_groove_weld_with_an_added_fillet_or_a_backing_strip_is_refused() {
 #[test]
 fn a_flare_v_groove_weld_builds_from_its_record() {
     let build = |there: bool, band: Option<f64>| {
-        let rod = |x: f64| solidcraft_kernel::cylinder([x, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
+        let rod = |x: f64| forma_kernel::cylinder([x, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
         let [a, b] = placed([rod(-5.5), rod(5.5)], there);
         let hit = |r: &Body, x: f64| r.face_hits_by_ray(at([x, 0.0, 40.0], there), dir([0.0, 0.0, -1.0], there)).unwrap()[0];
         let (ha, hb) = (hit(&a, -5.5), hit(&b, 5.5));
@@ -226,7 +225,7 @@ fn a_flare_groove_welded_on_both_sides_fills_both_channels() {
         s.face = "flat".into();
         s.both_sides = true;
     };
-    let rod = |x: f64| solidcraft_kernel::cylinder([x, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
+    let rod = |x: f64| forma_kernel::cylinder([x, -30.0, 13.0].into(), [0.0, 1.0, 0.0].into(), 5.0, 60.0).unwrap();
     let total = |bodies: &[Body]| bodies.iter().map(|b| b.volume_at(1e-9).unwrap()).sum::<f64>();
     // the beads' lowest and highest along x (`z` false) or z
     let reach = |bodies: &[Body], z: bool| {
@@ -268,7 +267,7 @@ fn a_flare_groove_welded_on_both_sides_fills_both_channels() {
 fn a_fillet_round_a_stud_away_from_the_origin_builds_from_its_record() {
     let build = |[cx, cy]: [f64; 2], contour: &str| -> f64 {
         let plate = block([cx - 50.0, cy - 50.0, 0.0], [cx + 50.0, cy + 50.0, 10.0]);
-        let stud = solidcraft_kernel::cylinder([cx, cy, 10.0].into(), [0.0, 0.0, 1.0].into(), 5.0, 40.0).unwrap();
+        let stud = forma_kernel::cylinder([cx, cy, 10.0].into(), [0.0, 0.0, 1.0].into(), 5.0, 40.0).unwrap();
         let (side, top) = ([cx + 5.0, cy, 30.0], [cx - 20.0, cy - 30.0, 10.0]);
         let on_side = stud.face_at_point(side.into()).unwrap().unwrap();
         let line = vec![face("stud", on_side, side), face("plate", face_at(&plate, UP, top), top)];
@@ -296,7 +295,7 @@ fn a_fillet_round_a_stud_away_from_the_origin_builds_from_its_record() {
 #[test]
 fn a_fillet_over_a_hole_under_its_toe_names_the_part() {
     let web = block([-4.0, -20.0, 8.0], [4.0, 20.0, 40.0]);
-    let base = solidcraft_kernel::boolean(&block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0]), &block([-9.0, -5.0, -1.0], [-5.0, 5.0, 9.0]), BoolOp::Cut)
+    let base = forma_kernel::boolean(&block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0]), &block([-9.0, -5.0, -1.0], [-5.0, 5.0, 9.0]), BoolOp::Cut)
         .unwrap()
         .unwrap();
     let (w, b) = ([-4.0, -15.0, 20.0], [-15.0, -15.0, 8.0]);
@@ -413,7 +412,7 @@ fn a_fillet_between_two_parts_builds_from_its_record() {
 /// corner of their planes, over the notch (pg-merge night).
 #[test]
 fn a_fillet_in_the_corner_seam_of_one_folded_part_builds() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     let base = block([0.0, 0.0, 0.0], [60.0, 60.0, 2.0]);
     let front = block([2.14, 0.0, 2.0], [60.0, 2.0, 40.0]);
     let side = block([0.0, 2.14, 2.0], [2.0, 60.0, 40.0]);
@@ -437,15 +436,15 @@ fn a_fillet_in_the_corner_seam_of_one_folded_part_builds() {
 /// 2 (9³ - 5³) / 3, never a block in the corner of the ends' planes.
 #[test]
 fn a_weld_on_the_ends_of_two_bends_at_a_relief_fills_the_corner_as_if_not_cut() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
-    let meet = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Intersect).unwrap().unwrap();
-    let cut = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Cut).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let meet = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Intersect).unwrap().unwrap();
+    let cut = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Cut).unwrap().unwrap();
     // a bend's quarter ring round the axis through (9, 9, 9) along `axis`, from 9 to 60 along it
     let bend = |axis: [f64; 3], lo: [f64; 3], hi: [f64; 3]| {
         let start = [9.0, 9.0, 9.0];
         let ring = cut(
-            solidcraft_kernel::cylinder(start.into(), axis.into(), 9.0, 51.0).unwrap(),
-            solidcraft_kernel::cylinder(start.into(), axis.into(), 5.0, 51.0).unwrap(),
+            forma_kernel::cylinder(start.into(), axis.into(), 9.0, 51.0).unwrap(),
+            forma_kernel::cylinder(start.into(), axis.into(), 5.0, 51.0).unwrap(),
         );
         meet(ring, block(lo, hi))
     };
@@ -498,7 +497,7 @@ fn a_weld_on_the_ends_of_two_bends_at_a_relief_fills_the_corner_as_if_not_cut() 
 /// square flush with the walls' outer faces, up the seam (SM01).
 #[test]
 fn an_outside_weld_on_the_notched_corner_of_one_folded_part_fills_the_notch() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     let base = block([0.0, 0.0, 0.0], [60.0, 60.0, 2.0]);
     let front = block([2.14, 0.0, 2.0], [60.0, 2.0, 40.0]);
     let side = block([0.0, 2.14, 2.0], [2.0, 60.0, 40.0]);
@@ -565,7 +564,7 @@ fn an_edge_weld_across_a_hem_s_end_builds_between_its_leg_and_panel_weldhemend()
 /// 115.6 mm, where it was refused as the lid not beside the wall at the wall's corner.
 #[test]
 fn an_edge_weld_on_a_lid_let_in_a_box_runs_along_the_lid() {
-    let cut = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Cut).unwrap().unwrap();
+    let cut = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Cut).unwrap().unwrap();
     let boxed = cut(block([0.0, 0.0, 0.0], [120.0, 90.0, 40.0]), block([2.0, 2.0, 2.0], [118.0, 88.0, 41.0]));
     let lid = block([2.2, 2.2, 38.0], [117.8, 87.8, 40.0]);
     // the edge of `body` through `p` along x
@@ -593,7 +592,7 @@ fn an_edge_weld_on_a_lid_let_in_a_box_runs_along_the_lid() {
 /// both notches, each as it fills alone, not refused as plates that do not stand face to face.
 #[test]
 fn an_edge_weld_on_two_notched_corners_of_one_part_fills_both() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     let base = block([0.0, 0.0, 0.0], [60.0, 60.0, 2.0]);
     let front = block([2.14, 0.0, 2.0], [57.86, 2.0, 40.0]);
     let left = block([0.0, 2.14, 2.0], [2.0, 60.0, 40.0]);
@@ -614,13 +613,13 @@ fn an_edge_weld_on_two_notched_corners_of_one_part_fills_both() {
 /// what each builds alone, where the weld was refused as plates not standing face to face.
 #[test]
 fn an_edge_weld_on_a_notched_seam_and_a_return_s_mitre_builds_both() {
-    use solidcraft_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    use forma_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     // a return flange: the polygon `pts` (x, y) at the rim, z 38 to 40
     let flange = |pts: [[f64; 2]; 4]| {
         let plane = Plane { origin: Vec3::new(0.0, 0.0, 38.0), x: Vec3::new(1.0, 0.0, 0.0), y: Vec3::new(0.0, 1.0, 0.0) };
         let outer = Loop2::polygon(&pts.map(|[x, y]| Vec2::new(x, y)));
-        solidcraft_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], 0.0, 2.0).unwrap()
+        forma_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], 0.0, 2.0).unwrap()
     };
     // the mitre along x = y, each return 0.05 off it (0.1 apart across it)
     let h = 0.05 * std::f64::consts::SQRT_2;
@@ -648,16 +647,16 @@ fn an_edge_weld_on_a_notched_seam_and_a_return_s_mitre_builds_both() {
 /// (2.14 × 2.14 from z 6 to 40, 155.7064) less the wedge under the slant (2 × 2.14 = 4.28).
 #[test]
 fn an_outside_weld_on_a_notched_corner_follows_a_relief_of_any_shape() {
-    use solidcraft_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    use forma_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     let base = block([0.0, 0.0, 0.0], [60.0, 60.0, 2.0]);
     let front = block([2.14, 0.0, 2.0], [60.0, 2.0, 40.0]);
     let side = block([0.0, 2.14, 2.0], [2.0, 60.0, 40.0]);
     // the slope z = 8 − y, across x from −1 to 10
     let plane = Plane { origin: Vec3::new(-1.0, 0.0, 0.0), x: Vec3::new(0.0, 1.0, 0.0), y: Vec3::new(0.0, 0.0, 1.0) };
     let wedge = Region2 { outer: Loop2::polygon(&[Vec2::new(-1.0, -1.0), Vec2::new(9.0, -1.0), Vec2::new(-1.0, 9.0)]), holes: Vec::new() };
-    let relief = solidcraft_kernel::extrude_planar_regions(&plane, &[wedge], 0.0, 11.0).unwrap();
-    let tray = solidcraft_kernel::boolean(&union(union(base, front), side), &relief, BoolOp::Cut).unwrap().unwrap();
+    let relief = forma_kernel::extrude_planar_regions(&plane, &[wedge], 0.0, 11.0).unwrap();
+    let tray = forma_kernel::boolean(&union(union(base, front), side), &relief, BoolOp::Cut).unwrap().unwrap();
     let on_face = |p: [f64; 3]| face("tray", tray.nearest_face(p.into()).unwrap().1, p);
     let s = saved("edge", &[], vec![("line", vec![on_face([2.14, 1.0, 20.0]), on_face([1.0, 2.14, 20.0])])], |_| {});
     let beads = built(&s, &[("tray", &tray)]);
@@ -666,7 +665,7 @@ fn an_outside_weld_on_a_notched_corner_follows_a_relief_of_any_shape() {
     assert!((r.min.z - 6.0).abs() < 1e-3 && (r.max.z - 40.0).abs() < 1e-3, "from where both ends stand: {r:?}");
     let got = beads[0].volume_at(1e-9).unwrap();
     assert!((got - (155.7064 - 4.28)).abs() < 1e-3, "the notch less the wedge under the slant: {got}");
-    let into = solidcraft_kernel::boolean(&beads[0], &relief, BoolOp::Intersect).unwrap();
+    let into = forma_kernel::boolean(&beads[0], &relief, BoolOp::Intersect).unwrap();
     assert!(into.is_none_or(|b| b.volume_at(1e-9).unwrap() < 1e-6), "nothing in the relief");
 }
 
@@ -676,8 +675,8 @@ fn an_outside_weld_on_a_notched_corner_follows_a_relief_of_any_shape() {
 /// face (a gap strip cut square to the seam rose 0.08 over the rim and 0.65 under the bend).
 #[test]
 fn an_outside_weld_on_the_notched_corner_of_walls_leaning_out_keeps_to_their_rims() {
-    use solidcraft_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    use forma_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     // 1 in 2, and the guide's 30° (tan 30°) whose overlapping gap strips stood 0.08 over the rims
     for (k, g, h) in [(0.5_f64, 2.4, 38.0), (0.577_350_269_189_625_8, 2.141, 33.0)] {
         let t = 2.0;
@@ -686,7 +685,7 @@ fn an_outside_weld_on_the_notched_corner_of_walls_leaning_out_keeps_to_their_rim
         let v = |x: f64, y: f64, z: f64| Vec3::new(x, y, z);
         let slab = |plane: Plane, pts: [[f64; 2]; 4], from: f64, to: f64| {
             let outer = Loop2::polygon(&pts.map(|[x, y]| Vec2::new(x, y)));
-            solidcraft_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], from, to).unwrap()
+            forma_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], from, to).unwrap()
         };
         // the front wall leans to −y: across x, up (0, −k, 1)/l; its normal (0, −1, −k)/l points out
         let up_f = v(0.0, -k / l, 1.0 / l);
@@ -727,7 +726,7 @@ fn an_outside_weld_on_the_notched_corner_of_walls_leaning_out_keeps_to_their_rim
                 ("side outer face", slab(Plane { origin: o, x: up_s, y: v(0.0, 1.0, 0.0) }, big, 0.0, 50.0)),
             ];
             for (what, past) in beyond {
-                let proud = solidcraft_kernel::boolean(&beads[0], &past, BoolOp::Intersect).unwrap();
+                let proud = forma_kernel::boolean(&beads[0], &past, BoolOp::Intersect).unwrap();
                 assert!(proud.is_none_or(|b| b.volume_at(1e-9).unwrap() < 1e-6), "lean {k}, {picked}: proud of the {what}");
             }
         }
@@ -739,7 +738,7 @@ fn an_outside_weld_on_the_notched_corner_of_walls_leaning_out_keeps_to_their_rim
 /// once it reaches the sheet's thickness (SM06-SM08).
 #[test]
 fn an_outside_weld_on_a_notched_corner_tells_or_refuses_a_wide_gap() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     for (gap, told, refused) in [(0.07, false, false), (0.8, true, false), (2.5, false, true)] {
         let base = block([0.0, 0.0, 0.0], [60.0, 60.0, 2.0]);
         let front = block([2.0 + gap, 0.0, 2.0], [60.0, 2.0, 40.0]);
@@ -766,7 +765,7 @@ fn an_outside_weld_on_a_notched_corner_tells_or_refuses_a_wide_gap() {
 /// bridging at most 0.1 mm, and fills the slit.
 #[test]
 fn a_butt_weld_on_a_rolled_tube_s_seam_is_not_taken_for_a_notched_corner() {
-    use solidcraft_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
+    use forma_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
     // a 40 mm square tube of 2 mm sheet along z, slit through its bottom wall: 1.0 wide outside, 0.96 inside
     let c = [
         [0.5, -20.0],
@@ -784,7 +783,7 @@ fn a_butt_weld_on_a_rolled_tube_s_seam_is_not_taken_for_a_notched_corner() {
     ];
     let outer = Loop2::polygon(&c.map(|[x, y]| Vec2::new(x, y)));
     let plane = Plane { origin: Vec3::new(0.0, 0.0, 0.0), x: Vec3::new(1.0, 0.0, 0.0), y: Vec3::new(0.0, 1.0, 0.0) };
-    let tube = solidcraft_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], 0.0, 150.0).unwrap();
+    let tube = forma_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], 0.0, 150.0).unwrap();
     let on_edge = |p: [f64; 3]| edge_pick("tube", tube.nearest_edge(p.into(), 1e-3).unwrap().unwrap().0, p);
     let s = saved("butt", &[("h", 0.5)], vec![("groove", vec![on_edge([0.5, -20.0, 75.0]), on_edge([-0.5, -20.0, 75.0])])], |_| {});
     match build_weld(&s, &[("tube", &tube)]) {
@@ -861,13 +860,13 @@ fn a_butt_weld_on_a_round_rolled_tube_s_seam_fills_the_slit() {
 /// where it built nothing.
 #[test]
 fn a_square_butt_weld_on_a_box_s_mitre_fills_the_slit() {
-    use solidcraft_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    use forma_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     // a return flange: the polygon `pts` (x, y) at the rim, z 38 to 40
     let flange = |pts: [[f64; 2]; 4]| {
         let plane = Plane { origin: Vec3::new(0.0, 0.0, 38.0), x: Vec3::new(1.0, 0.0, 0.0), y: Vec3::new(0.0, 1.0, 0.0) };
         let outer = Loop2::polygon(&pts.map(|[x, y]| Vec2::new(x, y)));
-        solidcraft_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], 0.0, 2.0).unwrap()
+        forma_kernel::extrude_planar_regions(&plane, &[Region2 { outer, holes: Vec::new() }], 0.0, 2.0).unwrap()
     };
     // the mitre along x = y, each return 0.05 off it (0.1 apart across it)
     let h = 0.05 * std::f64::consts::SQRT_2;
@@ -1028,7 +1027,7 @@ fn angle_on_floor(first: bool, gap: f64, mitred: bool) -> Body {
     };
     let away =
         if first { tri([[-100.0, -100.0], [100.0, -100.0], [-100.0, 100.0]]) } else { tri([[100.0, -100.0], [100.0, 100.0], [-100.0, 100.0]]) };
-    solidcraft_kernel::boolean(&angle, &away, BoolOp::Cut).unwrap().unwrap()
+    forma_kernel::boolean(&angle, &away, BoolOp::Cut).unwrap().unwrap()
 }
 
 /// B18 SM45: a butt weld on two mitred angles' touching cut faces, with the face `face` (and blended
@@ -1102,11 +1101,11 @@ fn a_blended_butt_weld_on_a_touching_mitre_runs_out_past_the_toes() {
 /// foot): a step up the bend leaves the face at the foot edge's ends, so the edge was no joint.
 #[test]
 fn a_fillet_on_a_bend_ending_in_round_reliefs_builds_in_the_curve() {
-    use solidcraft_kernel::api::Vec3;
-    let relief = |x: f64| solidcraft_kernel::cylinder(Vec3::new(x, -2.0, -1.0), Vec3::new(0.0, 0.0, 1.0), 3.0, 40.0).unwrap();
+    use forma_kernel::api::Vec3;
+    let relief = |x: f64| forma_kernel::cylinder(Vec3::new(x, -2.0, -1.0), Vec3::new(0.0, 0.0, 1.0), 3.0, 40.0).unwrap();
     let mut angle = angle_on_floor(true, 0.0, false);
     for x in [-40.0, 60.0] {
-        angle = solidcraft_kernel::boolean(&angle, &relief(x), BoolOp::Cut).unwrap().unwrap();
+        angle = forma_kernel::boolean(&angle, &relief(x), BoolOp::Cut).unwrap().unwrap();
     }
     let plate = block([-50.0, -45.0, -8.0], [70.0, 10.0, 0.0]);
     let s45 = std::f64::consts::FRAC_1_SQRT_2;
@@ -1131,9 +1130,9 @@ fn a_fillet_on_a_bend_ending_in_round_reliefs_builds_in_the_curve() {
 /// in the relief. The plate picked once, outside one bend only (as round a box's four bends).
 #[test]
 fn fillets_on_two_bends_ending_in_a_relief_run_on_round_the_corner_as_one_bead() {
-    use solidcraft_kernel::api::Vec3;
-    let relief = solidcraft_kernel::cylinder(Vec3::new(2.0, -2.0, -1.0), Vec3::new(0.0, 0.0, 1.0), 3.0, 6.0).unwrap();
-    let cut = |b: Body| solidcraft_kernel::boolean(&b, &relief, BoolOp::Cut).unwrap().unwrap();
+    use forma_kernel::api::Vec3;
+    let relief = forma_kernel::cylinder(Vec3::new(2.0, -2.0, -1.0), Vec3::new(0.0, 0.0, 1.0), 3.0, 6.0).unwrap();
+    let cut = |b: Body| forma_kernel::boolean(&b, &relief, BoolOp::Cut).unwrap().unwrap();
     // the bends' outer faces round y = -4 (along x) and x = 4 (along y), both at z = 4, r 4
     let (a, b) = (cut(mitred_angle(true, 0.0)), cut(mitred_angle(false, 0.0)));
     let plate = block([-10.0, -70.0, -8.0], [70.0, 10.0, 0.0]);
@@ -1326,10 +1325,10 @@ fn an_edge_weld_on_an_edge_off_every_joint_is_not_paired_with_a_far_joint() {
 /// the walls stand apart, not built as a fill of the base's missing corner.
 #[test]
 fn an_edge_weld_across_a_square_corner_cutout_is_refused_for_the_walls_gap() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     let base = block([0.0, 0.0, 0.0], [60.0, 60.0, 2.0]);
     let tray = union(union(base, block([0.0, 0.0, 0.0], [60.0, 2.0, 40.0])), block([0.0, 0.0, 0.0], [2.0, 60.0, 40.0]));
-    let tray = solidcraft_kernel::boolean(&tray, &block([-1.0, -1.0, -1.0], [15.0, 15.0, 41.0]), BoolOp::Cut).unwrap().unwrap();
+    let tray = forma_kernel::boolean(&tray, &block([-1.0, -1.0, -1.0], [15.0, 15.0, 41.0]), BoolOp::Cut).unwrap().unwrap();
     let on_face = |p: [f64; 3]| face("tray", tray.nearest_face(p.into()).unwrap().1, p);
     let s = saved("edge", &[], vec![("line", vec![on_face([15.0, 1.0, 20.0]), on_face([1.0, 15.0, 20.0])])], |_| {});
     match build_weld(&s, &[("tray", &tray)]) {
@@ -1414,7 +1413,7 @@ fn both_sides_on_an_edge_to_edge_corner_never_builds_one_bead_twice() {
 
 /// The volume of `bead` inside `part`.
 fn inside_of(bead: &Body, part: &Body) -> f64 {
-    match solidcraft_kernel::boolean(bead, part, BoolOp::Intersect) {
+    match forma_kernel::boolean(bead, part, BoolOp::Intersect) {
         Ok(Some(common)) => common.volume_at(1e-9).unwrap_or(0.0),
         _ => 0.0,
     }
@@ -1498,8 +1497,7 @@ fn a_single_j_on_a_t_fills_the_j_from_its_round_picked() {
             line((60.0, 70.0), (40.0, 70.0)),
         ],
     };
-    let stem =
-        solidcraft_kernel::extrude_planar_regions(&Plane::YZ, &[cad_values::Region2 { outer: outline, holes: Vec::new() }], 0.0, 120.0).unwrap();
+    let stem = forma_kernel::extrude_planar_regions(&Plane::YZ, &[cad_values::Region2 { outer: outline, holes: Vec::new() }], 0.0, 120.0).unwrap();
     // the J's section: the corners, and the round's segment beyond its chord
     let corners = [(43.0, 0.0), (60.0, 0.0), (60.0, toe), (ey, ez)];
     let polygon = 0.5 * (0..4).map(|i| corners[i].0 * corners[(i + 1) % 4].1 - corners[(i + 1) % 4].0 * corners[i].1).sum::<f64>().abs();
@@ -1550,14 +1548,14 @@ fn a_fillet_leg_running_off_its_face_is_refused_naming_the_leg_that_fits() {
 #[test]
 fn an_edge_weld_on_sheets_whose_tops_stand_apart_is_laid_on_the_picked_top_edge() {
     use crate::weld_edge::{EdgeNotice, EdgeRefusal};
-    use solidcraft_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
+    use forma_kernel::api::{Loop2, Plane, Region2, Vec2, Vec3};
     let a = block([0.0, 0.0, 0.0], [120.0, 3.0, 60.0]);
     let proud = |by: f64| block([0.0, 3.0, 0.0], [120.0, 6.0, 60.0 + by]);
     // sheet B's section across y 3..6, its top from 60 beside sheet A down to 59.6, along x 0..120
     let plane = Plane { origin: Vec3::new(0.0, 0.0, 0.0), x: Vec3::new(0.0, 1.0, 0.0), y: Vec3::new(0.0, 0.0, 1.0) };
     let section =
         Region2 { outer: Loop2::polygon(&[Vec2::new(3.0, 0.0), Vec2::new(6.0, 0.0), Vec2::new(6.0, 59.6), Vec2::new(3.0, 60.0)]), holes: Vec::new() };
-    let leaning = solidcraft_kernel::extrude_planar_regions(&plane, &[section], 0.0, 120.0).unwrap();
+    let leaning = forma_kernel::extrude_planar_regions(&plane, &[section], 0.0, 120.0).unwrap();
     let convex = |s: &mut WeldSettings| s.face = "convex".into();
     for (case, b, top_b) in [("0.8 proud", proud(0.8), 60.8), ("5 proud", proud(5.0), 65.0), ("leaning", leaning, 60.0)] {
         for (on, body, top) in [("A", &a, 60.0), ("B", &b, top_b)] {
@@ -1591,10 +1589,9 @@ fn an_edge_weld_on_sheets_whose_tops_stand_apart_is_laid_on_the_picked_top_edge(
 /// legs-2.5 triangle along 52 mm and turned a quarter round each corner, 178.862 mm³).
 #[test]
 fn a_fillet_round_a_tab_through_a_slot_builds_one_ring_from_its_record() {
-    let plate =
-        solidcraft_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
-            .unwrap()
-            .unwrap();
+    let plate = forma_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
+        .unwrap()
+        .unwrap();
     let tab = block([-10.0, -3.0, -40.0], [10.0, 3.0, 3.0]);
     let sides = [
         ([10.0, 0.0, 1.5], [1.0, 0.0, 0.0], [15.0, 0.0, 0.0]),
@@ -1620,10 +1617,9 @@ fn a_fillet_round_a_tab_through_a_slot_builds_one_ring_from_its_record() {
 /// plate's top is refused rather than taken for whichever corner has that face.
 #[test]
 fn a_fillet_across_a_gap_refuses_a_pair_of_picks_on_one_face() {
-    let plate =
-        solidcraft_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
-            .unwrap()
-            .unwrap();
+    let plate = forma_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
+        .unwrap()
+        .unwrap();
     let tab = block([-10.0, -3.0, -40.0], [10.0, 3.0, 3.0]);
     let side = [10.0, 0.0, 1.5];
     let (p, q) = ([15.0, 0.0, 0.0], [0.0, 8.0, 0.0]);
@@ -1647,7 +1643,7 @@ fn a_fillet_across_a_gap_refuses_a_pair_of_picks_on_one_face() {
     let got = build_weld(&deep, &parts).unwrap();
     assert!(!got.notices.contains(&WeldNotice::PenetrationNotDrawn), "{:?}", got.notices);
     assert_eq!(got.bodies.len(), 2);
-    use solidcraft_kernel::PointClass;
+    use forma_kernel::PointClass;
     for (p, what) in [([9.5, 0.0, -0.5], "in the tab"), ([10.15, 0.0, -0.5], "across the opening")] {
         let fused = got.bodies.iter().any(|b| b.classify_point(p.into()).unwrap() == PointClass::Inside);
         assert!(fused, "nothing fused {what} at {p:?}");
@@ -1659,10 +1655,9 @@ fn a_fillet_across_a_gap_refuses_a_pair_of_picks_on_one_face() {
 #[test]
 fn an_edge_weld_round_a_flush_tab_takes_its_face_from_its_record() {
     // a 20 × 6 tab flush in a slot 0.3 wider all round; its top and the plate's picked
-    let plate =
-        solidcraft_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
-            .unwrap()
-            .unwrap();
+    let plate = forma_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
+        .unwrap()
+        .unwrap();
     let tab = block([-10.0, -3.0, -40.0], [10.0, 3.0, 0.0]);
     let (t, p) = ([0.0, 0.0, 0.0], [15.0, 0.0, 0.0]);
     let area = vec![face("tab", face_at(&tab, UP, t), t), face("plate", face_at(&plate, UP, p), p)];
@@ -1681,7 +1676,7 @@ fn an_edge_weld_round_a_flush_tab_takes_its_face_from_its_record() {
 /// +x, its foot cut flat on the base (a sloped frame member coped to the tube under it): the weld,
 /// and its throat measured from the root along the corner's bisector to the bead's face.
 fn leaning_fillet(lean: f64, face_kind: &str) -> (super::BuiltWeld, f64) {
-    use solidcraft_kernel::{BoolOp, affine, boolean, transform_matrix};
+    use forma_kernel::{BoolOp, affine, boolean, transform_matrix};
     let base = block([-30.0, -20.0, -8.0], [30.0, 20.0, 0.0]);
     let turn = affine::rotation([0.0, 0.0, 0.0], [0.0, 1.0, 0.0], lean.to_radians()).unwrap();
     let leaning = transform_matrix(&block([-4.0, -20.0, -20.0], [4.0, 20.0, 60.0]), turn).unwrap();
@@ -1818,7 +1813,7 @@ fn turned_section(plane: &cad_values::Plane, corners: &[(f64, f64)], axis: cad_v
     use cad_values::{Loop2, Region2, Vec2};
     let pts: Vec<Vec2> = corners.iter().map(|&(a, b)| Vec2::new(a, b)).collect();
     let region = Region2 { outer: Loop2::polygon(&pts), holes: Vec::new() };
-    let mut made = solidcraft_kernel::revolve(plane, &[region], Vec2::new(0.0, 0.0), axis, TAU).unwrap();
+    let mut made = forma_kernel::revolve(plane, &[region], Vec2::new(0.0, 0.0), axis, TAU).unwrap();
     assert_eq!(made.len(), 1);
     made.remove(0)
 }
@@ -1842,7 +1837,7 @@ fn a_butt_weld_round_a_disc_in_a_ring_plate_builds_the_round_v_roundplateinring(
     let t = 30.0_f64.to_radians().det_tan();
     let cutter = turned_about_z(&[(0.0, -1.0), (41.0, -1.0), (41.0, 2.0), (41.0 + 9.0 * t, 11.0), (0.0, 11.0)]);
     let plate = block([-80.0, -80.0, 0.0], [80.0, 80.0, 10.0]);
-    let one_cut = solidcraft_kernel::boolean(&plate, &cutter, BoolOp::Cut).unwrap().unwrap();
+    let one_cut = forma_kernel::boolean(&plate, &cutter, BoolOp::Cut).unwrap().unwrap();
     // the guide's ring plate: bore and bevel cut apart, their seams 35° apart, so the circle where
     // they meet is two arcs (it was refused, "face 7 cannot be proved straight along the joint")
     let bore = turned_about_z(&[(0.0, -1.0), (41.0, -1.0), (41.0, 3.0), (0.0, 3.0)]);
@@ -1853,8 +1848,8 @@ fn a_butt_weld_round_a_disc_in_a_ring_plate_builds_the_round_v_roundplateinring(
         y: cad_values::Vec3::new(0.0, 0.0, 1.0),
     };
     let bevel_cut = turned_section(&turned, &[(0.0, 2.0), (41.0, 2.0), (41.0 + 9.0 * t, 11.0), (0.0, 11.0)], cad_values::Vec2::new(0.0, 1.0));
-    let bored = solidcraft_kernel::boolean(&plate, &bore, BoolOp::Cut).unwrap().unwrap();
-    let two_cuts = solidcraft_kernel::boolean(&bored, &bevel_cut, BoolOp::Cut).unwrap().unwrap();
+    let bored = forma_kernel::boolean(&plate, &bore, BoolOp::Cut).unwrap().unwrap();
+    let two_cuts = forma_kernel::boolean(&bored, &bevel_cut, BoolOp::Cut).unwrap().unwrap();
     let disc = turned_about_z(&[(0.0, 0.0), (39.0, 0.0), (39.0, 2.0), (39.0 - 8.0 * t, 10.0), (0.0, 10.0)]);
     let bevel = [0.0, 41.0 + 4.0 * t, 6.0];
     for ring in [one_cut, two_cuts] {
@@ -1932,7 +1927,7 @@ fn a_butt_weld_between_a_pipe_and_an_elbow_marks_the_seam_round_it_pipeelbowbutt
     let (outside, bore) = (30.15, 26.25);
     let end = Plane { origin: Vec3::new(0.0, 0.0, 0.0), x: Vec3::new(0.0, 1.0, 0.0), y: Vec3::new(0.0, 0.0, 1.0) };
     let annulus = Region2 { outer: Loop2::circle(Vec2::new(0.0, 0.0), outside), holes: vec![Loop2::circle(Vec2::new(0.0, 0.0), bore)] };
-    let mut made = solidcraft_kernel::revolve(&end, &[annulus], Vec2::new(76.2, 0.0), Vec2::new(0.0, 1.0), TAU / 4.0).unwrap();
+    let mut made = forma_kernel::revolve(&end, &[annulus], Vec2::new(76.2, 0.0), Vec2::new(0.0, 1.0), TAU / 4.0).unwrap();
     let elbow = made.remove(0);
     // the pipe on the side of x = 0 the elbow does not turn to
     let side = if elbow.exact_bounds().unwrap().max.x > 1.0 { -1.0 } else { 1.0 };
@@ -2156,7 +2151,7 @@ fn fillets_in_lengths_on_both_sides_or_round_a_rod_are_laid_in_passes() {
     assert_eq!(far.len(), 3, "{far:?}");
     assert!(far.iter().any(|bb| (bb.min.x - 4.0).abs() < 1e-6 && (bb.min.z - 8.0).abs() < 1e-6 && bb.max.z < 18.0), "{far:?}");
 
-    let rod = solidcraft_kernel::cylinder([0.0, 0.0, 8.0].into(), UP.into(), 10.0, 30.0).unwrap();
+    let rod = forma_kernel::cylinder([0.0, 0.0, 8.0].into(), UP.into(), 10.0, 30.0).unwrap();
     let plate = block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]);
     let side = rod.face_hits_by_ray([30.0, 0.0, 20.0], [-1.0, 0.0, 0.0]).unwrap()[0];
     let top = [20.0, 0.0, 8.0];
@@ -2177,7 +2172,7 @@ fn fillets_in_lengths_on_both_sides_or_round_a_rod_are_laid_in_passes() {
 /// An 8 x 20 foot from z 8 to 40, its upright edges rounded to `r` (0: sharp); the corner at
 /// +x +y turns about (4 − r, 10 − r).
 fn rounded_box(r: f64) -> Body {
-    use solidcraft_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
+    use forma_kernel::api::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
     use std::f64::consts::FRAC_PI_2;
     if r == 0.0 {
         return block([-4.0, -10.0, 8.0], [4.0, 10.0, 40.0]);
@@ -2196,7 +2191,7 @@ fn rounded_box(r: f64) -> Body {
         segs.extend([arc, Seg2::Line { a, b }]);
     }
     let plane = Plane { origin: Vec3::new(0.0, 0.0, 8.0), x: Vec3::new(1.0, 0.0, 0.0), y: Vec3::new(0.0, 1.0, 0.0) };
-    solidcraft_kernel::extrude_planar_regions(&plane, &[Region2 { outer: Loop2 { segs }, holes: Vec::new() }], 0.0, 32.0).unwrap()
+    forma_kernel::extrude_planar_regions(&plane, &[Region2 { outer: Loop2 { segs }, holes: Vec::new() }], 0.0, 32.0).unwrap()
 }
 
 /// pg2 group 5c: a fillet all around a block, and all around a box of rounded corners (radius 3),
@@ -2502,7 +2497,7 @@ fn all_around_a_leaning_web_goes_round_or_says_why() {
 #[test]
 fn all_around_a_tube_flush_with_its_plate_welds_both_cross_sides_and_tells_the_flush_ones() {
     let (outside, hollow) = (block([-30.0, -30.0, 8.0], [30.0, 30.0, 60.0]), block([-26.0, -26.0, 7.0], [26.0, 26.0, 61.0]));
-    let tube = solidcraft_kernel::boolean(&outside, &hollow, BoolOp::Cut).unwrap().unwrap();
+    let tube = forma_kernel::boolean(&outside, &hollow, BoolOp::Cut).unwrap().unwrap();
     let plate = block([-60.0, -30.0, 0.0], [60.0, 30.0, 8.0]);
     let (w, b) = ([-30.0, 0.0, 30.0], [-40.0, 0.0, 8.0]);
     let line = vec![face("tube", face_at(&tube, [-1.0, 0.0, 0.0], w), w), face("plate", face_at(&plate, UP, b), b)];
@@ -2529,7 +2524,7 @@ fn all_around_a_tube_flush_with_its_plate_welds_both_cross_sides_and_tells_the_f
 /// the lid's edges) told; it laid the picked wall only.
 #[test]
 fn all_around_a_lid_on_walls_apart_at_their_corners_welds_inside_every_wall() {
-    let fuse = |a: &Body, b: &Body| solidcraft_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap();
+    let fuse = |a: &Body, b: &Body| forma_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap();
     let mut walls = block([0.0, 0.0, 0.0], [120.0, 90.0, 2.0]);
     for (lo, hi) in [([0.0, 2.2], [2.0, 87.8]), ([118.0, 2.2], [120.0, 87.8]), ([2.2, 0.0], [117.8, 2.0]), ([2.2, 88.0], [117.8, 90.0])] {
         walls = fuse(&walls, &block([lo[0], lo[1], 1.0], [hi[0], hi[1], 40.0]));
@@ -2539,7 +2534,7 @@ fn all_around_a_lid_on_walls_apart_at_their_corners_welds_inside_every_wall() {
     let line = vec![face("box", face_at(&walls, [1.0, 0.0, 0.0], w), w), face("lid", face_at(&lid, [0.0, 0.0, -1.0], b), b)];
     let s = saved("fillet", &[("z", 2.0)], vec![("line", line)], |s| (s.face, s.size_by_leg, s.all_around) = ("flat".into(), true, true));
     let got = build_weld(&s, &[("box", &walls), ("lid", &lid)]).unwrap_or_else(|e| panic!("{e}"));
-    use solidcraft_kernel::PointClass;
+    use forma_kernel::PointClass;
     let welded = |p: [f64; 3]| got.bodies.iter().any(|b| b.classify_point(p.into()).unwrap() == PointClass::Inside);
     // under the lid inside each wall, and in a notch
     for p in [[2.5, 45.0, 39.5], [117.5, 45.0, 39.5], [60.0, 2.5, 39.5], [60.0, 87.5, 39.5], [1.0, 1.0, 39.8]] {
@@ -2691,7 +2686,7 @@ fn a_fillet_s_size_is_taken_up_to_an_edge_a_face_or_a_vertex() {
 
     // a part and an index alone are an edge, in `line` and as the target: on one tee, its right
     // inside edge the joint, the plate's top right edge 8 from the web
-    let tee = solidcraft_kernel::boolean(&web, &base, BoolOp::Union).unwrap().unwrap();
+    let tee = forma_kernel::boolean(&web, &base, BoolOp::Union).unwrap().unwrap();
     let bare = |p: [f64; 3]| WeldPick { edge: None, ..edge("tee", &tee, p, 0) };
     let s = saved("fillet", &[("z", 1.0)], vec![("line", vec![bare([4.0, 0.0, 8.0])])], |s| s.face = "flat".into());
     assert!(near(size_up_to(&s, &[("tee", &tee)], "z", &bare([12.0, 0.0, 8.0])), 8.0));
@@ -2801,8 +2796,8 @@ fn a_projection_weld_builds_from_its_record() {
 /// the same curve it is not taken for a bar.
 #[test]
 fn a_spot_on_crossed_round_wires_is_refused_as_a_roundbar() {
-    let x = solidcraft_kernel::cylinder([-50.0, 0.0, 4.0].into(), [1.0, 0.0, 0.0].into(), 4.0, 100.0).unwrap();
-    let y = solidcraft_kernel::cylinder([0.0, -50.0, 12.0].into(), [0.0, 1.0, 0.0].into(), 4.0, 100.0).unwrap();
+    let x = forma_kernel::cylinder([-50.0, 0.0, 4.0].into(), [1.0, 0.0, 0.0].into(), 4.0, 100.0).unwrap();
+    let y = forma_kernel::cylinder([0.0, -50.0, 12.0].into(), [0.0, 1.0, 0.0].into(), 4.0, 100.0).unwrap();
     let hits = y.face_hits_by_ray([0.0, 0.0, 30.0], [0.0, 0.0, -1.0]).unwrap();
     assert!(hits.len() >= 2, "{hits:?}");
     for hit in &hits[..2] {
@@ -2813,13 +2808,10 @@ fn a_spot_on_crossed_round_wires_is_refused_as_a_roundbar() {
         }
     }
     // a tube 8 across with a 1 mm wall is a curved sheet, not a bar
-    let tube = solidcraft_kernel::boolean(
-        &y,
-        &solidcraft_kernel::cylinder([0.0, -60.0, 12.0].into(), [0.0, 1.0, 0.0].into(), 3.0, 120.0).unwrap(),
-        BoolOp::Cut,
-    )
-    .unwrap()
-    .unwrap();
+    let tube =
+        forma_kernel::boolean(&y, &forma_kernel::cylinder([0.0, -60.0, 12.0].into(), [0.0, 1.0, 0.0].into(), 3.0, 120.0).unwrap(), BoolOp::Cut)
+            .unwrap()
+            .unwrap();
     let hit = tube.face_hits_by_ray([0.0, 0.0, 30.0], [0.0, 0.0, -1.0]).unwrap()[0];
     assert_eq!(super::round_bar(&tube, hit.face, hit.point), None);
 }
@@ -2905,7 +2897,7 @@ fn spots_in_a_row_along_an_edge_by_count_or_pitch() {
     let parts = [("lower", &lower), ("upper", &upper)];
     let top = face_at(&upper, UP, [0.0, 0.0, 2.5]);
     let edge = (0..upper.edge_count())
-        .find(|&e| solidcraft_kernel::picks::edge_distance(&upper, e, [0.0, -20.0, 2.5].into()).unwrap().is_some_and(|d| d < 1e-9))
+        .find(|&e| forma_kernel::picks::edge_distance(&upper, e, [0.0, -20.0, 2.5].into()).unwrap().is_some_and(|d| d < 1e-9))
         .expect("the top edge at y = -20");
     let row = |size: &[(&str, f64)], click: [f64; 3]| {
         let line = WeldPick { edge: Some([0.0, -20.0, 2.5]), face: None, ..face("upper", edge, [0.0, -20.0, 2.5]) };
@@ -2975,12 +2967,12 @@ fn spots_in_a_row_along_an_edge_by_count_or_pitch() {
 #[test]
 fn a_row_round_a_hole_s_rim_stays_on_the_face_and_comes_round_once() {
     let [lower, plain] = sheets(false);
-    let hole = solidcraft_kernel::cylinder([0.0, 0.0, 1.0].into(), UP.into(), 5.0, 3.0).unwrap();
-    let upper = solidcraft_kernel::boolean(&plain, &hole, BoolOp::Cut).unwrap().unwrap();
+    let hole = forma_kernel::cylinder([0.0, 0.0, 1.0].into(), UP.into(), 5.0, 3.0).unwrap();
+    let upper = forma_kernel::boolean(&plain, &hole, BoolOp::Cut).unwrap().unwrap();
     let parts = [("lower", &lower), ("upper", &upper)];
     let top = face_at(&upper, UP, [10.0, 0.0, 2.5]);
     let rim = (0..upper.edge_count())
-        .find(|&e| solidcraft_kernel::picks::edge_distance(&upper, e, [5.0, 0.0, 2.5].into()).unwrap().is_some_and(|d| d < 1e-9))
+        .find(|&e| forma_kernel::picks::edge_distance(&upper, e, [5.0, 0.0, 2.5].into()).unwrap().is_some_and(|d| d < 1e-9))
         .expect("the hole's top rim");
     let quarter = std::f64::consts::TAU * 7.0 / 4.0;
     let rim_quarter = std::f64::consts::TAU * 5.0 / 4.0;
@@ -3013,9 +3005,9 @@ fn a_row_round_a_hole_s_rim_stays_on_the_face_and_comes_round_once() {
 #[test]
 fn a_spot_under_a_tilted_sheet_touching_it_is_exact_and_tells_the_tilt() {
     let lower = sheet(0.0, 1.5);
-    let tilted = solidcraft_kernel::transform_matrix(
+    let tilted = forma_kernel::transform_matrix(
         &sheet(1.5, 1.0),
-        solidcraft_kernel::affine::rotation([0.0, 0.0, 1.5], [0.0, 1.0, 0.0], 5f64.to_radians()).unwrap(),
+        forma_kernel::affine::rotation([0.0, 0.0, 1.5], [0.0, 1.0, 0.0], 5f64.to_radians()).unwrap(),
     )
     .unwrap();
     let under = face_at(&lower, [0.0, 0.0, -1.0], [0.0; 3]);
@@ -3124,7 +3116,7 @@ fn a_resistance_seam_on_curved_sheets_builds_from_its_record() {
 /// curve alone (the sheet under it found) (seamalongsketch).
 #[test]
 fn a_seam_follows_a_sketch_s_line_arc_line_seamalongsketch() {
-    use solidcraft_kernel::PathSeg;
+    use forma_kernel::PathSeg;
     let [lower, upper] = sheets(false);
     let parts = [("lower", &lower), ("upper", &upper)];
     let z = 2.5;
@@ -3157,7 +3149,7 @@ fn a_fusion_seam_builds_from_its_record() {
 /// the spot is not flat" from the box's bottom (seamlidwall).
 #[test]
 fn a_seam_on_a_lid_over_a_box_wall_says_the_stake_does_not_fit_seamlidwall() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     let walls = [
         block([0.0, 0.0, 2.0], [2.0, 90.0, 40.0]),
         block([118.0, 0.0, 2.0], [120.0, 90.0, 40.0]),
@@ -3232,9 +3224,9 @@ fn tacks_go_round_a_tube_and_along_a_rod_lying_on_a_plate() {
         let s = saved("tack", &[("l", 6.0), ("n", 4.0)], vec![("line", line)], |s| s.tack_mode = "count".into());
         build_weld(&s, &[(name, part), ("plate", &plate)]).map(|w| w.bodies).unwrap_or_else(|e| panic!("{name}: {e}"))
     };
-    let outer = solidcraft_kernel::cylinder([0.0; 3].into(), UP.into(), 20.0, 40.0).unwrap();
-    let bore = solidcraft_kernel::cylinder([0.0, 0.0, -1.0].into(), UP.into(), 16.0, 42.0).unwrap();
-    let tube = solidcraft_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
+    let outer = forma_kernel::cylinder([0.0; 3].into(), UP.into(), 20.0, 40.0).unwrap();
+    let bore = forma_kernel::cylinder([0.0, 0.0, -1.0].into(), UP.into(), 16.0, 42.0).unwrap();
+    let tube = forma_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
     let round = tacks("tube", &tube, ([100.0, 0.0, 20.0], [-1.0, 0.0, 0.0]), [30.0, 0.0, 0.0]);
     assert_eq!(round.len(), 4, "four tacks round the tube");
     // spread round it: on both sides of the tube in x and in y
@@ -3246,7 +3238,7 @@ fn tacks_go_round_a_tube_and_along_a_rod_lying_on_a_plate() {
     turns.sort_by(f64::total_cmp);
     let gaps: Vec<f64> = (0..4).map(|i| (turns[(i + 1) % 4] - turns[i]).rem_euclid(TAU)).collect();
     assert!(gaps.iter().all(|g| (g - TAU / 4.0).abs() < 0.02), "{gaps:?}");
-    let rod = solidcraft_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
+    let rod = forma_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
     let along = tacks("rod", &rod, ([0.0, 100.0, 5.0], [0.0, -1.0, 0.0]), [0.0, 15.0, 0.0]);
     assert!(!along.is_empty(), "tacks along the rod");
     for b in &along {
@@ -3261,7 +3253,7 @@ fn tacks_go_round_a_tube_and_along_a_rod_lying_on_a_plate() {
 #[test]
 fn tacks_beside_a_rod_clicked_on_its_contactline() {
     let plate = block([-40.0, -40.0, -8.0], [40.0, 40.0, 0.0]);
-    let rod = solidcraft_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
+    let rod = forma_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
     // up through the plate's place to the rod, 0.5 mm off its contact line on +y: z 0.0125
     let line = vec![pick_by_ray("rod", &rod, [0.0, 0.5, -5.0], UP)];
     let s = saved("tack", &[("l", 15.0), ("n", 3.0)], vec![("line", line)], |s| s.tack_mode = "count".into());
@@ -3279,9 +3271,9 @@ fn tacks_beside_a_rod_clicked_on_its_contactline() {
 fn tacks_go_round_a_pipejoint_with_a_gap() {
     let x = [1.0, 0.0, 0.0];
     let pipe = |from: f64| {
-        let outer = solidcraft_kernel::cylinder([from, 0.0, 0.0].into(), x.into(), 20.0, 39.0).unwrap();
-        let bore = solidcraft_kernel::cylinder([from - 1.0, 0.0, 0.0].into(), x.into(), 16.0, 41.0).unwrap();
-        solidcraft_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap()
+        let outer = forma_kernel::cylinder([from, 0.0, 0.0].into(), x.into(), 20.0, 39.0).unwrap();
+        let bore = forma_kernel::cylinder([from - 1.0, 0.0, 0.0].into(), x.into(), 16.0, 41.0).unwrap();
+        forma_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap()
     };
     let (a, b) = (pipe(-40.0), pipe(1.0));
     let end = [-1.0, 0.0, 18.0];
@@ -3312,7 +3304,7 @@ fn tacks_go_round_a_pipejoint_with_a_gap() {
 fn curved_beadsjoined_where_they_touch() {
     let pieces =
         vec![block([0.0, 0.0, 0.0], [10.0, 2.0, 2.0]), block([10.0, 0.0, 0.0], [12.0, 10.0, 2.0]), block([30.0, 0.0, 0.0], [40.0, 2.0, 2.0])];
-    let volume = |bodies: &[Body]| bodies.iter().map(|b| solidcraft_kernel::measure(b).unwrap().volume).sum::<f64>();
+    let volume = |bodies: &[Body]| bodies.iter().map(|b| forma_kernel::measure(b).unwrap().volume).sum::<f64>();
     let before = volume(&pieces);
     let joined = super::curved::joined(pieces);
     assert_eq!(joined.len(), 2, "the two touching beads as one, the third apart");
@@ -3345,7 +3337,7 @@ fn curved_hollow_left_open_is_one_short_line() {
 /// (sliverleg).
 #[test]
 fn a_fillet_too_large_names_the_sliverleg_that_fits() {
-    let kernel = solidcraft_kernel::KernelError::TooLarge("a weld bead: too large: the largest Leg that fits is 0.9999999405964032".into());
+    let kernel = forma_kernel::KernelError::TooLarge("a weld bead: too large: the largest Leg that fits is 0.9999999405964032".into());
     let fits = super::leg_that_fits(&crate::weld_fillet::FilletRefusal::Kernel(kernel)).expect("a leg named");
     assert!((fits - 0.9999999405964032).abs() < 1e-12, "{fits}");
     let words = WeldBuildRefusal::LegTooLarge { fits }.to_string();
@@ -3362,7 +3354,7 @@ fn a_fillet_too_large_names_the_sliverleg_that_fits() {
 fn a_stake_weld_across_a_ring_web_never_gives_the_kernel_s_words_ringstake() {
     use cad_values::{Loop2, Plane, Region2, Vec2};
     let ring = Region2 { outer: Loop2::circle(Vec2::new(0.0, 0.0), 50.6), holes: vec![Loop2::circle(Vec2::new(0.0, 0.0), 49.4)] };
-    let web = solidcraft_kernel::extrude_planar_regions(&Plane::XY, &[ring], -10.0, 0.0).unwrap();
+    let web = forma_kernel::extrude_planar_regions(&Plane::XY, &[ring], -10.0, 0.0).unwrap();
     let skin = block([-60.0, -60.0, 0.0], [60.0, 60.0, 1.0]);
     let parts = [("skin", &skin), ("web", &web)];
     let (start, end) = ([-50.0, 0.0, 1.0], [50.0, 0.0, 1.0]);
@@ -3436,7 +3428,7 @@ fn a_plug_weld_builds_from_its_record() {
         let l = |a: [f64; 2], b: [f64; 2]| Curve::Line { start: [a[0], 0.0, a[1]], end: [b[0], 0.0, b[1]] };
         let outline = [l([0.0, -1.0], [6.0, -1.0]), l([6.0, -1.0], [6.0, 9.0]), l([6.0, 9.0], [0.0, 9.0]), l([0.0, 9.0], [0.0, -1.0])];
         let hole = profiles::revolve_curves(&outline, [0.0; 3], UP, TAU, true, None).unwrap();
-        let top = solidcraft_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
+        let top = forma_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
         let [top, below] = placed([top, block([-30.0, -30.0, -5.0], [30.0, 30.0, 0.0])], there);
         let wall = top.face_hits_by_ray(at([0.0, 0.0, 4.0], there), dir([1.0, 0.0, 0.0], there)).unwrap()[0];
         let under = at([20.0, 20.0, -5.0], there);
@@ -3502,7 +3494,7 @@ fn tacks_along_a_spline_foot_are_refused_as_freecurve() {
     let web = profiles::extrude_curves(&profile, UP, 30.0, true).unwrap();
     let edges = web.edge_faces_and_points();
     let foot = (0..edges.len())
-        .find(|&i| matches!(web.edge_curve_kind(i), solidcraft_kernel::EdgeCurveKind::Spline) && edges[i].1.iter().all(|q| q.z.abs() < 1e-9))
+        .find(|&i| matches!(web.edge_curve_kind(i), forma_kernel::EdgeCurveKind::Spline) && edges[i].1.iter().all(|q| q.z.abs() < 1e-9))
         .expect("a spline foot");
     let p = edges[foot].1[1];
     let pick = WeldPick {
@@ -3548,7 +3540,7 @@ fn a_fillet_along_a_spline_web_foot_builds_at_and_away_from_the_origin() {
         let web = profiles::extrude_curves(&profile, UP, 30.0, true).unwrap();
         let edges = web.edge_faces_and_points();
         let foot = (0..edges.len())
-            .find(|&i| matches!(web.edge_curve_kind(i), solidcraft_kernel::EdgeCurveKind::Spline) && edges[i].1.iter().all(|q| q.z.abs() < 1e-9))
+            .find(|&i| matches!(web.edge_curve_kind(i), forma_kernel::EdgeCurveKind::Spline) && edges[i].1.iter().all(|q| q.z.abs() < 1e-9))
             .expect("a spline foot");
         let p = edges[foot].1[1];
         let s = saved("fillet", &[("a", 3.0)], vec![("line", vec![edge_pick("web", foot, [p.x, p.y, p.z])])], |_| ());
@@ -3576,14 +3568,14 @@ fn a_fillet_from_the_edge_where_two_parts_meet_builds_from_its_record() {
 /// down to the flat short of the rise.
 #[test]
 fn a_fillet_whose_toe_runs_onto_a_root_radius_keeps_its_size() {
-    use solidcraft_kernel::api::Vec3;
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
-    let cut = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Cut).unwrap().unwrap();
+    use forma_kernel::api::Vec3;
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let cut = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Cut).unwrap().unwrap();
     let web = block([-4.0, -20.0, 8.0], [4.0, 20.0, 40.0]);
     let flat = block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0]);
     // as the I-beam: flat for 2 mm from the web, then a 4.5 mm root radius up into a wall at
     // x = 10.5; the a3 leg (4.24 mm) ends 0.5 mm inside the radius
-    let round = solidcraft_kernel::cylinder(Vec3::new(6.0, -21.0, 12.5), Vec3::new(0.0, 1.0, 0.0), 4.5, 42.0).unwrap();
+    let round = forma_kernel::cylinder(Vec3::new(6.0, -21.0, 12.5), Vec3::new(0.0, 1.0, 0.0), 4.5, 42.0).unwrap();
     let root = cut(block([6.0, -20.0, 8.0], [10.5, 20.0, 12.5]), round);
     let beam = union(union(block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0]), root), block([10.5, -20.0, 0.0], [30.0, 20.0, 20.0]));
     let s = saved("fillet", &[("a", 3.0)], vec![("line", vec![edge_pick("web", 0, [4.0, 0.0, 8.0])])], |_| ());
@@ -3603,7 +3595,7 @@ fn pick_by_ray(name: &str, body: &Body, from: [f64; 3], way: [f64; 3]) -> WeldPi
 #[test]
 fn a_fillet_round_a_stud_runs_closed_whatever_its_face_ends_or_side() {
     use super::fillet_runs_closed;
-    let stud = solidcraft_kernel::cylinder([0.0, 0.0, 0.0].into(), UP.into(), 5.0, 40.0).unwrap();
+    let stud = forma_kernel::cylinder([0.0, 0.0, 0.0].into(), UP.into(), 5.0, 40.0).unwrap();
     let plate = block([-40.0, -40.0, -8.0], [40.0, 40.0, 0.0]);
     let parts = [("stud", &stud), ("plate", &plate)];
     let p = [12.0, 0.0, 0.0];
@@ -3651,7 +3643,7 @@ fn a_fillet_round_a_stud_runs_closed_whatever_its_face_ends_or_side() {
 #[test]
 fn a_fillet_along_a_rod_lying_on_a_plate_builds_on_either_side_on_both_and_all_around() {
     // a rod of diameter 20 lying along x on the plate's top, touching it along y = 0
-    let rod = solidcraft_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
+    let rod = forma_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
     let plate = block([-40.0, -40.0, -8.0], [40.0, 40.0, 0.0]);
     let parts = [("rod", &rod), ("plate", &plate)];
     let p = [0.0, 15.0, 0.0];
@@ -3708,7 +3700,7 @@ fn a_fillet_along_a_rod_lying_on_a_plate_builds_on_either_side_on_both_and_all_a
         assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-6), "end at x {}: {got:?}", 30.0 * x);
         // kept inside the side beads seen along the rod (toes ±15 on the plate, ±8.66 at 5 up
         // the rod), so it meets them with hips: no wall in the air beside the end disc (pg2-1)
-        use solidcraft_kernel::PointClass;
+        use forma_kernel::PointClass;
         let bead = around.iter().find(|b| b.exact_bounds().is_ok_and(|bb| (bb.min.x + bb.max.x) / 2.0 * x > 31.0)).unwrap();
         let inside = |p: [f64; 3]| bead.classify_point([p[0] * x, p[1], p[2]].into()).unwrap() == PointClass::Inside;
         // (y, z) 1 past the end disc, and whether the bead is there
@@ -3885,7 +3877,7 @@ fn a_fillet_all_around_a_web_shorter_than_its_base_runs_round_its_ends() {
     // a web 8 x 20 standing on a larger plate, and a rectangular tube of that size (walls of 2):
     // one bead round all four sides of its foot, outside only
     let solid = block([-4.0, -10.0, 8.0], [4.0, 10.0, 40.0]);
-    let tube = solidcraft_kernel::boolean(&solid, &block([-2.0, -8.0, 7.0], [2.0, 8.0, 41.0]), BoolOp::Cut).unwrap().unwrap();
+    let tube = forma_kernel::boolean(&solid, &block([-2.0, -8.0, 7.0], [2.0, 8.0, 41.0]), BoolOp::Cut).unwrap().unwrap();
     let base = block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0]);
     for (what, web) in [("a web", &solid), ("a rectangular tube", &tube)] {
         let parts = [("web", web), ("base", &base)];
@@ -3940,13 +3932,10 @@ fn a_fillet_all_around_a_web_shorter_than_its_base_runs_round_its_ends() {
 #[test]
 fn a_fillet_all_around_the_playground_box_section_wraps_its_corners() {
     let plate = block([360.0, 500.0, 0.0], [460.0, 580.0, 10.0]);
-    let tube = solidcraft_kernel::boolean(
-        &block([380.0, 520.0, 10.0], [440.0, 560.0, 90.0]),
-        &block([385.0, 525.0, 9.0], [435.0, 555.0, 91.0]),
-        BoolOp::Cut,
-    )
-    .unwrap()
-    .unwrap();
+    let tube =
+        forma_kernel::boolean(&block([380.0, 520.0, 10.0], [440.0, 560.0, 90.0]), &block([385.0, 525.0, 9.0], [435.0, 555.0, 91.0]), BoolOp::Cut)
+            .unwrap()
+            .unwrap();
     // the outside foot edge on the side at y = 520, x = 440, y = 560 or x = 380
     let foot_at = |on: fn([f64; 3]) -> f64, at: f64| {
         tube.edge_faces_and_points()
@@ -4048,9 +4037,9 @@ fn a_fillet_all_around_a_tube_or_box_section_keeps_its_side_the_other_being_insi
     let both: &dyn Fn(&mut WeldSettings) = &|s| s.both_sides = true;
     // a round tube (r 20, wall 4): rings of legs 4 (a triangle of area 8) round its outside and
     // round its bore
-    let outer = solidcraft_kernel::cylinder([0.0; 3].into(), UP.into(), 20.0, 40.0).unwrap();
-    let bore = solidcraft_kernel::cylinder([0.0, 0.0, -1.0].into(), UP.into(), 16.0, 42.0).unwrap();
-    let tube = solidcraft_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
+    let outer = forma_kernel::cylinder([0.0; 3].into(), UP.into(), 20.0, 40.0).unwrap();
+    let bore = forma_kernel::cylinder([0.0, 0.0, -1.0].into(), UP.into(), 16.0, 42.0).unwrap();
+    let tube = forma_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
     let (outside, inside) = (TAU * (20.0 + 4.0 / 3.0) * 8.0, TAU * (16.0 - 4.0 / 3.0) * 8.0);
     let cases = [("arrow side", arrow, outside, 1, 24.0), ("other side", other, inside, 1, 16.0), ("both", both, outside + inside, 2, 24.0)];
     for (what, edit, want, count, reach) in cases {
@@ -4063,7 +4052,7 @@ fn a_fillet_all_around_a_tube_or_box_section_keeps_its_side_the_other_being_insi
     // a box section 40 x 40, walls of 3, all around: the outside's 160 mm loop, the inside's
     // 136 mm one (its corners take a little off), inside the hollow only
     let (solid, hollow) = (block([-20.0, -20.0, 0.0], [20.0, 20.0, 40.0]), block([-17.0, -17.0, -1.0], [17.0, 17.0, 41.0]));
-    let section = solidcraft_kernel::boolean(&solid, &hollow, BoolOp::Cut).unwrap().unwrap();
+    let section = forma_kernel::boolean(&solid, &hollow, BoolOp::Cut).unwrap().unwrap();
     let out = beads("section", &section, &|s| s.all_around = true);
     let v_out = volume(&out);
     assert!((8.0 * 160.0 * 0.99..8.0 * 160.0 + 8.0 * 30.0).contains(&v_out), "box outside: {v_out}");
@@ -4086,12 +4075,12 @@ fn a_fillet_all_around_a_tube_or_box_section_keeps_its_side_the_other_being_insi
 #[test]
 fn a_fillet_inside_a_box_section_wraps_wide_bends_and_mitres_bends_tighter_than_its_leg() {
     let plate = block([-60.0, -60.0, -8.0], [60.0, 60.0, 0.0]);
-    let fuse = |a: &Body, b: &Body| solidcraft_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap();
+    let fuse = |a: &Body, b: &Body| forma_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap();
     let mut hollow = fuse(&block([-17.0, -15.0, -1.0], [17.0, 15.0, 41.0]), &block([-15.0, -17.0, -1.0], [15.0, 17.0, 41.0]));
     for (x, y) in [(15.0, 15.0), (-15.0, 15.0), (-15.0, -15.0), (15.0, -15.0)] {
-        hollow = fuse(&hollow, &solidcraft_kernel::cylinder([x, y, -1.0].into(), UP.into(), 2.0, 42.0).unwrap());
+        hollow = fuse(&hollow, &forma_kernel::cylinder([x, y, -1.0].into(), UP.into(), 2.0, 42.0).unwrap());
     }
-    let section = solidcraft_kernel::boolean(&block([-20.0, -20.0, 0.0], [20.0, 20.0, 40.0]), &hollow, BoolOp::Cut).unwrap().unwrap();
+    let section = forma_kernel::boolean(&block([-20.0, -20.0, 0.0], [20.0, 20.0, 40.0]), &hollow, BoolOp::Cut).unwrap().unwrap();
     let p = [30.0, 0.0, 0.0];
     // wrapped (Pappus): 4 sides of 30 and 4 quarter turns of the triangle (z²/2) about the bends'
     // axes, its centroid z/3 off the wall, so (2 − z/3) from the axis: 145.603 at 1.5
@@ -4121,7 +4110,7 @@ fn a_fillet_at_a_sheet_s_end_on_a_curved_sheet_is_made_with_the_sheet_s_thicknes
         profiles::revolve_curves(&outline, [0.0; 3], [1.0, 0.0, 0.0], TAU, true, None).unwrap()
     };
     let lower = tube(100.0, 102.0);
-    let upper = solidcraft_kernel::boolean(&tube(102.0, 104.0), &block([-30.0, 10.0, -200.0], [30.0, 200.0, 200.0]), BoolOp::Cut).unwrap().unwrap();
+    let upper = forma_kernel::boolean(&tube(102.0, 104.0), &block([-30.0, 10.0, -200.0], [30.0, 200.0, 200.0]), BoolOp::Cut).unwrap().unwrap();
     let parts = [("lower", &lower), ("upper", &upper)];
     let line =
         vec![pick_by_ray("upper", &upper, [0.0, 50.0, 102.7], [0.0, -1.0, 0.0]), pick_by_ray("lower", &lower, [0.0, 20.0, 300.0], [0.0, 0.0, -1.0])];
@@ -4157,7 +4146,7 @@ fn other_side_and_both_are_offered_only_where_the_parts_have_one() {
         profiles::revolve_curves(&outline, [0.0; 3], [1.0, 0.0, 0.0], TAU, true, None).unwrap()
     };
     let lower = tube(100.0, 102.0);
-    let upper = solidcraft_kernel::boolean(&tube(102.0, 104.0), &block([-30.0, 10.0, -200.0], [30.0, 200.0, 200.0]), BoolOp::Cut).unwrap().unwrap();
+    let upper = forma_kernel::boolean(&tube(102.0, 104.0), &block([-30.0, 10.0, -200.0], [30.0, 200.0, 200.0]), BoolOp::Cut).unwrap().unwrap();
     let line =
         vec![pick_by_ray("upper", &upper, [0.0, 50.0, 102.7], [0.0, -1.0, 0.0]), pick_by_ray("lower", &lower, [0.0, 20.0, 300.0], [0.0, 0.0, -1.0])];
     let s = saved("fillet", &[("a", 3.0)], vec![("line", line)], |_| ());
@@ -4169,20 +4158,19 @@ fn other_side_and_both_are_offered_only_where_the_parts_have_one() {
         let line = vec![pick_by_ray(name, part, [100.0, 0.0, 20.0], [-1.0, 0.0, 0.0]), face("plate", face_at(&plate, UP, p), p)];
         no_other_side(&saved("fillet", &[("z", 4.0)], vec![("line", line)], |_| ()), &[(name, part), ("plate", &plate)])
     };
-    let stud = solidcraft_kernel::cylinder([0.0; 3].into(), UP.into(), 5.0, 40.0).unwrap();
+    let stud = forma_kernel::cylinder([0.0; 3].into(), UP.into(), 5.0, 40.0).unwrap();
     assert_eq!(ring("stud", &stud), Some(NO_INSIDE), "a solid stud");
-    let outer = solidcraft_kernel::cylinder([0.0; 3].into(), UP.into(), 20.0, 40.0).unwrap();
-    let bore = solidcraft_kernel::cylinder([0.0, 0.0, -1.0].into(), UP.into(), 16.0, 42.0).unwrap();
-    assert_eq!(ring("tube", &solidcraft_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap()), None, "a tube");
+    let outer = forma_kernel::cylinder([0.0; 3].into(), UP.into(), 20.0, 40.0).unwrap();
+    let bore = forma_kernel::cylinder([0.0, 0.0, -1.0].into(), UP.into(), 16.0, 42.0).unwrap();
+    assert_eq!(ring("tube", &forma_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap()), None, "a tube");
     // an edge weld: flush plates have their far ends; a tab in a slot is capped on top only
     let [a, b] = [block([0.0, 0.0, -15.0], [3.0, 30.0, 0.0]), block([3.0, 0.0, -15.0], [6.0, 30.0, 0.0])];
     let (p, q) = ([1.5, 15.0, 0.0], [4.5, 15.0, 0.0]);
     let area = vec![face("a", face_at(&a, UP, p), p), face("b", face_at(&b, UP, q), q)];
     assert_eq!(no_other_side(&saved("edge", &[("w", 6.0)], vec![("area", area)], |_| ()), &[("a", &a), ("b", &b)]), None, "flush plates");
-    let slotted =
-        solidcraft_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
-            .unwrap()
-            .unwrap();
+    let slotted = forma_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
+        .unwrap()
+        .unwrap();
     let tab = block([-10.0, -3.0, -40.0], [10.0, 3.0, 0.0]);
     let (t, p) = ([0.0, 0.0, 0.0], [15.0, 0.0, 0.0]);
     let area = vec![face("tab", face_at(&tab, UP, t), t), face("plate", face_at(&slotted, UP, p), p)];
@@ -4335,7 +4323,7 @@ fn surfacing_lays_on_the_face_picked_near_its_end() {
 #[test]
 fn a_stud_weld_builds_from_its_record() {
     let build = |there: bool| {
-        let stud = solidcraft_kernel::cylinder([0.0, 0.0, 0.0].into(), [0.0, 0.0, 1.0].into(), 5.0, 14.0).unwrap();
+        let stud = forma_kernel::cylinder([0.0, 0.0, 0.0].into(), [0.0, 0.0, 1.0].into(), 5.0, 14.0).unwrap();
         let [plate, stud] = placed([block([-15.0, -15.0, -4.0], [15.0, 15.0, 0.0]), stud], there);
         let side = stud.face_hits_by_ray(at([20.0, 0.0, 7.0], there), dir([-1.0, 0.0, 0.0], there)).unwrap()[0];
         let p = at([10.0, 10.0, 0.0], there);
@@ -4565,7 +4553,7 @@ fn a_fillet_on_a_bar_s_top_and_a_shorter_flange_beside_it_stops_with_the_flange(
 /// built in the corner of the two faces' planes over the window.
 #[test]
 fn a_fillet_from_a_tongue_across_an_open_window_is_not_built() {
-    let op = |a: &Body, b: &Body, op: BoolOp| solidcraft_kernel::boolean(a, b, op).unwrap().unwrap();
+    let op = |a: &Body, b: &Body, op: BoolOp| forma_kernel::boolean(a, b, op).unwrap().unwrap();
     let plate = op(&block([0.0, 0.0, 0.0], [100.0, 100.0, 2.0]), &block([20.0, 20.0, -1.0], [80.0, 60.0, 3.0]), BoolOp::Cut);
     let footed = op(&plate, &block([30.0, 20.0, 0.0], [70.0, 26.0, 2.0]), BoolOp::Union);
     let sheet = op(&footed, &block([30.0, 24.0, 2.0], [70.0, 26.0, 20.0]), BoolOp::Union);
@@ -4584,13 +4572,13 @@ fn a_fillet_from_a_tongue_across_an_open_window_is_not_built() {
 /// plate's picked face is in but the leg's is not.
 #[test]
 fn a_fillet_on_a_face_over_a_plate_is_not_laid_at_another_face_s_foot() {
-    let union = |a: Body, b: Body| solidcraft_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: Body, b: Body| forma_kernel::boolean(&a, &b, BoolOp::Union).unwrap().unwrap();
     let plate = block([0.0, 0.0, -2.0], [100.0, 40.0, 0.0]);
     let wall = union(block([0.0, 20.0, 4.0], [100.0, 22.0, 40.0]), block([45.0, 22.0, 0.0], [55.0, 30.0, 40.0]));
     // the angle: its foot (y 24 to 40) on the plate, its leg (y 20 to 22) from 4 up, a step between
     let leg = union(block([0.0, 24.0, 0.0], [100.0, 40.0, 2.0]), block([0.0, 20.0, 4.0], [100.0, 22.0, 40.0]));
     let foot = union(leg, block([0.0, 21.0, 1.0], [100.0, 25.0, 5.0]));
-    let angle = solidcraft_kernel::boolean(&foot, &block([45.0, 19.0, -1.0], [55.0, 30.0, 15.0]), BoolOp::Cut).unwrap().unwrap();
+    let angle = forma_kernel::boolean(&foot, &block([45.0, 19.0, -1.0], [55.0, 30.0, 15.0]), BoolOp::Cut).unwrap().unwrap();
     for (name, part, on_part) in [("wall", &wall, [20.0, 20.0, 20.0]), ("angle", &angle, [50.0, 20.0, 25.0])] {
         let on_plate = [on_part[0], 5.0, 0.0];
         let line = vec![face(name, face_at(part, [0.0, -1.0, 0.0], on_part), on_part), face("plate", face_at(&plate, UP, on_plate), on_plate)];
@@ -4607,7 +4595,7 @@ fn a_fillet_on_a_face_over_a_plate_is_not_laid_at_another_face_s_foot() {
 #[test]
 fn a_fillet_on_a_sheet_s_face_over_a_plate_lies_in_its_bend() {
     let angle =
-        solidcraft_kernel::boolean(&angle_on_floor(true, 0.0, false), &block([0.0, -16.0, -1.0], [20.0, 1.0, 15.0]), BoolOp::Cut).unwrap().unwrap();
+        forma_kernel::boolean(&angle_on_floor(true, 0.0, false), &block([0.0, -16.0, -1.0], [20.0, 1.0, 15.0]), BoolOp::Cut).unwrap().unwrap();
     let plate = block([-50.0, -45.0, -8.0], [70.0, 10.0, 0.0]);
     let on = |body: &Body, name: &str, p: [f64; 3]| face(name, body.nearest_face(p.into()).unwrap().1, p);
     let s45 = std::f64::consts::FRAC_1_SQRT_2;
@@ -4651,7 +4639,7 @@ fn a_fillet_on_edges_meeting_at_outside_corners_closes_the_corners() {
     let cover = block([0.0, 0.0, 0.0], [20.0, 10.0, 8.0]);
     let line: Vec<WeldPick> = [[10.0, 0.0, 0.0], [20.0, 5.0, 0.0], [10.0, 10.0, 0.0], [0.0, 5.0, 0.0]]
         .into_iter()
-        .map(|p| edge_pick("cover", solidcraft_kernel::bead::edge_near(&cover, p).unwrap().unwrap(), p))
+        .map(|p| edge_pick("cover", forma_kernel::bead::edge_near(&cover, p).unwrap().unwrap(), p))
         .collect();
     let s = saved("fillet", &[("a", 1.4)], vec![("line", line)], |s| s.face = "flat".into());
     let bodies = built(&s, &[("cover", &cover), ("plate", &plate)]);
@@ -4745,7 +4733,7 @@ fn an_intermittent_fillet_on_a_web_longer_than_its_base_lies_along_the_joint() {
 #[test]
 fn an_intermittent_fillet_over_an_opening_in_its_base_lies_on_the_stretch_picked() {
     let web = block([-4.0, 0.0, 8.0], [4.0, 100.0, 40.0]);
-    let base = solidcraft_kernel::boolean(&block([-30.0, 0.0, 0.0], [30.0, 100.0, 8.0]), &block([-10.0, 65.0, -1.0], [10.0, 85.0, 9.0]), BoolOp::Cut)
+    let base = forma_kernel::boolean(&block([-30.0, 0.0, 0.0], [30.0, 100.0, 8.0]), &block([-10.0, 65.0, -1.0], [10.0, 85.0, 9.0]), BoolOp::Cut)
         .unwrap()
         .unwrap();
     let s = web_and_base_at(&web, &base, 30.0, WeldSpans { count: 2, length_mm: 10.0, pitch_mm: 25.0 });
@@ -4869,10 +4857,10 @@ fn a_staggered_fillet_s_other_side_lies_in_the_gaps_opposite() {
 /// The volume of `bodies` on the side of the plane through `at` square to `normal` it points to
 /// (`positive`) or away from.
 fn volume_beside(bodies: &[Body], at: [f64; 3], normal: [f64; 3], positive: bool) -> f64 {
-    use solidcraft_geom::PlaneGeom;
-    use solidcraft_kernel::api::Vec3;
-    let plane = solidcraft_kernel::api::Plane::from_normal(Vec3::from(at), Vec3::from(normal)).unwrap();
-    bodies.iter().filter_map(|b| solidcraft_kernel::half_space(b, &plane, positive).unwrap().0).map(|b| b.volume_at(1e-9).unwrap()).sum()
+    use forma_geom::PlaneGeom;
+    use forma_kernel::api::Vec3;
+    let plane = forma_kernel::api::Plane::from_normal(Vec3::from(at), Vec3::from(normal)).unwrap();
+    bodies.iter().filter_map(|b| forma_kernel::half_space(b, &plane, positive).unwrap().0).map(|b| b.volume_at(1e-9).unwrap()).sum()
 }
 
 /// 6c: a fillet's start end and last end take their own shapes, the start's at the end its saved
@@ -5487,9 +5475,9 @@ fn every_groove_shape_is_read_and_built_as_one_bead() {
     };
     // a plain plate, as the models' boxes
     let plain = |side: f64| if side < 0.0 { block([-41.0, -10.0, 0.0], [-1.0, 0.0, 60.0]) } else { block([1.0, -10.0, 0.0], [41.0, 0.0, 60.0]) };
-    let cut = |from: Body, tool: &Body| solidcraft_kernel::boolean(&from, tool, BoolOp::Cut).unwrap().unwrap();
+    let cut = |from: Body, tool: &Body| forma_kernel::boolean(&from, tool, BoolOp::Cut).unwrap().unwrap();
     // the round bar of a U or a J: radius 4, its middle 4 under the plates' tops, at `x`
-    let bar = |x: f64| solidcraft_kernel::cylinder([x, -4.0, -1.0].into(), [0.0, 0.0, 1.0].into(), 4.0, 62.0).unwrap();
+    let bar = |x: f64| forma_kernel::cylinder([x, -4.0, -1.0].into(), [0.0, 0.0, 1.0].into(), 4.0, 62.0).unwrap();
     let vee: &[[f64; 2]] = &[[41.0, -10.0], [1.0, -10.0], [1.0, -8.0], [5.62, 0.0], [41.0, 0.0]];
     let bevel: &[[f64; 2]] = &[[41.0, -10.0], [1.0, -10.0], [1.0, -8.0], [9.0, 0.0], [41.0, 0.0]];
     let wye: &[[f64; 2]] = &[[41.0, -10.0], [1.0, -10.0], [1.0, -5.0], [3.89, 0.0], [41.0, 0.0]];
@@ -5518,7 +5506,7 @@ fn every_groove_shape_is_read_and_built_as_one_bead() {
             // and again from the bottom one, a 4 mm root face between (y -12 to -8)
             "uu" | "jj" => {
                 let x = if shape == "uu" { 0.0 } else { 1.0 };
-                let round = |y: f64| solidcraft_kernel::cylinder([x, y, -1.0].into(), [0.0, 0.0, 1.0].into(), 4.0, 62.0).unwrap();
+                let round = |y: f64| forma_kernel::cylinder([x, y, -1.0].into(), [0.0, 0.0, 1.0].into(), 4.0, 62.0).unwrap();
                 let walls = |y0: f64, y1: f64| block([if shape == "uu" { -4.0 } else { 1.0 }, y0, -1.0], [x + 4.0, y1, 61.0]);
                 let thick =
                     |side: f64| if side < 0.0 { block([-41.0, -20.0, 0.0], [-1.0, 0.0, 60.0]) } else { block([1.0, -20.0, 0.0], [41.0, 0.0, 60.0]) };
@@ -5621,8 +5609,8 @@ fn a_groove_between_two_tubes_is_read_round_their_axis() {
 fn a_t_joint_groove_reads_bevel_or_k_and_its_back_run_lies_behind_the_stem() {
     let base = block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0]);
     let square = block([-4.0, -20.0, 8.0], [4.0, 20.0, 40.0]);
-    let single = solidcraft_kernel::chamfer(&square, &[[4.0, 0.0, 8.0].into()], 3.0).unwrap();
-    let k = solidcraft_kernel::chamfer(&square, &[[4.0, 0.0, 8.0].into(), [-4.0, 0.0, 8.0].into()], 3.0).unwrap();
+    let single = forma_kernel::chamfer(&square, &[[4.0, 0.0, 8.0].into()], 3.0).unwrap();
+    let k = forma_kernel::chamfer(&square, &[[4.0, 0.0, 8.0].into(), [-4.0, 0.0, 8.0].into()], 3.0).unwrap();
     let butt = |stem: &Body, edit: &dyn Fn(&mut WeldSettings)| {
         // the bevel on the stem's +x face, clicked alone
         let bevel = stem.face_hits_by_ray([10.0, 0.0, 9.0], [-1.0, 0.0, 0.0]).unwrap()[0];
@@ -5671,10 +5659,10 @@ fn a_t_joint_groove_reads_bevel_or_k_and_its_back_run_lies_behind_the_stem() {
 #[test]
 fn a_groove_between_two_chamfered_pipes_builds_from_one_bevel() {
     let pipe = |x0: f64, end: f64| -> Body {
-        let outer = solidcraft_kernel::cylinder([x0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 21.2, 50.0).unwrap();
-        let bore = solidcraft_kernel::cylinder([x0 - 1.0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 17.2, 52.0).unwrap();
-        let tube = solidcraft_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
-        solidcraft_kernel::chamfer(&tube, &[[end, 0.0, 21.2].into()], 3.0).unwrap()
+        let outer = forma_kernel::cylinder([x0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 21.2, 50.0).unwrap();
+        let bore = forma_kernel::cylinder([x0 - 1.0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 17.2, 52.0).unwrap();
+        let tube = forma_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
+        forma_kernel::chamfer(&tube, &[[end, 0.0, 21.2].into()], 3.0).unwrap()
     };
     let (a, b) = (pipe(20.0, 70.0), pipe(72.0, 72.0));
     let parts = [("a", &a), ("b", &b)];
@@ -5702,10 +5690,10 @@ fn a_groove_between_two_chamfered_pipes_builds_from_one_bevel() {
 #[test]
 fn a_mixed_selection_splits_into_one_weld_per_type() {
     let pipe = |x0: f64, end: f64| -> Body {
-        let outer = solidcraft_kernel::cylinder([x0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 21.2, 50.0).unwrap();
-        let bore = solidcraft_kernel::cylinder([x0 - 1.0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 17.2, 52.0).unwrap();
-        let tube = solidcraft_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
-        solidcraft_kernel::chamfer(&tube, &[[end, 0.0, 21.2].into()], 3.0).unwrap()
+        let outer = forma_kernel::cylinder([x0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 21.2, 50.0).unwrap();
+        let bore = forma_kernel::cylinder([x0 - 1.0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 17.2, 52.0).unwrap();
+        let tube = forma_kernel::boolean(&outer, &bore, BoolOp::Cut).unwrap().unwrap();
+        forma_kernel::chamfer(&tube, &[[end, 0.0, 21.2].into()], 3.0).unwrap()
     };
     let (a, b) = (pipe(20.0, 70.0), pipe(72.0, 72.0));
     let (web, base) = (block([-4.0, 180.0, 8.0], [4.0, 220.0, 40.0]), block([-30.0, 180.0, 0.0], [30.0, 220.0, 8.0]));
@@ -5776,12 +5764,12 @@ fn a_spot_from_one_click_on_the_top_sheet_builds_from_its_record() {
 /// whole search ended with the kernel's error.
 #[test]
 fn a_mesh_part_in_the_model_does_not_stop_a_one_click_spot_finding_its_sheet() {
-    use solidcraft_kernel::api::Vec3;
+    use forma_kernel::api::Vec3;
     let [lower, upper] = sheets(false);
     let p = [2.0, 3.0, 2.5];
     let s = saved("spot", &[("d", 5.0)], vec![("point", vec![face("upper", face_at(&upper, UP, p), p)])], |_| ());
     let corners = [Vec3::new(500.0, 0.0, 0.0), Vec3::new(510.0, 0.0, 0.0), Vec3::new(500.0, 10.0, 0.0), Vec3::new(500.0, 0.0, 10.0)];
-    let mesh = solidcraft_kernel::mesh_body(&corners, &[[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]]).unwrap();
+    let mesh = forma_kernel::mesh_body(&corners, &[[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]]).unwrap();
     assert!(mesh.face_hits_by_ray([505.0, 2.0, 20.0], [0.0, 0.0, -1.0]).is_err(), "the kernel casts no ray through a mesh body");
     let alone = volume_of(&built(&s, &[("lower", &lower), ("upper", &upper)]));
     let with_mesh = volume_of(&built(&s, &[("scan", &mesh), ("lower", &lower), ("upper", &upper)]));
@@ -5822,7 +5810,7 @@ fn a_spot_clicked_after_others_is_built_alone() {
 fn a_plug_weld_from_its_hole_s_wall_alone_builds_from_its_record() {
     let build = |there: bool| {
         let hole = block([-10.0, -3.0, -1.0], [10.0, 3.0, 9.0]);
-        let top = solidcraft_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
+        let top = forma_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
         let [top, below] = placed([top, block([-30.0, -30.0, -5.0], [30.0, 30.0, 0.0])], there);
         let wall = top.face_hits_by_ray(at([0.0, 0.0, 4.0], there), dir([0.0, 1.0, 0.0], there)).unwrap()[0];
         let s = saved("plug", &[("h", 1.0)], vec![("hole", vec![face("top", wall.face, wall.point)])], |s| s.face = "flat".into());
@@ -5837,8 +5825,8 @@ fn a_plug_weld_from_its_hole_s_wall_alone_builds_from_its_record() {
 #[test]
 fn a_plug_through_two_holed_plates_fills_both_holes_down_to_the_base_stackthrough() {
     let holed = |lo: f64, hi: f64| {
-        let hole = solidcraft_kernel::cylinder([0.0, 0.0, lo - 1.0].into(), UP.into(), 8.0, hi - lo + 2.0).unwrap();
-        solidcraft_kernel::boolean(&block([-60.0, -40.0, lo], [60.0, 40.0, hi]), &hole, BoolOp::Cut).unwrap().unwrap()
+        let hole = forma_kernel::cylinder([0.0, 0.0, lo - 1.0].into(), UP.into(), 8.0, hi - lo + 2.0).unwrap();
+        forma_kernel::boolean(&block([-60.0, -40.0, lo], [60.0, 40.0, hi]), &hole, BoolOp::Cut).unwrap().unwrap()
     };
     let (base, lower, upper) = (block([-60.0, -40.0, 0.0], [60.0, 40.0, 10.0]), holed(10.0, 18.0), holed(18.0, 24.0));
     let wall = upper.face_hits_by_ray([0.0, 0.0, 21.0], [1.0, 0.0, 0.0]).unwrap()[0];
@@ -5968,7 +5956,7 @@ fn holed(holes: &[f64]) -> [Body; 2] {
         let l = |a: [f64; 2], b: [f64; 2]| Curve::Line { start: [x + a[0], 0.0, a[1]], end: [x + b[0], 0.0, b[1]] };
         let outline = [l([0.0, -1.0], [6.0, -1.0]), l([6.0, -1.0], [6.0, 9.0]), l([6.0, 9.0], [0.0, 9.0]), l([0.0, 9.0], [0.0, -1.0])];
         let hole = profiles::revolve_curves(&outline, [x, 0.0, 0.0], UP, TAU, true, None).unwrap();
-        top = solidcraft_kernel::boolean(&top, &hole, BoolOp::Cut).unwrap().unwrap();
+        top = forma_kernel::boolean(&top, &hole, BoolOp::Cut).unwrap().unwrap();
     }
     [top, block([-30.0, -30.0, -5.0], [30.0, 30.0, 0.0])]
 }
@@ -6163,8 +6151,7 @@ fn weld_timing_probe() {
         cases.push(("fillet T, two parts, one click on the web's foot edge, a3", s, vec![("web", web), ("base", base)]));
     }
     cases.extend(risky("fillet in one part's inside corner, 40 mm, a3", &|| {
-        let one =
-            solidcraft_kernel::union_all(&[&block([-4.0, -20.0, 8.0], [4.0, 20.0, 40.0]), &block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0])]).unwrap();
+        let one = forma_kernel::union_all(&[&block([-4.0, -20.0, 8.0], [4.0, 20.0, 40.0]), &block([-30.0, -20.0, 0.0], [30.0, 20.0, 8.0])]).unwrap();
         let edge = edge_pick("part", 0, [4.0, 0.0, 8.0]);
         let s = saved("fillet", &[("a", 3.0)], vec![("line", vec![edge])], |_| ());
         (s, vec![("part", one)])
@@ -6179,7 +6166,7 @@ fn weld_timing_probe() {
     }));
     cases.extend(risky("fillet round a bar (d20) standing on a plate, a3", &|| {
         let (bar, plate) =
-            (solidcraft_kernel::cylinder([0.0, 0.0, 0.0].into(), UP.into(), 10.0, 40.0).unwrap(), block([-40.0, -40.0, -8.0], [40.0, 40.0, 0.0]));
+            (forma_kernel::cylinder([0.0, 0.0, 0.0].into(), UP.into(), 10.0, 40.0).unwrap(), block([-40.0, -40.0, -8.0], [40.0, 40.0, 0.0]));
         let (wall, at_wall) = ray(&bar, [100.0, 0.0, 20.0], [-1.0, 0.0, 0.0]);
         let p = [16.0, 0.0, 0.0];
         let line = vec![face("bar", wall, at_wall), face("plate", face_at(&plate, UP, p), p)];
@@ -6270,7 +6257,7 @@ fn weld_timing_probe() {
     // plug, tack, edge, surfacing, stud
     {
         let hole = ring(0.0, 6.0, -1.0, 9.0, UP);
-        let top = solidcraft_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
+        let top = forma_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
         let below = block([-30.0, -30.0, -5.0], [30.0, 30.0, 0.0]);
         let (wall, at_wall) = ray(&top, [0.0, 0.0, 4.0], x);
         let s = saved("plug", &[("h", 1.0)], vec![("hole", vec![face("top", wall, at_wall)])], |s| s.face = "convex".into());
@@ -6298,7 +6285,7 @@ fn weld_timing_probe() {
     }
     {
         let (plate, stud) =
-            (block([-15.0, -15.0, -4.0], [15.0, 15.0, 0.0]), solidcraft_kernel::cylinder([0.0, 0.0, 0.0].into(), UP.into(), 5.0, 14.0).unwrap());
+            (block([-15.0, -15.0, -4.0], [15.0, 15.0, 0.0]), forma_kernel::cylinder([0.0, 0.0, 0.0].into(), UP.into(), 5.0, 14.0).unwrap());
         let (side, at_side) = ray(&stud, [20.0, 0.0, 7.0], [-1.0, 0.0, 0.0]);
         let p = [10.0, 10.0, 0.0];
         let picks = vec![("ring", vec![face("stud", side, at_side)]), ("point", vec![face("plate", face_at(&plate, UP, p), p)])];
@@ -6310,7 +6297,7 @@ fn weld_timing_probe() {
     type Scopes = BTreeMap<String, (u64, u64, u64)>;
     let pooled = |into: &mut Scopes| {
         let mut bytes = Vec::new();
-        solidcraft_kernel::write_kernel_profiles(&mut bytes).unwrap();
+        forma_kernel::write_kernel_profiles(&mut bytes).unwrap();
         for line in String::from_utf8_lossy(&bytes).lines() {
             let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else { continue };
             if v["type"] == "summary" {
@@ -6330,15 +6317,15 @@ fn weld_timing_probe() {
         let mut outcomes: Vec<String> = Vec::new();
         for run in 0..2 {
             pooled(&mut Scopes::new());
-            solidcraft_profile::reset();
-            solidcraft_profile::set_enabled(true);
-            let ((built, wall), calls) = solidcraft_kernel::profiled(|| {
+            forma_profile::reset();
+            forma_profile::set_enabled(true);
+            let ((built, wall), calls) = forma_kernel::profiled(|| {
                 let start = Instant::now();
                 let built = build_weld(s, &parts);
                 (built, start.elapsed())
             });
-            solidcraft_profile::set_enabled(false);
-            let report = solidcraft_profile::report();
+            forma_profile::set_enabled(false);
+            let report = forma_profile::report();
             let mut scopes = Scopes::new();
             pooled(&mut scopes);
             for call in &calls {
@@ -6379,7 +6366,7 @@ fn weld_timing_probe() {
         let shape = (s.weld_type == "butt").then(|| super::groove_shape_of(s, &parts));
         let shape_ms = start.elapsed().as_secs_f64() * 1e3;
         let start = Instant::now();
-        let meshed = bodies.iter().filter(|b| b.mesh(&solidcraft_kernel::MeshTolerance::chord(0.02)).is_ok()).count();
+        let meshed = bodies.iter().filter(|b| b.mesh(&forma_kernel::MeshTolerance::chord(0.02)).is_ok()).count();
         let mesh_ms = start.elapsed().as_secs_f64() * 1e3;
         println!("WT   groove read {shape_ms:8.1} ms {shape:?}   mesh {mesh_ms:8.1} ms ({meshed} bodies at 0.02 mm)");
         table.push(format!("WT | {name} | {:.1} | {:.1} | {shape_ms:.1} | {mesh_ms:.1} | {} |", walls[0], walls[1], outcomes.join(" / ")));
@@ -6393,7 +6380,7 @@ fn weld_timing_probe() {
 #[test]
 fn a_plug_weld_from_its_wall_alone_takes_the_part_down_its_hole_not_the_part_nearest_its_rim() {
     let hole = block([-10.0, -3.0, -1.0], [10.0, 3.0, 9.0]);
-    let top = solidcraft_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
+    let top = forma_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
     // the part below 1.5 mm under the hole; a part on the top face 0.5 mm beside the hole's rim
     let below = block([-30.0, -30.0, -6.5], [30.0, 30.0, -1.5]);
     let beside = block([10.5, -10.0, 8.0], [20.0, 10.0, 12.0]);
@@ -6409,7 +6396,7 @@ fn a_plug_weld_from_its_wall_alone_takes_the_part_down_its_hole_not_the_part_nea
 #[test]
 fn a_plug_weld_over_a_part_too_far_below_is_refused() {
     let hole = block([-10.0, -3.0, -1.0], [10.0, 3.0, 9.0]);
-    let top = solidcraft_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
+    let top = forma_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
     let below = block([-30.0, -30.0, -8.0], [30.0, 30.0, -3.0]);
     let wall = top.face_hits_by_ray([0.0, 0.0, 4.0], [0.0, 1.0, 0.0]).unwrap()[0];
     let p = [0.0, 0.0, -3.0];
@@ -6425,7 +6412,7 @@ fn a_plug_weld_over_a_part_too_far_below_is_refused() {
 /// is marked on both outer faces: the upper sheet's top and the lower sheet's underside.
 #[test]
 fn a_resistance_seam_is_marked_on_both_outer_faces() {
-    use solidcraft_kernel::PointClass;
+    use forma_kernel::PointClass;
     let bodies = on_sheets("seam", None, &[("w", 5.0)], "line", &SEAM, false);
     // the marks are 0.006 w = 0.03 thick; probe half that off each outer face, under the path
     for (p, what) in [([-5.0, 0.0, 2.5 + 0.015], "on the top"), ([-5.0, 0.0, -0.015], "under the lower sheet")] {
@@ -6674,10 +6661,9 @@ fn different_halves_alone_builds_as_one_arc() {
 /// its slot of [`a_fillet_round_a_tab_through_a_slot_builds_one_ring_from_its_record`] says so.
 #[test]
 fn halves_across_a_gap_are_not_built_yet() {
-    let plate =
-        solidcraft_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
-            .unwrap()
-            .unwrap();
+    let plate = forma_kernel::boolean(&block([-30.0, -30.0, -6.0], [30.0, 30.0, 0.0]), &block([-10.3, -3.3, -7.0], [10.3, 3.3, 1.0]), BoolOp::Cut)
+        .unwrap()
+        .unwrap();
     let tab = block([-10.0, -3.0, -40.0], [10.0, 3.0, 3.0]);
     let (side, p) = ([10.0, 0.0, 1.5], [15.0, 0.0, 0.0]);
     let line = vec![face("tab", face_at(&tab, [1.0, 0.0, 0.0], side), side), face("plate", face_at(&plate, UP, p), p)];
@@ -6778,7 +6764,7 @@ fn several_studs_and_a_sunk_stud_build_studrow() {
     });
     assert_eq!(built(&row, &[("plate", &plate)]).len(), 5, "five collars");
 
-    let stud = solidcraft_kernel::cylinder([0.0, 0.0, 9.0].into(), UP.into(), 5.0, 40.0).unwrap();
+    let stud = forma_kernel::cylinder([0.0, 0.0, 9.0].into(), UP.into(), 5.0, 40.0).unwrap();
     let side = stud.face_hits_by_ray([30.0, 0.0, 40.0], [-1.0, 0.0, 0.0]).unwrap()[0];
     let s = saved("stud", &[("d", 10.0)], vec![("ring", vec![face("stud", side.face, side.point)])], |s| s.process = Some("783".into()));
     let got = build_weld(&s, &[("stud", &stud), ("plate", &plate)]).unwrap_or_else(|e| panic!("{e}"));
@@ -6793,8 +6779,8 @@ fn several_studs_and_a_sunk_stud_build_studrow() {
 fn plugs_in_each_hole_picked_and_a_tab_in_its_slot_plugrow() {
     let mut top = block([-40.0, -20.0, 0.0], [40.0, 20.0, 8.0]);
     for x in [-20.0, 20.0] {
-        let hole = solidcraft_kernel::cylinder([x, 0.0, -1.0].into(), UP.into(), 6.0, 10.0).unwrap();
-        top = solidcraft_kernel::boolean(&top, &hole, BoolOp::Cut).unwrap().unwrap();
+        let hole = forma_kernel::cylinder([x, 0.0, -1.0].into(), UP.into(), 6.0, 10.0).unwrap();
+        top = forma_kernel::boolean(&top, &hole, BoolOp::Cut).unwrap().unwrap();
     }
     let below = block([-40.0, -20.0, -5.0], [40.0, 20.0, 0.0]);
     let near = |x: f64| {
@@ -6807,10 +6793,9 @@ fn plugs_in_each_hole_picked_and_a_tab_in_its_slot_plugrow() {
     let (lo, hi) = span_of(&beads);
     assert!(lo[0] < -20.0 && hi[0] > 20.0, "both holes: {lo:?} {hi:?}");
 
-    let plate =
-        solidcraft_kernel::boolean(&block([-50.0, -45.0, 34.0], [50.0, 45.0, 40.0]), &block([-20.3, -3.3, 33.0], [20.3, 3.3, 41.0]), BoolOp::Cut)
-            .unwrap()
-            .unwrap();
+    let plate = forma_kernel::boolean(&block([-50.0, -45.0, 34.0], [50.0, 45.0, 40.0]), &block([-20.3, -3.3, 33.0], [20.3, 3.3, 41.0]), BoolOp::Cut)
+        .unwrap()
+        .unwrap();
     let tab = block([-20.0, -3.0, 0.0], [20.0, 3.0, 38.0]);
     let wall = plate.face_hits_by_ray([0.0, 0.0, 36.0], [0.0, -1.0, 0.0]).unwrap()[0];
     let tab_parts = [("plate", &plate), ("tab", &tab)];
@@ -6884,11 +6869,11 @@ fn two_posts_all_around() -> ([Body; 3], WeldSettings) {
 /// (curvedchosen).
 #[test]
 fn the_curved_builder_is_chosen_from_the_picks_curvedchosen() {
-    let tube = solidcraft_kernel::cylinder([-80.0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 20.0, 160.0).unwrap();
+    let tube = forma_kernel::cylinder([-80.0, 0.0, 0.0].into(), [1.0, 0.0, 0.0].into(), 20.0, 160.0).unwrap();
     for degrees in [30.0_f64, 90.0] {
         let (s, c) = degrees.to_radians().det_sin_cos();
-        let rod = solidcraft_kernel::cylinder([0.0; 3].into(), [c, 0.0, s].into(), 6.0, 60.0).unwrap();
-        let rod = solidcraft_kernel::boolean(&rod, &tube, BoolOp::Cut).unwrap().unwrap();
+        let rod = forma_kernel::cylinder([0.0; 3].into(), [c, 0.0, s].into(), 6.0, 60.0).unwrap();
+        let rod = forma_kernel::boolean(&rod, &tube, BoolOp::Cut).unwrap().unwrap();
         // the rod's foot: every edge lying on the tube's skin
         let edges = rod.edge_faces_and_points();
         let picks: Vec<WeldPick> = (0..edges.len())
@@ -6910,7 +6895,7 @@ fn the_curved_builder_is_chosen_from_the_picks_curvedchosen() {
         assert!(edit.next_task().build(&s, &[("rod", &rod), ("tube", &tube)]).is_ok(), "{degrees}°: the current preview builds");
     }
     let plate = block([-20.0, -20.0, -8.0], [20.0, 20.0, 0.0]);
-    let rod = solidcraft_kernel::cylinder([0.0; 3].into(), [0.0, 0.0, 1.0].into(), 6.0, 30.0).unwrap();
+    let rod = forma_kernel::cylinder([0.0; 3].into(), [0.0, 0.0, 1.0].into(), 6.0, 30.0).unwrap();
     let foot = edge_where(&rod, |q| q[2].abs() < 1e-9);
     let ring = saved("fillet", &[("a", 3.0)], vec![("line", vec![edge_pick("rod", foot, [6.0, 0.0, 0.0])])], |_| ());
     assert!(!super::curved::chosen(&ring, &[("rod", &rod), ("plate", &plate)]), "a ring stays the current builder's");
@@ -6923,13 +6908,13 @@ fn the_curved_builder_is_chosen_from_the_picks_curvedchosen() {
 /// rounded edge has its root too (roundedseat).
 #[test]
 fn a_round_post_picked_by_faces_has_roots_on_the_rounded_edge_roundedseat() {
-    let union = |a: &Body, b: &Body| solidcraft_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap();
+    let union = |a: &Body, b: &Body| forma_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap();
     // a seat flat on top up to y 10, then rounded r10 down to its side at y 20
-    let round = solidcraft_kernel::cylinder([-30.0, 10.0, -10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
+    let round = forma_kernel::cylinder([-30.0, 10.0, -10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
     let seat = union(&union(&block([-30.0, -20.0, -20.0], [30.0, 10.0, 0.0]), &round), &block([-30.0, 10.0, -20.0], [30.0, 20.0, -10.0]));
     // a round post r10 at y 8, coped to sit on it: its foot runs over the rounded edge to y 18
-    let post = solidcraft_kernel::cylinder([0.0, 8.0, -20.0].into(), UP.into(), 10.0, 60.0).unwrap();
-    let post = solidcraft_kernel::boolean(&post, &seat, BoolOp::Cut).unwrap().unwrap();
+    let post = forma_kernel::cylinder([0.0, 8.0, -20.0].into(), UP.into(), 10.0, 60.0).unwrap();
+    let post = forma_kernel::boolean(&post, &seat, BoolOp::Cut).unwrap().unwrap();
     let face_of = |b: &Body, p: [f64; 3]| b.nearest_face(p.into()).unwrap().1;
     let (wall, top) = (face_of(&post, [10.0, 8.0, 20.0]), face_of(&seat, [0.0, -10.0, 0.0]));
     let rounded = face_of(&seat, [0.0, 10.0 + 10.0 * std::f64::consts::FRAC_1_SQRT_2, -10.0 + 10.0 * std::f64::consts::FRAC_1_SQRT_2]);
@@ -7001,7 +6986,7 @@ fn the_other_side_of_an_upright_on_a_plate_s_end_is_refused_not_the_inside_again
 /// first (FJ32): the pick is the rod's face, the nearer one, and the fillet builds along the rod.
 #[test]
 fn a_rod_s_face_picked_just_above_the_plate_it_lies_on_is_the_rod_s() {
-    let rod = solidcraft_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
+    let rod = forma_kernel::cylinder([-30.0, 0.0, 10.0].into(), [1.0, 0.0, 0.0].into(), 10.0, 60.0).unwrap();
     let plate = block([-40.0, -40.0, -8.0], [40.0, 40.0, 0.0]);
     let parts = [("plate", &plate), ("rod", &rod)];
     let p = [0.0, 15.0, 0.0];
@@ -7018,7 +7003,7 @@ fn a_rod_s_face_picked_just_above_the_plate_it_lies_on_is_the_rod_s() {
 #[test]
 fn a_plug_weld_over_a_part_too_far_below_names_the_gap() {
     let hole = block([-10.0, -3.0, -1.0], [10.0, 3.0, 9.0]);
-    let top = solidcraft_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
+    let top = forma_kernel::boolean(&block([-30.0, -30.0, 0.0], [30.0, 30.0, 8.0]), &hole, BoolOp::Cut).unwrap().unwrap();
     let below = block([-30.0, -30.0, -17.0], [30.0, 30.0, -12.0]);
     let wall = top.face_hits_by_ray([0.0, 0.0, 4.0], [0.0, 1.0, 0.0]).unwrap()[0];
     let s = saved("plug", &[("h", 1.0)], vec![("hole", vec![face("top", wall.face, wall.point)])], |s| s.face = "flat".into());

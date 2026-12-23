@@ -1,10 +1,10 @@
 //! MCP resource templates (`resources/templates/list`, `resources/read`) and autocompletion
-//! (`completion/complete`) over SolidCraft's active design, command catalog and bundled skills.
+//! (`completion/complete`) over FORMA's active design, command catalog and bundled skills.
 
 use std::collections::BTreeSet;
 
+use forma_mcp_server::{Contents, Reference};
 use serde_json::{Value, json};
-use solidcraft_mcp_server::{Contents, Reference};
 
 use crate::backend::Backend;
 use crate::skill_reference;
@@ -41,19 +41,19 @@ pub(crate) fn templates() -> Vec<Value> {
         json!({
             "uriTemplate": COMMAND_TEMPLATE,
             "name": "Command",
-            "description": "Documentation and input/output JSON schemas for one SolidCraft engine command",
+            "description": "Documentation and input/output JSON schemas for one FORMA engine command",
             "mimeType": "application/json",
         }),
         json!({
             "uriTemplate": SKILL_TEMPLATE,
             "name": "Skill document",
-            "description": "Bundled SolidCraft skill guide or reference document",
+            "description": "Bundled FORMA skill guide or reference document",
             "mimeType": "text/markdown",
         }),
     ]
 }
 
-/// Read a URI matching one of SolidCraft's resource templates.
+/// Read a URI matching one of FORMA's resource templates.
 /// Returns `None` when the URI does not match a template or names a missing target (`-32002`).
 pub(crate) fn read_template(backend: &mut dyn Backend, uri: &str) -> Option<Result<Contents, String>> {
     if let Some(raw_name) = uri.strip_prefix("solidcraft://body/") {
@@ -392,4 +392,27 @@ fn command_ids(backend: &mut dyn Backend) -> Vec<String> {
         return Vec::new();
     };
     list.as_array().map(|items| items.iter().filter_map(|c| c["id"].as_str().map(str::to_owned)).collect()).unwrap_or_default()
+}
+
+/// Assemble a review from the same read-only commands available in a desktop session.
+/// A selection can move independently of the revision. Report it as an observation.
+pub(crate) fn review(backend: &mut dyn Backend) -> Result<Value, String> {
+    let before = backend.call("document.revision", json!({}))?;
+    let state = crate::backend::DesignState::from_revision_reply(&before)
+        .ok_or_else(|| "The backend did not supply a document ID and revision".to_owned())?;
+    let inspection = backend.call("document.inspect", json!({"measure": true}))?;
+    let selection = backend.call("document.selection", json!({}))?;
+    let after = backend.call("document.revision", json!({}))?;
+    let end = crate::backend::DesignState::from_revision_reply(&after);
+    if !end.is_some_and(|s| s.document_id == state.document_id && s.revision == state.revision) {
+        return Err("The active design changed during inspection. Read forma://review again.".into());
+    }
+    Ok(json!({
+        "schema": "forma.review/1",
+        "producer": {"name": "FORMA Agent", "version": env!("CARGO_PKG_VERSION")},
+        "document_id": state.document_id, "revision": state.revision,
+        "operation": "document.inspect", "parameters": {"measure": true},
+        "inspection": inspection, "selection": selection,
+        "validation": {"revision_unchanged": true, "scope": "document identity and revision only"}
+    }))
 }

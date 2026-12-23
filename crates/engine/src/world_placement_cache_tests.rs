@@ -2,9 +2,9 @@
 use crate::Session;
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_derive::json;
+use forma_geom::prelude::*;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
 use std::sync::Arc;
 
 fn run(session: &mut Session, command: &str, params: Value) -> Value {

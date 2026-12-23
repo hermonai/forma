@@ -9,12 +9,12 @@
 //!
 //! A placed balloon's panel shows its number, as `drawing.balloon.inspect` reads it, and chooses the
 //! parts list it reads. Apply and OK send the change through `drawing.balloon.edit`, one undo step.
-use serde_json::json;
-use solidcraft_engine::doc::{
+use forma_engine::doc::{
     drawing::{Drawing, table::Kind},
     ids,
 };
-use solidcraft_kernel::api::record::Vec2;
+use forma_kernel::api::record::Vec2;
+use serde_json::json;
 
 use super::{close_panel, edge_pick};
 use crate::{SolveApp, drawing_sheet_page::OnScreen, ui_kit::Action};

@@ -7,9 +7,9 @@ use crate::{
     selection::{BODY_OR_FEATURE, ORIGIN, PROFILES, SNAP_POINTS, SelInput, SelectionExt as _, VERTICES},
     tool_form::{Content, Field, Report},
 };
+use forma_engine::{Sel, doc::FeatureKind};
+use forma_feature_cell_grid::living_hinge::data::HingeClip;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::{Sel, doc::FeatureKind};
-use solidcraft_feature_cell_grid::living_hinge::data::HingeClip;
 
 const CMD: &str = "solid.living_hinge";
 /// The clip choices, in the order of the Clip row.
@@ -66,7 +66,7 @@ fn default_lengths_mm(unit: &str) -> [f64; 4] {
 }
 
 /// A new dialog's values, the lengths written in the design's unit.
-fn new_hinge(doc: &solidcraft_engine::doc::Document) -> LivingHinge {
+fn new_hinge(doc: &forma_engine::doc::Document) -> LivingHinge {
     let shown = |mm: f64| crate::length_input::shown(doc, mm);
     let [slot_length, bridge, row_spacing, slot_width] = default_lengths_mm(crate::length_input::unit(doc));
     LivingHinge {
@@ -97,7 +97,7 @@ pub fn start(app: &SolveApp, id: &str) -> Option<(Kind, Vec<SelInput>)> {
 /// is picked, or no body or more than one qualifies.
 fn plate_under(app: &SolveApp, inputs: &[SelInput]) -> Option<String> {
     use cad_values::{Vec2, Vec3};
-    use solidcraft_engine::geom::prelude::*;
+    use forma_engine::geom::prelude::*;
     let ps = crate::selection::items(inputs, 0).profiles();
     let sketch = ps.first()?.0;
     let st = crate::open_meshing::session_world(&app.session);
@@ -145,7 +145,7 @@ fn prefill_plate(app: &SolveApp, h: &mut LivingHinge, inputs: &mut [SelInput]) {
 /// The Bend axis along the picked area's longer side, in the sketch's own axes: 0 (along X) when
 /// it is at least as wide as tall, else 1 (along Y). None when no profile is picked.
 fn axis_from_area(app: &SolveApp, inputs: &[SelInput]) -> Option<usize> {
-    use solidcraft_engine::geom::prelude::*;
+    use forma_engine::geom::prelude::*;
     let ps = crate::selection::items(inputs, 0).profiles();
     let sketch = ps.first()?.0;
     let st = crate::open_meshing::session_world(&app.session);
@@ -215,7 +215,7 @@ pub fn rows(app: &SolveApp, host: &mut impl ToolBody, h: &mut LivingHinge, input
             // The cut line's note: how long the plate's own outline is, to compare.
             if i == 2 {
                 let tip = "ui.living_hinge.report_cut_tip";
-                lines.push(Report::Note(tip.into(), solidcraft_ui_text::locale().format(tip, &[("outline", &outline)])));
+                lines.push(Report::Note(tip.into(), forma_ui_text::locale().format(tip, &[("outline", &outline)])));
             }
         }
         render(host, [Field::content("living_hinge_summary", Content::Report(&lines))]);
@@ -228,8 +228,8 @@ pub fn rows(app: &SolveApp, host: &mut impl ToolBody, h: &mut LivingHinge, input
 
 /// The report lines under the fields (design 13.4), from a preview's reply: counts, the cut
 /// length and the band's width, lengths in the design's unit.
-fn report_lines(doc: &solidcraft_engine::doc::Document, reply: &Value) -> Vec<String> {
-    let l = solidcraft_ui_text::locale();
+fn report_lines(doc: &forma_engine::doc::Document, reply: &Value) -> Vec<String> {
+    let l = forma_ui_text::locale();
     report_args(doc, reply).iter().map(|(id, args)| l.format(id, &args.iter().map(|(k, v)| (*k, v.as_str())).collect::<Vec<_>>())).collect()
 }
 
@@ -237,19 +237,19 @@ fn report_lines(doc: &solidcraft_engine::doc::Document, reply: &Value) -> Vec<St
 /// `SLOW_CUT_SLOTS` slots takes a while to cut. Over the cap the preview is refused instead.
 fn slow_warning(reply: &Value) -> Option<String> {
     let slots = reply.get("slots").and_then(Value::as_u64)?;
-    let limit = solidcraft_engine::doc::SLOW_CUT_SLOTS;
+    let limit = forma_engine::doc::SLOW_CUT_SLOTS;
     (slots > limit as u64)
-        .then(|| solidcraft_ui_text::locale().format("ui.living_hinge.report_slow", &[("slots", &slots.to_string()), ("limit", &limit.to_string())]))
+        .then(|| forma_ui_text::locale().format("ui.living_hinge.report_slow", &[("slots", &slots.to_string()), ("limit", &limit.to_string())]))
 }
 
 /// Each report line's message id and its arguments.
-fn report_args(doc: &solidcraft_engine::doc::Document, reply: &Value) -> Vec<(&'static str, Vec<(&'static str, String)>)> {
+fn report_args(doc: &forma_engine::doc::Document, reply: &Value) -> Vec<(&'static str, Vec<(&'static str, String)>)> {
     let n = |k: &str| reply.get(k).and_then(Value::as_u64).unwrap_or(0).to_string();
     let len = |k: &str| crate::length_input::shown(doc, reply.get(k).and_then(Value::as_f64).unwrap_or(0.0));
     // "1 slot", "2 slots": the `_one` key when the count is 1 (as constrain.dof_one).
     let count = |k: &str, one: &str, many: &str| {
         let c = reply.get(k).and_then(Value::as_u64).unwrap_or(0);
-        solidcraft_ui_text::format(if c == 1 { one } else { many }, &[("count", &c.to_string())])
+        forma_ui_text::format(if c == 1 { one } else { many }, &[("count", &c.to_string())])
     };
     let slots = count("slots", "ui.living_hinge.slots_one", "ui.living_hinge.slots");
     let rows = count("rows", "ui.living_hinge.rows_one", "ui.living_hinge.rows");
@@ -368,7 +368,7 @@ pub fn for_feature(app: &SolveApp, kind: &FeatureKind) -> Option<(Kind, Vec<SelI
 mod tests {
     use super::*;
     use crate::Services;
-    use solidcraft_engine::Session;
+    use forma_engine::Session;
 
     #[test]
     fn living_hinge_axis_of_a_stored_angle() {
@@ -455,7 +455,7 @@ mod tests {
     /// The slow warning shows only past `SLOW_CUT_SLOTS` slots.
     #[test]
     fn living_hinge_slow_warning_past_the_slow_count() {
-        let limit = solidcraft_engine::doc::SLOW_CUT_SLOTS as u64;
+        let limit = forma_engine::doc::SLOW_CUT_SLOTS as u64;
         assert!(slow_warning(&json!({"slots": limit})).is_none());
         assert!(slow_warning(&json!({})).is_none());
         assert!(slow_warning(&json!({"slots": limit + 1})).is_some());

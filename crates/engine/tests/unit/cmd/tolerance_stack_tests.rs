@@ -1,8 +1,8 @@
 //! Analytical verification and hostile-input tests for `inspect.tolerance_stack` (#24699).
 
 use cad_geom::det::DetMath;
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -246,7 +246,7 @@ fn drawing_stack() -> (Session, Value) {
     run(&mut s, "parameters.add", json!({"name": "span", "expression": "80 mm"}));
     run(&mut s, "solid.box", json!({"length": "span", "width": 40, "height": 30, "body_name": "Box"}));
     run(&mut s, "drawing.create", json!({}));
-    let drawing = solidcraft_doc::ids::encode(s.drawing("test").unwrap().id);
+    let drawing = forma_doc::ids::encode(s.drawing("test").unwrap().id);
     let view = run(&mut s, "drawing.view.base", json!({"sheet": "Sheet 1", "view": "front", "scale": "1:1", "position_mm": [200, 150]}));
     let dimension = run(&mut s, "drawing.dimension.add", json!({"view": view["view"], "kind": {"length": {"edge": [40, 0, 30]}}}));
     assert_eq!(dimension["value"], 80.0);
@@ -342,20 +342,17 @@ fn overridden_drawing_text_does_not_replace_the_geometric_nominal() {
 fn a_drawing_chain_requires_and_reads_the_selected_member() {
     let (mut s, request) = drawing_stack();
     let source = &request["contributors"][0]["drawing_dimension"];
-    let drawing = solidcraft_doc::ids::decode(source["drawing"].as_str().unwrap()).unwrap();
-    let dimension = solidcraft_doc::ids::decode(source["dimension"].as_str().unwrap()).unwrap();
+    let drawing = forma_doc::ids::decode(source["drawing"].as_str().unwrap()).unwrap();
+    let dimension = forma_doc::ids::decode(source["dimension"].as_str().unwrap()).unwrap();
     let view = s.doc.drawing(drawing).unwrap().dimension(dimension).unwrap().view;
     run(&mut s, "drawing.open", json!({"drawing": source["drawing"]}));
     let chain = run(
         &mut s,
         "drawing.dimension.add",
-        json!({"view": solidcraft_doc::ids::encode(view), "kind": {"chain": {"points": [[0, 0, 0], [80, 0, 0], [80, 0, 30]]}}}),
+        json!({"view": forma_doc::ids::encode(view), "kind": {"chain": {"points": [[0, 0, 0], [80, 0, 0], [80, 0, 30]]}}}),
     );
-    let angle = run(
-        &mut s,
-        "drawing.dimension.add",
-        json!({"view": solidcraft_doc::ids::encode(view), "kind": {"angle": {"a": [40, 0, 30], "b": [0, 0, 15]}}}),
-    );
+    let angle =
+        run(&mut s, "drawing.dimension.add", json!({"view": forma_doc::ids::encode(view), "kind": {"angle": {"a": [40, 0, 30], "b": [0, 0, 15]}}}));
     run(&mut s, "drawing.close", json!({}));
     let mut linked = json!({"contributors": [{"drawing_dimension": {"drawing": source["drawing"], "dimension": chain["dimension"]}}], "trials": 1});
     let error = s.execute("inspect.tolerance_stack", &linked).unwrap_err().to_string();
@@ -374,9 +371,9 @@ fn a_drawing_chain_requires_and_reads_the_selected_member() {
 fn a_stack_reads_the_views_row_and_refuses_a_partially_rebuilt_row() {
     let (mut s, request) = drawing_stack();
     let source = &request["contributors"][0]["drawing_dimension"];
-    let drawing = solidcraft_doc::ids::decode(source["drawing"].as_str().unwrap()).unwrap();
-    let dimension = solidcraft_doc::ids::decode(source["dimension"].as_str().unwrap()).unwrap();
-    let view = solidcraft_doc::ids::encode(s.doc.drawing(drawing).unwrap().dimension(dimension).unwrap().view);
+    let drawing = forma_doc::ids::decode(source["drawing"].as_str().unwrap()).unwrap();
+    let dimension = forma_doc::ids::decode(source["dimension"].as_str().unwrap()).unwrap();
+    let view = forma_doc::ids::encode(s.doc.drawing(drawing).unwrap().dimension(dimension).unwrap().view);
     run(&mut s, "parameters.add", json!({"name": "R", "expression": "5 mm"}));
     run(&mut s, "solid.sphere", json!({"radius": "R"}));
     run(&mut s, "config.configure", json!({"params": ["span", "R"]}));
@@ -404,7 +401,7 @@ fn a_stack_reads_the_views_row_and_refuses_a_partially_rebuilt_row() {
 fn a_linked_drawing_source_cannot_measure_the_hosts_similarly_named_body() {
     let (mut s, request) = drawing_stack();
     let source = &request["contributors"][0]["drawing_dimension"];
-    let id = solidcraft_doc::ids::decode(source["drawing"].as_str().unwrap()).unwrap();
+    let id = forma_doc::ids::decode(source["drawing"].as_str().unwrap()).unwrap();
     let mut drawing = (**s.doc.drawing(id).unwrap()).clone();
     drawing.sources[0].path = Some("another-design.sc".into());
     drawing.validate().unwrap();

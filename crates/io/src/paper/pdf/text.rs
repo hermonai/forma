@@ -21,9 +21,9 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use cad_values::{Seg2, Vec2};
+use forma_geom::paper::text::{Embed, Font, FontGlyph, TextRun};
+use forma_geom::prelude::*;
 use pdf_writer::{Name, Pdf, Ref};
-use solidcraft_geom::paper::text::{Embed, Font, FontGlyph, TextRun};
-use solidcraft_geom::prelude::*;
 
 use super::{Refs, quadratic_controls};
 use crate::{IoError, MAX_DRAWING_BYTES, Result};

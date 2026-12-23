@@ -124,7 +124,7 @@ impl SolveApp {
             return;
         }
         // The dialog offers the files installed importer plugins read too.
-        solidcraft_engine::io::formats::set_plugin_open_filters(solidcraft_engine::plugin::open_filters(&self.session));
+        forma_engine::io::formats::set_plugin_open_filters(forma_engine::plugin::open_filters(&self.session));
         self.begin_picker(|services| services.pick_open.as_ref().map(|pick| pick(filters)), Box::new(complete));
     }
 
@@ -144,7 +144,7 @@ impl SolveApp {
             complete(self, vec![path]);
             return;
         }
-        solidcraft_engine::io::formats::set_plugin_open_filters(solidcraft_engine::plugin::open_filters(&self.session));
+        forma_engine::io::formats::set_plugin_open_filters(forma_engine::plugin::open_filters(&self.session));
         let future = guard_picker(|| self.services.pick_open_many.as_ref().map(|pick| pick(&filters)));
         match future {
             Ok(Some(future)) => self.begin_guarded_picker(Ok(future), complete),
@@ -385,7 +385,7 @@ pub(crate) fn tick(app: &mut SolveApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_engine::geom::prelude::*;
+    use forma_engine::geom::prelude::*;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -444,7 +444,7 @@ mod tests {
                 count.set(count.get() + 1);
             };
             if save {
-                h.app.pick_save("part.solidcraft", &["solidcraft"], callback);
+                h.app.pick_save("part.solidcraft", &["forma"], callback);
             } else {
                 h.app.pick_open(callback);
             }
@@ -504,7 +504,7 @@ mod tests {
                     // Recovery must already be durable when cancellation is delivered.
                     let autosave = app.autosave.as_ref().unwrap();
                     let saver = autosave.active.as_ref().unwrap();
-                    let (doc, _) = solidcraft_engine::recovery::load(&autosave.dir, &saver.id).unwrap();
+                    let (doc, _) = forma_engine::recovery::load(&autosave.dir, &saver.id).unwrap();
                     assert_eq!(doc.to_json(), app.session.doc.to_json());
                     assert!(app.status.as_ref().is_some_and(|(message, _, error)| *error && message.contains(&autosave.dir.display().to_string())));
                     done.set(true);
@@ -518,7 +518,7 @@ mod tests {
                     assert!(paths.is_empty());
                     let autosave = app.autosave.as_ref().unwrap();
                     let saver = autosave.active.as_ref().unwrap();
-                    let (doc, _) = solidcraft_engine::recovery::load(&autosave.dir, &saver.id).unwrap();
+                    let (doc, _) = forma_engine::recovery::load(&autosave.dir, &saver.id).unwrap();
                     assert_eq!(doc.to_json(), app.session.doc.to_json());
                     assert!(app.status.as_ref().is_some_and(|(message, _, error)| *error && message.contains(&autosave.dir.display().to_string())));
                     done.set(true);
@@ -1001,7 +1001,7 @@ mod tests {
             h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
         }
         let path = h.dir.join("image.png");
-        let png = solidcraft_viewport::png(1, 1, vec![255, 0, 0, 255]).unwrap();
+        let png = forma_viewport::png(1, 1, vec![255, 0, 0, 255]).unwrap();
         std::fs::write(&path, png).unwrap();
         let answer = picker(&mut h.app, false);
         h.app.start(command);
@@ -1031,7 +1031,7 @@ mod tests {
 
     #[test]
     fn a_many_picker_returns_every_chosen_file() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         app.services.pick_open_many = Some(Box::new(|_| Box::pin(std::future::ready(vec!["a.stl".into(), "b.stl".into()]))));
         let got = Rc::new(RefCell::new(Vec::new()));
         let slot = got.clone();

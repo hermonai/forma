@@ -1,8 +1,8 @@
 //! AP242 semantic PMI (datum features, datums, geometric tolerances and dimensions) written after a
 //! flat export's DATA section, on the `ADVANCED_FACE`s and `EDGE_CURVE`s the export wrote.
 //!
-//! This is the entity writing only. Which SolidCraft annotation becomes which record is decided
-//! above the kernel (`solidcraft-io`'s `step_pmi`); here every record is written as given or the
+//! This is the entity writing only. Which FORMA annotation becomes which record is decided
+//! above the kernel (`forma-io`'s `step_pmi`); here every record is written as given or the
 //! whole export is refused, so a file never carries half an annotation.
 //!
 //! The entities follow the CAx-IF recommended practice for semantic PMI in AP242:
@@ -42,7 +42,7 @@ use solidcore_step::write::{real, string};
 
 use crate::{KernelError, Result};
 
-pub use solidcraft_kernel_api::step_export::{
+pub use forma_kernel_api::step_export::{
     PmiDatum, PmiDatumRef, PmiDimension, PmiEdge, PmiFace, PmiFit, PmiItem, PmiMaterial, PmiMeasured, PmiQualifier, PmiSize, PmiTolerance,
     PmiToleranceKind, PmiVertex, PmiZone, StepPmi,
 };

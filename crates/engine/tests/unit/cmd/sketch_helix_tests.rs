@@ -4,9 +4,9 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_derive::json;
+use forma_geom::prelude::*;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
 
 use crate::Session;
 
@@ -19,7 +19,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 
 /// The points of the helix the reply names, `n` steps along its exact curve.
 fn helix_points(s: &Session, reply: &Value, n: usize) -> Vec<Vec3> {
-    use solidcraft_kernel::api::eval::CurveEval as _;
+    use forma_kernel::api::eval::CurveEval as _;
     let st = s.model.state();
     let sk = &st.sketch(s.active_sketch.unwrap()).unwrap().sketch;
     let wires = reply["wires"].as_array().unwrap();
@@ -27,7 +27,7 @@ fn helix_points(s: &Session, reply: &Value, n: usize) -> Vec<Vec3> {
     let w = &sk.wires[sk.wire_index(wires[0].as_str().unwrap()).unwrap()];
     assert_eq!(w.exact.len(), 1, "one exact helix");
     let piece = &w.exact[0];
-    let e = solidcraft_kernel::record_curve(&piece.curve).unwrap();
+    let e = forma_kernel::record_curve(&piece.curve).unwrap();
     let [a, b] = piece.interval;
     (0..=n).map(|k| e.point(a + (b - a) * k as f64 / n as f64).unwrap()).collect()
 }
@@ -144,7 +144,7 @@ fn editing_a_helix_keeps_its_link_and_changes_its_turns() {
     run(&mut s, "edit.undo", json!({}));
     let st = s.model.state();
     let sk = &st.sketch(s.active_sketch.unwrap()).unwrap().sketch;
-    let solidcraft_sketch::LinkSource::Helix { helix, .. } = &sk.link(&link).unwrap().source else { panic!("a helix link") };
+    let forma_sketch::LinkSource::Helix { helix, .. } = &sk.link(&link).unwrap().source else { panic!("a helix link") };
     assert_eq!(helix.turns, 4.0);
 }
 

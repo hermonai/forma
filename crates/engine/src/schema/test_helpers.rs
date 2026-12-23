@@ -3,9 +3,9 @@
 //! tests/unit/schema/ (the same path there) build this one file. Each build uses only some of them.
 #![allow(dead_code)]
 
+use forma_derive::json;
 use schemars::Schema;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 use crate::schema::{ParamCheck, schema_keys};

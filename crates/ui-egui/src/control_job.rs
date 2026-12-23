@@ -5,10 +5,10 @@
 //! The window thread still owns the design. What leaves it is the computing:
 //! - **Design changes** (`engine.execute` of a modelling command, `engine.batch`,
 //!   `engine.script`) are evaluated ahead on a copy of the session
-//!   ([`solidcraft_engine::Session::ahead`]), as the history marker and undo are
+//!   ([`forma_engine::Session::ahead`]), as the history marker and undo are
 //!   ([`crate::deferred`]); a batch's steps that leave the design as it is (a measure, a save) are
 //!   passed over there and run here at their turn. What that computes is kept
-//!   ([`solidcraft_engine::doc::KeptResults`]); once it is in, the request runs here for real, as
+//!   ([`forma_engine::doc::KeptResults`]); once it is in, the request runs here for real, as
 //!   it always did (undo step, recovery autosave, crash journal, agent cursor, reply), and finds
 //!   every feature it computed there, whatever the bounded evaluation cache dropped meanwhile.
 //!   One design change computes at a time; later ones wait their turn, in order.
@@ -35,7 +35,7 @@
 //! still waiting its turn is answered as cancelled without running, and one computing off the
 //! window thread is stopped as Stop stops it. Its worker is told to stop too: the evaluation
 //! skips the features it has not reached, and the kernel starts no further boolean
-//! ([`solidcraft_engine::doc::progress`]); what it computed after that is not kept. One running
+//! ([`forma_engine::doc::progress`]); what it computed after that is not kept. One running
 //! on the window thread can't be cancelled.
 //!
 //! In a configured native host, Form CAD reads share an immutable producer input and a bounded
@@ -47,13 +47,13 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 
 use serde_json::{Value, json};
 
-use solidcraft_engine::doc::KeptResults;
-use solidcraft_engine::doc::progress::Progress;
+use forma_engine::doc::KeptResults;
+use forma_engine::doc::progress::Progress;
 
 use crate::SolveApp;
 use crate::control::ControlRequest;
 
-pub use solidcraft_control::{Cancel, Ticket};
+pub use forma_control::{Cancel, Ticket};
 
 /// A stop flag for the work computing `ticket`'s request, which its cancel sets.
 pub(crate) fn progress_of(ticket: &Ticket) -> Arc<Progress> {
@@ -87,10 +87,10 @@ pub(crate) fn stopped_reply(label: &str, writes_file: bool) -> Value {
 
 /// The same stop flag reaches both evaluation and each parallel display worker.
 pub(crate) fn warm_plugin_display(
-    prepared: &solidcraft_engine::ComputedCommands,
-    quality: solidcraft_engine::doc::display_quality::DisplayQuality,
+    prepared: &forma_engine::ComputedCommands,
+    quality: forma_engine::doc::display_quality::DisplayQuality,
     progress: &Progress,
-) -> solidcraft_engine::Result<()> {
+) -> forma_engine::Result<()> {
     prepared.warm_display(quality, || !progress.is_cancelled())
 }
 
@@ -140,10 +140,10 @@ fn only_reads_a_design(id: &str, params: &Value) -> bool {
     let design = std::path::Path::new(path)
         .extension()
         .and_then(|x| x.to_str())
-        .is_some_and(|x| ["sc", "solidcraft", "json"].iter().any(|d| x.eq_ignore_ascii_case(d)));
+        .is_some_and(|x| ["sc", "forma", "json"].iter().any(|d| x.eq_ignore_ascii_case(d)));
     let reads = match id {
         "component.insert_design" => design && given.get("format").is_none_or(Value::is_null),
-        "component.relink" => solidcraft_engine::io::is_design_path(path),
+        "component.relink" => forma_engine::io::is_design_path(path),
         _ => false,
     };
     reads && given.keys().all(|k| k == "path" || !NAMES_A_FILE.contains(&k.as_str()))
@@ -172,7 +172,7 @@ const ANSWERED_ON_A_COPY: &[&str] = &[
 /// of bodies, minutes on an assembly of 150; exact hidden-line drawing views of a thousand-body
 /// assembly, #20484): they run on a copy too, whatever the preference, since an answer from the
 /// design as it was when asked has no order to keep. A reading
-/// ([`solidcraft_engine::control_pending::command_reads_only`]) left on the window thread is
+/// ([`forma_engine::control_pending::command_reads_only`]) left on the window thread is
 /// listed with why in `copy_read_audit_tests`: a new one is classed there or here.
 const READ_ON_A_COPY: &[&str] = &[
     "drawing.scene",
@@ -242,9 +242,9 @@ fn is_form_validation(req: &ControlRequest) -> bool {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-type FormInput = solidcraft_engine::forms_prototype::validation::Input;
+type FormInput = forma_engine::forms_prototype::validation::Input;
 #[cfg(not(target_arch = "wasm32"))]
-type FormStamp = solidcraft_engine::forms_prototype::validation::Stamp;
+type FormStamp = forma_engine::forms_prototype::validation::Stamp;
 #[cfg(not(target_arch = "wasm32"))]
 type AnswerTask = Box<dyn FnOnce() -> Option<Value> + Send>;
 #[cfg(not(target_arch = "wasm32"))]
@@ -263,14 +263,14 @@ enum FormValidationSource {
 pub(crate) struct FormValidationRequest {
     req: ControlRequest,
     params: Value,
-    level: solidcraft_engine::schema::ParamCheck,
-    echo: Option<solidcraft_engine::schema::ParamCheck>,
-    scope: Option<solidcraft_engine::io::vfs::PathScope>,
+    level: forma_engine::schema::ParamCheck,
+    echo: Option<forma_engine::schema::ParamCheck>,
+    scope: Option<forma_engine::io::vfs::PathScope>,
     source: FormValidationSource,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn validation_reply(result: solidcraft_engine::Result<Value>, echo: Option<solidcraft_engine::schema::ParamCheck>) -> Value {
+fn validation_reply(result: forma_engine::Result<Value>, echo: Option<forma_engine::schema::ParamCheck>) -> Value {
     let mut reply = match result {
         Ok(value) => json!({"ok":true,"result":value}),
         Err(error) => json!({"ok":false,"error":error.to_string()}),
@@ -282,12 +282,12 @@ fn validation_reply(result: solidcraft_engine::Result<Value>, echo: Option<solid
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn validation_failed(req: &ControlRequest, echo: Option<solidcraft_engine::schema::ParamCheck>, message: impl Into<String>) {
+fn validation_failed(req: &ControlRequest, echo: Option<forma_engine::schema::ParamCheck>, message: impl Into<String>) {
     if req.refuse_cancelled_chat() {
         return;
     }
     let reply = if req.ticket.back() {
-        validation_reply(Err(solidcraft_engine::EngineError::Other(message.into())), echo)
+        validation_reply(Err(forma_engine::EngineError::Other(message.into())), echo)
     } else {
         stopped_reply(FORM_VALIDATION, false)
     };
@@ -309,14 +309,14 @@ fn refuse_cancelled_validation(req: &ControlRequest) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 fn compute_validation(
     params: &Value,
-    level: solidcraft_engine::schema::ParamCheck,
-    echo: Option<solidcraft_engine::schema::ParamCheck>,
+    level: forma_engine::schema::ParamCheck,
+    echo: Option<forma_engine::schema::ParamCheck>,
     input: Option<Arc<FormInput>>,
 ) -> Value {
-    let result = solidcraft_engine::schema::run_read_query_checked(level, params, FORM_VALIDATION, || {
-        let args: solidcraft_engine::schema::forms_prototype::Validate =
-            serde_json::from_value(params.clone()).map_err(|error| solidcraft_engine::EngineError::Other(error.to_string()))?;
-        let input = input.ok_or_else(|| solidcraft_engine::EngineError::Other("create a Form first".into()))?;
+    let result = forma_engine::schema::run_read_query_checked(level, params, FORM_VALIDATION, || {
+        let args: forma_engine::schema::forms_prototype::Validate =
+            serde_json::from_value(params.clone()).map_err(|error| forma_engine::EngineError::Other(error.to_string()))?;
+        let input = input.ok_or_else(|| forma_engine::EngineError::Other("create a Form first".into()))?;
         Ok(json!(input.check(&args)?))
     });
     validation_reply(result, echo)
@@ -328,7 +328,7 @@ const MAX_TRIES: u8 = 3;
 
 /// The command's own id (as registered), if it has one.
 fn spec_id(command: &str) -> Option<&'static str> {
-    solidcraft_engine::find_command(command).map(|c| c.id)
+    forma_engine::find_command(command).map(|c| c.id)
 }
 
 fn names_a_file(params: &Value) -> bool {
@@ -375,9 +375,9 @@ fn colours_faces(id: &str, params: &Value) -> bool {
 
 /// A read-only command that can run on a copy right now for `session` (`drawing.scene` on an
 /// automatic drawing settles the live sheet cache, so deferred drawings stay on the window thread).
-pub(crate) fn copy_read_for(session: &solidcraft_engine::Session, req: &ControlRequest) -> Option<(&'static str, Value)> {
+pub(crate) fn copy_read_for(session: &forma_engine::Session, req: &ControlRequest) -> Option<(&'static str, Value)> {
     let (id, params) = reading(req)?;
-    if id == "drawing.scene" && !session.drawing("drawing.scene").is_ok_and(|d| d.updates == solidcraft_engine::doc::drawing::Updates::Automatic) {
+    if id == "drawing.scene" && !session.drawing("drawing.scene").is_ok_and(|d| d.updates == forma_engine::doc::drawing::Updates::Automatic) {
         return None;
     }
     // Colouring the regions' faces is an undo step: it must land in the window's design.
@@ -398,11 +398,11 @@ fn exporting(req: &ControlRequest) -> Option<(&'static str, Value)> {
 
 /// Whether `req` runs on a copy of `session` when an answering place is free: a reading, or an
 /// export when `exports` (the `agent_off_thread` preference).
-fn answered_on_a_copy(session: &solidcraft_engine::Session, req: &ControlRequest, exports: bool) -> bool {
+fn answered_on_a_copy(session: &forma_engine::Session, req: &ControlRequest, exports: bool) -> bool {
     copy_read_for(session, req).is_some() || (exports && exporting(req).is_some())
 }
 
-fn copy_session_for_read(session: &solidcraft_engine::Session, id: &'static str) -> solidcraft_engine::Session {
+fn copy_session_for_read(session: &forma_engine::Session, id: &'static str) -> forma_engine::Session {
     let mut copy = if id == "drawing.scene" { session.scratch_as_shown() } else { session.scratch() };
     // Where the parts show now: these read the bodies in place.
     if matches!(
@@ -455,7 +455,7 @@ fn runs_on_a_copy(command: &str, params: &Value) -> bool {
         && !matches!(id, "document.inspect" | "drawing.scene" | "drawing.view.snapshot" | "plugin.inspect" | "plugin.check");
     (changes || reads)
         && !ANSWERED_ON_A_COPY.contains(&id)
-        && solidcraft_engine::control_pending::command_effect(id, params) != solidcraft_control::Effect::WritesFile
+        && forma_engine::control_pending::command_effect(id, params) != forma_control::Effect::WritesFile
 }
 
 /// The batch of a request whose client throws away what it changes (`discard: true`, a dry run),
@@ -463,7 +463,7 @@ fn runs_on_a_copy(command: &str, params: &Value) -> bool {
 /// `timeline.edit` steps defers its refreshes on the window (`defers_to_next_edit`): it is
 /// answered whole from a copy, so the window's design is never changed, restored or evaluated
 /// again for it. `None`: it runs here, as before.
-fn discarded_batch(session: &solidcraft_engine::Session, req: &ControlRequest) -> Option<crate::control_params::Batch> {
+fn discarded_batch(session: &forma_engine::Session, req: &ControlRequest) -> Option<crate::control_params::Batch> {
     if req.method != "engine.batch" || req.params.get("discard").and_then(Value::as_bool) != Some(true) {
         return None;
     }
@@ -587,7 +587,7 @@ pub(crate) fn changes_the_design(method: &str) -> bool {
 }
 
 /// Whether `doc` is the design `session` shows, as it is or edited since (an undo step away).
-fn shows_design(session: &solidcraft_engine::Session, doc: &Arc<solidcraft_engine::doc::Document>) -> bool {
+fn shows_design(session: &forma_engine::Session, doc: &Arc<forma_engine::doc::Document>) -> bool {
     Arc::ptr_eq(&session.doc, doc) || session.undo.iter().chain(&session.redo).any(|snap| Arc::ptr_eq(&snap.doc, doc))
 }
 
@@ -606,7 +606,7 @@ enum Work {
     /// `answers`: those of the readings a batch starts with, answered ahead ([`reads_ahead`]).
     Ahead {
         commands: Vec<(String, Value)>,
-        doc: Arc<solidcraft_engine::doc::Document>,
+        doc: Arc<forma_engine::doc::Document>,
         revision: u64,
         tries: u8,
         kept: Arc<KeptResults>,
@@ -619,11 +619,11 @@ enum Work {
     FormValidation { replied: bool },
     /// External code executes once on its worker. Stale/cancelled results are discarded.
     Plugin {
-        prepared: Receiver<Result<solidcraft_engine::ComputedCommands, PluginRunError>>,
+        prepared: Receiver<Result<forma_engine::ComputedCommands, PluginRunError>>,
         disabled: std::collections::BTreeSet<String>,
-        grants: std::collections::BTreeMap<String, solidcraft_engine::plugin::Grants>,
-        limits: solidcraft_engine::plugin::HostLimits,
-        level: Option<solidcraft_engine::schema::ParamCheck>,
+        grants: std::collections::BTreeMap<String, forma_engine::plugin::Grants>,
+        limits: forma_engine::plugin::HostLimits,
+        level: Option<forma_engine::schema::ParamCheck>,
         /// What the plugin reports as it runs (`control.progress`): its step and how far, in per cent.
         progress: Arc<Progress>,
         /// The plugin's name and the entry's, for the operations panel.
@@ -639,27 +639,25 @@ struct PluginRunError {
     refusal: Option<Value>,
     /// The worker refused the run because the design moved on (`expected`, `actual`): the reply
     /// says `stale_revision`, and the plugin's last failure stays as it was (#30451).
-    stale: Option<(solidcraft_engine::plugin::DesignToken, solidcraft_engine::plugin::DesignToken)>,
+    stale: Option<(forma_engine::plugin::DesignToken, forma_engine::plugin::DesignToken)>,
 }
 
-fn plugin_run_error(error: solidcraft_engine::EngineError) -> PluginRunError {
+fn plugin_run_error(error: forma_engine::EngineError) -> PluginRunError {
     let refusal = plugin_error_value(&error);
     let stale = match error.host_error() {
-        Some(solidcraft_engine::plugin::HostError::StaleRevision { expected, actual }) => Some((expected.clone(), actual.clone())),
+        Some(forma_engine::plugin::HostError::StaleRevision { expected, actual }) => Some((expected.clone(), actual.clone())),
         _ => None,
     };
     PluginRunError { text: error.to_string(), refusal, stale }
 }
 
-fn plugin_error_value(error: &solidcraft_engine::EngineError) -> Option<Value> {
-    let solidcraft_engine::EngineError::PluginFailed(failure) = error else { return None };
+fn plugin_error_value(error: &forma_engine::EngineError) -> Option<Value> {
+    let forma_engine::EngineError::PluginFailed(failure) = error else { return None };
     match &failure.error {
-        solidcraft_engine::plugin::HostError::InvalidInput { field, reason } => {
+        forma_engine::plugin::HostError::InvalidInput { field, reason } => {
             Some(json!({"kind": "invalid_input", "plugin": failure.plugin, "field": field, "reason": reason}))
         }
-        solidcraft_engine::plugin::HostError::Unsupported { reason } => {
-            Some(json!({"kind": "unsupported", "plugin": failure.plugin, "reason": reason}))
-        }
+        forma_engine::plugin::HostError::Unsupported { reason } => Some(json!({"kind": "unsupported", "plugin": failure.plugin, "reason": reason})),
         _ => None,
     }
 }
@@ -810,13 +808,13 @@ fn label(app: &SolveApp, command: &str) -> String {
 }
 
 fn label_for(language: &str, command: &str) -> String {
-    crate::agent_label::name_in(solidcraft_ui_text::Locale::for_language(language), command)
+    crate::agent_label::name_in(forma_ui_text::Locale::for_language(language), command)
 }
 
 /// Run `f` on a worker thread (with the request's folder scope, stopping early once `progress`
 /// is cancelled), answering on the returned channel. `None` without threads (the web).
 pub(crate) fn spawn<T: Send + 'static>(
-    scope: Option<solidcraft_engine::io::vfs::PathScope>,
+    scope: Option<forma_engine::io::vfs::PathScope>,
     progress: Arc<Progress>,
     f: impl FnOnce() -> T + Send + 'static,
 ) -> Option<Receiver<T>> {
@@ -824,7 +822,7 @@ pub(crate) fn spawn<T: Send + 'static>(
     std::thread::Builder::new()
         .name("agent".into())
         .spawn(move || {
-            let r = solidcraft_engine::io::vfs::scoped(scope, || solidcraft_engine::doc::progress::watch(progress, f));
+            let r = forma_engine::io::vfs::scoped(scope, || forma_engine::doc::progress::watch(progress, f));
             let _ = tx.send(r);
         })
         .ok()?;
@@ -847,7 +845,7 @@ pub(crate) struct Steps {
     total: usize,
     /// The evaluation's progress inside the step it is on, and its Cancel: Stop stops it at its
     /// next feature rather than leaving it to compute unseen.
-    pub(crate) progress: Arc<solidcraft_engine::doc::progress::Progress>,
+    pub(crate) progress: Arc<forma_engine::doc::progress::Progress>,
 }
 
 impl Steps {
@@ -913,7 +911,7 @@ type Evaluation = (Receiver<Option<Value>>, Arc<KeptResults>, Arc<Steps>, Option
 /// ([`reads_ahead`]): what they answer comes back too.
 #[allow(clippy::too_many_arguments)]
 fn evaluate_ahead_for(
-    session: &solidcraft_engine::Session,
+    session: &forma_engine::Session,
     language: &str,
     method: &str,
     request: &Value,
@@ -969,7 +967,7 @@ fn begin_ahead(
 }
 
 fn begin_ahead_for(
-    session: &solidcraft_engine::Session,
+    session: &forma_engine::Session,
     language: &str,
     req: &ControlRequest,
     commands: Vec<(String, Value)>,
@@ -1030,7 +1028,7 @@ impl SolveApp {
     }
 
     #[cfg(all(test, not(target_arch = "wasm32")))]
-    pub(crate) fn fail_form_validation_spawn_for_test(&mut self) -> Result<Option<solidcraft_engine::io::vfs::PathScope>, &'static str> {
+    pub(crate) fn fail_form_validation_spawn_for_test(&mut self) -> Result<Option<forma_engine::io::vfs::PathScope>, &'static str> {
         let request = self.control_form_validation.pop_front().ok_or("no Form CAD read is awaiting a worker")?;
         let mut forwarded = None;
         self.start_form_validation_with(request, |scope, _work| {
@@ -1065,10 +1063,10 @@ impl SolveApp {
             return;
         };
         let level = echo.unwrap_or(self.session.param_check);
-        if let Some(spec) = solidcraft_engine::find_command(FORM_VALIDATION) {
+        if let Some(spec) = forma_engine::find_command(FORM_VALIDATION) {
             let own = self.session.param_check;
             self.session.param_check = level;
-            let allowed = solidcraft_engine::io::vfs::scoped(scope.clone(), || self.session.check_command(spec, &params));
+            let allowed = forma_engine::io::vfs::scoped(scope.clone(), || self.session.check_command(spec, &params));
             self.session.param_check = own;
             if let Err(error) = allowed {
                 let _ = req.reply.send(validation_reply(Err(error), echo));
@@ -1105,7 +1103,7 @@ impl SolveApp {
     fn start_form_validation_with(
         &mut self,
         request: FormValidationRequest,
-        launch: impl FnOnce(Option<solidcraft_engine::io::vfs::PathScope>, AnswerTask) -> AnswerChannel,
+        launch: impl FnOnce(Option<forma_engine::io::vfs::PathScope>, AnswerTask) -> AnswerChannel,
     ) {
         let FormValidationRequest { req, params, level, echo, scope, source } = request;
         if refuse_cancelled_validation(&req) {
@@ -1219,7 +1217,7 @@ pub struct Ahead {
     pub(crate) steps: Arc<Steps>,
     /// What it computes, and for which design: `doc` and `revision`, as in [`Work::Ahead`].
     commands: Vec<(String, Value)>,
-    doc: Arc<solidcraft_engine::doc::Document>,
+    doc: Arc<forma_engine::doc::Document>,
     revision: u64,
     tries: u8,
     /// The answers of the readings the batch starts with, computed ahead too ([`reads_ahead`]).
@@ -1349,7 +1347,7 @@ fn steady(command: &str, params: &Value) -> bool {
         !colours_faces(id, params)
             && (id == "edit.checkpoint"
                 || READ_ON_A_COPY.contains(&id)
-                || solidcraft_engine::control_pending::command_effect(id, params) == solidcraft_control::Effect::ReadsOnly)
+                || forma_engine::control_pending::command_effect(id, params) == forma_control::Effect::ReadsOnly)
     })
 }
 
@@ -1382,20 +1380,20 @@ fn answered_ahead(id: &str, params: &Value) -> bool {
 /// order, for its run here: each reading takes the next answer rather than computing it on the
 /// window thread ([`SolveApp::run`]), while the design is still the one the copy read.
 pub(crate) struct ReadAnswers {
-    doc: Arc<solidcraft_engine::doc::Document>,
+    doc: Arc<forma_engine::doc::Document>,
     /// The design's revision then, which a tab switch moves on ([`ControlJob::view_changed`]).
     revision: std::sync::atomic::AtomicU64,
     /// Each reading's command id, its parameters, its answer and the time it took on the copy
     /// (its kernel share too).
-    answers: std::sync::Mutex<std::collections::VecDeque<(String, Value, Value, solidcraft_engine::timing::Step)>>,
+    answers: std::sync::Mutex<std::collections::VecDeque<(String, Value, Value, forma_engine::timing::Step)>>,
     /// The copy's time of the answer taken last, for the timing row of its step ([`Self::took_ahead`]).
-    taken: std::sync::Mutex<Option<solidcraft_engine::timing::Step>>,
+    taken: std::sync::Mutex<Option<forma_engine::timing::Step>>,
     /// The batch asks for its steps' times ([`batch_timed`]).
     timed: bool,
 }
 
 impl ReadAnswers {
-    fn new(session: &solidcraft_engine::Session, timed: bool) -> Self {
+    fn new(session: &forma_engine::Session, timed: bool) -> Self {
         ReadAnswers { doc: session.doc.clone(), revision: session.revision.into(), answers: Default::default(), taken: Default::default(), timed }
     }
 
@@ -1405,7 +1403,7 @@ impl ReadAnswers {
     /// the other steps are passed over: they leave the session as they find it, so the readings
     /// after them answer the same, and the window runs them, timing the work they do (a measure
     /// run on the copy would leave the window's run of it a measure already taken, #3340).
-    fn compute(&self, copy: &mut solidcraft_engine::Session, reads: &[(String, Value)], step: &AtomicUsize) -> bool {
+    fn compute(&self, copy: &mut forma_engine::Session, reads: &[(String, Value)], step: &AtomicUsize) -> bool {
         for (i, (command, params)) in reads.iter().enumerate() {
             step.store(i + 1, Ordering::Relaxed);
             let answered = spec_id(command).filter(|id| answered_ahead(id, params));
@@ -1413,7 +1411,7 @@ impl ReadAnswers {
                 continue;
             }
             // Timed, with its kernel share in a timed batch: its timing row is the copy's.
-            let (r, took) = solidcraft_engine::timing::time(self.timed, || copy.execute(command, params));
+            let (r, took) = forma_engine::timing::time(self.timed, || copy.execute(command, params));
             match r {
                 Ok(answer) => {
                     if let Some(id) = answered
@@ -1432,7 +1430,7 @@ impl ReadAnswers {
     /// the next one and `session` still shows the design the copy read, the parts where they
     /// stand. Any other reading answered ahead, or another design, drops the answers left: the
     /// window computes it, and the readings after it.
-    pub(crate) fn take(&self, session: &solidcraft_engine::Session, id: &str, params: &Value) -> Option<Value> {
+    pub(crate) fn take(&self, session: &forma_engine::Session, id: &str, params: &Value) -> Option<Value> {
         if !answered_ahead(id, params) {
             return None;
         }
@@ -1456,7 +1454,7 @@ impl ReadAnswers {
 
     /// The time the answer taken last ([`Self::take`]) took on the copy, once: the step that took
     /// it reports that time in its timing row rather than the take's.
-    pub(crate) fn took_ahead(&self) -> Option<solidcraft_engine::timing::Step> {
+    pub(crate) fn took_ahead(&self) -> Option<forma_engine::timing::Step> {
         self.taken.lock().ok()?.take()
     }
 }
@@ -1465,14 +1463,14 @@ impl ReadAnswers {
 /// took its answer from the copy that computed it ahead ([`ReadAnswers`]), the copy's time (the
 /// batch's `total_ms` counts it too).
 pub(crate) fn step_timing(
-    took: solidcraft_engine::timing::Step,
-    ahead: Option<solidcraft_engine::timing::Step>,
+    took: forma_engine::timing::Step,
+    ahead: Option<forma_engine::timing::Step>,
     profile: bool,
     index: usize,
     command: &str,
 ) -> Value {
     match ahead {
-        Some(ahead) => solidcraft_engine::timing::Step { kernel: ahead.kernel.filter(|_| profile), ..ahead }.to_json(index, command),
+        Some(ahead) => forma_engine::timing::Step { kernel: ahead.kernel.filter(|_| profile), ..ahead }.to_json(index, command),
         None => took.to_json(index, command),
     }
 }
@@ -1482,7 +1480,7 @@ pub(crate) fn step_timing(
 /// checkpoint. The window runs it at its turn, as ever; the evaluation ahead passes over it.
 fn leaves_the_design(command: &str, params: &Value) -> bool {
     let Some(id) = spec_id(command) else { return false };
-    solidcraft_engine::control_pending::command_effect(id, params) != solidcraft_control::Effect::Changes
+    forma_engine::control_pending::command_effect(id, params) != forma_control::Effect::Changes
         || id == "edit.checkpoint"
         || id.starts_with("view.")
         || id.starts_with("select.")
@@ -1546,7 +1544,7 @@ fn checkpoints_before(request: &Value, commands: &[(String, Value)]) -> u64 {
 
 /// A batch's or a script's steps: its `commands` array, or the script's bare array.
 fn request_steps(p: &Value) -> Option<&Vec<Value>> {
-    solidcraft_engine::script_steps(p).ok()
+    forma_engine::script_steps(p).ok()
 }
 
 /// Every step of a batch as it will run: its command and params, `None` for a step that names
@@ -1555,16 +1553,16 @@ fn batch_runs(p: &Value) -> Vec<Option<(String, Value)>> {
     let Some(steps) = request_steps(p) else { return Vec::new() };
     // With `coalesce_parameters`, a run of parameter edits is one edit (#5822).
     let coalesce = p.get("coalesce_parameters").and_then(Value::as_bool).unwrap_or(false);
-    solidcraft_engine::batch_params::plan(steps, coalesce)
+    forma_engine::batch_params::plan(steps, coalesce)
         .into_iter()
         .map(|run| match run {
-            solidcraft_engine::batch_params::BatchRun::Step(i) => {
+            forma_engine::batch_params::BatchRun::Step(i) => {
                 let step = steps.get(i)?;
                 let command = step.get("command").or_else(|| step.get("id")).and_then(Value::as_str)?;
                 Some((command.to_string(), step.get("params").cloned().filter(|v| !v.is_null()).unwrap_or(json!({}))))
             }
-            solidcraft_engine::batch_params::BatchRun::Params { changes, .. } => {
-                Some(("parameters.change".to_string(), solidcraft_engine::batch_params::combined_params(&changes)))
+            forma_engine::batch_params::BatchRun::Params { changes, .. } => {
+                Some(("parameters.change".to_string(), forma_engine::batch_params::combined_params(&changes)))
             }
         })
         .collect()
@@ -1646,7 +1644,7 @@ impl SolveApp {
                 if steps.len() > 1 {
                     let count = r.params.get("commands").and_then(Value::as_array).map_or(0, Vec::len);
                     let names = if count > steps.len() { steps[..3.min(steps.len())].iter().cloned().chain(["…".into()]).collect() } else { steps };
-                    let language = solidcraft_ui_text::Locale::for_language(&self.preferences.language);
+                    let language = forma_ui_text::Locale::for_language(&self.preferences.language);
                     return (r.serial, crate::agent_label::batch_in(language, &names));
                 }
                 (r.serial, label(self, first.unwrap_or(&r.method)))
@@ -1753,7 +1751,7 @@ impl SolveApp {
                 return Some(req);
             }
             // Frame discovery must not add inert panel state after the worker's source snapshot.
-            solidcraft_engine::plugin::sync_panels(&mut self.session);
+            forma_engine::plugin::sync_panels(&mut self.session);
             let mut copy = self.session.scratch();
             copy.plugin_forms_interactive = crate::plugin_menu::take_interactive_run(self, req.serial);
             copy.plugin_state.user.dialog_folders = crate::plugin_menu::take_folder_consent(self, req.serial);
@@ -2181,7 +2179,7 @@ impl SolveApp {
                         }
                         replies.map_err(|error| {
                             plugin_refusal = plugin_error_value(&error);
-                            if let Some(solidcraft_engine::plugin::HostError::StaleRevision { expected, actual }) = error.host_error() {
+                            if let Some(forma_engine::plugin::HostError::StaleRevision { expected, actual }) = error.host_error() {
                                 stale_revision = Some((expected.clone(), actual.clone()));
                                 error.to_string()
                             } else if error.host_error().is_some() {
@@ -2229,7 +2227,7 @@ impl SolveApp {
                     reply
                 }
             };
-            if let Some(reason) = reply.get("error").and_then(Value::as_str).and_then(solidcraft_engine::plugin::structured_tool_error) {
+            if let Some(reason) = reply.get("error").and_then(Value::as_str).and_then(forma_engine::plugin::structured_tool_error) {
                 reply["plugin_error"] = reason;
             } else if let Some(refusal) = plugin_refusal {
                 reply["plugin_error"] = refusal;
@@ -2299,11 +2297,11 @@ impl SolveApp {
 
     /// Snapshot the open designs and window configuration needed to serve background-tab chat
     /// requests without borrowing foreground tab state.
-    fn snapshot_background_docs(&self) -> (Vec<solidcraft_engine::schema::documents::OpenDocument>, String, Vec<String>) {
+    fn snapshot_background_docs(&self) -> (Vec<forma_engine::schema::documents::OpenDocument>, String, Vec<String>) {
         let open_documents = crate::documents::open_sessions(self)
             .into_iter()
             .enumerate()
-            .map(|(i, s)| solidcraft_engine::schema::documents::OpenDocument {
+            .map(|(i, s)| forma_engine::schema::documents::OpenDocument {
                 document_id: s.document_id.clone(),
                 name: crate::documents::tab_name(self, s),
                 path: s.path.clone(),
@@ -2434,7 +2432,7 @@ impl SolveApp {
                         let _ = job.req.reply.send(stopped_reply(&job.label, true));
                         continue;
                     }
-                    let locale = solidcraft_ui_text::Locale::for_language(&bg.preferences.language);
+                    let locale = forma_ui_text::Locale::for_language(&bg.preferences.language);
                     let mut stale_revision = None;
                     let mut plugin_refusal = None;
                     let result = if disabled != &bg.preferences.disabled_plugins
@@ -2466,7 +2464,7 @@ impl SolveApp {
                                 }
                                 replies.map_err(|error| {
                                     plugin_refusal = plugin_error_value(&error);
-                                    if let Some(solidcraft_engine::plugin::HostError::StaleRevision { expected, actual }) = error.host_error() {
+                                    if let Some(forma_engine::plugin::HostError::StaleRevision { expected, actual }) = error.host_error() {
                                         stale_revision = Some((expected.clone(), actual.clone()));
                                         error.to_string()
                                     } else if error.host_error().is_some() {
@@ -2500,7 +2498,7 @@ impl SolveApp {
                             reply
                         }
                     };
-                    if let Some(reason) = reply.get("error").and_then(Value::as_str).and_then(solidcraft_engine::plugin::structured_tool_error) {
+                    if let Some(reason) = reply.get("error").and_then(Value::as_str).and_then(forma_engine::plugin::structured_tool_error) {
                         reply["plugin_error"] = reason;
                     } else if let Some(refusal) = plugin_refusal {
                         reply["plugin_error"] = refusal;
@@ -2844,7 +2842,7 @@ impl SolveApp {
     }
 
     /// Move the camera the way the matching button does, for the last view command the plugin called.
-    pub(crate) fn apply_plugin_view(&mut self, reply: &Value, preview_bounds: Option<solidcraft_engine::geom::Aabb3>) {
+    pub(crate) fn apply_plugin_view(&mut self, reply: &Value, preview_bounds: Option<forma_engine::geom::Aabb3>) {
         let Some(kind) = reply.get("view").and_then(|view| view.get("kind")).and_then(Value::as_str) else { return };
         match kind {
             "fit" | "home" => {
@@ -2857,7 +2855,7 @@ impl SolveApp {
             }
             "camera" => {
                 let Some(value) = reply.pointer("/view/camera").filter(|value| !value.is_null()) else { return };
-                let Ok(camera) = serde_json::from_value::<solidcraft_viewport::Camera>(value.clone()) else { return };
+                let Ok(camera) = serde_json::from_value::<forma_viewport::Camera>(value.clone()) else { return };
                 self.session.camera = Some(camera);
                 self.follow_view_request(true);
             }
@@ -2874,7 +2872,7 @@ impl SolveApp {
 /// An export's or a reading's reply, from its copy, with the echo an export leaves when it runs
 /// on `session`.
 fn answered_on(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     inspection_versions: &mut std::collections::BTreeMap<(u64, String), usize>,
     preferences: &crate::prefs::Prefs,
     job: ControlJob,
@@ -2919,32 +2917,32 @@ fn answered_on(
         if current {
             session.plugin_state.packages.insert(id.to_owned(), path.to_owned());
         } else {
-            let language = solidcraft_ui_text::Locale::for_language(&preferences.language);
+            let language = forma_ui_text::Locale::for_language(&preferences.language);
             reply = json!({"ok": false, "error": language.text("ui.plugin_context_changed")});
         }
     }
     if reply["ok"] == true && export {
-        let language = solidcraft_ui_text::Locale::for_language(&preferences.language);
+        let language = forma_ui_text::Locale::for_language(&preferences.language);
         session.echo(tr!(language, "ui.command_done", command = job.label.as_str()));
     }
     let _ = job.req.reply.send(reply);
 }
 
 /// Apply the last camera/view request from a background tab's plugin run to its stored camera.
-fn apply_background_plugin_view(session: &mut solidcraft_engine::Session, cam: &mut solidcraft_viewport::Camera, reply: &Value, view_fov: f64) {
+fn apply_background_plugin_view(session: &mut forma_engine::Session, cam: &mut forma_viewport::Camera, reply: &Value, view_fov: f64) {
     let Some(kind) = reply.get("view").and_then(|view| view.get("kind")).and_then(Value::as_str) else { return };
     match kind {
         "fit" => crate::control::fit_background_camera(session, cam, view_fov),
-        "home" => match solidcraft_engine::view::home_view(session) {
+        "home" => match forma_engine::view::home_view(session) {
             Some(home) => *cam = home,
             None => {
-                cam.set_view(solidcraft_viewport::StandardView::Iso);
+                cam.set_view(forma_viewport::StandardView::Iso);
                 crate::control::fit_background_camera(session, cam, view_fov);
             }
         },
         "camera" => {
             let Some(value) = reply.pointer("/view/camera").filter(|value| !value.is_null()) else { return };
-            let Ok(mut camera) = serde_json::from_value::<solidcraft_viewport::Camera>(value.clone()) else { return };
+            let Ok(mut camera) = serde_json::from_value::<forma_viewport::Camera>(value.clone()) else { return };
             if camera.is_valid() {
                 camera.up = cam.up;
                 *cam = camera;
@@ -3034,21 +3032,21 @@ fn draw_beside(
 
 /// Whether `req` for a background tab's design would wait on the window thread for the SMLib
 /// checks that design's last refresh left running (`control::handle_background_slot` answers with
-/// every feature checked, whatever `SOLIDCRAFT_AGENT_BACKGROUND_CHECKS` says). In the desktop app
+/// every feature checked, whatever `FORMA_AGENT_BACKGROUND_CHECKS` says). In the desktop app
 /// it waits for them held in the tab's queue instead, as a request on the active design does
 /// (`SolveApp::control_checks_hold`, #29136), and runs on a frame that finds them ended, with the
 /// same answer. Checks that end within [`crate::dialogs::APPLY_AT_ONCE`] are waited for here, once
 /// per hold. What [`offload_background_chat_control`] answers on a copy of the design does not
 /// wait for the checks, as before.
 pub(crate) fn background_checks_hold(
-    session: &mut solidcraft_engine::Session,
+    session: &mut forma_engine::Session,
     waiting: &mut bool,
     answering: usize,
     req: &ControlRequest,
     apply_off_thread: Option<std::time::Duration>,
     agent_off_thread: bool,
 ) -> bool {
-    let checking = |session: &solidcraft_engine::Session| apply_off_thread.is_some() && session.model.checking_features();
+    let checking = |session: &forma_engine::Session| apply_off_thread.is_some() && session.model.checking_features();
     if !checking(session) {
         *waiting = false;
         return false;
@@ -3077,7 +3075,7 @@ pub(crate) fn background_checks_hold(
 /// [`offload_background_chat_control`] answers `req` beside the window on a copy of the design
 /// as it is: a plugin run, a reading on a copy, or an export while an answering place is free
 /// ([`answered_on_a_copy`]).
-pub(crate) fn answered_on_a_copy_now(session: &solidcraft_engine::Session, answering: usize, req: &ControlRequest, agent_off_thread: bool) -> bool {
+pub(crate) fn answered_on_a_copy_now(session: &forma_engine::Session, answering: usize, req: &ControlRequest, agent_off_thread: bool) -> bool {
     // A plugin's own command (`acme.gear`) is a plugin run too: the queue makes it one
     // (`plugins::normalize_request`) only once it takes the request.
     let plugin_run = cfg!(not(target_arch = "wasm32")) && matches!(req.method.as_str(), "engine.execute" | "command") && {
@@ -3096,7 +3094,7 @@ fn offload_background_chat_control(
     shared_chat: Option<&mut crate::agent_chat::AgentChat>,
     req: ControlRequest,
     apply_off_thread: Option<std::time::Duration>,
-    quality: solidcraft_engine::doc::display_quality::DisplayQuality,
+    quality: forma_engine::doc::display_quality::DisplayQuality,
     #[cfg(test)] apply_gate: &Option<Arc<std::sync::Mutex<Receiver<()>>>>,
 ) -> Option<ControlRequest> {
     crate::plugins::apply_policy(&mut slot.session, bg.preferences);
@@ -3120,7 +3118,7 @@ fn offload_background_chat_control(
         if crate::control_params::parse::<crate::control_params::Execute>(&req.params).is_err() {
             return Some(req);
         }
-        solidcraft_engine::plugin::sync_panels(&mut slot.session);
+        forma_engine::plugin::sync_panels(&mut slot.session);
         let mut copy = slot.session.scratch();
         if let Some(level) = level {
             copy.param_check = level;
@@ -3150,7 +3148,7 @@ fn offload_background_chat_control(
             let _ = tx.send(result);
             None
         }) else {
-            let locale = solidcraft_ui_text::Locale::for_language(&bg.preferences.language);
+            let locale = forma_ui_text::Locale::for_language(&bg.preferences.language);
             let _ = req.reply.send(json!({"ok": false, "error": locale.text("ui.plugin_start_failed")}));
             return None;
         };
@@ -3328,7 +3326,7 @@ mod tests {
     /// A part that a drag or a previewed motion shows elsewhere is read there, on a copy too.
     #[test]
     fn a_part_moved_on_screen_only_is_read_where_it_shows() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         for (id, p) in [
             ("component.create", json!({"name": "Part"})),
             ("solid.box", json!({"length": 10, "width": 10, "height": 10})),
@@ -3336,11 +3334,11 @@ mod tests {
         ] {
             s.execute(id, &p).unwrap();
         }
-        let placed = |s: &solidcraft_engine::Session| format!("{:?}", s.world_state().unwrap().bodies[0].mesh_bounds());
+        let placed = |s: &forma_engine::Session| format!("{:?}", s.world_state().unwrap().bodies[0].mesh_bounds());
         let at = placed(&s);
         let (id, mut pose) = s.doc.occurrences.first().map(|o| (o.id, o.transform)).unwrap();
         pose[3][0] += 50.0;
-        s.drag_preview = Some(solidcraft_engine::DragPreview { design: s.doc.clone(), moves: [(id, pose)].into() });
+        s.drag_preview = Some(forma_engine::DragPreview { design: s.doc.clone(), moves: [(id, pose)].into() });
         assert_ne!(placed(&s), at);
         for read in ["model.edges", "model.faces", "model.select", "inspect.machinability", "inspect.center_of_mass", "assembly.mass_properties"] {
             assert_eq!(placed(&copy_session_for_read(&s, read)), placed(&s), "{read}");
@@ -3642,10 +3640,8 @@ mod tests {
         let occ = h.app.session.doc.occurrences[0].clone();
         let mut moved = occ.transform;
         moved[3][0] += 25.0;
-        h.app.session.drag_preview = Some(solidcraft_engine::DragPreview {
-            design: std::sync::Arc::clone(&h.app.session.doc),
-            moves: [(occ.id, moved)].into_iter().collect(),
-        });
+        h.app.session.drag_preview =
+            Some(forma_engine::DragPreview { design: std::sync::Arc::clone(&h.app.session.doc), moves: [(occ.id, moved)].into_iter().collect() });
         let expected_edges = h.app.run("model.edges", json!({"body": "Body1"})).unwrap();
         let expected_faces = h.app.run("model.faces", json!({"body": "Body1"})).unwrap();
         assert!(expected_faces["faces"][0]["centroid"][0].as_f64().unwrap() >= 25.0, "preview shift applied: {expected_faces}");
@@ -3738,7 +3734,7 @@ mod tests {
     /// again after each such read.
     #[test]
     fn a_read_on_a_copy_leaves_a_background_request_waiting_for_the_checks() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         s.settle_feature_checks(true);
         let end = s.model.running_feature_checks_for_tests(std::time::Duration::ZERO);
@@ -3766,7 +3762,7 @@ mod tests {
     /// does not, though the queue makes it a `plugin.run` only once it takes it.
     #[test]
     fn a_plugin_command_by_its_own_id_does_not_wait_for_a_background_designs_checks() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = forma_engine_app::session();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         s.settle_feature_checks(true);
         s.plugin_state.packages.insert("acme".into(), "plugins/acme".into());
@@ -4222,7 +4218,7 @@ mod tests {
     /// the window thread, as it ran before #25448 (with the preference off it still does): the
     /// plate and its reply. It is no undo of the first plate, since a feature made after an undo
     /// takes a new id (#28014).
-    fn again_at_once(holes: u32, base: &solidcraft_engine::doc::Document, request: &Value) -> (crate::scenario::Harness, Value) {
+    fn again_at_once(holes: u32, base: &forma_engine::doc::Document, request: &Value) -> (crate::scenario::Harness, Value) {
         let mut h = plate_with_holes(holes);
         h.app.apply_off_thread = None;
         assert!(*base == *h.app.session.doc, "the design the batch was sent for");
@@ -4415,7 +4411,7 @@ mod tests {
         for command in READ_ONLY_COMMANDS.iter().copied().chain(["browser.find"]) {
             let Some(id) = spec_id(command) else { continue };
             engine += 1;
-            assert_eq!(solidcraft_engine::control_pending::command_effect(id, &none), solidcraft_control::Effect::ReadsOnly, "{id}");
+            assert_eq!(forma_engine::control_pending::command_effect(id, &none), forma_control::Effect::ReadsOnly, "{id}");
             assert!(leaves_the_design(id, &none), "{id}");
             assert!(steady(id, &none), "{id}");
         }
@@ -4635,11 +4631,11 @@ mod tests {
     /// background tab paths both answer `stale_revision` and keep the last failure (#30451).
     #[test]
     fn a_worker_stale_refusal_keeps_its_class() {
-        let token = solidcraft_engine::Session::default().design_token();
-        let stale = solidcraft_engine::plugin::HostError::StaleRevision { expected: token.clone(), actual: token.clone() };
+        let token = forma_engine::Session::default().design_token();
+        let stale = forma_engine::plugin::HostError::StaleRevision { expected: token.clone(), actual: token.clone() };
         let error = plugin_run_error(stale.into());
         assert_eq!(error.stale, Some((token.clone(), token)));
-        assert!(plugin_run_error(solidcraft_engine::EngineError::Other("trap".into())).stale.is_none());
+        assert!(plugin_run_error(forma_engine::EngineError::Other("trap".into())).stale.is_none());
     }
 
     #[test]
@@ -4662,8 +4658,8 @@ mod tests {
         assert!(!steady("inspect.compare", &json!({"a": "Before", "b": "After", "color": true})));
         assert_eq!(reads_ahead("engine.batch", &coloured_batch).len(), 1);
         assert_eq!(
-            solidcraft_engine::control_pending::command_effect("inspect.compare", &json!({"a": "Before", "b": "After", "color": true})),
-            solidcraft_control::Effect::Changes
+            forma_engine::control_pending::command_effect("inspect.compare", &json!({"a": "Before", "b": "After", "color": true})),
+            forma_control::Effect::Changes
         );
 
         // An uncoloured compare in a batch is answered ahead on a copy and matches running inline.

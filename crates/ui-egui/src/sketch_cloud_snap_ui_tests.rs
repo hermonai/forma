@@ -1,10 +1,10 @@
 //! Sketch points snap to point-cloud samples (#14352).
 #![allow(clippy::unwrap_used)]
 use cad_values::{Vec2, Vec3};
+use forma_engine::doc::point_cloud::{ColorBy, Colors, PointCloud, Points};
+use forma_engine::geom::prelude::*;
+use forma_viewport::Camera;
 use serde_json::json;
-use solidcraft_engine::doc::point_cloud::{ColorBy, Colors, PointCloud, Points};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_viewport::Camera;
 
 use crate::scenario::Harness;
 use crate::viewport::Proj;
@@ -28,7 +28,7 @@ fn cloud(visible: bool) -> PointCloud {
 /// A cloud of `points` (design mm), placed where its file put it.
 fn cloud_of(points: &[[f32; 3]], visible: bool) -> PointCloud {
     PointCloud {
-        id: solidcraft_engine::doc::ids::ObjectId::numbered(1),
+        id: forma_engine::doc::ids::ObjectId::numbered(1),
         name: "Scan".into(),
         file: "scan.ply".into(),
         origin: Vec3::ZERO,
@@ -37,7 +37,7 @@ fn cloud_of(points: &[[f32; 3]], visible: bool) -> PointCloud {
         source_points: points.len() as u64,
         units: "mm".into(),
         up: Default::default(),
-        transform: solidcraft_engine::doc::IDENTITY,
+        transform: forma_engine::doc::IDENTITY,
         point_size: 4.0,
         color_by: ColorBy::File,
         color: None,
@@ -169,12 +169,12 @@ fn a_traced_point_shows_its_offset_and_stays_put_when_the_cloud_moves_or_goes() 
     assert_eq!(point_near(&h, PROJECTED), Some(placed), "redo puts it back where it was");
 
     // Saved and opened again, the point is where it was placed.
-    let dir = std::env::temp_dir().join(format!("solidcraft-cloud-snap-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-cloud-snap-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("traced.solidcraft");
     h.app.run("file.save_as", json!({"path": path})).unwrap();
     let sketch = h.app.session.active_sketch.unwrap();
-    let mut reopened = solidcraft_engine::Session::default();
+    let mut reopened = forma_engine::Session::default();
     reopened.execute("doc.open", &json!({"path": path.to_string_lossy()})).unwrap();
     let st = reopened.world_state().unwrap();
     let points = &st.sketch(sketch).expect("the sketch is saved").sketch.points;
@@ -202,7 +202,7 @@ fn a_traced_point_shows_its_offset_and_stays_put_when_the_cloud_moves_or_goes() 
 /// A sample a cloud's filter hides can't take the snap (#14352).
 #[test]
 fn a_filtered_sample_takes_no_snap() {
-    use solidcraft_engine::doc::point_cloud::{Column, Complex, Filter, Floats, Keep, On};
+    use forma_engine::doc::point_cloud::{Column, Complex, Filter, Floats, Keep, On};
     let mut c = cloud(true);
     c.complex = Complex {
         columns: vec![Column { name: "intensity".into(), on: On::Point, integer: false, values: Floats(vec![0.2].into()) }],

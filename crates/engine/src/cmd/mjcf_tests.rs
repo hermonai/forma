@@ -5,15 +5,15 @@
 use cad_geom::det::DetMath;
 use std::collections::BTreeMap;
 
+use forma_derive::json;
+use forma_io::MjcfPackage;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_io::MjcfPackage;
 
 use super::urdf_tests::{M4, fan, hinge, joint, link, m4_apply, m4_mul, m4_rot, m4_shift, occ, run, temp, tool_frame, two_cubes};
 use crate::Session;
 
 fn package(s: &Session) -> MjcfPackage {
-    match solidcraft_io::mjcf(&s.doc, &s.doc.painted(&s.model.state()), "t") {
+    match forma_io::mjcf(&s.doc, &s.doc.painted(&s.model.state()), "t") {
         Ok(p) => p,
         Err(e) => panic!("{e}"),
     }
@@ -476,8 +476,8 @@ fn checker_a_route_is_a_tendon_through_sites_on_its_parts() {
         let at: Vec<[f64; 3]> = route["anchors"].as_array().unwrap().iter().map(|a| serde_json::from_value(a["at"].clone()).unwrap()).collect();
         at.windows(2).map(|w| (0..3).map(|k| (w[1][k] - w[0][k]) * (w[1][k] - w[0][k])).sum::<f64>().sqrt()).sum::<f64>() * 1e-3
     };
-    let options = solidcraft_io::MjcfOptions { tendons: Some(vec!["Tendon".into()]), ..Default::default() };
-    let p = solidcraft_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
+    let options = forma_io::MjcfOptions { tendons: Some(vec!["Tendon".into()]), ..Default::default() };
+    let p = forma_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
     assert!(p.warnings.is_empty(), "{:?}", p.warnings);
     let m = Model::read(&p.xml);
     let tendon: Vec<&str> = m.within("spatial", "site").iter().map(|e| e.get("site")).collect();
@@ -504,12 +504,12 @@ fn checker_a_route_is_a_tendon_through_sites_on_its_parts() {
     let turned = length(&[("Hinge", 40f64.to_radians())]);
     assert!((turned - there).abs() < 1e-9, "{turned} m, route {there} m");
     // Asked for by a name no route has: a warning.
-    let options = solidcraft_io::MjcfOptions { tendons: Some(vec!["Nothing".into()]), ..Default::default() };
-    let p = solidcraft_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
+    let options = forma_io::MjcfOptions { tendons: Some(vec!["Nothing".into()]), ..Default::default() };
+    let p = forma_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
     assert!(p.warnings.iter().any(|w| w.contains("`Nothing`")), "{:?}", p.warnings);
     // An anchor whose linked source changed under it is broken, as `route.list` says: the route
     // is left out, with a warning.
-    let source = solidcraft_doc::routes::RouteSource {
+    let source = forma_doc::routes::RouteSource {
         link: 999,
         fingerprint: Some("gone".into()),
         configuration: None,
@@ -519,8 +519,8 @@ fn checker_a_route_is_a_tendon_through_sites_on_its_parts() {
     };
     let route = s.doc_mut().cable_routes.iter_mut().find(|r| r.name == "Tendon").unwrap();
     route.anchors[1].sources = vec![source];
-    let options = solidcraft_io::MjcfOptions { tendons: Some(vec!["Tendon".into()]), ..Default::default() };
-    let p = solidcraft_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
+    let options = forma_io::MjcfOptions { tendons: Some(vec!["Tendon".into()]), ..Default::default() };
+    let p = forma_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
     assert_eq!(Model::read(&p.xml).all("spatial").count(), 0, "{}", p.xml);
     assert!(p.warnings.iter().any(|w| w.contains("`Tendon`") && w.contains("broken")), "{:?}", p.warnings);
 }
@@ -538,8 +538,8 @@ fn a_tendons_sites_keep_clear_of_frame_site_names() {
         "route.create",
         json!({"name": "Cable", "anchors": [{"occurrence": "A", "point": [1, 1, 1]}, {"occurrence": "B", "point": [2, 2, 2]}]}),
     );
-    let options = solidcraft_io::MjcfOptions { tendons: Some(Vec::new()), ..Default::default() };
-    let p = solidcraft_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
+    let options = forma_io::MjcfOptions { tendons: Some(Vec::new()), ..Default::default() };
+    let p = forma_io::mjcf_with(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap();
     let m = Model::read(&p.xml);
     let sites: Vec<&str> = m.all("site").map(|e| e.get("name")).filter(|n| !n.is_empty()).collect();
     let unique: std::collections::BTreeSet<&&str> = sites.iter().collect();

@@ -52,7 +52,7 @@ fn footprint_rotation_maps_from_kicads_y_down_frame() {
       (footprint "test:rotated" (layer "F.Cu") (at 10 20 90)))"#;
     let board = parse_kicad_board(source.as_bytes(), "rotation.kicad_pcb").unwrap();
     let footprint = board.footprints.first().expect("footprint");
-    let point = solidcraft_doc::apply_point(&footprint_place(footprint, false, 1.6), Vec3::new(1.0, 0.0, 0.0));
+    let point = forma_doc::apply_point(&footprint_place(footprint, false, 1.6), Vec3::new(1.0, 0.0, 0.0));
     // KiCad turns a footprint at +90 a quarter turn counterclockwise, so its own +X points up
     // the board: board Y 20 goes to 19, which is world Y -19 once KiCad's Y down is flipped.
     assert!((point.x - 10.0).abs() < 1e-9, "{point:?}");
@@ -74,8 +74,8 @@ fn models_stand_on_the_board_face_they_are_on() {
         graphics: Vec::new(),
         texts: Vec::new(),
     };
-    let front = solidcraft_doc::apply_point(&footprint_place(&footprint("F.Cu"), false, 1.6), Vec3::ZERO);
-    let back = solidcraft_doc::apply_point(&footprint_place(&footprint("B.Cu"), true, 1.6), Vec3::ZERO);
+    let front = forma_doc::apply_point(&footprint_place(&footprint("F.Cu"), false, 1.6), Vec3::ZERO);
+    let back = forma_doc::apply_point(&footprint_place(&footprint("B.Cu"), true, 1.6), Vec3::ZERO);
     assert!((front.z - 1.6).abs() < 1e-9, "a front model stands on the top face: {front:?}");
     assert!(back.z.abs() < 1e-9, "a back model starts at the bottom face: {back:?}");
 }
@@ -96,7 +96,7 @@ fn model_offset_accepts_kicads_legacy_inches_token() {
 fn model_rotation_is_applied_in_its_local_frame() {
     let model = KicadModel { path: String::new(), at: [0.0; 3], scale: [1.0; 3], rotate: [0.0, 0.0, 90.0] };
     // KiCad's +90 turns the model the other way in its Y-up world, so its own +X points to -Y.
-    let point = solidcraft_doc::apply_point(&model_local_matrix(&model, false), Vec3::X);
+    let point = forma_doc::apply_point(&model_local_matrix(&model, false), Vec3::X);
     assert!(point.x.abs() < 1e-9, "{point:?}");
     assert!((point.y + 1.0).abs() < 1e-9, "{point:?}");
 }
@@ -105,8 +105,8 @@ fn model_rotation_is_applied_in_its_local_frame() {
 fn model_rotation_order_is_x_then_y_then_z() {
     let model = KicadModel { path: String::new(), at: [0.0; 3], scale: [1.0; 3], rotate: [90.0, 0.0, 90.0] };
     let m = model_local_matrix(&model, false);
-    let x = solidcraft_doc::apply_vector(&m, Vec3::X);
-    let z = solidcraft_doc::apply_vector(&m, Vec3::Z);
+    let x = forma_doc::apply_vector(&m, Vec3::X);
+    let z = forma_doc::apply_vector(&m, Vec3::Z);
     // KiCad 10.0.1 puts this model's +X at world -Y and its +Z at world +X.
     assert!(x.x.abs() < 1e-9 && (x.y + 1.0).abs() < 1e-9 && x.z.abs() < 1e-9, "{x:?}");
     assert!((z.x - 1.0).abs() < 1e-9 && z.y.abs() < 1e-9 && z.z.abs() < 1e-9, "{z:?}");
@@ -116,8 +116,8 @@ fn model_rotation_order_is_x_then_y_then_z() {
 fn a_back_side_model_is_turned_over_under_the_board() {
     let model = KicadModel { path: String::new(), at: [0.0; 3], scale: [1.0; 3], rotate: [0.0; 3] };
     let m = model_local_matrix(&model, true);
-    let x = solidcraft_doc::apply_vector(&m, Vec3::X);
-    let z = solidcraft_doc::apply_vector(&m, Vec3::Z);
+    let x = forma_doc::apply_vector(&m, Vec3::X);
+    let z = forma_doc::apply_vector(&m, Vec3::Z);
     // A half turn about X keeps +X and takes +Z down, as KiCad does for the back.
     assert!((x.x - 1.0).abs() < 1e-9 && x.y.abs() < 1e-9 && x.z.abs() < 1e-9, "{x:?}");
     assert!(z.x.abs() < 1e-9 && z.y.abs() < 1e-9 && (z.z + 1.0).abs() < 1e-9, "{z:?}");
@@ -126,11 +126,11 @@ fn a_back_side_model_is_turned_over_under_the_board() {
 #[test]
 fn a_back_side_model_offset_is_turned_over_with_the_model() {
     let model = KicadModel { path: String::new(), at: [-24.6, -12.8, 0.5], scale: [1.0; 3], rotate: [0.0; 3] };
-    let origin = solidcraft_doc::apply_point(&model_local_matrix(&model, true), Vec3::ZERO);
+    let origin = forma_doc::apply_point(&model_local_matrix(&model, true), Vec3::ZERO);
     // KiCad 10.0.1 turns a back-side footprint's model over together with its offset: X stays,
     // Y is reversed, and a positive Z offset moves the model away from the board, which is down.
     assert!((origin.x + 24.6).abs() < 1e-9 && (origin.y - 12.8).abs() < 1e-9 && (origin.z + 0.5).abs() < 1e-9, "{origin:?}");
-    let front = solidcraft_doc::apply_point(&model_local_matrix(&model, false), Vec3::ZERO);
+    let front = forma_doc::apply_point(&model_local_matrix(&model, false), Vec3::ZERO);
     assert!((front.x + 24.6).abs() < 1e-9 && (front.y + 12.8).abs() < 1e-9 && (front.z - 0.5).abs() < 1e-9, "{front:?}");
 }
 
@@ -147,8 +147,8 @@ fn builds_a_closed_mesh_from_a_concave_outline() {
     let mesh = kicad_board_mesh(&board, board.thickness).unwrap();
     assert!(!mesh.positions.is_empty());
     assert!(mesh.triangles.iter().flatten().all(|index| (*index as usize) < mesh.positions.len()));
-    let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
-    let measure = solidcraft_kernel::measure(&body).unwrap();
+    let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+    let measure = forma_kernel::measure(&body).unwrap();
     assert!((measure.volume - 300.0 * 1.6).abs() < 1.0, "{measure:?}");
     assert!((measure.bbox.min.y + 20.0).abs() < 1e-9, "KiCad's Y is mapped to -Y: {measure:?}");
 }
@@ -167,8 +167,8 @@ fn an_outline_whose_lines_miss_each_other_by_nanometres_is_closed() {
     let [outline] = board.outlines.as_slice() else { panic!("expected one outline: {:?}", board.outlines) };
     assert_eq!(outline.len(), 4, "one point per corner: {outline:?}");
     let mesh = kicad_board_mesh(&board, board.thickness).unwrap();
-    let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
-    let measure = solidcraft_kernel::measure(&body).unwrap();
+    let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+    let measure = forma_kernel::measure(&body).unwrap();
     assert!((measure.volume - 200.0 * 1.6).abs() < 1e-3, "{measure:?}");
 }
 
@@ -305,8 +305,8 @@ fn curved_outlines_and_circular_cutouts_make_an_annular_board() {
     let board = parse_kicad_board(source.as_bytes(), "ring.kicad_pcb").unwrap();
     assert_eq!(board.outlines.len(), 2);
     let mesh = kicad_board_mesh(&board, 1.6).unwrap();
-    let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
-    let measure = solidcraft_kernel::measure(&body).unwrap();
+    let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+    let measure = forma_kernel::measure(&body).unwrap();
     let expected = std::f64::consts::PI * (100.0 - 9.0) * 1.6;
     assert!((measure.volume - expected).abs() < expected * 0.01, "{measure:?}");
 }
@@ -360,8 +360,8 @@ fn drilled_pads_cut_holes_in_the_substrate() {
     assert_eq!(board.drills.len(), 1);
     assert_eq!(board.drills[0].center, [10.0, -5.0]);
     let mesh = kicad_board_mesh(&board, 1.6).unwrap();
-    let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
-    let measure = solidcraft_kernel::measure(&body).unwrap();
+    let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+    let measure = forma_kernel::measure(&body).unwrap();
     let expected = (200.0 - std::f64::consts::PI * 0.25) * 1.6;
     assert!((measure.volume - expected).abs() < expected * 0.01, "{measure:?}");
 }
@@ -379,8 +379,8 @@ fn a_castellated_hole_is_a_notch_and_keeps_the_other_drills() {
     let board = parse_kicad_board(source.as_bytes(), "castle.kicad_pcb").unwrap();
     assert_eq!(board.drills.len(), 2);
     let mesh = kicad_board_mesh(&board, 1.6).unwrap();
-    let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
-    let measure = solidcraft_kernel::measure(&body).unwrap();
+    let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+    let measure = forma_kernel::measure(&body).unwrap();
     let disc = std::f64::consts::PI * 0.25;
     let expected = (200.0 - disc - disc / 2.0) * 1.6;
     // Tighter than the missing half-hole (0.63 mm3), loose enough for the polygon approximation.
@@ -408,8 +408,8 @@ fn a_castellated_hole_is_cut_on_every_edge() {
         );
         let board = parse_kicad_board(source.as_bytes(), "edge.kicad_pcb").unwrap();
         let mesh = kicad_board_mesh(&board, 1.6).unwrap();
-        let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
-        let volume = solidcraft_kernel::measure(&body).unwrap().volume;
+        let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+        let volume = forma_kernel::measure(&body).unwrap().volume;
         assert!((volume - expected).abs() < expected * 0.002, "{edge} edge: {volume} against {expected}");
         let mut load = |_: &str| Err("none".to_string());
         let options = KicadOptions { representation: KicadRepresentation::Brep, ..KicadOptions::default() };
@@ -475,7 +475,7 @@ fn missing_model_warnings_name_the_folder_and_repeats_are_counted() {
 fn missing_model_is_warned_and_the_board_is_kept() {
     let mut load = |_: &str| Err("model file was not found".to_string());
     let imported = read_kicad(BOARD.as_bytes(), "test.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert!(meshes.is_empty(), "only the solid board should remain");
     assert!(imported.board_step.is_some(), "the board is not a solid");
     assert!(imported.plan.places.is_empty());
@@ -546,7 +546,7 @@ fn resolves_project_to_same_stem_board_and_keeps_direct_board() {
     assert_eq!(kicad_board_path(Path::new("folder/DEMO.KICAD_PRO")).unwrap(), Path::new("folder/DEMO.KICAD_PCB"));
     assert!(kicad_board_path(Path::new("folder/demo.step")).is_err());
     // Beside real files, the board next to the project wins, in whichever case it is written.
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-project-case-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-kicad-project-case-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let pairs = [("DEMO.KICAD_PCB", "DEMO.KICAD_PRO"), ("MIXED.kicad_pcb", "MIXED.KICAD_PRO"), ("UPPER.KICAD_PCB", "UPPER.kicad_pro")];
@@ -579,7 +579,7 @@ fn import_options_build_copper_silk_and_a_colour_and_keep_the_plan_flat() {
         KicadOptions { copper: KicadCopper::Mesh, silkscreen: true, components: false, color: Some([0x11, 0x22, 0x33]), ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let names: Vec<&str> = meshes.iter().map(|m| m.name.as_str()).collect();
     assert!(!names.contains(&"board"), "the board is a solid, not a mesh: {names:?}");
     assert!(imported.board_step.is_some(), "the board is not a solid");
@@ -600,7 +600,7 @@ fn a_filled_zone_adds_copper_next_to_tracks() {
     let options = KicadOptions { copper: KicadCopper::Mesh, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let copper = meshes.iter().find(|mesh| mesh.name == "Copper B.Cu").expect("the back copper");
     // The track is at world y = +12; the zone is at world y = -18..-16.
     let ys: Vec<f64> = copper.positions.as_chunks::<3>().0.iter().map(|p| p[1]).collect();
@@ -617,7 +617,7 @@ fn copper_defaults_to_an_overlay_and_silkscreen_to_on() {
       (segment (start 1 2) (end 10 2) (width 0.3) (layer "F.Cu") (net 1)))"#;
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let names: Vec<&str> = meshes.iter().map(|mesh| mesh.name.as_str()).collect();
     assert!(names.contains(&"Copper F.Cu"), "the default copper overlay is missing: {names:?}");
     assert!(names.iter().any(|name| name.contains("Silk")), "the default silkscreen is missing: {names:?}");
@@ -631,15 +631,15 @@ fn the_board_comes_in_as_a_solid_with_its_thickness() {
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "solid.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
     let step = imported.board_step.expect("the board is a solid");
-    let imp = solidcraft_kernel::step_import_shared(&step).expect("the board is a STEP file");
+    let imp = forma_kernel::step_import_shared(&step).expect("the board is a STEP file");
     assert_eq!(imp.bodies.len(), 1, "one board, one solid");
-    let volume = solidcraft_kernel::measure(&imp.bodies[0].body).expect("bounds").volume;
+    let volume = forma_kernel::measure(&imp.bodies[0].body).expect("bounds").volume;
     // 20 × 10 mm, 1.6 mm thick: a body whose faces can be picked.
     assert!((volume - 20.0 * 10.0 * 1.6).abs() < 1e-6, "{volume}");
     // The mesh representation is still there for scripts that ask for it.
     let options = KicadOptions { representation: KicadRepresentation::Mesh, ..Default::default() };
     let imported = read_kicad(source.as_bytes(), "solid.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.len(), 1, "the mesh board");
     assert!(imported.board_step.is_none());
 }
@@ -659,7 +659,7 @@ fn vrml_models_are_read_and_placed() {
         })
     };
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.len(), 1, "the VRML model");
     assert!(imported.board_step.is_some(), "the board is a solid");
     assert_eq!(imported.plan.slots, vec!["part".to_string()]);
@@ -680,7 +680,7 @@ fn vrml_models_are_in_kicad_units_of_a_tenth_of_an_inch() {
         Ok(KicadModelFile { path: path.to_string(), bytes: b"#VRML V2.0 utf8\nShape { geometry Box { size 3.937008 3.937008 1.968504 } }".to_vec() })
     };
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.len(), 1, "the VRML model");
     let mut low = [f64::MAX; 3];
     let mut high = [f64::MIN; 3];
@@ -719,7 +719,7 @@ fn a_missing_model_keeps_the_other_models_of_its_footprint() {
         })
     };
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.len(), 1, "the model that is here still comes in: {meshes:?}");
     assert_eq!(imported.plan.slots, vec!["body".to_string()], "the model that is here is placed");
     assert_eq!(imported.plan.places.len(), 1);
@@ -749,7 +749,7 @@ fn one_model_named_in_both_formats_is_placed_once() {
         })
     };
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.len(), 1, "one file, one model: {meshes:?}");
     assert_eq!(imported.plan.slots, vec!["part".to_string()]);
     assert_eq!(imported.plan.places.len(), 1, "placed once, not once per reference");
@@ -777,7 +777,7 @@ fn footprints_sharing_a_model_are_placed_under_their_own_references() {
     assert_eq!(imported.plan.slots, vec!["R_0603_1608Metric".to_string()], "one model, one component");
     let places: Vec<(usize, Option<&str>)> = imported.plan.places.iter().map(|p| (p.slot, p.name.as_deref())).collect();
     assert_eq!(places, vec![(0, Some("R1")), (0, Some("R33"))]);
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.iter().map(|m| m.name.as_str()).collect::<Vec<_>>(), vec!["R_0603_1608Metric"], "the shared body is not named after R1");
 }
 
@@ -801,7 +801,7 @@ fn a_zipped_stpz_model_is_read_as_step() {
     let bytes = stpz(include_str!("../../../tests/step-conformance/cylinder.step"));
     let mut load = |path: &str| Ok(KicadModelFile { path: path.to_string(), bytes: bytes.clone() });
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.len(), 1, "the zipped STEP comes in: {meshes:?} {:?}", imported.feature.warnings);
     assert_eq!(imported.plan.slots, vec!["part".to_string()]);
     // The model is placed for U1, and its mesh goes into the model's component, not the board's.
@@ -822,7 +822,7 @@ fn a_wrl_reference_answered_by_an_stpz_file_is_read_as_step() {
     let bytes = stpz(include_str!("../../../tests/step-conformance/cylinder.step"));
     let mut load = |_: &str| Ok(KicadModelFile { path: "part.stpZ".to_string(), bytes: bytes.clone() });
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &KicadOptions::default(), &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert_eq!(meshes.len(), 1, "{:?}", imported.feature.warnings);
     // The model is placed for U1, and its mesh goes into the model's component, not the board's.
     assert_eq!(imported.plan.slots, vec!["part".to_string()]);
@@ -857,7 +857,7 @@ fn text_on_silk_and_copper_is_built_and_mirrored_text_flips() {
     let options = KicadOptions { copper: KicadCopper::Mesh, silkscreen: true, components: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "text.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let find = |name: &str| meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} is missing"));
     let front = bounds(find("Silkscreen F.SilkS"));
     let back = bounds(find("Silkscreen B.SilkS"));
@@ -867,7 +867,7 @@ fn text_on_silk_and_copper_is_built_and_mirrored_text_flips() {
     assert!((back[0] + front[2]).abs() < 1e-6 && (back[2] + front[0]).abs() < 1e-6, "mirrored: {front:?} {back:?}");
 }
 
-fn bounds(mesh: &solidcraft_doc::MeshData) -> [f64; 4] {
+fn bounds(mesh: &forma_doc::MeshData) -> [f64; 4] {
     let (mut min_x, mut min_y, mut max_x, mut max_y) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
     for point in mesh.positions.as_chunks::<3>().0 {
         min_x = min_x.min(point[0]);
@@ -880,12 +880,12 @@ fn bounds(mesh: &solidcraft_doc::MeshData) -> [f64; 4] {
 
 /// The area of the copper mesh called `name` (its volume over its thickness).
 fn copper_area(imported: &KicadImport, name: &str, thickness: f64) -> f64 {
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
     let mesh = meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} is missing"));
     let positions: Vec<Vec3> = mesh.positions.as_chunks::<3>().0.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
     let triangles: Vec<[u32; 3]> = mesh.triangles.as_chunks::<3>().0.to_vec();
-    let body = solidcraft_kernel::mesh_body(&positions, &triangles).unwrap();
-    solidcraft_kernel::measure(&body).unwrap().volume / thickness
+    let body = forma_kernel::mesh_body(&positions, &triangles).unwrap();
+    forma_kernel::measure(&body).unwrap().volume / thickness
 }
 
 #[test]
@@ -897,7 +897,7 @@ fn hidden_text_is_skipped_and_drawn_annotations_are_not_warned_about() {
     let mut load = |_: &str| Err("not used".to_string());
     let options = KicadOptions { silkscreen: true, components: false, ..Default::default() };
     let imported = read_kicad(hidden.as_bytes(), "hidden.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert!(meshes.is_empty(), "hidden text builds nothing");
     assert!(imported.feature.warnings.is_empty(), "{:?}", imported.feature.warnings);
 
@@ -951,7 +951,7 @@ fn front_pad_bounds(footprint: &str) -> [f64; 4] {
     let options = KicadOptions { copper: KicadCopper::Mesh, silkscreen: false, components: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "pads.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     // Plated pads have a body of their own; others are in the layer's copper.
     let pads = meshes.iter().find(|m| m.name == "Copper F.Cu pads").or_else(|| meshes.iter().find(|m| m.name == "Copper F.Cu"));
     bounds(pads.unwrap_or_else(|| panic!("no front copper: {:?}", meshes.iter().map(|m| &m.name).collect::<Vec<_>>())))
@@ -1021,7 +1021,7 @@ fn front_silk_bounds(items: &str) -> [f64; 4] {
     let options = KicadOptions { copper: KicadCopper::None, silkscreen: true, components: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "text.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     bounds(meshes.iter().find(|m| m.name == "Silkscreen F.SilkS").unwrap_or_else(|| panic!("no front silk: {meshes:?}")))
 }
 
@@ -1082,7 +1082,7 @@ fn mirrored_text_box_text_stays_in_its_box() {
     let options = KicadOptions { copper: KicadCopper::None, silkscreen: true, components: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "mirror.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let back = bounds(meshes.iter().find(|m| m.name == "Silkscreen B.SilkS").unwrap_or_else(|| panic!("no back silk: {meshes:?}")));
     assert!(back[0] >= -10.0 - 1e-6 && back[2] <= 10.0 + 1e-6, "inside the box: {back:?}");
     assert!((back[2] - 9.5).abs() < 1e-6 && (back[3] - 1.0).abs() < 1e-6, "at its top right, inside the right margin: {back:?}");
@@ -1622,7 +1622,7 @@ fn copper_overlay_is_a_flat_face_on_the_board() {
     let options = KicadOptions { copper: KicadCopper::Overlay, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "overlay.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let find = |name: &str| meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} is missing"));
     let front = find("Copper F.Cu");
     let back = find("Copper B.Cu");
@@ -1640,7 +1640,7 @@ fn copper_overlay_is_a_flat_face_on_the_board() {
     }
     let positions: Vec<Vec3> = front.positions.as_chunks::<3>().0.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
     let triangles: Vec<[u32; 3]> = front.triangles.as_chunks::<3>().0.to_vec();
-    let body = solidcraft_kernel::mesh_body(&positions, &triangles).unwrap();
+    let body = forma_kernel::mesh_body(&positions, &triangles).unwrap();
     assert!(!body.is_closed_mesh());
 }
 
@@ -1656,7 +1656,7 @@ fn copper_overlay_clips_a_drill_crossing_a_zone_boundary() {
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "crossing.kicad_pcb", &options, &mut load).unwrap();
     assert!(imported.feature.warnings.is_empty(), "{:?}", imported.feature.warnings);
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let mesh = meshes.iter().find(|mesh| mesh.name == "Copper F.Cu").unwrap();
     let positions = mesh.positions.as_chunks::<3>().0;
     let area: f64 = mesh
@@ -1682,16 +1682,16 @@ fn modelled_copper_is_a_closed_prism() {
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "prism.kicad_pcb", &options, &mut load).unwrap();
     assert!(imported.feature.warnings.is_empty(), "{:?}", imported.feature.warnings);
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
     let mesh = meshes.iter().find(|mesh| mesh.name == "Copper F.Cu").unwrap();
     let positions: Vec<Vec3> = mesh.positions.as_chunks::<3>().0.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
     let triangles: Vec<[u32; 3]> = mesh.triangles.as_chunks::<3>().0.to_vec();
-    let body = solidcraft_kernel::mesh_body(&positions, &triangles).unwrap();
+    let body = forma_kernel::mesh_body(&positions, &triangles).unwrap();
     // The caps and the walls meet, so the copper is a solid of the copper's real thickness, not a
     // skin: its volume is the profile's area times the foil.
     assert!(body.is_closed_mesh());
     let expected = (9.0 * 0.3 + std::f64::consts::PI * (0.6 * 0.6 - 0.3 * 0.3)) * 0.035;
-    let got = solidcraft_kernel::measure(&body).unwrap().volume;
+    let got = forma_kernel::measure(&body).unwrap().volume;
     assert!((got - expected).abs() < 0.005, "{got} vs {expected}");
 }
 
@@ -1710,7 +1710,7 @@ fn a_prism_stays_one_surface_where_its_hole_crosses_the_outline() {
         let meshes = extrude_regions(&[region], 0.0, 0.035).unwrap();
         assert_eq!(meshes.len(), 1, "{what} came apart into {} pieces", meshes.len());
         let mesh = meshes.into_iter().next().expect("one prism");
-        let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+        let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
         assert!(body.is_closed_mesh(), "{what} left a surface that is not one skin");
     }
 }
@@ -1725,7 +1725,7 @@ fn a_fill_outline_that_touches_itself_keeps_its_area() {
     let points = [a[0], a[1], a[2], b[1], b[2], b[3], b[0], a[3]];
     let region = Region2 { outer: Loop2::polygon(&points), holes: Vec::new() };
     let loops = region_loops(&region).unwrap();
-    let (points, triangles) = solidcraft_kernel::tessellate::triangulate_planar(&loops).unwrap();
+    let (points, triangles) = forma_kernel::tessellate::triangulate_planar(&loops).unwrap();
     let area: f64 = triangles
         .iter()
         .map(|[a, b, c]| {
@@ -1776,7 +1776,7 @@ fn a_trace_ending_on_a_pad_edge_ends_square_clear_of_its_drill() {
     let options = KicadOptions { holes: KicadHoles::All, copper: KicadCopper::Mesh, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "edge.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
     for mesh in meshes.iter().filter(|mesh| mesh.name.starts_with("Copper F.Cu")) {
         for p in mesh.positions.as_chunks::<3>().0 {
             let off = (p[0] - 10.0).det_hypot(p[1] + 5.0);
@@ -1862,7 +1862,7 @@ fn a_through_via_has_its_plated_barrel() {
 /// The copper of one layer as area, over every piece of it: copper that touches itself at a single
 /// point has to be more than one body to stay manifold.
 fn layer_area(imported: &KicadImport, layer: &str, thickness: f64) -> f64 {
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
     let piece = format!("{layer} (");
     meshes
         .iter()
@@ -1870,8 +1870,8 @@ fn layer_area(imported: &KicadImport, layer: &str, thickness: f64) -> f64 {
         .map(|mesh| {
             let positions: Vec<Vec3> = mesh.positions.as_chunks::<3>().0.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
             let triangles: Vec<[u32; 3]> = mesh.triangles.as_chunks::<3>().0.to_vec();
-            let body = solidcraft_kernel::mesh_body(&positions, &triangles).unwrap();
-            solidcraft_kernel::measure(&body).unwrap().volume / thickness
+            let body = forma_kernel::mesh_body(&positions, &triangles).unwrap();
+            forma_kernel::measure(&body).unwrap().volume / thickness
         })
         .sum()
 }
@@ -1901,12 +1901,12 @@ fn closed_silk_shapes_are_drawn_all_the_way_round() {
     let options = KicadOptions { copper: KicadCopper::None, components: false, silkscreen: true, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "silk.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let silk = meshes.iter().find(|m| m.name == "Silkscreen F.SilkS").expect("front silk");
     let positions: Vec<Vec3> = silk.positions.as_chunks::<3>().0.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
     let triangles: Vec<[u32; 3]> = silk.triangles.as_chunks::<3>().0.to_vec();
-    let body = solidcraft_kernel::mesh_body(&positions, &triangles).unwrap();
-    let volume = solidcraft_kernel::measure(&body).unwrap().volume;
+    let body = forma_kernel::mesh_body(&positions, &triangles).unwrap();
+    let volume = forma_kernel::measure(&body).unwrap().volume;
     // A 10 × 5 mm rectangle: perimeter 30 mm × 0.2 mm wide × 0.01 mm thick, every side drawn.
     assert!((volume - 0.06).abs() < 1e-6, "{volume}");
 }
@@ -1966,7 +1966,7 @@ fn a_pad_offset_moves_the_copper_off_its_hole() {
         let board = parse_kicad_board(source.as_bytes(), "offset.kicad_pcb").unwrap();
         let drills: Vec<[f64; 2]> = board.drills.iter().map(|d| d.center).collect();
         let area = copper_area(&imported, "Copper F.Cu", 0.035);
-        let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+        let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
         let mesh = meshes.iter().find(|m| m.name == "Copper F.Cu").expect("front copper");
         let points = mesh.positions.as_chunks::<3>().0;
         let low = |i: usize| points.iter().map(|p| p[i]).fold(f64::MAX, f64::min);
@@ -2113,13 +2113,13 @@ fn a_zone_spanning_both_sides_brings_both_fills() {
     let options = KicadOptions { copper: KicadCopper::Mesh, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "zones.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     for name in ["Copper F.Cu", "Copper B.Cu"] {
         let copper = meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} is missing"));
         let positions: Vec<Vec3> = copper.positions.as_chunks::<3>().0.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
         let triangles: Vec<[u32; 3]> = copper.triangles.as_chunks::<3>().0.to_vec();
-        let body = solidcraft_kernel::mesh_body(&positions, &triangles).unwrap();
-        let area = solidcraft_kernel::measure(&body).unwrap().volume / 0.035;
+        let body = forma_kernel::mesh_body(&positions, &triangles).unwrap();
+        let area = forma_kernel::measure(&body).unwrap().volume / 0.035;
         assert!((area - 8.0 * 6.0).abs() < 1e-6, "{name}: {area}");
     }
 }
@@ -2148,7 +2148,7 @@ fn copper_under_the_mask_takes_the_board_colour_and_pads_are_gold() {
     let options = KicadOptions { copper: KicadCopper::Mesh, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "mask.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let find = |name: &str| meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} is missing"));
     let masked = masked_copper_color(DEFAULT_BOARD_COLOR);
     assert_eq!(find("Copper F.Cu").color, Some(masked), "the trace is under the mask");
@@ -2168,7 +2168,7 @@ fn a_trace_stops_where_a_pads_copper_begins() {
     let options = KicadOptions { copper: KicadCopper::Mesh, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "joint.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let extent = |name: &str| {
         let mesh = meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} is missing"));
         let xs: Vec<f64> = mesh.positions.as_chunks::<3>().0.iter().map(|p| p[0]).collect();
@@ -2193,7 +2193,7 @@ fn a_bare_pad_stands_above_the_masked_copper() {
     let options = KicadOptions { copper: KicadCopper::Mesh, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "proud.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let top = |name: &str| {
         let mesh = meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} is missing"));
         mesh.positions.as_chunks::<3>().0.iter().map(|p| p[2]).fold(f64::MIN, f64::max)
@@ -2209,10 +2209,10 @@ fn model_face_colours_become_one_mesh_each() {
     // blue, every other face takes the body colour.
     let square = [Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(4.0, 2.0), Vec2::new(0.0, 2.0)];
     let region = Region2 { outer: Loop2::polygon(&square), holes: Vec::new() };
-    let body = solidcraft_kernel::extrude(&Plane::XY, &[region], 0.0, 1.0).expect("box").into_iter().next().expect("one body");
-    let painted = body.with_paint(Some(solidcraft_kernel::Paint {
+    let body = forma_kernel::extrude(&Plane::XY, &[region], 0.0, 1.0).expect("box").into_iter().next().expect("one body");
+    let painted = body.with_paint(Some(forma_kernel::Paint {
         opacity: 1.0,
-        faces: vec![solidcraft_kernel::FacePaint { face: 0, color: [0.0, 0.0, 1.0], opacity: 1.0, name: None }],
+        faces: vec![forma_kernel::FacePaint { face: 0, color: [0.0, 0.0, 1.0], opacity: 1.0, name: None }],
         name: None,
         layer: None,
     }));
@@ -2222,7 +2222,7 @@ fn model_face_colours_become_one_mesh_each() {
     let red = meshes.iter().find(|m| m.color == Some([1.0, 0.0, 0.0])).expect("the body colour");
     assert!(!blue.triangles.is_empty() && !red.triangles.is_empty());
     let total: usize = meshes.iter().map(|m| m.triangles.len() / 3).sum();
-    assert_eq!(total, painted.mesh(&solidcraft_kernel::MeshTolerance::chord(0.1)).expect("tessellation").triangles.len());
+    assert_eq!(total, painted.mesh(&forma_kernel::MeshTolerance::chord(0.1)).expect("tessellation").triangles.len());
     for mesh in &meshes {
         assert!(mesh.triangles.iter().all(|i| (*i as usize) < mesh.positions.len() / 3), "{} indexes its own vertices", mesh.name);
     }
@@ -2279,8 +2279,8 @@ fn base64_wrapped(bytes: &[u8]) -> String {
 
 /// A 10 x 20 x 30 mm box as a STEP file, packed the way KiCad embeds it (one zstd frame).
 fn packed_box_step() -> Vec<u8> {
-    let block = solidcraft_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10.0, 20.0, 30.0)).unwrap();
-    let text = solidcraft_kernel::step_export(&[&block], "").unwrap();
+    let block = forma_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10.0, 20.0, 30.0)).unwrap();
+    let text = forma_kernel::step_export(&[&block], "").unwrap();
     ruzstd::encoding::compress_to_vec(text.as_bytes(), ruzstd::encoding::CompressionLevel::Fastest)
 }
 
@@ -2320,7 +2320,7 @@ fn a_model_embedded_in_the_board_comes_in_on_its_footprint() {
     assert_eq!(imported.plan.slots, vec!["box".to_string()]);
     assert_eq!(imported.plan.places.len(), 1);
     assert_eq!(imported.plan.places[0].name.as_deref(), Some("U1"));
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     // The model itself: a 10 x 20 x 30 mm box, in the component's own frame.
     assert!(!meshes.is_empty(), "the embedded model's body");
     let mut low = [f64::MAX; 3];
@@ -2423,7 +2423,7 @@ fn a_fill_s_bridges_to_its_holes_are_taken_out() {
     let options = KicadOptions { copper: KicadCopper::Overlay, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(BRIDGED_FILL.as_bytes(), "bridged.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
     let mesh = meshes.iter().find(|m| m.name == "Copper F.Cu").expect("the pour");
     let points = mesh.positions.as_chunks::<3>().0;
     let mut uses: HashMap<(u32, u32), i32> = HashMap::new();
@@ -2497,16 +2497,16 @@ const FOUR_LAYERS: &str = r#"(kicad_pcb (general (thickness 1.6))
     (filled_polygon (layer "In2.Cu") (pts (xy 12 1) (xy 19 1) (xy 19 9) (xy 12 9)))))"#;
 
 /// The lowest and highest Z of a body's mesh.
-fn z_range(mesh: &solidcraft_doc::MeshData) -> (f64, f64) {
+fn z_range(mesh: &forma_doc::MeshData) -> (f64, f64) {
     let zs: Vec<f64> = mesh.positions.as_chunks::<3>().0.iter().map(|p| p[2]).collect();
     (zs.iter().copied().fold(f64::INFINITY, f64::min), zs.iter().copied().fold(f64::NEG_INFINITY, f64::max))
 }
 
-fn modelled_copper(source: &str) -> (Vec<solidcraft_doc::MeshData>, Vec<String>) {
+fn modelled_copper(source: &str) -> (Vec<forma_doc::MeshData>, Vec<String>) {
     let options = KicadOptions { copper: KicadCopper::Mesh, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     (meshes, imported.feature.warnings)
 }
 
@@ -2529,7 +2529,7 @@ fn inner_copper_sits_inside_the_board_at_its_own_depth() {
     }
     assert!(in1.0 > in2.1, "In1 is above In2: {in1:?} {in2:?}");
     // Each layer holds only its own copper: the In2 body has the track and the pour, B.Cu has one track.
-    let ys = |mesh: &solidcraft_doc::MeshData| -> Vec<f64> { mesh.positions.as_chunks::<3>().0.iter().map(|p| p[1]).collect() };
+    let ys = |mesh: &forma_doc::MeshData| -> Vec<f64> { mesh.positions.as_chunks::<3>().0.iter().map(|p| p[1]).collect() };
     assert!(ys(body("Copper B.Cu")).iter().all(|y| (*y + 5.0).abs() < 0.2), "B.Cu holds only its own track");
     assert!(ys(body("Copper In2.Cu")).iter().any(|y| *y < -8.0), "the In2 pour is on In2");
 }
@@ -2573,7 +2573,7 @@ fn modelled_copper_takes_each_layers_thickness_from_the_stackup() {
     let options = KicadOptions { copper: KicadCopper::Mesh, components: false, silkscreen: false, thickness: Some(0.02), ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let imported = read_kicad(source.as_bytes(), "thin.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert!(!meshes.iter().any(|mesh| mesh.name.contains("In1") || mesh.name.contains("In2")));
     assert!(imported.feature.warnings.iter().any(|w| w.contains("thinner")), "{:?}", imported.feature.warnings);
 
@@ -2587,7 +2587,7 @@ fn modelled_copper_takes_each_layers_thickness_from_the_stackup() {
     let source = FOUR_LAYERS.replacen("(gr_rect", &format!("{uneven}\n  (gr_rect"), 1);
     let options = KicadOptions { thickness: Some(0.12), ..options };
     let imported = read_kicad(source.as_bytes(), "uneven.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert!(!meshes.iter().any(|mesh| mesh.name.contains("In1") || mesh.name.contains("In2")));
 
     // One layer written two ways (`In01.Cu`, `In1.Cu`) is one layer: its first usable row counts.
@@ -2640,7 +2640,7 @@ fn an_overlay_leaves_the_inner_copper_out_and_says_so() {
     let mut load = |_: &str| Err("not used".to_string());
     let options = KicadOptions { components: false, silkscreen: false, ..Default::default() };
     let imported = read_kicad(FOUR_LAYERS.as_bytes(), "board.kicad_pcb", &options, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     let names: Vec<&str> = meshes.iter().map(|m| m.name.as_str()).collect();
     assert!(names.contains(&"Copper F.Cu") && names.contains(&"Copper B.Cu"), "{names:?}");
     assert!(!names.iter().any(|name| name.contains("In1") || name.contains("In2")), "{names:?}");
@@ -2689,7 +2689,7 @@ fn inner_pads_cut_inner_traces_and_a_through_pad_has_copper_on_every_layer() {
     assert!(warnings.is_empty(), "{warnings:?}");
     // The pad's copper and the trace either side of it touch only at the pad's edge, so In1 comes
     // back as several bodies, all named after the layer.
-    let inner: Vec<&solidcraft_doc::MeshData> = meshes.iter().filter(|mesh| mesh.name.starts_with("Copper In1.Cu")).collect();
+    let inner: Vec<&forma_doc::MeshData> = meshes.iter().filter(|mesh| mesh.name.starts_with("Copper In1.Cu")).collect();
     assert!(inner.len() >= 2, "the trace stops at the pad: {:?}", meshes.iter().map(|m| &m.name).collect::<Vec<_>>());
     for mesh in &inner {
         let (low, high) = z_range(mesh);
@@ -2738,7 +2738,7 @@ fn footprint_copper_graphics_and_wildcard_pads_reach_the_inner_layers_or_are_rep
     let thin = source.replace("(thickness 1.6)", "(thickness 0.02)");
     let modelled = KicadOptions { copper: KicadCopper::Mesh, ..overlay };
     let imported = read_kicad(thin.as_bytes(), "board.kicad_pcb", &modelled, &mut load).unwrap();
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = imported.feature.kind else { panic!("expected a mesh import") };
     assert!(!meshes.iter().any(|mesh| mesh.name.contains("In1")), "no inner copper in a board thinner than the foil");
     assert!(imported.feature.warnings.iter().any(|w| w.contains("thinner")), "{:?}", imported.feature.warnings);
 }
@@ -2812,8 +2812,8 @@ fn a_hole_left_out_is_left_out_of_every_layer() {
     let mut board = parse_kicad_board(source.as_bytes(), "closed.kicad_pcb").unwrap();
     keep_holes(&mut board, KicadHoles::None);
     let mesh = kicad_board_mesh(&board, 1.6).unwrap();
-    let body = solidcraft_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
-    let volume = solidcraft_kernel::measure(&body).unwrap().volume;
+    let body = forma_kernel::mesh_body(&mesh.positions, &mesh.triangles).unwrap();
+    let volume = forma_kernel::measure(&body).unwrap().volume;
     assert!((volume - 200.0 * 1.6).abs() < 1e-6, "{volume}");
     // The copper closes over the holes: the via is a disc, the pin's pad is whole, and the peg,
     // which is only a hole, leaves nothing.
@@ -2848,7 +2848,7 @@ fn plated_hole_walls_take_the_pads_colour() {
     let mut walls = [0usize; 3];
     for (face, source) in body.face_sources().expect("an extrusion knows its faces").iter().enumerate() {
         let wall = match source {
-            Some(solidcraft_kernel::FaceSource::ExtrudeSide { segment, .. }) => {
+            Some(forma_kernel::FaceSource::ExtrudeSide { segment, .. }) => {
                 let m = segment.mid();
                 ((m.y + 5.0).abs() < 1.6 && m.x > 1.0 && m.x < 19.0).then_some(if m.x < 7.5 {
                     0
@@ -2871,7 +2871,7 @@ fn plated_hole_walls_take_the_pads_colour() {
     let options = KicadOptions { holes: KicadHoles::All, components: false, silkscreen: false, ..Default::default() };
     let mut load = |_: &str| Err("not used".to_string());
     let step = read_kicad(source.as_bytes(), "plated.kicad_pcb", &options, &mut load).unwrap().board_step.expect("a solid board");
-    let imported = solidcraft_kernel::step_import_shared(&step).unwrap();
+    let imported = forma_kernel::step_import_shared(&step).unwrap();
     let faces: usize = imported.bodies.iter().filter_map(|b| b.body.paint()).map(|p| p.faces.len()).sum();
     assert_eq!(faces, painted.len());
 }
@@ -2897,7 +2897,7 @@ fn a_plated_half_hole_paints_its_wall_and_a_hole_near_the_edge_only_its_own() {
     let dist = |p: Vec2, q: Vec2| (p.x - q.x).det_hypot(p.y - q.y);
     let (mut half_walls, mut near_walls) = (0, 0);
     for (face, source) in body.face_sources().expect("an extrusion knows its faces").iter().enumerate() {
-        let Some(solidcraft_kernel::FaceSource::ExtrudeSide { segment, .. }) = source else { continue };
+        let Some(forma_kernel::FaceSource::ExtrudeSide { segment, .. }) = source else { continue };
         let (a, m, b) = (segment.start(), segment.mid(), segment.end());
         let side = matches!(segment, Seg2::Line { .. }) && dist(a, b) > 2.0;
         let on_half = !side && [a, m, b].iter().all(|p| (dist(*p, half) - 0.5).abs() < 0.03);
@@ -3077,7 +3077,7 @@ fn a_board_file_with_a_nanometre_sliver_in_its_outline_opens_as_a_solid() {
     assert_eq!(board.outline_profiles.len(), 1);
     let (bodies, holes_lost, _) = board_bodies(&board, board.thickness, false).unwrap();
     assert!(!bodies.is_empty() && !holes_lost);
-    let measured = bodies.iter().map(|b| solidcraft_kernel::measure(b).unwrap().volume).sum::<f64>();
+    let measured = bodies.iter().map(|b| forma_kernel::measure(b).unwrap().volume).sum::<f64>();
     // The tab's area is 228.318530 mm² (two tangent-arc flanks and a closing line), so 1.6 mm thick.
     assert!((measured - 365.309648).abs() < 1e-2, "{measured}");
 }
@@ -3141,7 +3141,7 @@ fn outline_strokes_charge_the_segment_limit_before_appending() {
 #[cfg(unix)]
 #[test]
 fn a_project_finds_its_board_through_a_link() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-project-link-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-kicad-project-link-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("real.kicad_pcb"), "(kicad_pcb)").unwrap();
@@ -3302,16 +3302,16 @@ fn solder_mask_vias_use_the_setup_and_each_sides_override() {
 #[test]
 fn solder_mask_is_closed_on_both_sides_and_uses_the_board_colour() {
     let imported = solder_mask_import(r#"(gr_rect (start 20 10) (end 25 15) (layer "Edge.Cuts"))"#, KicadHoles::None);
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
     for side in ["F.Mask", "B.Mask"] {
         let mesh = meshes.iter().find(|mesh| mesh.name == format!("Solder mask {side}")).unwrap();
         let positions: Vec<Vec3> = mesh.positions.as_chunks::<3>().0.iter().map(|p| Vec3::new(p[0], p[1], p[2])).collect();
         let triangles = mesh.triangles.as_chunks::<3>().0.to_vec();
-        let body = solidcraft_kernel::mesh_body(&positions, &triangles).unwrap();
+        let body = forma_kernel::mesh_body(&positions, &triangles).unwrap();
         assert_eq!(mesh.color, Some(DEFAULT_BOARD_COLOR));
         assert!(body.is_closed_mesh(), "{side}");
         // Both coats lose the 5×5 mm board cutout and are 0.01 mm thick.
-        assert!((solidcraft_kernel::measure(&body).unwrap().volume - 14.75).abs() < 1e-6);
+        assert!((forma_kernel::measure(&body).unwrap().volume - 14.75).abs() < 1e-6);
     }
 }
 
@@ -3333,7 +3333,7 @@ fn solder_mask_default_is_identical_to_explicit_none() {
     assert_eq!(default.feature.body_names, explicit.feature.body_names);
     assert_eq!(default.feature.warnings, explicit.feature.warnings);
     assert_eq!(default.board_step, explicit.board_step);
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &default.feature.kind else { panic!("expected a mesh import") };
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &default.feature.kind else { panic!("expected a mesh import") };
     assert!(meshes.iter().all(|mesh| !mesh.name.starts_with("Solder mask")));
 }
 
@@ -3359,7 +3359,7 @@ fn solder_mask_stackup_depth_and_measured_outer_faces_do_not_share_copper_planes
           (layer "B.Mask" (type "Bottom Solder Mask") (thickness {depth}))))"#
         );
         let imported = solder_mask_import(&items, KicadHoles::None);
-        let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
+        let forma_doc::FeatureKind::MeshImport { meshes, .. } = &imported.feature.kind else { panic!("expected a mesh import") };
         for side in ["F.Mask", "B.Mask"] {
             let mesh = meshes.iter().find(|mesh| mesh.name == format!("Solder mask {side}")).unwrap();
             let (low, high) = z_range(mesh);
@@ -3498,32 +3498,32 @@ fn solder_mask_omits_disabled_drills_but_keeps_their_pad_openings() {
 fn solder_mask_kernel_offset_and_path_buffer_preserve_analytic_areas() {
     let region =
         Region2 { outer: Loop2::polygon(&[Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(1.0, 2.0), Vec2::new(0.0, 2.0)]), holes: Vec::new() };
-    let grown = solidcraft_kernel::offset_planar_regions(std::slice::from_ref(&region), 0.1).unwrap();
+    let grown = forma_kernel::offset_planar_regions(std::slice::from_ref(&region), 0.1).unwrap();
     // Steiner's formula: area + perimeter*r + pi*r² = 2 + 0.6 + pi*0.01.
     let area: f64 = grown.iter().map(|r| r.area()).sum();
     let exact = 2.6 + std::f64::consts::PI * 0.01;
     assert!((area - exact).abs() < 1e-8, "offset: {area} vs {exact}");
-    let shrunk = solidcraft_kernel::offset_planar_regions(&[region], -0.1).unwrap();
+    let shrunk = forma_kernel::offset_planar_regions(&[region], -0.1).unwrap();
     assert!((shrunk.iter().map(|r| r.area()).sum::<f64>() - 0.8 * 1.8).abs() < 1e-8);
     let line = [Seg2::Line { a: Vec2::new(0.0, 0.0), b: Vec2::new(2.0, 0.0) }];
-    let buffered = solidcraft_kernel::buffer_planar_path(&line, 0.1).unwrap();
+    let buffered = forma_kernel::buffer_planar_path(&line, 0.1).unwrap();
     // A 2*0.2 strip and two half-discs of radius 0.1.
     let area: f64 = buffered.iter().map(|r| r.area()).sum();
     let exact = 0.4 + std::f64::consts::PI * 0.01;
     assert!((area - exact).abs() < 1e-8, "buffer: {area} vs {exact}");
-    assert!(solidcraft_kernel::buffer_planar_path(&line, f64::NAN).is_err());
+    assert!(forma_kernel::buffer_planar_path(&line, f64::NAN).is_err());
 }
 
 #[test]
 fn exact_component_models_share_whole_coloured_bodies_and_mesh_placement() {
-    let body = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(4.0, 2.0, 1.0)).unwrap().with_paint(Some(solidcraft_kernel::Paint {
+    let body = forma_kernel::box_solid(Vec3::ZERO, Vec3::new(4.0, 2.0, 1.0)).unwrap().with_paint(Some(forma_kernel::Paint {
         opacity: 1.0,
-        faces: vec![solidcraft_kernel::FacePaint { face: 0, color: [0.0, 0.0, 1.0], opacity: 1.0, name: None }],
+        faces: vec![forma_kernel::FacePaint { face: 0, color: [0.0, 0.0, 1.0], opacity: 1.0, name: None }],
         name: None,
         layer: None,
     }));
-    let step = solidcraft_kernel::step_export_bodies(
-        &[solidcraft_kernel::ExportBody { name: "box".into(), body: &body, color: Some([1.0, 0.0, 0.0]) }],
+    let step = forma_kernel::step_export_bodies(
+        &[forma_kernel::ExportBody { name: "box".into(), body: &body, color: Some([1.0, 0.0, 0.0]) }],
         &Default::default(),
     )
     .unwrap();
@@ -3544,26 +3544,26 @@ fn exact_component_models_share_whole_coloured_bodies_and_mesh_placement() {
     assert_eq!(exact.component_steps.len(), 1);
     assert_eq!(exact.plan.slots.len(), 1);
     assert_eq!(exact.plan.places.len(), 2);
-    let imp = solidcraft_kernel::step_import_shared(exact.component_steps.values().next().unwrap()).unwrap();
+    let imp = forma_kernel::step_import_shared(exact.component_steps.values().next().unwrap()).unwrap();
     assert_eq!(imp.bodies.len(), 1, "face colours do not split the solid");
     assert!(imp.bodies[0].closed && !imp.bodies[0].body.is_mesh());
     assert!(imp.bodies[0].body.paint().unwrap().faces.iter().any(|f| f.color == [0.0, 0.0, 1.0]));
     // A 4 × 2 × 1 box has volume 8 mm³; a uniform factor 2 gives 64 mm³.
-    assert!((solidcraft_kernel::measure(&imp.bodies[0].body).unwrap().volume - 8.0).abs() < 1e-6);
+    assert!((forma_kernel::measure(&imp.bodies[0].body).unwrap().volume - 8.0).abs() < 1e-6);
     let scaled = component_solid_step(&step, [2.0; 3]).unwrap();
-    let scaled = solidcraft_kernel::step_import_shared(&scaled).unwrap();
-    assert!((solidcraft_kernel::measure(&scaled.bodies[0].body).unwrap().volume - 64.0).abs() < 1e-6);
-    let solidcraft_doc::FeatureKind::MeshImport { meshes, .. } = &mesh.feature.kind else { panic!("mesh path") };
+    let scaled = forma_kernel::step_import_shared(&scaled).unwrap();
+    assert!((forma_kernel::measure(&scaled.bodies[0].body).unwrap().volume - 64.0).abs() < 1e-6);
+    let forma_doc::FeatureKind::MeshImport { meshes, .. } = &mesh.feature.kind else { panic!("mesh path") };
     for place in &exact.plan.places {
-        let moved = solidcraft_kernel::transform_matrix(&imp.bodies[0].body, place.transform).unwrap();
-        let bbox = solidcraft_kernel::measure(&moved).unwrap().bbox;
+        let moved = forma_kernel::transform_matrix(&imp.bodies[0].body, place.transform).unwrap();
+        let bbox = forma_kernel::measure(&moved).unwrap().bbox;
         let mesh_place = mesh.plan.places.iter().find(|p| p.name == place.name).unwrap();
         let points: Vec<_> = meshes
             .iter()
             .zip(&mesh.plan.bodies)
             .filter(|(_, slot)| **slot == Some(mesh_place.slot))
             .flat_map(|(m, _)| m.positions.as_chunks::<3>().0)
-            .map(|p| solidcraft_doc::apply_point(&mesh_place.transform, Vec3::new(p[0], p[1], p[2])))
+            .map(|p| forma_doc::apply_point(&mesh_place.transform, Vec3::new(p[0], p[1], p[2])))
             .collect();
         for axis in 0..3 {
             let coord = |p: Vec3| [p.x, p.y, p.z][axis];
@@ -3580,8 +3580,8 @@ fn solid_component_option_keeps_vrml_and_nonuniform_step_as_meshes() {
       (gr_rect (start 0 0) (end 20 10) (layer "Edge.Cuts"))
       (footprint "part" (layer "F.Cu") (at 5 5)
         (model "part.wrl") (model "part.step" (scale (xyz 1 2 3)))))"#;
-    let body = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(4.0, 2.0, 1.0)).unwrap();
-    let step = solidcraft_kernel::step_export(&[&body], "").unwrap();
+    let body = forma_kernel::box_solid(Vec3::ZERO, Vec3::new(4.0, 2.0, 1.0)).unwrap();
+    let step = forma_kernel::step_export(&[&body], "").unwrap();
     let options = KicadOptions { component_bodies: KicadComponentBodies::Solid, copper: KicadCopper::None, silkscreen: false, ..Default::default() };
     let imported = read_kicad(source, "board.kicad_pcb", &options, &mut |path| {
         Ok(KicadModelFile {
@@ -3598,18 +3598,18 @@ fn solid_component_option_keeps_vrml_and_nonuniform_step_as_meshes() {
 
 #[test]
 fn zipped_step_components_keep_their_exact_body() {
-    let body = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(4.0, 2.0, 1.0)).unwrap();
-    let step = solidcraft_kernel::step_export(&[&body], "").unwrap();
+    let body = forma_kernel::box_solid(Vec3::ZERO, Vec3::new(4.0, 2.0, 1.0)).unwrap();
+    let step = forma_kernel::step_export(&[&body], "").unwrap();
     let source = br#"(kicad_pcb (general (thickness 1.6))
       (gr_rect (start 0 0) (end 20 10) (layer "Edge.Cuts"))
       (footprint "part" (at 5 5) (layer "F.Cu") (model "part.stpZ")))"#;
     let options = KicadOptions { component_bodies: KicadComponentBodies::Solid, copper: KicadCopper::None, silkscreen: false, ..Default::default() };
     let imported = read_kicad(source, "board.kicad_pcb", &options, &mut |path| Ok(KicadModelFile { path: path.into(), bytes: stpz(&step) })).unwrap();
     assert_eq!(imported.component_steps.len(), 1);
-    let imp = solidcraft_kernel::step_import_shared(imported.component_steps.values().next().unwrap()).unwrap();
+    let imp = forma_kernel::step_import_shared(imported.component_steps.values().next().unwrap()).unwrap();
     // 4 × 2 × 1 mm, independent of the zip wrapper.
     assert!(imp.bodies[0].closed);
-    assert!((solidcraft_kernel::measure(&imp.bodies[0].body).unwrap().volume - 8.0).abs() < 1e-6);
+    assert!((forma_kernel::measure(&imp.bodies[0].body).unwrap().volume - 8.0).abs() < 1e-6);
 }
 
 #[test]
@@ -3618,8 +3618,8 @@ fn embedded_step_components_keep_their_exact_body() {
     let options = KicadOptions { component_bodies: KicadComponentBodies::Solid, copper: KicadCopper::None, silkscreen: false, ..Default::default() };
     let imported = read_kicad(source.as_bytes(), "board.kicad_pcb", &options, &mut |_| Err("embedded models need no disk lookup".into())).unwrap();
     assert_eq!(imported.component_steps.len(), 1);
-    let imp = solidcraft_kernel::step_import_shared(imported.component_steps.values().next().unwrap()).unwrap();
+    let imp = forma_kernel::step_import_shared(imported.component_steps.values().next().unwrap()).unwrap();
     // The generated embedded box measures 10 × 20 × 30 mm: 6000 mm³.
     assert!(imp.bodies[0].closed && !imp.bodies[0].body.is_mesh());
-    assert!((solidcraft_kernel::measure(&imp.bodies[0].body).unwrap().volume - 6000.0).abs() < 1e-6);
+    assert!((forma_kernel::measure(&imp.bodies[0].body).unwrap().volume - 6000.0).abs() < 1e-6);
 }

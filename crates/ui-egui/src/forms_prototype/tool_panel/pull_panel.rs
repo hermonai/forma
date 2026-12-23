@@ -24,7 +24,7 @@ impl Inputs {
 pub(super) fn params(app: &SolveApp, state: &State) -> Result<serde_json::Value, String> {
     let inputs = state.pull.as_ref().ok_or_else(|| tr!(app, "forms.prototype.invalid_number").to_owned())?;
     let (body, _) = state.supports.get(state.support).ok_or_else(|| tr!(app, "forms.pull.target_required").to_owned())?;
-    let offset = controls::number(app, &inputs.offset, solidcraft_engine::doc::expr::Kind::Length)
+    let offset = controls::number(app, &inputs.offset, forma_engine::doc::expr::Kind::Length)
         .filter(|v| (-1000.0..=1000.0).contains(v))
         .ok_or_else(|| tr!(app, "forms.pull.invalid_offset").to_owned())?;
     // Control points or points on the evaluated Form: the panel's shared choice, preset from the
@@ -46,7 +46,7 @@ pub(super) fn params(app: &SolveApp, state: &State) -> Result<serde_json::Value,
         }
     }
     if !inputs.reach.trim().is_empty() {
-        let reach = controls::number(app, &inputs.reach, solidcraft_engine::doc::expr::Kind::Length)
+        let reach = controls::number(app, &inputs.reach, forma_engine::doc::expr::Kind::Length)
             .filter(|v| *v > 0.0)
             .ok_or_else(|| tr!(app, "forms.pull.invalid_reach").to_owned())?;
         given["max_distance"] = json!(reach);

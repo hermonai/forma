@@ -172,7 +172,7 @@ fn texture_index(number: &str) -> Option<usize> {
 /// A fillet or groove weld built pass by pass, a section of its own closed until asked for (pg2
 /// group 5): the pass height, the number of passes and how the layers lie. With none set, a weld
 /// taller than one pass lays is laid in passes by itself, from the standard's limits
-/// (`solidcraft_engine::doc::weld_passes::pass_limits`), and says so in a notice.
+/// (`forma_engine::doc::weld_passes::pass_limits`), and says so in a notice.
 pub(super) fn passes(host: &mut impl ToolBody, state: &mut WeldPanelState) {
     if !state.passes_shown_for() {
         return;
@@ -181,7 +181,7 @@ pub(super) fn passes(host: &mut impl ToolBody, state: &mut WeldPanelState) {
     // and the pass height's placeholder (English for now)
     let fillet = state.weld_type == WeldType::Fillet;
     let position = (!state.position.trim().is_empty()).then_some(state.position.trim());
-    let limits = solidcraft_engine::doc::weld_passes::pass_limits(Some(&state.process), position, fillet);
+    let limits = forma_engine::doc::weld_passes::pass_limits(Some(&state.process), position, fillet);
     let label = if state.passes_shown && !state.passes_layout.trim().is_empty() {
         format!("Multiple passes: {}", state.passes_layout.trim())
     } else if !state.pass_height.trim().is_empty() {
@@ -281,7 +281,7 @@ pub(super) fn show(host: &mut impl ToolBody, state: &mut WeldPanelState) {
 /// now, as the rest of the panel's new rows.
 pub(super) fn bead(host: &mut impl ToolBody, state: &mut WeldPanelState) {
     const ID: &str = "weld:bead_colour";
-    let usual = state.standard_bead.unwrap_or(solidcraft_engine::doc::weld_process::BLUE);
+    let usual = state.standard_bead.unwrap_or(forma_engine::doc::weld_process::BLUE);
     let name = if state.standard_bead.is_some() { "Standard" } else { "Weld blue" };
     let current = bead_colour(state).ok().flatten();
     let before = current.unwrap_or(usual);
@@ -302,11 +302,11 @@ pub(super) fn bead(host: &mut impl ToolBody, state: &mut WeldPanelState) {
 /// width, typed; what is not set takes the design's default look. English for now, as the rest of the panel's
 /// new rows.
 pub(super) fn symbol(host: &mut impl ToolBody, state: &mut WeldPanelState) {
-    use solidcraft_engine::doc::weld_symbol_place::{FONT_SIZES, Font, LINE_WIDTHS};
+    use forma_engine::doc::weld_symbol_place::{FONT_SIZES, Font, LINE_WIDTHS};
     const PROPORTIONAL: &str = "Proportional";
     const MONOSPACE: &str = "Monospace";
     const ID: &str = "weld:symbol_colour";
-    let ink = solidcraft_theme::Tokens::get().text;
+    let ink = forma_theme::Tokens::get().text;
     let usual = [ink.r(), ink.g(), ink.b()];
     let current = symbol_look(state).ok().and_then(|look| look.colour);
     let before = current.unwrap_or(usual);
@@ -327,7 +327,7 @@ pub(super) fn symbol(host: &mut impl ToolBody, state: &mut WeldPanelState) {
     fonts.extend(families.iter().flat_map(|list| list.iter()).map(|name| (name.as_str(), name.as_str(), None)));
     let mut chosen_font = None;
     // what the view draws where the look sets none
-    let body = f64::from(solidcraft_theme::Tokens::get().font_body);
+    let body = f64::from(forma_theme::Tokens::get().font_body);
     let mut size = look.font_size.unwrap_or(body);
     let mut line = look.line_width.unwrap_or(size / 10.0);
     let shown = (size, line);

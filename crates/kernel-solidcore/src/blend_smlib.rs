@@ -11,7 +11,7 @@
 //! "not supported yet".
 //!
 //! The history is SMLib's tags, renumbered into the body's orders; a blend face, which SMLib
-//! leaves untagged, comes from the edge it replaces ([`solidcraft_smlib::history::blends`]).
+//! leaves untagged, comes from the edge it replaces ([`forma_smlib::history::blends`]).
 
 use solidcore_record::Vec3;
 
@@ -92,7 +92,7 @@ pub(crate) fn chamfer(body: &Body, edges: &[Vec3], distance: f64) -> Result<Body
 }
 
 /// A thread's end chamfered by its cone ([`crate::chamfer_end`]).
-pub(crate) fn chamfer_end(body: &Body, end: &solidcraft_kernel_api::EndChamfer) -> Result<Body> {
+pub(crate) fn chamfer_end(body: &Body, end: &forma_kernel_api::EndChamfer) -> Result<Body> {
     imp::end(body, end)
 }
 
@@ -171,11 +171,11 @@ enum Kind {
 }
 
 mod imp {
-    use solidcraft_geom::prelude::*;
+    use forma_geom::prelude::*;
     use std::collections::BTreeSet;
 
+    use forma_smlib::{Blend, Brep, ChamferSecond, CheckLevel, Error as SmError, Turn};
     use solidcore_record::Vec3;
-    use solidcraft_smlib::{Blend, Brep, ChamferSecond, CheckLevel, Error as SmError, Turn};
 
     use super::Kind;
     use crate::blend_variable::RadiusSpline;
@@ -324,8 +324,8 @@ mod imp {
     }
 
     fn sizes_ok(what: &str, sizes: &[f64]) -> Result<()> {
-        if sizes.is_empty() || sizes.len() > solidcraft_smlib::MAX_POINTS {
-            return Err(KernelError::Invalid(format!("{what}: select 1…{} edges", solidcraft_smlib::MAX_POINTS)));
+        if sizes.is_empty() || sizes.len() > forma_smlib::MAX_POINTS {
+            return Err(KernelError::Invalid(format!("{what}: select 1…{} edges", forma_smlib::MAX_POINTS)));
         }
         if sizes.iter().any(|s| !(s.is_finite() && *s > 1e-6 && *s < 1e6)) {
             return Err(KernelError::Invalid(format!("{what}: the size must be positive and finite")));
@@ -482,7 +482,7 @@ mod imp {
             }
             indices.push(*e);
             radii.push(*r);
-            edge_turns.push(solidcraft_smlib::EdgeTurn { turn: smlib_turn(*edge_turn), group: *group });
+            edge_turns.push(forma_smlib::EdgeTurn { turn: smlib_turn(*edge_turn), group: *group });
         }
         sizes_ok(what, &radii)?;
         let tol = pick_tolerance(base);
@@ -516,8 +516,8 @@ mod imp {
         let what = "fillet with corner setbacks";
         body.require_brep(what)?;
         sizes_ok(what, sizes)?;
-        if setbacks.is_empty() || setbacks.len() > solidcraft_smlib::MAX_POINTS {
-            return Err(KernelError::Invalid(format!("{what}: give 1…{} corners", solidcraft_smlib::MAX_POINTS)));
+        if setbacks.is_empty() || setbacks.len() > forma_smlib::MAX_POINTS {
+            return Err(KernelError::Invalid(format!("{what}: give 1…{} corners", forma_smlib::MAX_POINTS)));
         }
         if setbacks.iter().any(|(p, d)| !p.is_finite() || !(d.is_finite() && *d > 1e-6 && *d < 1e6)) {
             return Err(KernelError::Invalid(format!("{what}: each corner is a finite point with a positive, finite setback")));
@@ -568,8 +568,8 @@ mod imp {
         let what = "fillet with open setback corners";
         body.require_brep(what)?;
         sizes_ok(what, sizes)?;
-        if setbacks.is_empty() || setbacks.len() > solidcraft_smlib::MAX_POINTS {
-            return Err(KernelError::Invalid(format!("{what}: give 1…{} corners", solidcraft_smlib::MAX_POINTS)));
+        if setbacks.is_empty() || setbacks.len() > forma_smlib::MAX_POINTS {
+            return Err(KernelError::Invalid(format!("{what}: give 1…{} corners", forma_smlib::MAX_POINTS)));
         }
         if setbacks.iter().any(|(p, d)| !p.is_finite() || !(d.is_finite() && *d > 1e-6 && *d < 1e6)) {
             return Err(KernelError::Invalid(format!("{what}: each corner is a finite point with a positive, finite setback")));
@@ -586,7 +586,7 @@ mod imp {
         .map_err(|e| crate::blend::noting_continuation(e, body, &picked.edges, &picked.hidden))?;
         // SMLib's indices in the sheet's own orders.
         let place = |list: &[usize], i: usize| if list.is_empty() { Some(i) } else { list.get(i).copied() };
-        let renumber = |hole: &solidcraft_smlib::Hole| -> Result<Vec<(usize, bool)>> {
+        let renumber = |hole: &forma_smlib::Hole| -> Result<Vec<(usize, bool)>> {
             hole.edges
                 .iter()
                 .map(|h| {
@@ -667,7 +667,7 @@ mod imp {
         .map_err(|e| crate::blend::noting_continuation(e, body, &picked.edges, &picked.hidden))
     }
 
-    pub(super) fn end(body: &Body, end: &solidcraft_kernel_api::EndChamfer) -> Result<Body> {
+    pub(super) fn end(body: &Body, end: &forma_kernel_api::EndChamfer) -> Result<Body> {
         let (c, a) = (end.centre, end.axis);
         run(body, "chamfer", &[], |b, _| b.chamfer_end([c.x, c.y, c.z], [a.x, a.y, a.z], end.radius, end.distance, end.depth, end.bore, end.wall))
     }
@@ -711,7 +711,7 @@ mod imp {
 
     /// Maps `edges` (in `body`'s record edge order) into SMLib's edge order for `op` when
     /// `order` is known; `None` falls back to midpoint spatial picking.
-    pub(super) fn smlib_edges_for_blend(edges: &[usize], order: Option<&solidcraft_smlib::history::Order>) -> Option<Vec<usize>> {
+    pub(super) fn smlib_edges_for_blend(edges: &[usize], order: Option<&forma_smlib::history::Order>) -> Option<Vec<usize>> {
         let order = order?;
         if order.edges.is_empty() && order.pieces.is_empty() {
             return Some(edges.to_vec());
@@ -726,7 +726,7 @@ mod imp {
 
     /// `(x, y, z)`, the middle of the record edge of `body` that SMLib's edge `edge` is (`order`
     /// maps SMLib's edges to the record's), or `edge N` where it is none.
-    fn edge_at(body: &Body, order: Option<&solidcraft_smlib::history::Order>, edge: usize) -> String {
+    fn edge_at(body: &Body, order: Option<&forma_smlib::history::Order>, edge: usize) -> String {
         let record = match order {
             Some(o) if !(o.edges.is_empty() && o.pieces.is_empty()) => {
                 o.pieces.iter().find(|p| p.edge == edge).map(|p| p.canonical).or_else(|| o.edges.get(edge).copied())
@@ -740,7 +740,7 @@ mod imp {
     }
 
     /// `op` on `body` in SMLib, tagged as operand 0, checked, decoded, with its history.
-    fn run(body: &Body, what: &str, edges: &[usize], op: impl FnOnce(&Brep, Option<&[usize]>) -> solidcraft_smlib::Result<Brep>) -> Result<Body> {
+    fn run(body: &Body, what: &str, edges: &[usize], op: impl FnOnce(&Brep, Option<&[usize]>) -> forma_smlib::Result<Brep>) -> Result<Body> {
         run_with(body, what, edges, BlendInput::Edges, |b, edge_ids| op(b, edge_ids).map(|r| (r, ()))).map(|(out, (), _)| out)
     }
 
@@ -776,8 +776,8 @@ mod imp {
         what: &str,
         edges: &[usize],
         input: BlendInput<'_>,
-        op: impl FnOnce(&Brep, Option<&[usize]>) -> solidcraft_smlib::Result<(Brep, T)>,
-    ) -> Result<(Body, T, Option<solidcraft_smlib::history::Order>)> {
+        op: impl FnOnce(&Brep, Option<&[usize]>) -> forma_smlib::Result<(Brep, T)>,
+    ) -> Result<(Body, T, Option<forma_smlib::history::Order>)> {
         guard(what, || {
             let shaft =
                 if matches!(input, BlendInput::Round) && native_cylinder_rims(body, edges) { smlib_round_shaft_copy_ordered(body)? } else { None };
@@ -880,7 +880,7 @@ mod imp {
                             "; the geometry limits the {} to {} mm; a smaller size may still fail at corners",
                             kind.word(), crate::blend::trimmed_mm(limit)
                         )).unwrap_or_default(),
-                        solidcraft_smlib::FitKind::Scale => format!("; {}", crate::blend::scale_fit_note(size)),
+                        forma_smlib::FitKind::Scale => format!("; {}", crate::blend::scale_fit_note(size)),
                         kind if builds => format!("; {}", crate::blend::built_fit_note(kind.word(), size)),
                         kind => format!("; {}", crate::blend::largest_fit_note(kind.word(), size)),
                     };
@@ -918,7 +918,7 @@ mod imp {
                     Ok(mut h) => {
                         let operand = History::identity(body).edges;
                         let taken_up = taken_up(body, edges, &h);
-                        solidcraft_smlib::history::blends(&mut h, &operand, edges, &taken_up);
+                        forma_smlib::history::blends(&mut h, &operand, edges, &taken_up);
                         Some(with_corners(h))
                     }
                     Err(e) => {
@@ -1073,7 +1073,7 @@ mod tests {
     #[cfg(feature = "backend-loopback")]
     #[test]
     fn an_edge_without_a_curve_is_picked_by_its_kernels_points() {
-        use solidcraft_geom::prelude::*;
+        use forma_geom::prelude::*;
         let held = crate::loopback::hold(cube());
         assert!(held.held_body().is_some(), "the loopback kernel holds the cube");
         assert_eq!(held.edge_count(), 12);
@@ -1429,8 +1429,8 @@ mod tests {
     /// that kernel's bodies have, not from a mesh, which they do not.
     #[test]
     fn a_setback_corner_is_the_nearest_vertex_of_the_brep_at_its_own_position() {
-        use solidcraft_geom::prelude::*;
-        use solidcraft_kernel_api::{BackendError, BackendId, Exported, HeldBody, HeldMesh};
+        use forma_geom::prelude::*;
+        use forma_kernel_api::{BackendError, BackendId, Exported, HeldBody, HeldMesh};
         #[derive(Debug)]
         struct Unmeshed(solidcore_record::brep::Brep);
         impl HeldBody for Unmeshed {
@@ -1811,7 +1811,7 @@ mod tests {
 
     #[test]
     fn smlib_edges_for_blend_maps_identity_permuted_pieces_and_missing() {
-        use solidcraft_smlib::history::{Order, Piece};
+        use forma_smlib::history::{Order, Piece};
         assert_eq!(imp::smlib_edges_for_blend(&[2, 5], None), None);
         assert_eq!(imp::smlib_edges_for_blend(&[2, 5], Some(&Order::default())), Some(vec![2, 5]));
         let permuted = Order { faces: Vec::new(), edges: vec![3, 0, 2, 1], pieces: Vec::new() };

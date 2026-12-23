@@ -26,21 +26,21 @@
 //! ray, a rim's width the exact points of its edges against the wall (solidcore's
 //! `mid_sheet::wall_holds`). The geometry itself (facing faces, joints and the curves they lie on,
 //! areas, projections) is
-//! solidcore's (through `solidcraft_kernel::midsurface`); this module chooses and
+//! solidcore's (through `forma_kernel::midsurface`); this module chooses and
 //! sequences.
 
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::brep::Loop as Bounds;
-use solidcraft_kernel::api::{OffsetWall, WallLimits, WallRelation};
-pub use solidcraft_kernel::midsurface::WallsMeet;
-use solidcraft_kernel::midsurface::{
+use forma_geom::prelude::*;
+use forma_kernel::api::record::brep::Loop as Bounds;
+use forma_kernel::api::{OffsetWall, WallLimits, WallRelation};
+pub use forma_kernel::midsurface::WallsMeet;
+use forma_kernel::midsurface::{
     self as ms, Along, CylinderFace, DraftedPlanes, EdgeMove, Frame, JointCircle, Line, Meeting, MidRefused, OutwardPlane, PlaneCylinder,
     SheetOnPlane, Wall, along_axis_to_plane, axial_range_in, drafted_contact_offset, drafted_planes, drafted_thickness, drafted_thickness_gradient,
     ellipse_in_frame, facing_cylinders, facing_planes, inset, join_on_circles, joint_lines, material_toward_axis, move_edge_onto_line, onto_cylinder,
     plane_meets_cylinder, planes_angle, planes_meeting, round_directions, wall_steps,
 };
-use solidcraft_kernel::{
+use forma_kernel::{
     Body, BoolOp, ExtendLimit, ExtendMode, ExtendOptions, FaceSurface, KernelError, extend_surface, face_surface, offset_surface, patch_region,
     planar_regions_boolean, smooth_picks, split_sheet_where_it_cuts, stitch,
 };
@@ -48,7 +48,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::sheet_surface_convert::{cylinder_chart, cylinder_chart_in, face_region, planar_face};
 use crate::{DocError, Result};
-use solidcraft_feature_sheet_metal::Query;
+use forma_feature_sheet_metal::Query;
 
 /// The most faces a body may have to be analysed.
 pub const MAX_FACES: usize = 20_000;
@@ -889,7 +889,7 @@ fn common_round(x: &[Region2], y: &[Region2], slack: f64, what: &str) -> Result<
     }
     let mut common = 0.0;
     for turns in [-1.0, 0.0, 1.0] {
-        let turned = solidcraft_feature_sheet_metal::Rigid2::shifted(Vec2::new(0.0, turns * std::f64::consts::TAU));
+        let turned = forma_feature_sheet_metal::Rigid2::shifted(Vec2::new(0.0, turns * std::f64::consts::TAU));
         let moved: Vec<Region2> = y.iter().map(|r| Region2 { outer: turned.loop2(&r.outer), holes: Vec::new() }).collect();
         let shared = planar_regions_boolean(x, &moved, BoolOp::Intersect, slack)
             .map_err(|e| DocError::Invalid(format!("midsurface: {what} compared round their axis: {e}")))?;
@@ -1479,7 +1479,7 @@ fn free_ends(look: &Look, faces: [usize; 2], thickness: f64, fit: f64, analytic:
 /// offset is analytic, exact), otherwise the kernel's proof of each of its faces against the
 /// offset ([`Body::offset_sheet_bound`]). `None` where any is not proved within `budget`.
 fn sheet_bound(body: &Body, face: usize, made: &Body, depth: f64, budget: f64) -> std::result::Result<Option<f64>, KernelError> {
-    use solidcraft_kernel::api::record::brep::Surface as S;
+    use forma_kernel::api::record::brep::Surface as S;
     let mut most = 0.0_f64;
     for (i, f) in made.try_record()?.faces.iter().enumerate() {
         if matches!(
@@ -2328,11 +2328,11 @@ fn air_at(body: &Body, p: [f64; 3]) -> Option<bool> {
 }
 
 /// [`air_at`]'s answer for a point of class `c`.
-fn air(c: solidcraft_kernel::PointClass) -> Option<bool> {
+fn air(c: forma_kernel::PointClass) -> Option<bool> {
     match c {
-        solidcraft_kernel::PointClass::Outside => Some(true),
-        solidcraft_kernel::PointClass::Inside => Some(false),
-        solidcraft_kernel::PointClass::OnBoundary => None,
+        forma_kernel::PointClass::Outside => Some(true),
+        forma_kernel::PointClass::Inside => Some(false),
+        forma_kernel::PointClass::OnBoundary => None,
     }
 }
 
@@ -2354,7 +2354,7 @@ struct Airs<'a> {
     body: &'a Body,
     middles: Vec<Option<[f64; 3]>>,
     /// Each opening's class from the batch, when it answered.
-    batch: Option<Vec<Option<solidcraft_kernel::PointClass>>>,
+    batch: Option<Vec<Option<forma_kernel::PointClass>>>,
 }
 
 impl<'a> Airs<'a> {
@@ -5001,7 +5001,7 @@ mod tests {
     use super::*;
     use cad_geom::det::DetMath;
     use cad_values::{Loop2, Vec2};
-    use solidcraft_kernel::extrude;
+    use forma_kernel::extrude;
     use std::f64::consts::{FRAC_PI_2, PI};
 
     fn rect(w: f64, h: f64) -> Region2 {
@@ -5150,10 +5150,10 @@ mod tests {
         let a = analyze(&plate, &opts(5.0)).unwrap();
         let body = surface_body(&sheets(&plate, &a.pairs).unwrap()).unwrap();
         assert!(body.is_surface());
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         assert!((m.area - 1200.0).abs() < 1e-6, "{m:?}");
         assert_eq!(m.faces, 1);
-        let step = solidcraft_kernel::step_export(&[&body], "SolidCraft").unwrap();
+        let step = forma_kernel::step_export(&[&body], "FORMA").unwrap();
         assert!(step.contains("FACE"), "{}", &step[..step.len().min(400)]);
     }
 
@@ -5167,13 +5167,13 @@ mod tests {
         let strip = block(20000.0, 20.0, 0.2);
         let square = Loop2::polygon(&[Vec2::new(0.0, 100.0), Vec2::new(1.0, 100.0), Vec2::new(1.0, 101.0), Vec2::new(0.0, 101.0)]);
         let small = extrude(&Plane::XY, &[Region2 { outer: square, holes: vec![] }], 0.0, 0.1).unwrap().pop().unwrap();
-        let part = solidcraft_kernel::boolean(&strip, &small, BoolOp::Union).unwrap().unwrap();
+        let part = forma_kernel::boolean(&strip, &small, BoolOp::Union).unwrap().unwrap();
         let a = analyze(&part, &opts(0.5)).unwrap();
         assert_eq!(a.pairs.len(), 2, "{:?}", a.pairs);
         let s = sheets(&part, &a.pairs).unwrap();
         let plate = s.iter().find(|x| (x.thickness - 0.1).abs() < 1e-9).unwrap_or_else(|| panic!("{s:?}"));
         assert!(!plate.collapsed, "{plate:?}");
-        let total: f64 = surface_bodies(&s, false).unwrap().iter().map(|b| solidcraft_kernel::measure(b).unwrap().area).sum();
+        let total: f64 = surface_bodies(&s, false).unwrap().iter().map(|b| forma_kernel::measure(b).unwrap().area).sum();
         assert!((total - 400_001.0).abs() < 1e-6, "{total}");
     }
 
@@ -5184,7 +5184,7 @@ mod tests {
         let s = sheets(&bracket, &a.pairs).unwrap();
         let body = surface_body(&s).unwrap();
         assert!(body.is_surface());
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         assert!((m.area - 1360.0).abs() < 1e-6, "{m:?}");
         assert_eq!(m.faces, 2, "{m:?}");
         // Two sheets of four edges share one: seven edges, six on the boundary.
@@ -5193,7 +5193,7 @@ mod tests {
         // Not sewn: a body per sheet, the same area.
         let apart = surface_bodies(&s, false).unwrap();
         assert_eq!(apart.len(), 2);
-        let total: f64 = apart.iter().map(|b| solidcraft_kernel::measure(b).unwrap().area).sum();
+        let total: f64 = apart.iter().map(|b| forma_kernel::measure(b).unwrap().area).sum();
         assert!((total - 1360.0).abs() < 1e-6, "{total}");
     }
 
@@ -5214,7 +5214,7 @@ mod tests {
         assert_eq!(s.len(), 1);
         assert_eq!(s[0].holes.len(), 1);
         let body = surface_body(&s).unwrap();
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         assert_eq!(m.faces, 1);
         assert!((m.area - expected).abs() < 0.05, "{} vs {expected}", m.area);
         let open = body.open_edge_count().unwrap();
@@ -5223,7 +5223,7 @@ mod tests {
         // Holes up to 10 across filled over on request (the hole is 10 across): the full 1200.
         let filled = sheets_with(&plate, &a.pairs, &Build { carry_holes: true, suppress_holes_below: 10.5 }).unwrap();
         assert!(filled[0].holes.is_empty());
-        let m = solidcraft_kernel::measure(&surface_body(&filled).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&filled).unwrap()).unwrap();
         assert!((m.area - 1200.0).abs() < 1e-6, "{m:?}");
         let kept = sheets_with(&plate, &a.pairs, &Build { carry_holes: true, suppress_holes_below: 9.5 }).unwrap();
         assert_eq!(kept[0].holes.len(), 1);
@@ -5392,7 +5392,7 @@ mod tests {
                 c[0] = 36.0;
             }
         }
-        let m = solidcraft_kernel::measure(&surface_body(&s).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&s).unwrap()).unwrap();
         let expected = 1080.0 - 2.0 * PI;
         assert!((m.area - expected).abs() < 0.05, "{} vs {expected}", m.area);
     }
@@ -5405,7 +5405,7 @@ mod tests {
         let plate = block(40.0, 30.0, 2.0);
         let boss =
             extrude(&Plane::XY, &[Region2 { outer: Loop2::circle(Vec2::new(20.0, 15.0), 5.0), holes: vec![] }], 2.0, 8.0).unwrap().pop().unwrap();
-        let part = solidcraft_kernel::boolean(&plate, &boss, BoolOp::Union).unwrap().unwrap();
+        let part = forma_kernel::boolean(&plate, &boss, BoolOp::Union).unwrap().unwrap();
         let a = analyze(&part, &opts(5.0)).unwrap();
         let flat: Vec<&Pair> = a.pairs.iter().filter(|p| !p.is_round()).collect();
         assert_eq!(flat.len(), 1, "{:?}", a.pairs);
@@ -5431,7 +5431,7 @@ mod tests {
         assert_eq!(s.len(), 1);
         assert!(s[0].curved);
         let body = surface_body(&s).unwrap();
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         let expected = PI * 400.0;
         assert!((m.area - expected).abs() < 0.05, "{} vs {expected}", m.area);
         // The round side, 2 tall, is the disc's rim: nothing is missing.
@@ -5464,7 +5464,7 @@ mod tests {
         let s = sheets(&tube, &confident(&a)).unwrap();
         assert_eq!(s.len(), 1);
         let body = surface_body(&s).unwrap();
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         assert!((m.area - expected).abs() < expected * 2e-3, "{} vs {expected}", m.area);
         assert!(body.is_surface());
         // The two end rings lie between radii 8 and 10: rims.
@@ -5492,7 +5492,7 @@ mod tests {
         assert!((round[0].overlap_area - expected).abs() < expected * 1e-3, "{} vs {expected}", round[0].overlap_area);
         let s = sheets(&bend, &confident(&a)).unwrap();
         let body = surface_body(&s).unwrap();
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         assert!((m.area - expected).abs() < expected * 2e-3, "{} vs {expected}", m.area);
         assert!(!report(&a, &s).iter().any(|n| n.contains("curved")), "{:?}", report(&a, &s));
     }
@@ -5528,7 +5528,7 @@ mod tests {
         assert!(a.pairs.iter().all(|p| p.confidence == Confidence::High), "{:?}", a.pairs);
         let s = sheets(&part, &confident(&a)).unwrap();
         let body = surface_body(&s).unwrap();
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         let expected = 1100.0 + 40.0 * PI;
         assert!((m.area - expected).abs() < expected * 1e-4, "{} vs {expected}", m.area);
         // Three sheets of four edges sewn along the two tangent lines: 10 edges, 8 open.
@@ -5558,7 +5558,7 @@ mod tests {
         assert!(a.pairs.iter().filter(|p| p.confidence == Confidence::Review).all(|p| p.notes.iter().any(|n| n.starts_with("chunky"))));
         let s = sheets(&plate, &chosen).unwrap();
         let body = surface_body(&s).unwrap();
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         assert!((m.area - 720.0).abs() < 1e-6, "{m:?}");
         let notes = report(&a, &s);
         assert!(notes.iter().any(|n| n.contains("need a decision")), "{notes:?}");
@@ -5614,7 +5614,7 @@ mod tests {
         let total: f64 = s.iter().map(|x| area(&x.corners)).sum();
         assert!((total - 13600.0).abs() < 1e-6, "{total}");
         let body = surface_body(&s).unwrap();
-        let m = solidcraft_kernel::measure(&body).unwrap();
+        let m = forma_kernel::measure(&body).unwrap();
         assert!((m.area - 13600.0).abs() < 1e-6, "{m:?}");
         assert_eq!(m.faces, 5);
         // Listed: the web stands on each flange's halfway plane in a T, the flange's two halves
@@ -5924,8 +5924,8 @@ mod tests {
     fn a_solid_read_back_from_step_gives_the_same_pairs_and_area() {
         // The L bracket's joined sheets are 1360 mm² and the I beam's 13600 mm² (tests above).
         for (solid, expected) in [(l_bracket(), 1360.0), (i_beam(), 13600.0)] {
-            let step = solidcraft_kernel::step_export(&[&solid], "SolidCraft").unwrap();
-            let read = solidcraft_kernel::step_import(&step).unwrap();
+            let step = forma_kernel::step_export(&[&solid], "FORMA").unwrap();
+            let read = forma_kernel::step_import(&step).unwrap();
             let back = &read.bodies[0].body;
             assert!(!back.is_mesh());
             let (a, b) = (analyze(&solid, &opts(5.0)).unwrap(), analyze(back, &opts(5.0)).unwrap());
@@ -5936,7 +5936,7 @@ mod tests {
             }
             let c = completeness(&b, &confident(&b));
             assert!(c.reported.is_empty(), "{c:?}");
-            let m = solidcraft_kernel::measure(&surface_body(&sheets(back, &confident(&b)).unwrap()).unwrap()).unwrap();
+            let m = forma_kernel::measure(&surface_body(&sheets(back, &confident(&b)).unwrap()).unwrap()).unwrap();
             assert!((m.area - expected).abs() < 1e-6, "{} against {expected}", m.area);
         }
     }
@@ -5947,7 +5947,7 @@ mod tests {
         // rounded to radius 4 (its 8 circles of radius 4) and 100 holes of radius 3 (its 200
         // circles of radius 3); the importer's test reads its volume as 71588.321 = 10 x this area.
         // The sheet: 10000 - 4 (16 - 4 pi) - 100 (9 pi) = 9936 - 884 pi mm², with 100 holes.
-        let read = solidcraft_kernel::step_import(&std::fs::read_to_string(solidcraft_kernel::STEP_PLATE_100_HOLES_PATH).unwrap()).unwrap();
+        let read = forma_kernel::step_import(&std::fs::read_to_string(forma_kernel::STEP_PLATE_100_HOLES_PATH).unwrap()).unwrap();
         let plate = &read.bodies[0].body;
         assert!(!plate.is_mesh());
         assert_eq!(plate.face_count(), 110);
@@ -5961,7 +5961,7 @@ mod tests {
         let s = sheets(plate, &confident(&a)).unwrap();
         assert_eq!(s.len(), 1);
         assert_eq!(s[0].holes.len(), 100);
-        let m = solidcraft_kernel::measure(&surface_body(&s).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&s).unwrap()).unwrap();
         let expected = 9936.0 - 884.0 * PI;
         assert!((m.area - expected).abs() < expected * 1e-5, "{} against {expected}", m.area);
         assert_eq!(m.faces, 1);
@@ -5975,7 +5975,7 @@ mod tests {
     }
 
     fn union(a: &Body, b: &Body) -> Body {
-        solidcraft_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap()
+        forma_kernel::boolean(a, b, BoolOp::Union).unwrap().unwrap()
     }
 
     #[test]
@@ -6101,7 +6101,7 @@ mod tests {
         // Along y (the front plane's sketch y is -z), clear of the faces' seam at +x.
         let drill =
             extrude(&Plane::XZ, &[Region2 { outer: Loop2::circle(Vec2::new(0.0, -25.0), 1.0), holes: vec![] }], -15.0, 30.0).unwrap().pop().unwrap();
-        let part = solidcraft_kernel::boolean(&tube, &drill, BoolOp::Cut).unwrap().unwrap();
+        let part = forma_kernel::boolean(&tube, &drill, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&part, &opts(5.0)).unwrap();
         let round: Vec<Pair> = a.pairs.iter().filter(|p| p.is_round()).cloned().collect();
         assert!(!round.is_empty() && round.iter().all(|p| p.confidence == Confidence::High), "{:?}", a.pairs);
@@ -6124,7 +6124,7 @@ mod tests {
         let pocket = |z: f64| {
             extrude(&Plane::XY, &[Region2 { outer: Loop2::circle(Vec2::new(20.0, 15.0), 5.0), holes: vec![] }], z, z + 0.5).unwrap().pop().unwrap()
         };
-        let cut = |b: &Body, t: &Body| solidcraft_kernel::boolean(b, t, BoolOp::Cut).unwrap().unwrap();
+        let cut = |b: &Body, t: &Body| forma_kernel::boolean(b, t, BoolOp::Cut).unwrap().unwrap();
         let part = cut(&cut(&plate, &pocket(1.5)), &pocket(0.0));
         let a = analyze(&part, &opts(5.0)).unwrap();
         let main = a.pairs.iter().find(|p| (p.thickness - 2.0).abs() < 1e-9).unwrap_or_else(|| panic!("{:?}", a.pairs));
@@ -6256,7 +6256,7 @@ mod tests {
         assert_eq!(alone.leftovers.len(), 1, "{alone:?}");
         // A mesh body has no exact faces.
         let tri = [Vec3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.0, 0.0, 1.0)];
-        let mesh = solidcraft_kernel::mesh_body(&tri, &[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]).unwrap();
+        let mesh = forma_kernel::mesh_body(&tri, &[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]).unwrap();
         assert!(analyze(&mesh, &opts(5.0)).is_err());
         assert!(sheets(&mesh, &[]).is_err());
         // Stored points on nothing.
@@ -6280,7 +6280,7 @@ mod tests {
         let disc = |r: f64, z0: f64, z1: f64| {
             extrude(&Plane::XY, &[Region2 { outer: Loop2::circle(Vec2::new(20.0, 15.0), r), holes: vec![] }], z0, z1).unwrap().pop().unwrap()
         };
-        let cut = |b: &Body, t: &Body| solidcraft_kernel::boolean(b, t, BoolOp::Cut).unwrap().unwrap();
+        let cut = |b: &Body, t: &Body| forma_kernel::boolean(b, t, BoolOp::Cut).unwrap().unwrap();
         // The cutters run past the faces they open.
         let part = cut(&cut(&cut(&plate, &disc(5.0, 3.0, 5.0)), &disc(5.0, -1.0, 1.0)), &disc(1.0, -1.0, 5.0));
         let a = analyze(&part, &opts(5.0)).unwrap();
@@ -6312,7 +6312,7 @@ mod tests {
         // openings do not. The outer face's offset would carry a hole the wall has not.
         let pocket =
             extrude(&Plane::XZ, &[Region2 { outer: Loop2::circle(Vec2::new(0.0, -25.0), 1.0), holes: vec![] }], 9.5, 14.5).unwrap().pop().unwrap();
-        let part = solidcraft_kernel::boolean(&tube(8.0, 10.0, 0.0, 50.0), &pocket, BoolOp::Cut).unwrap().unwrap();
+        let part = forma_kernel::boolean(&tube(8.0, 10.0, 0.0, 50.0), &pocket, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&part, &opts(5.0)).unwrap();
         let round: Vec<&Pair> = a.pairs.iter().filter(|p| p.is_round()).collect();
         assert_eq!(round.len(), 1, "{:?}", a.pairs);
@@ -6330,7 +6330,7 @@ mod tests {
         // inside). Neither face's outline or openings change, and its faces are flat, so no
         // round face lies between the two; its edges do: the pair needs a decision.
         let void = cuboid([-0.4, 8.6, 20.0], [0.4, 9.4, 30.0]);
-        let part = solidcraft_kernel::boolean(&tube(8.0, 10.0, 0.0, 50.0), &void, BoolOp::Cut).unwrap().unwrap();
+        let part = forma_kernel::boolean(&tube(8.0, 10.0, 0.0, 50.0), &void, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&part, &opts(5.0)).unwrap();
         let round: Vec<&Pair> = a.pairs.iter().filter(|p| p.is_round()).collect();
         assert_eq!(round.len(), 1, "{:?}", a.pairs);
@@ -6383,7 +6383,7 @@ mod tests {
         let round: Vec<&Pair> = a.pairs.iter().filter(|p| p.is_round()).collect();
         assert!(round.len() == 1 && round[0].confidence == Confidence::High && (round[0].thickness - 6.0).abs() < 1e-9, "{:?}", a.pairs);
         let s = sheets(&solid, &confident(&a)).unwrap();
-        let m = solidcraft_kernel::measure(&surface_body(&s).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&s).unwrap()).unwrap();
         // 2 pi 11 x 50 = 1100 pi.
         assert!((m.area - 1100.0 * PI).abs() < 1100.0 * PI * 1e-3, "{m:?}");
     }
@@ -6410,12 +6410,12 @@ mod tests {
     }
 
     fn cut(a: &Body, b: &Body) -> Body {
-        solidcraft_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap()
+        forma_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap()
     }
 
     /// The total area of the sheets, each a body of its own.
     fn sheet_area(s: &[Sheet]) -> f64 {
-        surface_bodies(s, false).unwrap().iter().map(|b| solidcraft_kernel::measure(b).unwrap().area).sum()
+        surface_bodies(s, false).unwrap().iter().map(|b| forma_kernel::measure(b).unwrap().area).sum()
     }
 
     /// A plate 60 x 60 x 4 (z 0..4) and a tube of radii 8 and 10 standing on it at the origin up
@@ -6459,7 +6459,7 @@ mod tests {
         let notes = report(&a, &s);
         assert!(!notes.iter().any(|n| n.contains("a joint") || n.contains("filled over")), "{notes:?}");
         // Sewn into one body, the same area.
-        let m = solidcraft_kernel::measure(&surface_body(&s).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&s).unwrap()).unwrap();
         assert!((m.area - expected).abs() < expected * 1e-4, "{m:?}");
     }
 
@@ -6520,7 +6520,7 @@ mod tests {
         assert!(notes.iter().any(|n| n.contains("a joint with the round wall") && n.contains("does not go all the way round")), "{notes:?}");
         // The round sheet stands on the plate's top, z 4..40, uncarried: pi 9 36 = 324 pi.
         let tube_sheet = s.iter().find(|x| x.body.is_some()).unwrap_or_else(|| panic!("{s:?}"));
-        let m = solidcraft_kernel::measure(tube_sheet.body.as_ref().unwrap()).unwrap();
+        let m = forma_kernel::measure(tube_sheet.body.as_ref().unwrap()).unwrap();
         assert!((m.area - 324.0 * PI).abs() < 324.0 * PI * 1e-4, "{m:?}");
         // The whole tube still is joined on the circle.
         let a = analyze(&tube_on_plate(), &opts(5.0)).unwrap();
@@ -6597,7 +6597,7 @@ mod tests {
         // openings are that ellipse moved 1 tan 30 either way; what they share is smaller.
         let (s30, c30) = (30f64.to_radians().det_sin(), 30f64.to_radians().det_cos());
         let axis = Vec3::new(s30, 0.0, c30);
-        let drill = solidcraft_kernel::cylinder(Vec3::new(20.0, 15.0, 1.0) - axis * 10.0, axis, 3.0, 20.0).unwrap();
+        let drill = forma_kernel::cylinder(Vec3::new(20.0, 15.0, 1.0) - axis * 10.0, axis, 3.0, 20.0).unwrap();
         let part = cut(&block(40.0, 30.0, 2.0), &drill);
         let a = analyze(&part, &opts(5.0)).unwrap();
         let flat: Vec<&Pair> = a.pairs.iter().filter(|p| !p.is_round()).collect();
@@ -6609,13 +6609,12 @@ mod tests {
         assert_eq!(flat[0].filled_over, 0.0, "{:?}", flat[0]);
         let s = sheets(&part, &confident(&a)).unwrap();
         assert_eq!(s.iter().map(|x| x.holes.len()).sum::<usize>(), 1, "{s:?}");
-        let m = solidcraft_kernel::measure(&surface_body(&s).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&s).unwrap()).unwrap();
         assert!((m.area - expected).abs() < expected * 1e-5, "{} against {expected}", m.area);
         // Square to the plate, the bore's own section is the openings': 1200 - 9 pi, as before.
-        let square =
-            cut(&block(40.0, 30.0, 2.0), &solidcraft_kernel::cylinder(Vec3::new(20.0, 15.0, -1.0), Vec3::new(0.0, 0.0, 1.0), 3.0, 4.0).unwrap());
+        let square = cut(&block(40.0, 30.0, 2.0), &forma_kernel::cylinder(Vec3::new(20.0, 15.0, -1.0), Vec3::new(0.0, 0.0, 1.0), 3.0, 4.0).unwrap());
         let a = analyze(&square, &opts(5.0)).unwrap();
-        let m = solidcraft_kernel::measure(&surface_body(&sheets(&square, &confident(&a)).unwrap()).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&sheets(&square, &confident(&a)).unwrap()).unwrap()).unwrap();
         assert!((m.area - (1200.0 - 9.0 * PI)).abs() < 0.05, "{m:?}");
     }
 
@@ -6628,7 +6627,7 @@ mod tests {
         // is 1200 - 2 pi, one hole, nothing filled over.
         let (s60, c60) = (3f64.sqrt() / 2.0, 0.5);
         let axis = Vec3::new(s60, 0.0, c60);
-        let drill = solidcraft_kernel::cylinder(Vec3::new(20.0, 15.0, 2.0) - axis * 10.0, axis, 1.0, 20.0).unwrap();
+        let drill = forma_kernel::cylinder(Vec3::new(20.0, 15.0, 2.0) - axis * 10.0, axis, 1.0, 20.0).unwrap();
         let part = cut(&block(40.0, 30.0, 4.0), &drill);
         let a = analyze(&part, &opts(5.0)).unwrap();
         let flat: Vec<&Pair> = a.pairs.iter().filter(|p| !p.is_round()).collect();
@@ -6639,7 +6638,7 @@ mod tests {
         assert_eq!(flat[0].confidence, Confidence::High, "{:?}", flat[0]);
         let s = sheets(&part, &confident(&a)).unwrap();
         assert_eq!(s.iter().map(|x| x.holes.len()).sum::<usize>(), 1, "{s:?}");
-        let m = solidcraft_kernel::measure(&surface_body(&s).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&s).unwrap()).unwrap();
         assert!((m.area - expected).abs() < expected * 1e-5, "{} against {expected}", m.area);
     }
 
@@ -6651,7 +6650,7 @@ mod tests {
         // = 0.00098 apart, and what they share is about 0.002 mm² short of the section. The
         // sheet is 1200 - pi √(1 + 2^-24), one hole, nothing filled over.
         let axis = Vec3::new(1.0, 0.0, 4096.0) * (1.0 / (1.0f64 + 4096.0 * 4096.0).sqrt());
-        let drill = solidcraft_kernel::cylinder(Vec3::new(20.0, 15.0, 2.0) - axis * 10.0, axis, 1.0, 20.0).unwrap();
+        let drill = forma_kernel::cylinder(Vec3::new(20.0, 15.0, 2.0) - axis * 10.0, axis, 1.0, 20.0).unwrap();
         let part = cut(&block(40.0, 30.0, 4.0), &drill);
         let a = analyze(&part, &opts(5.0)).unwrap();
         let flat: Vec<&Pair> = a.pairs.iter().filter(|p| !p.is_round()).collect();
@@ -6671,7 +6670,7 @@ mod tests {
         // and 1 / cos 30, so the sheet is 1200 - 2 pi / cos 30, two holes.
         let (s30, c30) = (0.5, 3f64.sqrt() / 2.0);
         let axis = Vec3::new(s30, 0.0, c30);
-        let drill = |y: f64| solidcraft_kernel::cylinder(Vec3::new(20.0, y, 2.0) - axis * 10.0, axis, 1.0, 20.0).unwrap();
+        let drill = |y: f64| forma_kernel::cylinder(Vec3::new(20.0, y, 2.0) - axis * 10.0, axis, 1.0, 20.0).unwrap();
         let part = cut(&cut(&block(40.0, 30.0, 4.0), &drill(15.0)), &drill(18.0));
         let loose = Options { tolerance: 0.04, ..opts(5.0) };
         let a = analyze(&part, &loose).unwrap();
@@ -6690,7 +6689,7 @@ mod tests {
     fn slanted_bore_plate() -> (Body, Vec3) {
         let (s30, c30) = (0.5, 3f64.sqrt() / 2.0);
         let axis = Vec3::new(s30, 0.0, c30);
-        let drill = solidcraft_kernel::cylinder(Vec3::new(20.0, 15.0, 1.0) - axis * 10.0, axis, 3.0, 20.0).unwrap();
+        let drill = forma_kernel::cylinder(Vec3::new(20.0, 15.0, 1.0) - axis * 10.0, axis, 3.0, 20.0).unwrap();
         (cut(&block(40.0, 30.0, 2.0), &drill), axis)
     }
 
@@ -6734,7 +6733,7 @@ mod tests {
         assert_eq!(s2[0].holes.len(), 1, "{s2:?}");
         assert!(s2[0].holes[0].segs.iter().all(|x| matches!(x, Seg2::Conic { .. })), "{s2:?}");
         assert!(same_loop(&s2[0].holes[0], &s1[0].holes[0], 1e-9), "{:?} against {:?}", s2[0].holes, s1[0].holes);
-        let m = solidcraft_kernel::measure(&surface_body(&s2).unwrap()).unwrap();
+        let m = forma_kernel::measure(&surface_body(&s2).unwrap()).unwrap();
         assert!((m.area - expected).abs() < expected * 1e-5, "{} against {expected}", m.area);
     }
 
@@ -6748,7 +6747,7 @@ mod tests {
         let round = curved_faces(&part);
         assert_eq!(round.len(), 1);
         let along = Plane { origin: Vec3::new(20.0, 15.0, 1.0), x: axis, y: Vec3::new(0.0, 1.0, 0.0) };
-        let halves = solidcraft_kernel::split_faces(&part, &round, &solidcraft_kernel::SplitTool::Plane(along)).unwrap();
+        let halves = forma_kernel::split_faces(&part, &round, &forma_kernel::SplitTool::Plane(along)).unwrap();
         assert!(curved_faces(&halves).len() >= 2, "{}", curved_faces(&halves).len());
         same_as_one_face_bore(&halves);
     }
@@ -6761,7 +6760,7 @@ mod tests {
         let (part, _) = slanted_bore_plate();
         let round = curved_faces(&part);
         let across = Plane { origin: Vec3::new(0.0, 0.0, 0.5), ..Plane::XY };
-        let stacked = solidcraft_kernel::split_faces(&part, &round, &solidcraft_kernel::SplitTool::Plane(across)).unwrap();
+        let stacked = forma_kernel::split_faces(&part, &round, &forma_kernel::SplitTool::Plane(across)).unwrap();
         assert_eq!(curved_faces(&stacked).len(), 2);
         same_as_one_face_bore(&stacked);
     }
@@ -6776,15 +6775,15 @@ mod tests {
         let round = extrude(&Plane::XY, &[Region2 { outer: rect(40.0, 30.0).outer, holes: vec![hole] }], 0.0, 2.0).unwrap().pop().unwrap();
         let (slanted, _) = slanted_bore_plate();
         for (solid, expected) in [(round, 1200.0 - 25.0 * PI), (slanted, 1200.0 - 9.0 * PI / (3f64.sqrt() / 2.0))] {
-            let step = solidcraft_kernel::step_export(&[&solid], "SolidCraft").unwrap();
-            let read = solidcraft_kernel::step_import(&step).unwrap();
+            let step = forma_kernel::step_export(&[&solid], "FORMA").unwrap();
+            let read = forma_kernel::step_import(&step).unwrap();
             let back = &read.bodies[0].body;
             assert!(!back.is_mesh());
             let mid = |b: &Body| {
                 let a = analyze(b, &opts(5.0)).unwrap();
                 let s = sheets(b, &confident(&a)).unwrap();
                 let holes: Vec<f64> = s.iter().flat_map(|x| &x.holes).map(|h| Region2 { outer: h.ccw(), holes: Vec::new() }.area()).collect();
-                let m = solidcraft_kernel::measure(&surface_body(&s).unwrap()).unwrap();
+                let m = forma_kernel::measure(&surface_body(&s).unwrap()).unwrap();
                 (walls(&a), s.len(), holes, m.area)
             };
             let ((wa, na, ha, ma), (wb, nb, hb, mb)) = (mid(&solid), mid(back));
@@ -6858,7 +6857,7 @@ mod tests {
             for pairs in [a.pairs.clone(), a.pairs.iter().rev().cloned().collect()] {
                 let s = sheets(&part, &pairs).unwrap();
                 let tube_sheet = s.iter().find(|x| x.body.is_some()).unwrap_or_else(|| panic!("{s:?}"));
-                let m = solidcraft_kernel::measure(tube_sheet.body.as_ref().unwrap()).unwrap();
+                let m = forma_kernel::measure(tube_sheet.body.as_ref().unwrap()).unwrap();
                 assert!((m.area - expected).abs() < expected * 1e-4, "at {o:?}: {} against {expected}", m.area);
                 let notes = report_chosen(&a, &pairs, &s);
                 assert!(!notes.iter().any(|n| n.contains("a joint")), "at {o:?}: {notes:?}");
@@ -6882,7 +6881,7 @@ mod tests {
         let p = &a.pairs[ri];
         let sheet = || offset_surface(&part, &[p.round.as_ref().unwrap().sheet_face], -(p.thickness * 0.5), 1e-3).unwrap();
         let tol = (part.size() * 1e-6).max(1e-6);
-        let area = |b: &Body| solidcraft_kernel::measure(b).unwrap().area;
+        let area = |b: &Body| forma_kernel::measure(b).unwrap().area;
         let (made, notes, missed) = carry_ends(sheet(), &ends, &a.pairs, ri, &[(fi, ri)], tol);
         assert!(notes.is_empty() && missed.is_empty(), "{notes:?} {missed:?}");
         assert!((area(&made) - 684.0 * PI).abs() < 684.0 * PI * 1e-4, "{}", area(&made));
@@ -6938,7 +6937,7 @@ mod tests {
         let (with, without) = (sheet_area(std::slice::from_ref(plate)), sheet_area(&alone));
         assert_eq!(with, without);
         assert!((with - (3600.0 - 64.0 * PI)).abs() < 1e-3, "{with}");
-        let m = solidcraft_kernel::measure(tube_sheet).unwrap();
+        let m = forma_kernel::measure(tube_sheet).unwrap();
         assert!((m.area - 648.0 * PI).abs() < 648.0 * PI * 1e-4, "{}", m.area);
         let notes = report_chosen(&a, &a.pairs, &s);
         assert!(
@@ -6995,8 +6994,8 @@ mod tests {
         // through the wall into the tube's bore. Two round walls meeting: not joined yet, and
         // said so in the analysis.
         let branch_axis = Vec3::new(1.0, 0.0, 0.0);
-        let outer = solidcraft_kernel::cylinder(Vec3::new(8.5, 0.0, 20.0), branch_axis, 5.0, 21.5).unwrap();
-        let inner = solidcraft_kernel::cylinder(Vec3::new(0.0, 0.0, 20.0), branch_axis, 3.0, 31.0).unwrap();
+        let outer = forma_kernel::cylinder(Vec3::new(8.5, 0.0, 20.0), branch_axis, 5.0, 21.5).unwrap();
+        let inner = forma_kernel::cylinder(Vec3::new(0.0, 0.0, 20.0), branch_axis, 3.0, 31.0).unwrap();
         let part = cut(&union(&tube(8.0, 10.0, 0.0, 40.0), &outer), &inner);
         let a = analyze(&part, &opts(5.0)).unwrap();
         let round: Vec<usize> = a.pairs.iter().enumerate().filter(|(_, p)| p.is_round()).map(|(i, _)| i).collect();
@@ -7222,7 +7221,7 @@ mod tests {
 
     /// An open tray 60 x 40 x 20, walls and floor 2 thick.
     fn tray() -> Body {
-        solidcraft_kernel::boolean(&cuboid([0.0, 0.0, 0.0], [60.0, 40.0, 20.0]), &cuboid([2.0, 2.0, 2.0], [58.0, 38.0, 30.0]), BoolOp::Cut)
+        forma_kernel::boolean(&cuboid([0.0, 0.0, 0.0], [60.0, 40.0, 20.0]), &cuboid([2.0, 2.0, 2.0], [58.0, 38.0, 30.0]), BoolOp::Cut)
             .unwrap()
             .unwrap()
     }
@@ -7412,13 +7411,13 @@ mod tests {
     /// is the full answer or the stop.
     #[test]
     fn a_cancel_during_the_freeform_pass_is_the_kernels_stop() {
-        let hollow = cut(&solidcraft_kernel::sphere(Vec3::ZERO, 20.0).unwrap(), &solidcraft_kernel::sphere(Vec3::ZERO, 18.0).unwrap());
+        let hollow = cut(&forma_kernel::sphere(Vec3::ZERO, 20.0).unwrap(), &forma_kernel::sphere(Vec3::ZERO, 18.0).unwrap());
         let o = opts(5.0);
         let a = analyze(&hollow, &o).unwrap();
         assert!(a.pairs.len() == 1 && a.pairs[0].free.is_some(), "{a:?}");
         let built = sheets(&hollow, &a.pairs).unwrap();
         let is_stop = |e: &DocError| matches!(e, DocError::Kernel(KernelError::Stopped(_)));
-        let stop = solidcraft_kernel::Stop::new();
+        let stop = forma_kernel::Stop::new();
         stop.stop();
         let e = stop.within(|| analyze(&hollow, &o)).unwrap_err();
         assert!(is_stop(&e), "{e:?}");
@@ -7426,11 +7425,11 @@ mod tests {
         assert!(is_stop(&e), "{e:?}");
         let mut spent = 0;
         for polls in [1, 10, 100, 1000] {
-            match solidcraft_kernel::within_polls(polls, || analyze(&hollow, &o)) {
+            match forma_kernel::within_polls(polls, || analyze(&hollow, &o)) {
                 (Err(e), true) => assert!(is_stop(&e), "{polls}: {e:?}"),
                 (r, stopped) => assert!(!stopped && r.as_ref() == Ok(&a), "{polls}: {r:?}"),
             }
-            match solidcraft_kernel::within_polls(polls, || sheets(&hollow, &a.pairs)) {
+            match forma_kernel::within_polls(polls, || sheets(&hollow, &a.pairs)) {
                 (Err(e), true) => {
                     assert!(is_stop(&e), "{polls}: {e:?}");
                     spent += 1;
@@ -7807,7 +7806,7 @@ mod tests {
         let whole = analyze(&plate, &opts(10.0)).unwrap().pairs[0].overlap_area;
         let bore =
             extrude(&Plane::XZ, &[Region2 { outer: Loop2::circle(Vec2::new(30.0, -20.0), 4.0), holes: vec![] }], -10.0, 30.0).unwrap().pop().unwrap();
-        let drilled = solidcraft_kernel::boolean(&plate, &bore, BoolOp::Cut).unwrap().unwrap();
+        let drilled = forma_kernel::boolean(&plate, &bore, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&drilled, &opts(10.0)).unwrap();
         let drafted: Vec<&Pair> = a.pairs.iter().filter(|p| p.draft > 0.0).collect();
         assert_eq!(drafted.len(), 1, "{a:?}");
@@ -7858,7 +7857,7 @@ mod tests {
         let lens = planar_regions_boolean(&[disc(-20.0 + r - 0.005)], &[disc(-20.0 - r + 0.005)], BoolOp::Intersect, 1e-6).unwrap();
         assert_eq!(lens.len(), 1, "{lens:?}");
         let bore = extrude(&Plane::XZ, &lens, -10.0, 30.0).unwrap().pop().unwrap();
-        let drilled = solidcraft_kernel::boolean(&plate, &bore, BoolOp::Cut).unwrap().unwrap();
+        let drilled = forma_kernel::boolean(&plate, &bore, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&drilled, &opts(10.0)).unwrap();
         let drafted: Vec<&Pair> = a.pairs.iter().filter(|p| p.draft > 0.0).collect();
         assert_eq!(drafted.len(), 1, "{a:?}");
@@ -7890,7 +7889,7 @@ mod tests {
             .unwrap()
             .pop()
             .unwrap();
-        let body = solidcraft_kernel::boolean(&part, &bore, BoolOp::Cut).unwrap().unwrap();
+        let body = forma_kernel::boolean(&part, &bore, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&body, &Options { min_thickness: 1.0, ..opts(5.0) }).unwrap();
         let drafted = face_at(&body, [-200.0, y(-200.0), 20.0]).unwrap();
         let reason = a.leftovers.iter().find(|l| l.face == drafted).map(|l| l.reason.clone());
@@ -8000,8 +7999,7 @@ mod tests {
         for (x0, y0) in [(4.0, 1.0), (54.0, 4.0), (4.0, 0.1)] {
             // The near-face void ends at y = 0.3, inside the old margin; the others are 0.8 tall.
             let tall = if y0 < 0.5 { 0.2 } else { 0.8 };
-            let body =
-                solidcraft_kernel::boolean(&wedge(60.0, 9.0), &cuboid([x0, y0, 10.0], [x0 + 2.0, y0 + tall, 14.0]), BoolOp::Cut).unwrap().unwrap();
+            let body = forma_kernel::boolean(&wedge(60.0, 9.0), &cuboid([x0, y0, 10.0], [x0 + 2.0, y0 + tall, 14.0]), BoolOp::Cut).unwrap().unwrap();
             let a = analyze(&body, &loose).unwrap();
             let wall = a.pairs.iter().find(|p| (p.draft - 9.0).abs() < 1e-9 && p.faces.contains(&face_at(&body, [30.0, 0.0, 30.0]).unwrap()));
             let notes = wall.map(|p| p.notes.clone()).unwrap_or_default();
@@ -8016,7 +8014,7 @@ mod tests {
         // probe goes where both faces have material, beside it, so the pocket's floor is not
         // taken for a face between them. The pair still needs a decision, rightly: the pocket's
         // own edges lie inside the wall, and its floor makes a thinner wall with the top face.
-        let body = solidcraft_kernel::boolean(&wedge(60.0, 3.0), &cuboid([28.0, 0.0, 18.0], [32.0, 0.5, 22.0]), BoolOp::Cut).unwrap().unwrap();
+        let body = forma_kernel::boolean(&wedge(60.0, 3.0), &cuboid([28.0, 0.0, 18.0], [32.0, 0.5, 22.0]), BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&body, &opts(10.0)).unwrap();
         let wall = a.pairs.iter().find(|p| (p.draft - 3.0).abs() < 1e-9).unwrap_or_else(|| panic!("{a:?}"));
         assert!(!wall.notes.iter().any(|n| n.starts_with("blocked: face")), "{wall:?}");
@@ -8049,7 +8047,7 @@ mod tests {
         // the void's edges is within 0.3 of that face, but none is an edge of it. Only an edge of
         // a spanning face is passed over, by the body's topology: the void is found.
         let loose = Options { tolerance: 0.03, ..opts(10.0) };
-        let body = solidcraft_kernel::boolean(&wedge(60.0, 3.0), &cuboid([0.12, 0.8, 10.0], [0.22, 1.1, 14.0]), BoolOp::Cut).unwrap().unwrap();
+        let body = forma_kernel::boolean(&wedge(60.0, 3.0), &cuboid([0.12, 0.8, 10.0], [0.22, 1.1, 14.0]), BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&body, &loose).unwrap();
         let wall = a.pairs.iter().find(|p| (p.draft - 3.0).abs() < 1e-9 && p.faces.contains(&face_at(&body, [30.0, 0.0, 30.0]).unwrap()));
         let notes = wall.map(|p| p.notes.clone()).unwrap_or_default();
@@ -8130,8 +8128,8 @@ mod tests {
         // the pair needs a decision.
         let plate = wedge(60.0, 3.0);
         let middle = 0.5 * (2.0 + 30.0 * 3.0_f64.to_radians().det_tan());
-        let ball = solidcraft_kernel::sphere(Vec3::new(30.0, middle, 20.0), 6.0).unwrap();
-        let cut = solidcraft_kernel::boolean(&plate, &ball, BoolOp::Cut).unwrap().unwrap();
+        let ball = forma_kernel::sphere(Vec3::new(30.0, middle, 20.0), 6.0).unwrap();
+        let cut = forma_kernel::boolean(&plate, &ball, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&cut, &opts(10.0)).unwrap();
         let drafted: Vec<&Pair> = a.pairs.iter().filter(|p| p.draft > 0.0).collect();
         assert_eq!(drafted.len(), 1, "{a:?}");
@@ -8208,8 +8206,8 @@ mod tests {
         // inside it where the probe is. Near the bottom, then near the top, so one of the two lies
         // that far from whichever face is the first: the probe reaches it, and says so.
         for ring_y in [0.8, 2.95] {
-            let ring = solidcraft_kernel::torus(Vec3::new(250.0, ring_y, 20.0), 0.4, 0.1).unwrap();
-            let body = solidcraft_kernel::boolean(&wedge(500.0, 0.4), &ring, BoolOp::Cut).unwrap().unwrap();
+            let ring = forma_kernel::torus(Vec3::new(250.0, ring_y, 20.0), 0.4, 0.1).unwrap();
+            let body = forma_kernel::boolean(&wedge(500.0, 0.4), &ring, BoolOp::Cut).unwrap().unwrap();
             let a = analyze(&body, &opts(10.0)).unwrap();
             let wall = a.pairs.iter().find(|p| p.faces.contains(&face_at(&body, [250.0, 0.0, 10.0]).unwrap())).unwrap();
             // Test change: this was `draft == 0.0 && thickness < 3.0`, a flat wall 2 thick, as the
@@ -8230,7 +8228,7 @@ mod tests {
         // where the middle of what the two outlines share lies (x = 10, z = 20). The probe goes
         // where both faces have material, beside the pocket: nothing between, so the wall is
         // still too steep, not passed over as two faces with something between them.
-        let body = solidcraft_kernel::boolean(&wedge(20.0, 15.0), &cuboid([8.0, 0.0, 18.0], [12.0, 1.0, 22.0]), BoolOp::Cut).unwrap().unwrap();
+        let body = forma_kernel::boolean(&wedge(20.0, 15.0), &cuboid([8.0, 0.0, 18.0], [12.0, 1.0, 22.0]), BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&body, &opts(10.0)).unwrap();
         let bottom = face_at(&body, [2.0, 0.0, 2.0]).unwrap();
         let reason = a.leftovers.iter().find(|l| l.face == bottom).map(|l| l.reason.clone());
@@ -8244,8 +8242,8 @@ mod tests {
         // void (a torus, major 0.3, minor 0.08, at y = 2.1: 1.72 to 2.48). The ray up from the
         // bisector meets the box's floor 0.14 out, before it reaches the torus's box: the pair
         // is blocked by it, not unchecked for the torus.
-        let ring = solidcraft_kernel::torus(Vec3::new(10.0, 2.1, 20.0), 0.3, 0.08).unwrap();
-        let cut = |a: &Body, b: &Body| solidcraft_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap();
+        let ring = forma_kernel::torus(Vec3::new(10.0, 2.1, 20.0), 0.3, 0.08).unwrap();
+        let cut = |a: &Body, b: &Body| forma_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap();
         let body = cut(&cut(&wedge(20.0, 3.0), &ring), &cuboid([9.0, 1.4, 19.0], [11.0, 1.6, 21.0]));
         let a = analyze(&body, &opts(10.0)).unwrap();
         let wall = a.pairs.iter().find(|p| (p.draft - 3.0).abs() < 1e-9 && p.faces.contains(&face_at(&body, [2.0, 0.0, 2.0]).unwrap()));
@@ -8262,8 +8260,8 @@ mod tests {
         // below the bisector from y = 0.3 to 0.6. Every ray from the probe reaches the torus's box,
         // so none is fully answered; the ray down still meets the box's top face, a certain
         // blocker: the pair is blocked, not unchecked.
-        let ring = solidcraft_kernel::torus(Vec3::new(10.0, 1.261, 20.3), 0.3, 0.08).unwrap();
-        let cut = |a: &Body, b: &Body| solidcraft_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap();
+        let ring = forma_kernel::torus(Vec3::new(10.0, 1.261, 20.3), 0.3, 0.08).unwrap();
+        let cut = |a: &Body, b: &Body| forma_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap();
         let body = cut(&cut(&wedge(20.0, 3.0), &ring), &cuboid([9.0, 0.3, 19.0], [11.0, 0.6, 21.0]));
         let a = analyze(&body, &opts(10.0)).unwrap();
         let wall = a.pairs.iter().find(|p| (p.draft - 3.0).abs() < 1e-9 && p.faces.contains(&face_at(&body, [2.0, 0.0, 2.0]).unwrap()));
@@ -8292,8 +8290,8 @@ mod tests {
         // what they share: x = 10, on the bisector (y = (10 + 2 / tan 15) tan 7.5 = 2.30), z = 20.
         // The kernel cannot meet a torus exactly, so whether the two faces bound one wall is not
         // known: both are unchecked, not too steep.
-        let ring = solidcraft_kernel::torus(Vec3::new(10.0, 2.3, 20.0), 1.2, 0.4).unwrap();
-        let body = solidcraft_kernel::boolean(&wedge(20.0, 15.0), &ring, BoolOp::Cut).unwrap().unwrap();
+        let ring = forma_kernel::torus(Vec3::new(10.0, 2.3, 20.0), 1.2, 0.4).unwrap();
+        let body = forma_kernel::boolean(&wedge(20.0, 15.0), &ring, BoolOp::Cut).unwrap().unwrap();
         let a = analyze(&body, &opts(10.0)).unwrap();
         assert!(a.pairs.is_empty(), "{:?}", a.pairs);
         for at in [[10.0, 0.0, 10.0], [10.0, 2.0 + 10.0 * 15.0_f64.to_radians().det_tan(), 10.0]] {
@@ -8315,8 +8313,8 @@ mod tests {
         // void, which it can. Either way round, the probe from the bisector finds the box's face
         // inside the wall: the pair is blocked, not unchecked.
         for (ring_y, block) in [(1.261 + 0.58, [0.3, 0.9]), (1.261 - 0.58, [1.6, 2.2])] {
-            let ring = solidcraft_kernel::torus(Vec3::new(10.0, ring_y, 20.0), 0.4, 0.1).unwrap();
-            let cut = |a: &Body, b: &Body| solidcraft_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap();
+            let ring = forma_kernel::torus(Vec3::new(10.0, ring_y, 20.0), 0.4, 0.1).unwrap();
+            let cut = |a: &Body, b: &Body| forma_kernel::boolean(a, b, BoolOp::Cut).unwrap().unwrap();
             let body = cut(&cut(&wedge(20.0, 3.0), &ring), &cuboid([9.0, block[0], 19.0], [11.0, block[1], 21.0]));
             let a = analyze(&body, &opts(10.0)).unwrap();
             let wall = a.pairs.iter().find(|p| (p.draft - 3.0).abs() < 1e-9);
@@ -8473,8 +8471,8 @@ mod tests {
     /// two round walls meeting.
     fn branch_on_tube() -> Body {
         let branch_axis = Vec3::new(1.0, 0.0, 0.0);
-        let outer = solidcraft_kernel::cylinder(Vec3::new(8.5, 0.0, 20.0), branch_axis, 5.0, 21.5).unwrap();
-        let inner = solidcraft_kernel::cylinder(Vec3::new(0.0, 0.0, 20.0), branch_axis, 3.0, 31.0).unwrap();
+        let outer = forma_kernel::cylinder(Vec3::new(8.5, 0.0, 20.0), branch_axis, 5.0, 21.5).unwrap();
+        let inner = forma_kernel::cylinder(Vec3::new(0.0, 0.0, 20.0), branch_axis, 3.0, 31.0).unwrap();
         cut(&union(&tube(8.0, 10.0, 0.0, 40.0), &outer), &inner)
     }
 
@@ -8646,7 +8644,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "bench: cargo test -p solidcraft-doc --lib midsurface::tests::bench_round_joints_asks -- --ignored --nocapture"]
+    #[ignore = "bench: cargo test -p forma-doc --lib midsurface::tests::bench_round_joints_asks -- --ignored --nocapture"]
     fn bench_round_joints_asks() {
         let scenarios: Vec<(&str, Body)> = vec![
             ("tube on plate", tube_on_plate()),
@@ -8821,14 +8819,9 @@ mod tests {
         assert_leaning_tee(&part, &a, [0.0, 3.0, 4.0, 20.0], 8000.0, 1e-12);
         // Turned 37 degrees about (1, 2, 3) and moved: no joint is square in the axes' frame, and
         // the build is the same, 10200, one T and no note.
-        let turned = solidcraft_kernel::transform(
-            &part,
-            Vec3::new(10.0, -20.0, 30.0),
-            Vec3::new(0.0, 0.0, 0.0),
-            Vec3::new(1.0, 2.0, 3.0),
-            37.0_f64.to_radians(),
-        )
-        .unwrap();
+        let turned =
+            forma_kernel::transform(&part, Vec3::new(10.0, -20.0, 30.0), Vec3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 2.0, 3.0), 37.0_f64.to_radians())
+                .unwrap();
         let a = analyze(&turned, &opts(5.0)).unwrap();
         assert_eq!(a.pairs.len(), 3, "{:?}", a.pairs);
         let built = sheets(&turned, &a.pairs).unwrap();
@@ -8907,7 +8900,7 @@ mod tests {
         // foot on the floor's halfway plane where y = 0, z = 2 / cos 20, its top at z = 20. The
         // floor's sheet 6000 whole, the rib's 100 (20 - 2 / cos 20): 7787.1644455. Before #24285
         // the area was right but the floor's far pair said not joined.
-        let floor = solidcraft_kernel::transform(
+        let floor = forma_kernel::transform(
             &cuboid([-50.0, -30.0, 0.0], [50.0, 30.0, 4.0]),
             Vec3::new(0.0, 0.0, 0.0),
             Vec3::new(0.0, 0.0, 0.0),
@@ -8940,7 +8933,7 @@ mod tests {
         let (tan, cos) = (15.0_f64.to_radians().det_tan(), 15.0_f64.to_radians().det_cos());
         let along_y = leaning_rib(15.0, 3.0, 4.0, 20.0 / cos);
         let along_x =
-            solidcraft_kernel::transform(&along_y, Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0), FRAC_PI_2).unwrap();
+            forma_kernel::transform(&along_y, Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0), FRAC_PI_2).unwrap();
         let part = union(&union(&cuboid([-50.0, -50.0, 0.0], [50.0, 50.0, 4.0]), &along_y), &along_x);
         let a = analyze(&part, &opts(5.0)).unwrap();
         assert_eq!(a.pairs.len(), 8, "{:?}", a.pairs);
@@ -8997,7 +8990,7 @@ mod tests {
         // is square to the cut, so each sheet's end moves onto the line it meets the cut in. The
         // floor's to y = 45 - tan 30 (z = 1): (40 - 1 / sqrt 3)(95 - tan 30). The leg's to
         // y = 45 - tan 30 (1 + s sin 60) = 45 - tan 30 - s / 2: (95 - tan 30) top - top^2 / 4.
-        let slab = solidcraft_kernel::transform(
+        let slab = forma_kernel::transform(
             &cuboid([-100.0, 45.0, -100.0], [100.0, 200.0, 200.0]),
             Vec3::new(0.0, 0.0, 0.0),
             Vec3::new(0.0, 45.0, 0.0),
@@ -9251,7 +9244,7 @@ mod tests {
         // about x: the floor's halfway plane crosses the tube's axis at a slant, so the joint is
         // an ellipse on the halfway cylinder. Round joints are not this change's: the analysis
         // still lists it not joined, says why, and the build still makes the sheets.
-        let floor = solidcraft_kernel::transform(
+        let floor = forma_kernel::transform(
             &cuboid([-30.0, -30.0, 0.0], [30.0, 30.0, 4.0]),
             Vec3::new(0.0, 0.0, 0.0),
             Vec3::new(0.0, 0.0, 0.0),

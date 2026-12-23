@@ -1,11 +1,11 @@
 //! Isolated mixed-geometry OPUS IV atlas benchmark. No production host changes.
-use serde_json::{Value, json};
-use solidcraft_engine::{
+use forma_engine::{
     Session,
     render_preparation::{Kind, finish_retained, prepare},
 };
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CancelToken, CpuHost, JobId, Phase};
+use forma_gpu::wavefront;
+use forma_render::job::{CancelToken, CpuHost, JobId, Phase};
+use serde_json::{Value, json};
 use std::{
     error::Error,
     fs,
@@ -59,7 +59,7 @@ fn refusal(s: &mut Session, input: &Value, guard: &str) -> Result<Value, Box<dyn
     Ok(json!(matched))
 }
 
-fn synthetic_guard(host: &solidcraft_render::job::ImageHost, count: usize, repeated: bool) -> Result<Value, Box<dyn Error>> {
+fn synthetic_guard(host: &forma_render::job::ImageHost, count: usize, repeated: bool) -> Result<Value, Box<dyn Error>> {
     let mut s = Session::default();
     s.set_render_job_host(Some(CpuHost::cooperative()))?;
     s.register_render_job_host(host.clone())?;
@@ -100,9 +100,9 @@ fn synthetic_guard(host: &solidcraft_render::job::ImageHost, count: usize, repea
     refusal(&mut s, &input, if repeated { "thirty-two body bindings" } else { "32 MiB/device binding limit" })
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
-    use solidcraft_engine::doc::{apply_point, apply_vector, render_resources::HdrId};
-    use solidcraft_kernel_api::Vec3;
+    forma_engine_app::install();
+    use forma_engine::doc::{apply_point, apply_vector, render_resources::HdrId};
+    use forma_kernel_api::Vec3;
     let a: Vec<_> = std::env::args_os().collect();
     if a.len() < 5 || a.len() > 6 {
         return Err("usage: penumbra_opus_opaque_atlas SUBSET.sc PROVENANCE.json REPO_ROOT NEW_OUT [--inventory|--detail|--timed]".into());
@@ -111,14 +111,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     assert!(bytes.len() < (1 << 20));
     let info: Value = serde_json::from_slice(&fs::read(&a[2])?)?;
     assert_eq!(HdrId::of(&bytes).to_string(), info["subset_sha256"].as_str().ok_or("subset sha")?);
-    let mut scene = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut scene = Session::new(forma_io::read_design(&bytes)?);
     scene.set_render_job_host(Some(CpuHost::cooperative()))?;
     let out = Path::new(&a[4]);
     fs::create_dir(out)?;
     let inv = scene.execute("render.scene", &json!({}))?;
     assert_eq!(inv["bodies"].as_array().ok_or("native rows")?.len(), 24);
     let world = scene.world_state()?;
-    let meshes = solidcraft_engine::product_scene::extract(&scene)?;
+    let meshes = forma_engine::product_scene::extract(&scene)?;
     let mut mapped = Vec::new();
     let mut atlas = std::collections::BTreeSet::new();
     let point = |v: &Value| -> Result<Vec3, Box<dyn Error>> {
@@ -234,7 +234,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let control = capture(&mut scene, &p, out, "scalar-original")?;
     p["raytrace"] = json!({"textures":mapped});
     let normal_refusal = {
-        let mut ordinary = Session::new(solidcraft_io::read_design(&bytes)?);
+        let mut ordinary = Session::new(forma_io::read_design(&bytes)?);
         ordinary.set_render_job_host(Some(CpuHost::cooperative()))?;
         ordinary.register_render_job_host(wavefront::host()?)?;
         refusal(&mut ordinary, &p, "sixteen body bindings")?

@@ -28,14 +28,14 @@ use std::collections::{BTreeMap, HashMap};
 
 #[cfg(test)]
 use egui::Color32;
+use forma_engine::apps;
+use forma_engine::slicers::{self, Slicer};
 use serde_json::{Value, json};
-use solidcraft_engine::apps;
-use solidcraft_engine::slicers::{self, Slicer};
 
 use crate::SolveApp;
 use crate::dialogs::Kind;
 use crate::selection::{BODIES, PLANAR_FACES, SelInput};
-use solidcraft_engine::Sel;
+use forma_engine::Sel;
 
 /// The formats, as shown and as `file.save_mesh` names them.
 /// (label, `format` parameter, file extension).
@@ -80,7 +80,7 @@ pub struct SaveMesh {
 
 /// The formats an app can take, as shown and as `file.send_to_app` names them.
 static APP_FORMATS: [(&str, &str); 5] =
-    [("3MF", "3mf"), ("3MF with face tags", "3mf-tagged"), ("STEP", "step"), ("STL", "stl"), ("SolidCraft design (.sc)", "sc")];
+    [("3MF", "3mf"), ("3MF with face tags", "3mf-tagged"), ("STEP", "step"), ("STL", "stl"), ("FORMA design (.sc)", "sc")];
 /// How long the window looks for a started app's early exit.
 const EXIT_WINDOW: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -349,7 +349,7 @@ fn spawn_wait(
 /// Run `file.send_to_slicer` and report what happened. A slicer that has to be started first is
 /// started and waited for in the background.
 fn send_to_slicer(app: &mut SolveApp, params: Value) {
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = forma_ui_text::scope(&app.preferences.language);
     if let Some(wait) = &app.slicer_wait {
         // Whatever was picked this time (another slicer, other bodies): nothing else is sent.
         let line = tr!("ui.slicer_still_starting", slicer = &wait.slicer.name);
@@ -399,7 +399,7 @@ pub fn tick_wait(app: &mut SolveApp, ctx: &egui::Context) {
         Err(TryRecvError::Disconnected) => false,
     };
     let Some(wait) = app.slicer_wait.take() else { return };
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = forma_ui_text::scope(&app.preferences.language);
     let path = wait.result.get("path").and_then(Value::as_str).unwrap_or_default().to_string();
     if ready && path.is_empty() {
         // Nothing was written to send (the answer had no path): say so, rather than open "".
@@ -759,7 +759,7 @@ fn slicer_combo(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut SaveMesh, 
     if app.services.pick_program.is_some() {
         items.push(CatalogItem {
             key: CUSTOM.into(),
-            label: solidcraft_ui_text::tr_label("Custom…").into(),
+            label: forma_ui_text::tr_label("Custom…").into(),
             tip: tr!("ui.custom_program_tip").into(),
             removable: false,
             target: "dialog:Slicer:Custom".into(),
@@ -773,7 +773,7 @@ fn slicer_combo(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut SaveMesh, 
         Accessory::Catalog {
             label: "Slicer",
             current: &k.slicer,
-            placeholder: solidcraft_ui_text::tr_label("No slicer found"),
+            placeholder: forma_ui_text::tr_label("No slicer found"),
             items,
             selected: &mut chosen,
             removed: &mut delete,
@@ -978,7 +978,7 @@ pub fn run(app: &mut SolveApp, k: &SaveMesh, inputs: &[SelInput]) -> Result<(), 
 /// Queue the mesh export after the save picker has returned its destination.
 fn save(app: &mut SolveApp, params: Value, path: &str) {
     // Runs from the file picker's answer, outside the frame's language scope.
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = forma_ui_text::scope(&app.preferences.language);
     let Value::Object(options) = params else { return };
     let mut request = crate::file_load::Request::new(path, crate::file_load::Kind::ExportMesh);
     request.options = options;
@@ -1220,7 +1220,7 @@ fn add_app(app: &mut SolveApp, k: &mut SaveMesh, form: &AddApp) -> Result<(), St
 /// Run `file.send_to_app` and report what happened. The program is not waited for here, so the
 /// window keeps drawing: an exit that comes within a few seconds is read by [`tick_app_exit`].
 fn send_to_app(app: &mut SolveApp, params: Value) {
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = forma_ui_text::scope(&app.preferences.language);
     let Ok(result) = app.run("file.send_to_app", params) else { return };
     report_app(app, &result);
     let started = result.get("app_error").is_none().then(|| result.get("pid").and_then(Value::as_u64).and_then(|p| u32::try_from(p).ok())).flatten();
@@ -1285,7 +1285,7 @@ pub fn tick_app_exit(app: &mut SolveApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_engine::Sel;
+    use forma_engine::Sel;
 
     #[test]
     fn save_as_mesh_can_draw_frames_while_the_export_worker_is_held() {
@@ -1349,7 +1349,7 @@ mod tests {
     /// on the tab they were started from, while the window is open and after it closes.
     #[test]
     fn the_mesh_dialog_opens_without_moving_the_ribbon_tab() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         app.run("solid.box", json!({"length": 20, "width": 10, "height": 5})).unwrap();
         app.services.pick_program = Some(Box::new(|_| Box::pin(async { None })));
         for id in ["file.send_to_slicer", "file.save_mesh"] {
@@ -1367,7 +1367,7 @@ mod tests {
 
     #[test]
     fn without_a_program_dialog_send_to_slicer_is_unavailable_and_starts_nothing() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         assert!(app.services.pick_program.is_none());
         assert!(!available(&app));
         app.preferences.send_slicer = "prusa".into();
@@ -1383,13 +1383,13 @@ mod tests {
     #[cfg(unix)]
     fn app_with_fake_slicer(tag: &str) -> (SolveApp, std::path::PathBuf, Value) {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("solidcraft-slicer-wait-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-slicer-wait-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let (script, seen) = (dir.join("fake-slicer"), dir.join("seen"));
         std::fs::write(&script, format!("#!/bin/sh\necho \"$@\" >> {}\n", seen.display())).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         app.run("solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Part"})).unwrap();
         app.preferences.custom_slicers = vec![script.to_string_lossy().into_owned()];
         let params = json!({"slicer": script, "bodies": ["Part"], "wait": "no"});
@@ -1428,7 +1428,7 @@ mod tests {
         assert!(app.dialog.is_none());
         assert_eq!(sent(&seen), 1);
         let _ = std::fs::remove_dir_all(seen.parent().unwrap());
-        solidcraft_engine::slicers::set_chosen_programs(&[]);
+        forma_engine::slicers::set_chosen_programs(&[]);
     }
 
     #[cfg(unix)]
@@ -1476,7 +1476,7 @@ mod tests {
         let (Kind::SaveMesh(off), _) = start(&app, "file.send_to_slicer").unwrap() else { panic!("not the mesh dialog") };
         assert!(!off.copy && off.copy_folder.is_empty());
         let _ = std::fs::remove_dir_all(seen.parent().unwrap());
-        solidcraft_engine::slicers::set_chosen_programs(&[]);
+        forma_engine::slicers::set_chosen_programs(&[]);
     }
 
     #[cfg(unix)]
@@ -1513,12 +1513,12 @@ mod tests {
         assert_eq!(sent(&seen), 1, "one send");
         assert!(app.status.as_ref().is_some_and(|(_, _, error)| !*error), "{:?}", app.status);
         let _ = std::fs::remove_dir_all(seen.parent().unwrap());
-        solidcraft_engine::slicers::set_chosen_programs(&[]);
+        forma_engine::slicers::set_chosen_programs(&[]);
     }
 
     #[test]
     fn a_started_slicer_that_can_not_be_found_again_is_reported() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         let result = json!({"starting": "Ghost Slicer", "path": "/tmp/part.3mf"});
         begin_wait(&mut app, json!({"slicer": "no such slicer anywhere", "bodies": ["Part"]}), &result);
         assert!(app.slicer_wait.is_none());
@@ -1558,7 +1558,7 @@ mod tests {
         assert_eq!(names, ["fake-slicer", "part.3mf", "seen"], "no second file");
         assert!(app.status.as_ref().is_some_and(|(m, _, error)| !*error && m.contains("Sent")), "{:?}", app.status);
         let _ = std::fs::remove_dir_all(dir);
-        solidcraft_engine::slicers::set_chosen_programs(&[]);
+        forma_engine::slicers::set_chosen_programs(&[]);
     }
 
     #[cfg(unix)]
@@ -1566,7 +1566,7 @@ mod tests {
     fn the_launcher_gets_the_flag_on_a_send_and_after_a_start_even_when_the_preference_is_off() {
         use std::os::unix::fs::PermissionsExt;
         let ctx = egui::Context::default();
-        let dir = std::env::temp_dir().join(format!("solidcraft-slicer-flag-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-slicer-flag-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         // The launcher is recognised by its command, and PrusaSlicer by its name.
         let folder = dir.join("slic3r-app-launcher");
@@ -1574,7 +1574,7 @@ mod tests {
         let (script, seen) = (folder.join("PrusaSlicer"), dir.join("seen"));
         std::fs::write(&script, format!("#!/bin/sh\necho \"$@\" >> {}\n", seen.display())).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         app.run("solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Part"})).unwrap();
         let spec = script.to_string_lossy().into_owned();
         app.preferences.custom_slicers = vec![spec.clone()];
@@ -1605,7 +1605,7 @@ mod tests {
         let second = std::fs::read_to_string(&seen).unwrap().lines().nth(1).unwrap().to_string();
         assert_eq!(second, "--single-instance /tmp/part.3mf");
         let _ = std::fs::remove_dir_all(dir);
-        solidcraft_engine::slicers::set_chosen_programs(&[]);
+        forma_engine::slicers::set_chosen_programs(&[]);
     }
 
     #[cfg(unix)]
@@ -1629,7 +1629,7 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(100));
         assert!(!seen.exists(), "the slicer was not started with an empty path");
         let _ = std::fs::remove_dir_all(seen.parent().unwrap());
-        solidcraft_engine::slicers::set_chosen_programs(&[]);
+        forma_engine::slicers::set_chosen_programs(&[]);
     }
 
     #[cfg(unix)]
@@ -1706,7 +1706,7 @@ mod tests {
     #[test]
     fn an_added_program_beside_labelled_installs_gets_its_folder_and_they_keep_theirs() {
         use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("solidcraft-slicer-menu-linux-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-slicer-menu-linux-{}", std::process::id()));
         let program = |dir: &str| {
             let path = root.join(dir).join("prusa-slicer");
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -1756,7 +1756,7 @@ mod tests {
     /// so the added one, listed in place of its found twin, must get its version too.
     #[test]
     fn a_slicer_both_found_and_added_shows_its_version_beside_another_found_install() {
-        let root = std::env::temp_dir().join(format!("solidcraft-slicer-menu-real-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-slicer-menu-real-{}", std::process::id()));
         let bundle = |dir: &str, version: &str| {
             let app = root.join(dir).join("PrusaSlicer.app");
             std::fs::create_dir_all(app.join("Contents")).unwrap();
@@ -1800,7 +1800,7 @@ mod tests {
     /// one the user also added is listed once, as theirs, and deleting it chooses that install again.
     #[test]
     fn slicers_with_the_same_name_are_told_apart_and_one_added_and_found_is_listed_once() {
-        let root = std::env::temp_dir().join(format!("solidcraft-slicer-menu-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-slicer-menu-{}", std::process::id()));
         let bundle = |dir: &str, version: &str| {
             let app = root.join(dir).join("PrusaSlicer.app");
             std::fs::create_dir_all(app.join("Contents")).unwrap();
@@ -2097,7 +2097,7 @@ mod tests {
         {
             h.app.preferences.slicer_file_name = template.into();
             let made = name(&h).unwrap_or_else(|| panic!("{template:?} makes a name"));
-            assert_eq!(solidcraft_engine::slicer_files::check_name(&made), Ok(()), "{template:?} gave {made:?}");
+            assert_eq!(forma_engine::slicer_files::check_name(&made), Ok(()), "{template:?} gave {made:?}");
         }
     }
 
@@ -2116,7 +2116,7 @@ mod tests {
         assert!(std::fs::read(&file).unwrap().starts_with(b"PK"), "the file is written");
         let _ = std::fs::remove_file(&file);
         let _ = std::fs::remove_dir_all(seen.parent().unwrap());
-        solidcraft_engine::slicers::set_chosen_programs(&[]);
+        forma_engine::slicers::set_chosen_programs(&[]);
     }
 
     /// A picked body of a multi-body design keeps its own name; selecting every body uses
@@ -2151,7 +2151,7 @@ mod tests {
         // A click on the face of `body` at `point` in the Print face input; that face's index.
         let pick = |h: &mut crate::scenario::Harness, body: &str, point: [f64; 3]| {
             let p = cad_values::Vec3::new(point[0], point[1], point[2]);
-            let index = solidcraft_engine::doc::appearance::face_index_at(h.app.session.world_state().unwrap().body(body).unwrap(), p).unwrap();
+            let index = forma_engine::doc::appearance::face_index_at(h.app.session.world_state().unwrap().body(body).unwrap(), p).unwrap();
             let d = h.app.dialog.as_mut().unwrap();
             d.active = 1;
             d.pick(&h.app.session, Sel::Face { body: body.into(), index, point: p });
@@ -2341,7 +2341,7 @@ mod tests {
 
     #[test]
     fn the_status_of_an_app_send_names_what_the_export_left_out() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         report_app(&mut app, &json!({"path": "/t/x.3mf", "app": "Viewer", "command": ["/v", "/t/x.3mf"], "format": "3mf"}));
         assert!(app.status.as_ref().is_some_and(|s| s.0.contains("Viewer") && !s.0.contains("Pin")));
         report_app(&mut app, &json!({"path": "/t/x.3mf", "app": "Viewer", "format": "3mf", "warnings": ["Pin: could not be meshed, left out"]}));
@@ -2351,7 +2351,7 @@ mod tests {
     #[cfg(unix)]
     fn script(tag: &str) -> (std::path::PathBuf, String) {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("solidcraft-add-app-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-add-app-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let program = dir.join("viewer");
@@ -2364,7 +2364,7 @@ mod tests {
     #[test]
     fn add_app_keeps_a_program_and_refuses_a_shell_and_a_leading_name() {
         let (dir, program) = script("add");
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         let mut k = app_dialog("", "");
         let refused = |app: &mut SolveApp, k: &mut SaveMesh, form: AddApp| add_app(app, k, &form).is_err();
         assert!(refused(&mut app, &mut k, AddApp { program: "/bin/sh".into(), name: "Shell".into(), ..AddApp::default() }));
@@ -2394,12 +2394,12 @@ mod tests {
     #[test]
     fn the_app_runs_send_to_app_only_for_what_the_user_added() {
         let (dir, program) = script("run");
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         app.run("solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Part"})).unwrap();
         let params = json!({"target": "viewer", "bodies": ["Part"], "wait": 3000});
         assert!(app.run("file.send_to_app", params.clone()).is_err(), "nothing was added");
         app.preferences.app_targets =
-            vec![solidcraft_engine::apps::AppTarget { id: "viewer".into(), name: "Viewer".into(), program, ..Default::default() }];
+            vec![forma_engine::apps::AppTarget { id: "viewer".into(), name: "Viewer".into(), program, ..Default::default() }];
         // The list of apps is process-wide and every command sets it: another test may reset it first.
         let sent = (0..200).find_map(|_| app.run("file.send_to_app", params.clone()).ok()).expect("the added app is started");
         assert_eq!((sent["app"].as_str(), sent["exit_code"].as_i64()), (Some("Viewer"), Some(0)), "{sent}");
@@ -2414,9 +2414,9 @@ mod tests {
     #[test]
     fn german_save_mesh_report_keeps_a_stitch_diagnostic_file_name() {
         crate::i18n::install();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(forma_engine::Session::default(), Default::default());
         app.preferences.language = "de".into();
-        let _language = solidcraft_ui_text::scope("de");
+        let _language = forma_ui_text::scope("de");
         let file = "Stitch result `A` remains open (boundary edges: 2).stl";
         let path = format!("/work/{file}");
         let stitch = crate::i18n::tr_diagnostic("Stitch result `A` remains open (boundary edges: 2).");

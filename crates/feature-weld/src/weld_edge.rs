@@ -4,7 +4,7 @@
 //! Flanged butt and flanged corner joints are edge welds too (Q170; AWS A2.4 gives them the edge
 //! weld symbol): the cap sits on the flange tips, the same build.
 //!
-//! SolidCraft's own, as [`crate::weld_spot`] is: every measurement and every body is a kernel call;
+//! FORMA's own, as [`crate::weld_spot`] is: every measurement and every body is a kernel call;
 //! this module adds the weld's rules and sizes. The `weld.edge` command and its storage come with
 //! #15131.
 //!
@@ -54,10 +54,10 @@
 use cad_geom::det::DetMath;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 
-use solidcraft_kernel::bead::End;
-use solidcraft_kernel::curves as curve;
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, BoolOp, KernelError, affine};
+use forma_kernel::bead::End;
+use forma_kernel::curves as curve;
+use forma_kernel::profiles::{self, ProfileCurve as Curve};
+use forma_kernel::{Body, BoolOp, KernelError, affine};
 
 use crate::weld::WeldSettings;
 use crate::weld_joints::{FoundJoint, JointKind};
@@ -424,7 +424,7 @@ pub fn edge_weld_cornered(weld: &EdgeWeld, ends: [EdgeEnd; 2], asked: impl Into<
         for (k, (at, way)) in [joint - 1, joint].into_iter().zip(ends) {
             if let Some(body) = pieces[k].take() {
                 let cut = past(at, way, affine::apply_point(&quarter, way), n, r)?;
-                pieces[k] = solidcraft_kernel::boolean(&body, &cut, BoolOp::Cut)?;
+                pieces[k] = forma_kernel::boolean(&body, &cut, BoolOp::Cut)?;
             }
         }
         if corner == EdgeCorner::Material {
@@ -453,7 +453,7 @@ pub fn edge_weld_cornered(weld: &EdgeWeld, ends: [EdgeEnd; 2], asked: impl Into<
         1 => bodies.remove(0),
         _ => {
             let all: Vec<&Body> = bodies.iter().collect();
-            match solidcraft_kernel::union_all(&all) {
+            match forma_kernel::union_all(&all) {
                 Ok(body) => body,
                 // the kernel's one-call union refuses some rounded corners (the convex cap at a 45°
                 // turn, its point on the pieces' meeting edge) whose bodies it joins two at a time:
@@ -475,7 +475,7 @@ fn one_by_one(bodies: &[&Body]) -> std::result::Result<Option<Body>, KernelError
     let Some((first, rest)) = bodies.split_first() else { return Ok(None) };
     let mut joined = (*first).clone();
     for body in rest {
-        match solidcraft_kernel::boolean(&joined, body, BoolOp::Union)? {
+        match forma_kernel::boolean(&joined, body, BoolOp::Union)? {
             Some(both) => joined = both,
             None => return Ok(None),
         }
@@ -547,7 +547,7 @@ pub fn edge_weld_folded(legs: &[EdgeWeld], ends: [EdgeEnd; 2], corners: impl Int
             // in a fold each leg's cap stops at the mitre
             for (k, way) in [(i - 1, middle), (i, scale(middle, -1.0))] {
                 if let Some(body) = pieces[k].take() {
-                    pieces[k] = solidcraft_kernel::boolean(&body, &past(at, way, left_a, up, r)?, BoolOp::Cut)?;
+                    pieces[k] = forma_kernel::boolean(&body, &past(at, way, left_a, up, r)?, BoolOp::Cut)?;
                 }
             }
         } else if let Some(profile) = (Section { n: na, lo, hi, height, shape, tol }).part_at(at, left_a, Part::Whole)? {
@@ -560,7 +560,7 @@ pub fn edge_weld_folded(legs: &[EdgeWeld], ends: [EdgeEnd; 2], corners: impl Int
     let body = match bodies.len() {
         0 => return bad("an edge weld cut away whole by its ends"),
         1 => bodies.remove(0),
-        _ => solidcraft_kernel::union_all(&bodies.iter().collect::<Vec<_>>())?,
+        _ => forma_kernel::union_all(&bodies.iter().collect::<Vec<_>>())?,
     };
     Ok(Edge { body, notices })
 }
@@ -779,7 +779,7 @@ impl EndSite {
         let profile: Vec<Curve> = fall.into_iter().chain(back.windows(2).map(|w| line(w[0], w[1]))).collect();
         let tool = profiles::extrude_curves(&profile, s, wide, true)?;
         Ok(match body {
-            Some(b) => solidcraft_kernel::boolean(&b, &tool, BoolOp::Cut)?,
+            Some(b) => forma_kernel::boolean(&b, &tool, BoolOp::Cut)?,
             None => None,
         })
     }
@@ -812,7 +812,7 @@ fn mitre(secs: [Section; 2], b: [f64; 3], ways: [[f64; 3]; 2], angle: f64, quart
         }
         let (way, beyond) = if k == 0 { (ways[0], middle) } else { (scale(ways[1], -1.0), scale(middle, -1.0)) };
         let run_on = profiles::extrude_curves(&profile, way, run, true)?;
-        bodies.extend(solidcraft_kernel::boolean(&run_on, &past(b, beyond, across, n, r)?, BoolOp::Cut)?);
+        bodies.extend(forma_kernel::boolean(&run_on, &past(b, beyond, across, n, r)?, BoolOp::Cut)?);
     }
     Ok(bodies)
 }
@@ -1146,7 +1146,7 @@ fn edge_weld_laid(
     // the cap stands on the lowest end: cut away where it runs into a plate's end above it
     if top - base > tol {
         for p in plates {
-            edge.body = solidcraft_kernel::boolean(&edge.body, p.body, BoolOp::Cut)?.ok_or(EdgeRefusal::Invalid("an edge weld cut away whole"))?;
+            edge.body = forma_kernel::boolean(&edge.body, p.body, BoolOp::Cut)?.ok_or(EdgeRefusal::Invalid("an edge weld cut away whole"))?;
         }
     }
     // the depth `s` (ISO 2553:2019 5.10, Table 6 No. 7): a flat slab `s` deep under the plane the
@@ -1166,8 +1166,8 @@ fn edge_weld_laid(
             face: EdgeFace::Crowned { height: depth, crown: 0.0 },
         };
         let below = edge_weld_shaped(&slab, [EdgeEnd::Square; 2])?;
-        edge.body = solidcraft_kernel::boolean(&edge.body, &below.body, BoolOp::Union)?
-            .ok_or(EdgeRefusal::Invalid("an edge weld whose depth leaves nothing"))?;
+        edge.body =
+            forma_kernel::boolean(&edge.body, &below.body, BoolOp::Union)?.ok_or(EdgeRefusal::Invalid("an edge weld whose depth leaves nothing"))?;
     }
     edge.notices.extend(notices);
     Ok(edge)
@@ -1472,7 +1472,7 @@ pub fn edge_welds_joined(runs: Vec<EdgeRun>, corners: impl Into<EdgeCorners>) ->
         }
         let closed = members.iter().all(|&i| joined[i] == [true, true]);
         let bodies: Vec<&Body> = welds.iter().map(|e| &e.body).chain(mine.iter().map(|(_, turn)| turn)).collect();
-        match solidcraft_kernel::union_all(&bodies) {
+        match forma_kernel::union_all(&bodies) {
             Ok(body) => {
                 let notices = welds.into_iter().flat_map(|e| e.notices).chain(corners_told.into_iter().map(|(_, n)| n)).collect();
                 out.push((Edge { body, notices }, closed));
@@ -1567,7 +1567,7 @@ fn sharp(caps: [(&Body, usize, [f64; 3]); 2], base: [f64; 3], axis: [f64; 3]) ->
         let beyond = if k == 0 { apart_way } else { scale(apart_way, -1.0) };
         // (a run-on the kernel does not make: the two runs stay as they are)
         let Ok(run_on) = profiles::extrude_curves(&profile, out, run, true) else { return Ok(Meeting::Apart) };
-        made.extend(solidcraft_kernel::boolean(&run_on, &past(base, beyond, axis, halfway, r)?, BoolOp::Cut)?);
+        made.extend(forma_kernel::boolean(&run_on, &past(base, beyond, axis, halfway, r)?, BoolOp::Cut)?);
     }
     Ok(Meeting::Turned(made))
 }
@@ -1642,7 +1642,7 @@ fn end_face(cap: &Body, out: [f64; 3], at: [f64; 3]) -> Result<Option<usize>> {
 fn outline(body: &Body, face: usize) -> Result<Option<Vec<Curve>>> {
     let record = body.try_record()?;
     let Some(f) = record.faces.get(face) else { return Ok(None) };
-    let [solidcraft_kernel::api::record::brep::Loop::Edges { edges }] = &f.loops[..] else { return Ok(None) };
+    let [forma_kernel::api::record::brep::Loop::Edges { edges }] = &f.loops[..] else { return Ok(None) };
     let mut out = Vec::new();
     for used in edges {
         let Some(edge) = record.edges.get(used.edge as usize) else { return Ok(None) };

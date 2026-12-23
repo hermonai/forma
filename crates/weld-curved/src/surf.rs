@@ -3,8 +3,8 @@
 //! read by its angle about the axis. No kernel call is made here.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
+use forma_geom::prelude::*;
+use forma_kernel::api::Vec3;
 
 /// Below this cosine between a cylinder's axis and a section plane's normal the plane runs along
 /// the axis: its cut is a ruling, a straight line.

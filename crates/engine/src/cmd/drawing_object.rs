@@ -10,10 +10,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use forma_doc::drawing::table::Place;
+use forma_doc::ids;
+use forma_kernel::api::Vec2;
 use serde_json::Value;
-use solidcraft_doc::drawing::table::Place;
-use solidcraft_doc::ids;
-use solidcraft_kernel::api::Vec2;
 
 use super::CommandSpec;
 use crate::params::bad;

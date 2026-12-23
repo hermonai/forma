@@ -19,9 +19,9 @@
 //! The `settings.profile.*` commands reach the profiles; the engine only checks their
 //! parameters, and [`command`] does the rest after `SolveApp::run`.
 
+use forma_engine::io::vfs;
+use forma_engine::{MAX_PROFILE_NAME, profile_name};
 use serde_json::{Map, Value, json};
-use solidcraft_engine::io::vfs;
-use solidcraft_engine::{MAX_PROFILE_NAME, profile_name};
 
 use crate::ui_kit::BackingTooltipExt as _;
 use crate::{SolveApp, prefs, theme_files, ui_kit};
@@ -319,9 +319,9 @@ fn theme_id(id: &str) -> Option<&str> {
 /// name are required; unknown keys, preferences this version can't read, and themes that fail
 /// their checks are dropped; lists and texts are capped.
 pub fn sanitize(v: &Value) -> Result<Value, String> {
-    let o = v.as_object().ok_or("not a SolidCraft settings profile")?;
+    let o = v.as_object().ok_or("not a FORMA settings profile")?;
     if o.get("format").and_then(Value::as_str) != Some(FORMAT) {
-        return Err(format!("not a SolidCraft settings profile: `format` must be \"{FORMAT}\""));
+        return Err(format!("not a FORMA settings profile: `format` must be \"{FORMAT}\""));
     }
     let name = o
         .get("name")
@@ -407,7 +407,7 @@ pub fn sanitize(v: &Value) -> Result<Value, String> {
         }
     }
     if let Some(layout) = o.get("panel_layout") {
-        crate::panel_runtime::validate_profile_value(layout).map_err(solidcraft_engine::panels::commands::error_text)?;
+        crate::panel_runtime::validate_profile_value(layout).map_err(forma_engine::panels::commands::error_text)?;
         if let Some(d) = doc.as_object_mut() {
             d.insert("panel_layout".into(), layout.clone());
         }
@@ -508,7 +508,7 @@ fn apply(app: &mut SolveApp, doc: &Value) -> Vec<String> {
     if let Some(layout) = doc.get("panel_layout")
         && let Err(reason) = crate::panel_runtime::apply_profile_value(app, layout)
     {
-        log::warn!("settings profile: panel layout keeps its current value: {}", solidcraft_engine::panels::commands::error_text(reason));
+        log::warn!("settings profile: panel layout keeps its current value: {}", forma_engine::panels::commands::error_text(reason));
         skipped.push("panel_layout".into());
     }
     skipped
@@ -630,7 +630,7 @@ fn act(app: &mut SolveApp, id: &str, params: Value, done: &'static str) {
 
 /// General's saved profiles and row actions. All mutations still use settings.profile.*.
 pub(crate) fn section(app: &mut SolveApp, ui: &mut egui::Ui) {
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let count = tr!("prefs.reports_saved", n = &app.settings_profiles.list.len().to_string());
     ui_kit::settings_section_count(ui, "profiles", tr!(app, "ui.profiles"), Some(&count), |ui| {
         let names = app.settings_profiles.names();
@@ -784,7 +784,7 @@ pub(crate) fn section(app: &mut SolveApp, ui: &mut egui::Ui) {
                 crate::scenario::publish_rect(&format!("prefs:profiles:{key}:row"), row.response.rect);
             }
         });
-        let locale = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+        let locale = forma_ui_text::Locale::for_language(&app.preferences.language);
         match &app.settings_profiles.message {
             Some(Outcome::Done(id)) => {
                 ui_kit::text(ui, locale.text(id), ui_kit::Text::Note("profile_message"));

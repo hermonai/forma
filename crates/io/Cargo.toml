@@ -1,8 +1,8 @@
 [package]
 # Include the ignored inputs staged by scripts/package-inputs.py before cargo package/publish.
 include = ["**"]
-name = "solidcraft-io"
-description = "SolidCraft file formats: designs (JSON), STL, OBJ, STEP, IGES, 3MF and glTF, and FreeCAD/Rhino import"
+name = "forma-io"
+description = "FORMA file formats: designs (JSON), STL, OBJ, STEP, IGES, 3MF and glTF, and FreeCAD/Rhino import"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,12 +14,12 @@ workspace = true
 default = ["solidcore", "cadir"]
 # solidcore, the kernel we ship (crates/kernel's `solidcore`); off in the kernel stub build
 # (`cargo xtask kernel-stub`, docs/design/kernel-layer.md §3).
-solidcore = ["solidcraft-kernel/solidcore"]
-# FreeCAD, Rhino, OpenUSD and IGES bodies as exact shapes (solidcraft-cadmpeg's `cadir`, which
+solidcore = ["forma-kernel/solidcore"]
+# FreeCAD, Rhino, OpenUSD and IGES bodies as exact shapes (forma-cadmpeg's `cadir`, which
 # needs solidcore-cadir). A default, so io's own build and tests have it; the workspace dependency
 # leaves the defaults off, the app roots turn it on, and the kernel stub build
 # (`--no-default-features`, its `--tests` pass included) leaves it out.
-cadir = ["solidcraft-cadmpeg/cadir"]
+cadir = ["forma-cadmpeg/cadir"]
 # Tests only: preserve frozen legacy DXF byte/error baselines during migration.
 dxf-legacy-baseline-tests = []
 # Tests only: simulate a Document Portal runtime directory for an export.
@@ -31,22 +31,22 @@ trust-unknown-source = []
 # det: the transcendental functions, the same bits on every platform (#13866).
 cad-geom = { workspace = true }
 cad-values = { workspace = true }
-solidcraft-feature-holes = { workspace = true }
-solidcraft-feature-weld = { workspace = true }
-solidcraft-color = { workspace = true }
-solidcraft-geom = { workspace = true }
-solidcraft-feature-forms = { workspace = true }
-solidcraft-kernel = { workspace = true }
-solidcraft-doc = { workspace = true }
-solidcraft-format = { workspace = true }
+forma-feature-holes = { workspace = true }
+forma-feature-weld = { workspace = true }
+forma-color = { workspace = true }
+forma-geom = { workspace = true }
+forma-feature-forms = { workspace = true }
+forma-kernel = { workspace = true }
+forma-doc = { workspace = true }
+forma-format = { workspace = true }
 # Signed provenance records in a design container (`src/design/provenance.rs`).
 ciborium = { workspace = true }
 serde_bytes = { workspace = true }
 coset = { workspace = true }
 ed25519-dalek = { workspace = true }
 pgp = { workspace = true }
-solidcraft-profile = { workspace = true }
-solidcraft-sketch = { workspace = true }
+forma-profile = { workspace = true }
+forma-sketch = { workspace = true }
 thiserror = { workspace = true }
 log = { workspace = true }
 zip = { workspace = true }
@@ -58,7 +58,7 @@ sha2 = { workspace = true }
 chardetng = { workspace = true }
 encoding_rs = { workspace = true }
 # FreeCAD, Rhino, OpenUSD and IGES import read through crates/cadmpeg (RFC 0021).
-solidcraft-cadmpeg = { workspace = true }
+forma-cadmpeg = { workspace = true }
 # Sheet PNGs (src/paper/png.rs).
 png = { workspace = true }
 tiny-skia = { workspace = true }
@@ -69,7 +69,7 @@ gerber_parser = { path = "../../vendor/gerber_parser" }
 # Exact area of Gerber copper, mask and silkscreen layers (src/gerber_area.rs): closed polylines
 # with arc segments and booleans on them; pure Rust, no unsafe, MIT OR Apache-2.0.
 cavalier_contours = { version = "0.9.0", default-features = false }
-# Names SolidCraft makes for library files hide no format characters (src/vfs.rs, `invisible`);
+# Names FORMA makes for library files hide no format characters (src/vfs.rs, `invisible`);
 # already in the tree through stringprep.
 unicode-properties = { version = "0.1.5", default-features = false, features = ["general-category"] }
 # Sheet PDFs (src/paper/pdf.rs); flate2 also reads gzip-framed Blender documents (src/blend).
@@ -104,7 +104,7 @@ sysinfo = { workspace = true }
 trash = "5.2.9"
 
 [dev-dependencies]
-solidcraft-sketch = { workspace = true }
-solidcraft-testkit = { workspace = true }
+forma-sketch = { workspace = true }
+forma-testkit = { workspace = true }
 # Provenance tests sign with a software OpenPGP key, so they need no GnuPG or smartcard.
 rand = "0.8"

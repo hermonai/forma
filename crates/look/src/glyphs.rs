@@ -1,7 +1,7 @@
 //! Collected glyph artwork. Caption geometry adapted from VectorCraft (MIT OR Apache-2.0).
 use egui::{Color32, Pos2, Rect, Stroke, Ui, pos2, vec2};
-use solidcraft_ui_kit::icons::glyphs::Glyphs;
-use solidcraft_ui_kit::window_chrome::Caption;
+use forma_ui_kit::icons::glyphs::Glyphs;
+use forma_ui_kit::window_chrome::Caption;
 
 /// [`Glyphs::transport`]: a history transport mark centred on `c`.
 pub fn transport_glyph(p: &egui::Painter, c: egui::Pos2, what: &str, col: Color32) {
@@ -134,9 +134,9 @@ pub fn breadcrumb(p: &egui::Painter, c: egui::Pos2, col: Color32) {
     p.line_segment([pos2(c.x + 1.5, c.y), pos2(c.x - 1.5, c.y + 3.0)], s);
 }
 
-/// The SolidCraft mark in its colours, 20 points high, centred on `c` (the application bar).
+/// The FORMA mark in its colours, 20 points high, centred on `c` (the application bar).
 pub fn brand_mark(p: &egui::Painter, c: Pos2) {
-    brand_mark_styled(p, c, 20.0, solidcraft_theme::Tokens::get().logo, true);
+    brand_mark_styled(p, c, 20.0, forma_theme::Tokens::get().logo, true);
 }
 
 /// The same original mark as a single quiet silhouette, without face seams or outlines.
@@ -145,50 +145,21 @@ pub fn brand_mark_silhouette(p: &egui::Painter, c: Pos2, height: f32, ink: Color
 }
 
 fn brand_mark_styled(p: &egui::Painter, c: Pos2, height: f32, colours: [Color32; 3], edges: bool) {
-    let s = height / 412.217;
-    let m = |pts: &[(f32, f32)]| -> Vec<egui::Pos2> { pts.iter().map(|&(x, y)| pos2(c.x + (x - 178.5) * s, c.y + (y - 206.1) * s)).collect() };
-    // egui only fills convex shapes, so each face is a few overlapping convex pieces.
-    let face = |col: Color32, pts: &[(f32, f32)]| {
-        p.add(egui::Shape::convex_polygon(m(pts), col, Stroke::NONE));
+    // Same profile as assets/branding/logo/forma-mark.svg. Split the concave front
+    // face into two overlapping quads so egui's convex fill keeps the open counter.
+    let scale = height / 90.0;
+    let face = |colour: Color32, points: &[(f32, f32)]| {
+        let points = points.iter().map(|&(x, y)| pos2(c.x + (x - 53.0) * scale, c.y + (y - 53.0) * scale)).collect();
+        p.add(egui::Shape::convex_polygon(points, colour, Stroke::NONE));
     };
-    // The faces are separated by gaps that show the application bar, not by white lines.
-    let [light, mid, dark] = colours;
-    let edge_col = solidcraft_theme::Tokens::get().app_bar;
-    face(light, &[(3.5, 105.9), (177.0, 5.8), (263.4, 55.6), (263.8, 156.0), (177.0, 406.4)]);
-    face(light, &[(177.0, 206.1), (263.8, 156.0), (350.5, 206.2), (350.5, 306.3), (177.0, 406.4)]);
-    face(mid, &[(3.5, 105.9), (177.0, 206.1), (177.0, 406.4)]);
-    face(mid, &[(3.5, 105.9), (3.5, 205.7), (90.3, 256.2), (177.0, 206.1)]);
-    face(mid, &[(177.0, 206.1), (90.3, 256.2), (90.0, 356.2), (177.0, 406.4)]);
-    face(dark, &[(264.1, 155.8), (177.0, 206.1), (177.0, 406.4), (263.8, 256.2)]);
-    face(dark, &[(263.8, 256.2), (350.5, 206.2), (350.5, 306.3), (177.0, 406.4)]);
-    face(dark, &[(177.0, 206.1), (177.0, 406.4), (350.5, 306.3)]);
-    face(dark, &[(263.8, 55.9), (263.8, 156.0), (177.1, 105.9)]);
-    if !edges {
-        return;
-    }
-    // The seams between the faces and around the mark, in the bar's colour, so they read as gaps.
-    let edge = Stroke::new(10.0 * s, edge_col);
-    let line = |pts: &[(f32, f32)]| {
-        p.add(egui::Shape::line(m(pts), edge));
-    };
-    line(&[(263.8, 55.9), (177.1, 105.9), (263.8, 156.0), (263.8, 256.2), (350.6, 206.1)]);
-    line(&[(5.0, 105.9), (178.5, 206.1), (178.5, 406.4)]);
-    line(&[(177.0, 206.1), (263.8, 156.0)]);
-    p.add(egui::Shape::closed_line(
-        m(&[
-            (178.5, 5.8),
-            (5.0, 105.9),
-            (5.0, 206.1),
-            (91.7, 256.2),
-            (91.7, 356.4),
-            (178.5, 406.4),
-            (352.0, 306.3),
-            (352.0, 206.1),
-            (265.2, 156.0),
-            (265.2, 55.9),
-        ]),
-        edge,
-    ));
+    let [top, front, flange] = colours;
+    let side = |colour: Color32| if edges { colour.lerp_to_gamma(Color32::BLACK, 0.25) } else { colour };
+    face(front, &[(12.0, 24.0), (74.0, 24.0), (74.0, 42.0), (12.0, 42.0)]);
+    face(front, &[(12.0, 39.0), (32.0, 39.0), (32.0, 88.0), (12.0, 98.0)]);
+    face(top, &[(12.0, 20.0), (32.0, 8.0), (94.0, 8.0), (74.0, 20.0)]);
+    face(side(front), &[(78.0, 24.0), (94.0, 14.0), (94.0, 31.0), (78.0, 41.0)]);
+    face(flange, &[(36.0, 52.0), (70.0, 52.0), (70.0, 66.0), (36.0, 66.0)]);
+    face(side(flange), &[(74.0, 52.0), (86.0, 45.0), (86.0, 58.0), (74.0, 66.0)]);
 }
 
 /// [`Glyphs::cross`]: a cross filling `r`.
@@ -197,7 +168,7 @@ pub fn cross(p: &egui::Painter, r: Rect, s: Stroke) {
     p.line_segment([r.right_top(), r.left_bottom()], s);
 }
 
-/// SolidCraft's code-drawn glyphs, as the kit draws them ([`solidcraft_ui_kit::icons::glyphs`]).
+/// FORMA's code-drawn glyphs, as the kit draws them ([`forma_ui_kit::icons::glyphs`]).
 pub static GLYPHS: Glyphs = Glyphs {
     transport: transport_glyph,
     caption: paint_glyph,
@@ -213,5 +184,5 @@ pub static GLYPHS: Glyphs = Glyphs {
 
 /// Make [`GLYPHS`] the glyphs the kit draws, once per process; calling it again does nothing.
 pub fn install() {
-    solidcraft_ui_kit::icons::glyphs::install(&GLYPHS);
+    forma_ui_kit::icons::glyphs::install(&GLYPHS);
 }

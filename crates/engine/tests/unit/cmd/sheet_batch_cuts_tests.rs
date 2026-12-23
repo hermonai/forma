@@ -1,8 +1,8 @@
 //! Many cuts through one sheet: a hole feature's drills machined in one pass, labels in one
 //! sketch or one feature each, all keeping the geometry and flat pattern of cutting them one by one.
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use crate::Session;
 
@@ -176,7 +176,7 @@ fn labels_in_one_sketch_and_holes_in_one_feature_match_cutting_them_one_by_one()
 }
 
 /// The full size: a flanged sheet with 10 labels and 50 holes, cut at once and one by one.
-/// `cargo test --release -p solidcraft-engine --test integration sheet_many_cuts_benchmark -- --ignored --nocapture`
+/// `cargo test --release -p forma-engine --test integration sheet_many_cuts_benchmark -- --ignored --nocapture`
 #[test]
 #[ignore = "benchmark: run with --release --ignored --nocapture"]
 fn sheet_many_cuts_benchmark() {

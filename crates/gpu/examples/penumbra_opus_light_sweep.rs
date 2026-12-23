@@ -1,11 +1,11 @@
 //! Native CAD rotor and receiver sharing a calibrated directional flux pass.
-use serde_json::json;
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_render::{
+use forma_engine::{Session, product_scene};
+use forma_gpu::wavefront;
+use forma_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
+use serde_json::json;
 use std::{error::Error, fs, path::Path, time::Duration};
 fn map(p: &Path) -> Result<Vec<f32>, Box<dyn Error>> {
     let bytes = fs::read(p)?;
@@ -39,11 +39,11 @@ fn render(h: &ImageHost, out: &Path, key: &str, i: u64, s: ProductScene, r: &Ima
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
-    use solidcraft_geom::MeshGeom;
-    use solidcraft_kernel_api::Vec3;
-    use solidcraft_render::transmission::Transmission;
-    use solidcraft_viewport::surface::OpaqueSurface;
+    forma_engine_app::install();
+    use forma_geom::MeshGeom;
+    use forma_kernel_api::Vec3;
+    use forma_render::transmission::Transmission;
+    use forma_viewport::surface::OpaqueSurface;
     let argv: Vec<_> = std::env::args_os().collect();
     if argv.len() != 5 {
         return Err("usage: light DESIGN.sc ATLAS_DIR NEW_OUT all|quick".into());
@@ -52,7 +52,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     if bytes.len() > 64 * 1024 * 1024 {
         return Err("CAD document is too large".into());
     }
-    let mut solved = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut solved = Session::new(forma_io::read_design(&bytes)?);
     solved.execute("motion.play", &json!({"study":"OPUS IV Audit - glass rotor","step":12}))?;
     let mut authored = product_scene::extract_where(&solved, |m| m.name == "Rotor - twelve facet convex glass")?;
     assert_eq!(authored.meshes.len(), 1);

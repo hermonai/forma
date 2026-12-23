@@ -1,5 +1,5 @@
 //! How long the window thread spends on each frame, by what the app is doing (#3053): the window
-//! must stay responsive through every phase of opening a design. `SOLIDCRAFT_PROFILE_FRAMES=1`
+//! must stay responsive through every phase of opening a design. `FORMA_PROFILE_FRAMES=1`
 //! logs every frame slower than [`SLOW_MS`] with its phase; tests read [`Watch::slowest`].
 //!
 //! A frame that does not end is written down while it runs (#29140): once the crash journal is
@@ -74,7 +74,7 @@ pub(crate) fn begin(app: &mut SolveApp) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let w = &mut app.frame_watch;
-        if w.watcher.is_none() && solidcraft_engine::crash::enabled() {
+        if w.watcher.is_none() && forma_engine::crash::enabled() {
             w.watcher = Watcher::start(STUCK_MS, LOOK_MS, Box::new(to_journal));
         }
         if let Some(watcher) = &w.watcher {
@@ -123,9 +123,9 @@ pub(crate) fn end(app: &mut SolveApp) {
     if ms > app.frame_watch.slowest.0 {
         app.frame_watch.slowest = (ms, phase);
     }
-    if ms > SLOW_MS && solidcraft_engine::geom::env::var_os("PROFILE_FRAMES").is_some() {
+    if ms > SLOW_MS && forma_engine::geom::env::var_os("PROFILE_FRAMES").is_some() {
         let steps: Vec<String> = app.frame_watch.steps.iter().filter(|(_, t)| *t >= 1.0).map(|(n, t)| format!("{n} {t:.0}")).collect();
-        solidcraft_engine::note!("SolidCraft slow frame: {ms:.0} ms ({phase}) [{}]", steps.join(", "));
+        forma_engine::note!("FORMA slow frame: {ms:.0} ms ({phase}) [{}]", steps.join(", "));
     }
 }
 
@@ -231,8 +231,8 @@ pub(crate) fn request_ends(app: &SolveApp, was: Running) {
 fn to_journal(line: Line) {
     log::warn!("{}", line.text());
     match line {
-        Line::Stuck { what, ms } => solidcraft_engine::crash::window_stuck(Some(&what), ms),
-        Line::Ended { ms, .. } => solidcraft_engine::crash::window_stuck(None, ms),
+        Line::Stuck { what, ms } => forma_engine::crash::window_stuck(Some(&what), ms),
+        Line::Ended { ms, .. } => forma_engine::crash::window_stuck(None, ms),
     }
 }
 

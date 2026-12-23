@@ -1,5 +1,5 @@
 //! Where each reading of the design runs. A command that only reads
-//! ([`solidcraft_engine::control_pending::command_reads_only`]) and runs on the window thread
+//! ([`forma_engine::control_pending::command_reads_only`]) and runs on the window thread
 //! holds the window until it is done: `inspect.where_used` froze it for 14 to 21 s a call because
 //! nobody had put it on a copy. Every reading is now classed: read on a copy off the window thread
 //! ([`crate::control_job::copy_read_for`], the list `READ_ON_A_COPY` in `control_job.rs`), or kept
@@ -128,16 +128,16 @@ const ON_THE_WINDOW: &[(&str, &str)] = &[
     ("drawing.view.inspect", "one drawing record"),
 ];
 
-fn read_on_a_copy(session: &solidcraft_engine::Session, id: &str) -> bool {
+fn read_on_a_copy(session: &forma_engine::Session, id: &str) -> bool {
     let (req, _reply) = ControlRequest::new("engine.execute", json!({"command": id, "params": {}}));
     copy_read_for(session, &req).is_some()
 }
 
 #[test]
 fn every_reading_runs_on_a_copy_or_says_why_it_stays_on_the_window() {
-    let session = solidcraft_engine_app::session();
+    let session = forma_engine_app::session();
     let mut readings: Vec<&str> =
-        solidcraft_engine_app::command_specs().iter().map(|c| c.id).filter(|id| solidcraft_engine::control_pending::command_reads_only(id)).collect();
+        forma_engine_app::command_specs().iter().map(|c| c.id).filter(|id| forma_engine::control_pending::command_reads_only(id)).collect();
     readings.sort_unstable();
     readings.dedup();
     assert!(readings.len() > 100, "the registry's readings: {readings:?}");

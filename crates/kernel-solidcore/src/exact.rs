@@ -1,4 +1,4 @@
-//! Bodies to and from exact bodies ([`solidcraft_kernel_api::ExactBody`]) in memory: how a body
+//! Bodies to and from exact bodies ([`forma_kernel_api::ExactBody`]) in memory: how a body
 //! crosses to a kernel that can't write the record itself, with no STEP on the way
 //! (`docs/design/kernel-layer.md` §3).
 //!
@@ -19,10 +19,10 @@
 //! again. Its history is renumbered into the record's through the faces and edges the assembly
 //! reports each record item came from.
 
+use forma_kernel_api::{ExactAssembled, ExactBody, ExactBound, ExactEdge, ExactExported, ExactFace, ExactHistory, ExactKind, ExactUse};
 use solidcore_record::brep::history::{Change, FaceProv, History};
 use solidcore_record::brep::{Brep, Loop, Shell};
 use solidcore_step::assembly::{Assembly, Bound, Kind};
-use solidcraft_kernel_api::{ExactAssembled, ExactBody, ExactBound, ExactEdge, ExactExported, ExactFace, ExactHistory, ExactKind, ExactUse};
 
 use crate::body::Body;
 use crate::history::faces_of;
@@ -140,7 +140,7 @@ fn kind_of(record: &Brep) -> ExactKind {
 
 /// The record an exact body assembles into, and where each of its faces and edges came from.
 pub fn assemble(exact: &ExactBody) -> Result<(Brep, ExactAssembled)> {
-    let trims = solidcraft_smlib::pcurves::SmlibImportTrims;
+    let trims = forma_smlib::pcurves::SmlibImportTrims;
     let mut asm = Assembly::new(exact.tolerance, Some(&trims));
     for p in &exact.vertices {
         asm.add_vertex(*p).map_err(refused)?;

@@ -2746,7 +2746,7 @@ mod tests {
             s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
             let method = if i % 2 == 0 { "control.subscribe" } else { "document.revision" };
             let pid = 40_000 + i as u32;
-            send(&mut s, &json!({"id": 1, "method": method, "token": token, "client": {"pid": pid, "name": "solidcraft-mcp"}})).unwrap();
+            send(&mut s, &json!({"id": 1, "method": method, "token": token, "client": {"pid": pid, "name": "forma-mcp"}})).unwrap();
             let mut line = String::new();
             BufReader::new(s.try_clone().unwrap()).read_line(&mut line).unwrap();
             let ok: Value = serde_json::from_str(&line).unwrap();
@@ -2777,7 +2777,7 @@ mod tests {
         assert_eq!(refused["limit"], MAX_CONNECTIONS, "{refused}");
         let clients = refused["clients"].as_array().expect("clients array");
         assert_eq!(clients.len(), MAX_CONNECTIONS, "{refused}");
-        assert!(clients.iter().all(|c| c["client"] == "solidcraft-mcp"), "{refused}");
+        assert!(clients.iter().all(|c| c["client"] == "forma-mcp"), "{refused}");
         assert!(clients.iter().any(|c| c["pid"] == 40_000 && c["subscribed"] == true), "{refused}");
         assert!(clients.iter().any(|c| c["pid"] == 40_001 && c.get("subscribed").is_none()), "{refused}");
 

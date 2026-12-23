@@ -122,18 +122,18 @@ fn a_place_or_library_that_cannot_be_read_stays_listed_with_its_reason() {
     assert_eq!(reason("newer-field"), Reason::NewerFormat);
 }
 
-/// A folder can't stand in for SolidCraft's own library, wherever it sits in the list.
+/// A folder can't stand in for FORMA's own library, wherever it sits in the list.
 #[test]
-fn a_library_folder_cannot_take_solidcrafts_own_ids() {
+fn a_library_folder_cannot_take_formas_own_ids() {
     let dir = tempfile::tempdir().unwrap();
-    for (folder, id) in [("builtin", BUILT_IN_ID), ("other", "solidcraft.metals")] {
+    for (folder, id) in [("builtin", BUILT_IN_ID), ("other", "forma.metals")] {
         shop(&dir.path().join(folder), id);
         let why = unavailable(library_at(&dir.path().join(folder)).status());
-        assert!(matches!(&why, Reason::Invalid(why) if why.contains("solidcraft.")), "{id}: {why:?}");
+        assert!(matches!(&why, Reason::Invalid(why) if why.contains("forma.")), "{id}: {why:?}");
     }
     let set = Set::new(vec![scan(&Place::Library(path(&dir.path().join("builtin")))), scan(&Place::BuiltIn)]);
-    assert_eq!(set.get("solidcraft.builtin/s275"), None);
-    assert!(set.get("solidcraft.builtin/material-steel").is_some());
+    assert_eq!(set.get("forma.builtin/s275"), None);
+    assert!(set.get("forma.builtin/material-steel").is_some());
 }
 
 #[test]
@@ -166,19 +166,18 @@ fn a_bad_entry_stays_listed_as_refused_and_the_rest_of_the_library_reads() {
     assert_eq!(set.entries().filter(|(_, l)| l.entry().is_ok()).count(), 3);
 }
 
-/// A field a newer SolidCraft added deep inside an entry (here in a material card, whose reader
+/// A field a newer FORMA added deep inside an entry (here in a material card, whose reader
 /// puts its own words before serde's) still reads as newer, not as damage.
 #[test]
 fn an_unknown_field_inside_a_material_card_reads_as_newer() {
     let dir = tempfile::tempdir().unwrap();
     shop(dir.path(), ID);
-    let card = solidcraft_doc::physical_material::ValidatedCard::from_value(
-        &json!({"schema_version":1,"designation":"Original synthetic card","family":"other",
+    let card =
+        forma_doc::physical_material::ValidatedCard::from_value(&json!({"schema_version":1,"designation":"Original synthetic card","family":"other",
         "sources":[{"id":"fixture","title":"Original invented constants","kind":"illustrative"}],
         "properties":[{"source_id":"fixture","data":{"kind":"elasticity","model":{
-            "symmetry":"isotropic","young_modulus_pa":12.25e9,"poisson_ratio":0.25}}}]}),
-    )
-    .unwrap();
+            "symmetry":"isotropic","young_modulus_pa":12.25e9,"poisson_ratio":0.25}}}]}))
+        .unwrap();
     let definition = Definition::Material(LibraryMaterial { name: "Carded".into(), density_g_cm3: 2.0, appearance: None, physical_card: Some(card) });
     let mut entry = serde_json::to_value(Entry::with_id(ID, "carded", definition, Provenance::default()).unwrap()).unwrap();
     let file = dir.path().join("materials/carded.json");
@@ -190,12 +189,12 @@ fn an_unknown_field_inside_a_material_card_reads_as_newer() {
 }
 
 /// An entry's schema 2 card reads. A hardness scale this build doesn't know reads as newer, as a
-/// field a newer SolidCraft added does.
+/// field a newer FORMA added does.
 #[test]
 fn a_version_2_card_reads_and_an_unknown_hardness_scale_reads_as_newer() {
     let dir = tempfile::tempdir().unwrap();
     shop(dir.path(), ID);
-    let card = solidcraft_doc::physical_material::ValidatedCard::from_value(
+    let card = forma_doc::physical_material::ValidatedCard::from_value(
         &json!({"schema_version":2,"designation":"Original synthetic rubber","family":"polymer","similar_to":["Generic EPDM"],
         "sources":[{"id":"fixture","title":"Original invented constants","kind":"illustrative"}],
         "properties":[{"source_id":"fixture","basis":"typical","data":{"kind":"hardness","scale":"shore_a","value":70.0}}]}),
@@ -466,93 +465,93 @@ fn the_built_in_library_has_fixed_ids_and_todays_values() {
             from("crates/doc/embedded/assets/appearances/opaque_finishes.rs"),
             starters,
         ],
-        [14, solidcraft_doc::appearance::LIBRARY.len(), solidcraft_doc::appearance::OPAQUE_FINISHES.len(), 34]
+        [14, forma_doc::appearance::LIBRARY.len(), forma_doc::appearance::OPAQUE_FINISHES.len(), 34]
     );
     // Written out, not read from the starter pack: renaming a preset there must fail here. The pack's usable presets
     // (its refused glass recipes are not entries) follow the 40 entries counted above, and the curated ones follow them.
     assert_eq!(
         ids.get(40..40 + starters).unwrap(),
         [
-            "solidcraft.builtin/starter.wood.oak-honey",
-            "solidcraft.builtin/starter.wood.oak-smoked",
-            "solidcraft.builtin/starter.wood.walnut-dark",
-            "solidcraft.builtin/starter.wood.maple-light",
-            "solidcraft.builtin/starter.wood.cherry-warm",
-            "solidcraft.builtin/starter.wood.ash-pale",
-            "solidcraft.builtin/starter.wood.birch-cream",
-            "solidcraft.builtin/starter.wood.teak-golden",
-            "solidcraft.builtin/starter.metal.carbon-steel-polished",
-            "solidcraft.builtin/starter.metal.stainless-soft-satin",
-            "solidcraft.builtin/starter.metal.aluminum-bead-blast",
-            "solidcraft.builtin/starter.metal.aluminum-silver-polish",
-            "solidcraft.builtin/starter.metal.copper-aged-warm",
-            "solidcraft.builtin/starter.metal.brass-champagne",
-            "solidcraft.builtin/starter.metal.bronze-dark-cast",
-            "solidcraft.builtin/starter.metal.titanium-matte",
-            "solidcraft.builtin/starter.metal.gold-warm",
-            "solidcraft.builtin/starter.metal.silver-cool",
-            "solidcraft.builtin/starter.plastic.abs-charcoal",
-            "solidcraft.builtin/starter.plastic.abs-warm-white",
-            "solidcraft.builtin/starter.plastic.pla-coral",
-            "solidcraft.builtin/starter.plastic.petg-cyan-opaque",
-            "solidcraft.builtin/starter.plastic.nylon-ivory",
-            "solidcraft.builtin/starter.plastic.pc-graphite-opaque",
-            "solidcraft.builtin/starter.plastic.hdpe-natural-opaque",
-            "solidcraft.builtin/starter.plastic.pom-black",
-            "solidcraft.builtin/starter.plastic.tpu-matte-black",
-            "solidcraft.builtin/starter.plastic.peek-amber-opaque",
-            "solidcraft.builtin/starter.solar.mono-blue",
-            "solidcraft.builtin/starter.solar.thin-film-dark",
-            "solidcraft.builtin/starter.regolith.mare-charcoal",
-            "solidcraft.builtin/starter.regolith.highland-pale",
-            "solidcraft.builtin/starter.regolith.dust-neutral",
-            "solidcraft.builtin/starter.regolith.agglutinate-dark",
+            "forma.builtin/starter.wood.oak-honey",
+            "forma.builtin/starter.wood.oak-smoked",
+            "forma.builtin/starter.wood.walnut-dark",
+            "forma.builtin/starter.wood.maple-light",
+            "forma.builtin/starter.wood.cherry-warm",
+            "forma.builtin/starter.wood.ash-pale",
+            "forma.builtin/starter.wood.birch-cream",
+            "forma.builtin/starter.wood.teak-golden",
+            "forma.builtin/starter.metal.carbon-steel-polished",
+            "forma.builtin/starter.metal.stainless-soft-satin",
+            "forma.builtin/starter.metal.aluminum-bead-blast",
+            "forma.builtin/starter.metal.aluminum-silver-polish",
+            "forma.builtin/starter.metal.copper-aged-warm",
+            "forma.builtin/starter.metal.brass-champagne",
+            "forma.builtin/starter.metal.bronze-dark-cast",
+            "forma.builtin/starter.metal.titanium-matte",
+            "forma.builtin/starter.metal.gold-warm",
+            "forma.builtin/starter.metal.silver-cool",
+            "forma.builtin/starter.plastic.abs-charcoal",
+            "forma.builtin/starter.plastic.abs-warm-white",
+            "forma.builtin/starter.plastic.pla-coral",
+            "forma.builtin/starter.plastic.petg-cyan-opaque",
+            "forma.builtin/starter.plastic.nylon-ivory",
+            "forma.builtin/starter.plastic.pc-graphite-opaque",
+            "forma.builtin/starter.plastic.hdpe-natural-opaque",
+            "forma.builtin/starter.plastic.pom-black",
+            "forma.builtin/starter.plastic.tpu-matte-black",
+            "forma.builtin/starter.plastic.peek-amber-opaque",
+            "forma.builtin/starter.solar.mono-blue",
+            "forma.builtin/starter.solar.thin-film-dark",
+            "forma.builtin/starter.regolith.mare-charcoal",
+            "forma.builtin/starter.regolith.highland-pale",
+            "forma.builtin/starter.regolith.dust-neutral",
+            "forma.builtin/starter.regolith.agglutinate-dark",
         ],
         "the starter presets keep their own ids"
     );
     assert_eq!(
         ids.get(..40).unwrap(),
         [
-            "solidcraft.builtin/material-default",
-            "solidcraft.builtin/material-steel",
-            "solidcraft.builtin/material-stainless-steel",
-            "solidcraft.builtin/material-aluminum",
-            "solidcraft.builtin/material-brass",
-            "solidcraft.builtin/material-copper",
-            "solidcraft.builtin/material-titanium",
-            "solidcraft.builtin/material-cast-iron",
-            "solidcraft.builtin/material-abs-plastic",
-            "solidcraft.builtin/material-pla",
-            "solidcraft.builtin/material-nylon",
-            "solidcraft.builtin/material-polycarbonate",
-            "solidcraft.builtin/material-oak",
-            "solidcraft.builtin/material-glass",
-            "solidcraft.builtin/appearance-aluminum-satin",
-            "solidcraft.builtin/appearance-aluminum-anodized-black",
-            "solidcraft.builtin/appearance-aluminum-anodized-blue",
-            "solidcraft.builtin/appearance-steel-satin",
-            "solidcraft.builtin/appearance-stainless-steel-brushed",
-            "solidcraft.builtin/appearance-cast-iron",
-            "solidcraft.builtin/appearance-brass-polished",
-            "solidcraft.builtin/appearance-copper",
-            "solidcraft.builtin/appearance-titanium",
-            "solidcraft.builtin/appearance-abs-white",
-            "solidcraft.builtin/appearance-abs-black",
-            "solidcraft.builtin/appearance-abs-red",
-            "solidcraft.builtin/appearance-abs-blue",
-            "solidcraft.builtin/appearance-abs-yellow",
-            "solidcraft.builtin/appearance-abs-green",
-            "solidcraft.builtin/appearance-rubber-black",
-            "solidcraft.builtin/appearance-glass-clear",
-            "solidcraft.builtin/appearance-glass-smoked",
-            "solidcraft.builtin/appearance-wood-oak",
-            "solidcraft.builtin/appearance-paint-gloss-white",
-            "solidcraft.builtin/appearance-steel-satin-pbr",
-            "solidcraft.builtin/appearance-aluminum-satin-pbr",
-            "solidcraft.builtin/appearance-copper-clean-pbr",
-            "solidcraft.builtin/appearance-abs-molded-pbr",
-            "solidcraft.builtin/appearance-pla-smooth-pbr",
-            "solidcraft.builtin/appearance-wood-oak-uniform-pbr-preview",
+            "forma.builtin/material-default",
+            "forma.builtin/material-steel",
+            "forma.builtin/material-stainless-steel",
+            "forma.builtin/material-aluminum",
+            "forma.builtin/material-brass",
+            "forma.builtin/material-copper",
+            "forma.builtin/material-titanium",
+            "forma.builtin/material-cast-iron",
+            "forma.builtin/material-abs-plastic",
+            "forma.builtin/material-pla",
+            "forma.builtin/material-nylon",
+            "forma.builtin/material-polycarbonate",
+            "forma.builtin/material-oak",
+            "forma.builtin/material-glass",
+            "forma.builtin/appearance-aluminum-satin",
+            "forma.builtin/appearance-aluminum-anodized-black",
+            "forma.builtin/appearance-aluminum-anodized-blue",
+            "forma.builtin/appearance-steel-satin",
+            "forma.builtin/appearance-stainless-steel-brushed",
+            "forma.builtin/appearance-cast-iron",
+            "forma.builtin/appearance-brass-polished",
+            "forma.builtin/appearance-copper",
+            "forma.builtin/appearance-titanium",
+            "forma.builtin/appearance-abs-white",
+            "forma.builtin/appearance-abs-black",
+            "forma.builtin/appearance-abs-red",
+            "forma.builtin/appearance-abs-blue",
+            "forma.builtin/appearance-abs-yellow",
+            "forma.builtin/appearance-abs-green",
+            "forma.builtin/appearance-rubber-black",
+            "forma.builtin/appearance-glass-clear",
+            "forma.builtin/appearance-glass-smoked",
+            "forma.builtin/appearance-wood-oak",
+            "forma.builtin/appearance-paint-gloss-white",
+            "forma.builtin/appearance-steel-satin-pbr",
+            "forma.builtin/appearance-aluminum-satin-pbr",
+            "forma.builtin/appearance-copper-clean-pbr",
+            "forma.builtin/appearance-abs-molded-pbr",
+            "forma.builtin/appearance-pla-smooth-pbr",
+            "forma.builtin/appearance-wood-oak-uniform-pbr-preview",
         ]
     );
     // The glass recipes need real refraction: listed, refused with the reason, never a see-through stand-in.
@@ -726,7 +725,7 @@ fn built_in_library() -> Library {
     scan(&Place::BuiltIn).libraries()[0].clone()
 }
 /// Each curated entry: its id within the library, its material and its card.
-fn curated_cards(library: &Library) -> Vec<(&str, &LibraryMaterial, &solidcraft_doc::physical_material::MaterialCard)> {
+fn curated_cards(library: &Library) -> Vec<(&str, &LibraryMaterial, &forma_doc::physical_material::MaterialCard)> {
     curated_listed(library)
         .into_iter()
         .filter_map(|l| l.entry().ok())
@@ -767,14 +766,14 @@ fn the_old_built_in_materials_keep_their_bytes_and_no_curated_name_takes_one() {
         .collect();
     assert_eq!(old, OLD_REVISIONS);
     let key = |name: &str| name.trim().to_lowercase();
-    let mut names: Vec<String> = solidcraft_doc::MATERIALS.iter().map(|(name, ..)| key(name)).collect();
+    let mut names: Vec<String> = forma_doc::MATERIALS.iter().map(|(name, ..)| key(name)).collect();
     for (id, material, card) in curated_cards(&library) {
         assert_eq!(material.name, card.designation, "{id}: the name is the card's designation");
         assert!(!names.contains(&key(&material.name)), "{id}: `{}` is taken", material.name);
         names.push(key(&material.name));
     }
     let similar = |old: &str| curated_cards(&library).iter().filter(|(.., card)| card.similar_to.iter().any(|s| s == old)).count();
-    for (old, ..) in solidcraft_doc::MATERIALS.iter().filter(|(name, ..)| *name != solidcraft_doc::DEFAULT_MATERIAL) {
+    for (old, ..) in forma_doc::MATERIALS.iter().filter(|(name, ..)| *name != forma_doc::DEFAULT_MATERIAL) {
         let wanted = usize::from(!NO_GRADE_YET.contains(old));
         assert_eq!(similar(old), wanted, "{wanted} grade names `{old}` in similar_to");
     }
@@ -786,27 +785,27 @@ const NO_GRADE_YET: &[&str] = &[];
 /// entry's provenance too, so these follow the table's path (`crates/doc/embedded/...` since main's
 /// asset move); the values in them are unchanged.
 const OLD_REVISIONS: &[(&str, &str)] = &[
-    ("solidcraft.builtin/material-default", "ebfbe86dae32d0761c399d76ac653d156485050683126dbe5854f4e3aae38c8d"),
-    ("solidcraft.builtin/material-steel", "e4a342975e5bafb4342a9901dd3bf48e39b350f4e8d3b4c4ed42b30fedc52d83"),
-    ("solidcraft.builtin/material-stainless-steel", "8b8e2a4322a296e8e3b4c808f23c57e1667eaa0407aa175f6b06d3e87c1314f8"),
-    ("solidcraft.builtin/material-aluminum", "b4b5ba53718115da3853cbf3a5464d5be5a89b7b732ad56efeb38011710c98b7"),
-    ("solidcraft.builtin/material-brass", "57f74da954a75a4dbc0650b9eeac0ca6e0f7830a048a41d55b3f574eed746b58"),
-    ("solidcraft.builtin/material-copper", "4f03603879dd8ae67af7c0fb9fbe759f43111c4f58efe499d7e80ca97dae7357"),
-    ("solidcraft.builtin/material-titanium", "5ff25f10dc00146b9bcc09bfe46065d7570105d0481171cdff80c0af6e6bd7a6"),
-    ("solidcraft.builtin/material-cast-iron", "06cb885c5228ac9c1b07ef0e2b2e22614c498594f79533550d84cfe40253b700"),
-    ("solidcraft.builtin/material-abs-plastic", "0d55b200b4fe150909f83d3c4a2645799c0bf285c696d8fac6a4697aa028ed47"),
-    ("solidcraft.builtin/material-pla", "c8e2d18abf9e87be44c7d9b5dc24a70e55399a5b9c10b3fea269797e83d83110"),
-    ("solidcraft.builtin/material-nylon", "a586d90cb33e9f97351f09ef0d07223f3d6b3ef9bc6126af64ca8b5a0b4a0ccf"),
-    ("solidcraft.builtin/material-polycarbonate", "62033e9ffba5ce446fa522e76550a33dd8c57478f59ab3dfa01662c24036ff7f"),
-    ("solidcraft.builtin/material-oak", "1ee586db279fcda58ef538bc2109df57a56f4c48bfa17b3e520a3237b48cee82"),
-    ("solidcraft.builtin/material-glass", "6ac1cbcc10b52f86048bc56d3baf7f0397554c66a43a8cdc12a00fb56d0689a6"),
+    ("forma.builtin/material-default", "ebfbe86dae32d0761c399d76ac653d156485050683126dbe5854f4e3aae38c8d"),
+    ("forma.builtin/material-steel", "e4a342975e5bafb4342a9901dd3bf48e39b350f4e8d3b4c4ed42b30fedc52d83"),
+    ("forma.builtin/material-stainless-steel", "8b8e2a4322a296e8e3b4c808f23c57e1667eaa0407aa175f6b06d3e87c1314f8"),
+    ("forma.builtin/material-aluminum", "b4b5ba53718115da3853cbf3a5464d5be5a89b7b732ad56efeb38011710c98b7"),
+    ("forma.builtin/material-brass", "57f74da954a75a4dbc0650b9eeac0ca6e0f7830a048a41d55b3f574eed746b58"),
+    ("forma.builtin/material-copper", "4f03603879dd8ae67af7c0fb9fbe759f43111c4f58efe499d7e80ca97dae7357"),
+    ("forma.builtin/material-titanium", "5ff25f10dc00146b9bcc09bfe46065d7570105d0481171cdff80c0af6e6bd7a6"),
+    ("forma.builtin/material-cast-iron", "06cb885c5228ac9c1b07ef0e2b2e22614c498594f79533550d84cfe40253b700"),
+    ("forma.builtin/material-abs-plastic", "0d55b200b4fe150909f83d3c4a2645799c0bf285c696d8fac6a4697aa028ed47"),
+    ("forma.builtin/material-pla", "c8e2d18abf9e87be44c7d9b5dc24a70e55399a5b9c10b3fea269797e83d83110"),
+    ("forma.builtin/material-nylon", "a586d90cb33e9f97351f09ef0d07223f3d6b3ef9bc6126af64ca8b5a0b4a0ccf"),
+    ("forma.builtin/material-polycarbonate", "62033e9ffba5ce446fa522e76550a33dd8c57478f59ab3dfa01662c24036ff7f"),
+    ("forma.builtin/material-oak", "1ee586db279fcda58ef538bc2109df57a56f4c48bfa17b3e520a3237b48cee82"),
+    ("forma.builtin/material-glass", "6ac1cbcc10b52f86048bc56d3baf7f0397554c66a43a8cdc12a00fb56d0689a6"),
 ];
 
 /// Every curated value says what it promises, where it holds and where it was read, and the entry
 /// takes its density and look from one place each.
 #[test]
 fn every_curated_card_is_complete_and_cites_a_usable_public_source() {
-    use solidcraft_doc::physical_material::{PropertyData, SourceKind};
+    use forma_doc::physical_material::{PropertyData, SourceKind};
     let library = built_in_library();
     for (id, material, card) in curated_cards(&library) {
         let validation = card.validate().unwrap_or_else(|e| panic!("{id}: {e}"));
@@ -857,7 +856,7 @@ fn every_curated_card_is_complete_and_cites_a_usable_public_source() {
 /// strengths and moduli by direction, from a sheet whose title names its version.
 #[test]
 fn rubbers_have_no_stiffness_and_printed_values_have_a_direction() {
-    use solidcraft_doc::physical_material::{HardnessScale, PropertyData};
+    use forma_doc::physical_material::{HardnessScale, PropertyData};
     let library = built_in_library();
     let cards = curated_cards(&library);
     for rubber in RUBBERS {
@@ -899,7 +898,7 @@ fn rubbers_have_no_stiffness_and_printed_values_have_a_direction() {
 /// and an Rp0.2 is a yield strength, not a fastener's proof stress.
 #[test]
 fn a_value_measured_one_way_names_its_direction_and_rp02_is_a_yield_strength() {
-    use solidcraft_doc::physical_material::PropertyData;
+    use forma_doc::physical_material::PropertyData;
     let library = built_in_library();
     let cards = curated_cards(&library);
     assert!(!cards.is_empty());
@@ -923,7 +922,7 @@ fn a_value_measured_one_way_names_its_direction_and_rp02_is_a_yield_strength() {
 /// Values a page prints in US units are converted exactly: each converts back to the printed number.
 #[test]
 fn values_printed_in_us_units_convert_back_to_the_printed_number() {
-    use solidcraft_doc::physical_material::PropertyData;
+    use forma_doc::physical_material::PropertyData;
     /// kg/m³ per lb/in³ and per lb/ft³, W/(m·K) per international table BTU/(h·ft·°F), and per K per µin/(in·°F).
     const LB_IN3: f64 = 0.453_592_37 / (0.0254 * 0.0254 * 0.0254);
     const LB_FT3: f64 = 0.453_592_37 / (0.3048 * 0.3048 * 0.3048);
@@ -964,7 +963,7 @@ fn values_printed_in_us_units_convert_back_to_the_printed_number() {
 /// value is at most its ultimate, and the values the handbook prints are pinned at a few places.
 #[test]
 fn the_mil_hdbk_5j_cards_keep_the_handbooks_rules() {
-    use solidcraft_doc::physical_material::{Basis, Elasticity, ProductForm, PropertyData};
+    use forma_doc::physical_material::{Basis, Elasticity, ProductForm, PropertyData};
     /// Pa per ksi and kg/m³ per lb/in³, both exact by definition.
     const KSI: f64 = 1000.0 * 0.453_592_37 * 9.806_65 / (0.0254 * 0.0254);
     const LB_IN3: f64 = 0.453_592_37 / (0.0254 * 0.0254 * 0.0254);
@@ -973,7 +972,7 @@ fn the_mil_hdbk_5j_cards_keep_the_handbooks_rules() {
     let cards: Vec<_> = curated_cards(&library).into_iter().filter(|(id, ..)| id.starts_with("material-mil-hdbk-5j-")).collect();
     assert_eq!(cards.len(), 5);
     // (kind, direction, edge distance, basis) -> value in ksi
-    let ksi = |card: &solidcraft_doc::physical_material::MaterialCard, kind: &str, label: &str| -> Option<f64> {
+    let ksi = |card: &forma_doc::physical_material::MaterialCard, kind: &str, label: &str| -> Option<f64> {
         card.properties.iter().find(|p| p.data.kind() == kind && p.label() == label).and_then(|p| match p.data {
             PropertyData::TensileStrength { pa }
             | PropertyData::YieldStrength { pa }
@@ -1198,7 +1197,7 @@ fn hostile_place_lists_and_library_files_are_refused_with_a_reason() {
             assert!(found.libraries().is_empty(), "{place:?}");
         }
     }
-    // Never read from wherever SolidCraft started: an empty or relative folder is refused by its text.
+    // Never read from wherever FORMA started: an empty or relative folder is refused by its text.
     for folder in ["", "relative/lib"] {
         let why = Reason::Unreadable("a library place needs an absolute path".into());
         assert_eq!(unavailable(scan(&Place::Library(folder.into())).status()), why, "{folder:?}");
@@ -1264,7 +1263,7 @@ fn hostile_place_lists_and_library_files_are_refused_with_a_reason() {
         let entry_file = !file.ends_with(MANIFEST_SUFFIX);
         let file = fuzz.join(file);
         let good = std::fs::read(&file).unwrap();
-        solidcraft_testkit::survives(&path(&file), &solidcraft_testkit::mutations(&good, true, seed), 2 * LIMITS.entries_per_kind, |bytes| {
+        forma_testkit::survives(&path(&file), &forma_testkit::mutations(&good, true, seed), 2 * LIMITS.entries_per_kind, |bytes| {
             put(&file, bytes);
             let found = scan(&Place::Library(path(&fuzz)));
             let Some(library) = found.libraries().first() else {
@@ -1377,7 +1376,7 @@ fn a_new_library_is_made_in_its_own_folder_and_read_back_at_once() {
 fn a_write_outside_the_callers_folders_names_its_folder_once() {
     // The temporary folder spelled with long names: a caller's folder list refuses Windows short
     // (8.3) names, which `std::env::temp_dir` can give.
-    let dir = tempfile::Builder::new().prefix("solidcraft-library-scope-").tempdir_in(crate::vfs::temp_dir()).unwrap();
+    let dir = tempfile::Builder::new().prefix("forma-library-scope-").tempdir_in(crate::vfs::temp_dir()).unwrap();
     let place = dir.path().join("libraries");
     std::fs::create_dir_all(&place).unwrap();
     let libraries = libraries_of(vec![row(Place::Folder(path(&place)))]);
@@ -1538,7 +1537,7 @@ fn a_write_takes_its_id_and_size_from_the_library_on_disk_now() {
 }
 
 /// A refused file still names its id: a new entry takes another one. Two files a sync tool left
-/// with one id are both refused; a third would be refused with them. A file a newer SolidCraft
+/// with one id are both refused; a third would be refused with them. A file a newer FORMA
 /// made reads there as the entry it names, so a second entry with that id would lose both.
 #[test]
 fn a_new_entry_leaves_the_ids_of_refused_files_alone() {
@@ -1616,7 +1615,7 @@ fn library_writes_refuse_a_linked_folder_as_the_scan_does() {
     assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0, "nothing made where the links point");
 }
 
-/// A new file's name works on every system SolidCraft runs on, hides no format character, and is
+/// A new file's name works on every system FORMA runs on, hides no format character, and is
 /// never one the folder has, whatever the case.
 #[test]
 fn a_new_files_name_is_safe_on_every_system_and_never_one_already_there() {

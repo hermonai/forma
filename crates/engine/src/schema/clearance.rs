@@ -300,11 +300,11 @@ pub struct SavedContactSide {
 }
 
 impl SavedContactSides {
-    pub fn of(c: &solidcraft_doc::motion::IntendedContact) -> Self {
-        let side = |s: &solidcraft_doc::motion::ContactSide| match s {
-            solidcraft_doc::motion::ContactSide::Body(n) => SavedContactSide { body: Some(n.clone()), occurrence: None, gone_body: None },
-            solidcraft_doc::motion::ContactSide::Occurrence(id) => SavedContactSide { body: None, occurrence: Some(*id), gone_body: None },
-            solidcraft_doc::motion::ContactSide::GoneBody(n) => SavedContactSide { body: None, occurrence: None, gone_body: Some(n.clone()) },
+    pub fn of(c: &forma_doc::motion::IntendedContact) -> Self {
+        let side = |s: &forma_doc::motion::ContactSide| match s {
+            forma_doc::motion::ContactSide::Body(n) => SavedContactSide { body: Some(n.clone()), occurrence: None, gone_body: None },
+            forma_doc::motion::ContactSide::Occurrence(id) => SavedContactSide { body: None, occurrence: Some(*id), gone_body: None },
+            forma_doc::motion::ContactSide::GoneBody(n) => SavedContactSide { body: None, occurrence: None, gone_body: Some(n.clone()) },
         };
         SavedContactSides { a: side(&c.a), b: side(&c.b) }
     }

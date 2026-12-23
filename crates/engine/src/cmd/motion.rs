@@ -1,19 +1,19 @@
 //! Contact Sets, Motion Study and Exploded views.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use forma_geom::prelude::*;
 #[cfg(any(test, feature = "test-support"))]
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use cad_values::Vec3;
+use forma_doc::joints::{self, JointKind};
+use forma_doc::motion::{ContactSet, ExplodedView, MotionStudy, StudyKey};
+use forma_doc::{Mat, ModelState};
+use forma_geom::Aabb3;
+use forma_kernel::api::body_values::Penetration;
+use forma_kernel::{Body, KernelError};
 use serde_json::{Value, json};
-use solidcraft_doc::joints::{self, JointKind};
-use solidcraft_doc::motion::{ContactSet, ExplodedView, MotionStudy, StudyKey};
-use solidcraft_doc::{Mat, ModelState};
-use solidcraft_geom::Aabb3;
-use solidcraft_kernel::api::body_values::Penetration;
-use solidcraft_kernel::{Body, KernelError};
 
 use super::CommandSpec;
 use super::joints::{
@@ -372,7 +372,7 @@ fn placed(s: &Session) -> Vec<(Vec<u64>, Body)> {
         .into_iter()
         .filter_map(|(path, _, placement)| {
             let (body, frame) = placement.ok()?;
-            Some((path, solidcraft_kernel::transform_matrix(body, frame).ok()?))
+            Some((path, forma_kernel::transform_matrix(body, frame).ok()?))
         })
         .collect()
 }
@@ -393,7 +393,7 @@ fn placed_named<'a>(s: &Session, st: &'a ModelState) -> Vec<(Vec<u64>, String, s
             // Moving a body into another component preserves its world placement using an
             // offset from its authoring frame. Contact and explode centres must use that
             // same offset as display and physical properties.
-            let mut frame = s.doc.model_body_offset(b).map(|offset| solidcraft_doc::mat_mul(&m, offset)).unwrap_or(m);
+            let mut frame = s.doc.model_body_offset(b).map(|offset| forma_doc::mat_mul(&m, offset)).unwrap_or(m);
             let finite = frame.iter().flatten().all(|value| value.is_finite());
             // A placement's last row is `0, 0, 0, 1` within 1e-9 (`is_placement`); the kernel's
             // depth query takes only the exact row.
@@ -525,8 +525,8 @@ fn collide_set(
     depth_work_left: &mut usize,
     intersections_left: &mut usize,
 ) -> Result<(Vec<(u64, u64, f64)>, Vec<(usize, NotChecked)>)> {
-    let stop = solidcraft_kernel::stop_token();
-    let cancelled = || solidcraft_doc::progress::cancelled() || stop.as_ref().is_some_and(|token| token.is_cancelled());
+    let stop = forma_kernel::stop_token();
+    let cancelled = || forma_doc::progress::cancelled() || stop.as_ref().is_some_and(|token| token.is_cancelled());
     let mut out = Vec::new();
     let mut unchecked = BTreeSet::new();
     for (i, (oa, ba, fa)) in tagged.iter().enumerate() {
@@ -540,7 +540,7 @@ fn collide_set(
             let tol = 1e-4 * ba.size().max(bb.size()).max(1.0);
             #[cfg(test)]
             let before = *depth_work_left;
-            let depth = solidcraft_kernel::penetration_at(ba, fa, bb, fb, tol, depth_work_left);
+            let depth = forma_kernel::penetration_at(ba, fa, bb, fb, tol, depth_work_left);
             if cancelled() {
                 return Err(crate::EngineError::Cancelled("contact.check".into()));
             }
@@ -668,7 +668,7 @@ fn closest(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
 /// Whether joint `id` keeps its value when a study or a drive asks for another: it is suppressed,
 /// so it places nothing, and a value stored now would turn its part when it is unsuppressed
 /// (#9742). A suppressed joint in a motion link still carries its value to the joints it drives.
-fn keeps_value(doc: &solidcraft_doc::Document, id: u64) -> bool {
+fn keeps_value(doc: &forma_doc::Document, id: u64) -> bool {
     doc.assembly.joints.iter().any(|j| j.id == id && j.suppressed) && !doc.assembly.links.iter().any(|l| l.a == id || l.b == id)
 }
 
@@ -1116,7 +1116,7 @@ fn drop_driven_exprs(j: &mut joints::Joint, n: usize, held: &joints::Held) {
 /// drive started from, in place. A position on the layout changes the values of the joints, the
 /// expressions of the values a drive that takes effect drives, and where the occurrences are,
 /// nothing else ([`super::joints::drive_solution_on`]).
-fn put_back(doc: &mut solidcraft_doc::Document, baseline: &solidcraft_doc::Document) {
+fn put_back(doc: &mut forma_doc::Document, baseline: &forma_doc::Document) {
     for (j, from) in doc.assembly.joints.iter_mut().zip(&baseline.assembly.joints) {
         j.values.clone_from(&from.values);
         if j.exprs != from.exprs {
@@ -1175,18 +1175,18 @@ fn stretch(cache: &contact_sweep::ContactGeometry, path: &[&[Mat]], values: &[&[
 /// The design a drive placed its last position in. It is held weakly: while it is remembered, no
 /// other design can take its address, so a design at that address is that design.
 #[derive(Default)]
-struct PlacedIn(std::cell::RefCell<std::sync::Weak<solidcraft_doc::Document>>);
+struct PlacedIn(std::cell::RefCell<std::sync::Weak<forma_doc::Document>>);
 
 impl PlacedIn {
     /// Remembers `doc` as the design the last position was placed in.
-    fn placed(&self, doc: &std::sync::Arc<solidcraft_doc::Document>) {
+    fn placed(&self, doc: &std::sync::Arc<forma_doc::Document>) {
         *self.0.borrow_mut() = std::sync::Arc::downgrade(doc);
     }
 
     /// Whether `doc` is the design the last position was placed in and nothing else holds it, so
     /// it can be put back in place. Forgets that design either way: a design with a weak
     /// reference to it can't be changed in place.
-    fn again(&self, doc: &mut std::sync::Arc<solidcraft_doc::Document>) -> bool {
+    fn again(&self, doc: &mut std::sync::Arc<forma_doc::Document>) -> bool {
         let last = self.0.take();
         let same = std::ptr::eq(last.as_ptr(), std::sync::Arc::as_ptr(doc));
         drop(last);
@@ -1442,7 +1442,7 @@ fn study(s: &mut Session, p: &Value) -> Result<Value> {
             if c.step > total_steps {
                 return Err(bad(cmd, format!("configuration key step {} exceeds study steps ({total_steps})", c.step)));
             }
-            if s.doc.configs.row(solidcraft_doc::config::RowKey::Name(&c.config)).is_none() {
+            if s.doc.configs.row(forma_doc::config::RowKey::Name(&c.config)).is_none() {
                 return Err(bad(cmd, format!("no configuration `{}`", c.config)));
             }
         }
@@ -1478,7 +1478,7 @@ fn study(s: &mut Session, p: &Value) -> Result<Value> {
         for st in check_steps {
             let mut trial = s.doc.as_ref().clone();
             if let Some(cfg) = preview_study.active_config_at(f64::from(st)) {
-                trial.apply_configuration(solidcraft_doc::config::RowKey::Name(cfg)).map_err(|e| bad(cmd, e.to_string()))?;
+                trial.apply_configuration(forma_doc::config::RowKey::Name(cfg)).map_err(|e| bad(cmd, e.to_string()))?;
             }
             let active = preview_study.active_params_at(f64::from(st));
             if !active.is_empty() {
@@ -1486,7 +1486,7 @@ fn study(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
     }
-    if let Some(err) = solidcraft_doc::motion::study_curve_errors_keyed(&s.doc, &preview_study).into_iter().next() {
+    if let Some(err) = forma_doc::motion::study_curve_errors_keyed(&s.doc, &preview_study).into_iter().next() {
         return Err(bad(cmd, err));
     }
     let doc = s.doc_mut();
@@ -1573,11 +1573,10 @@ pub(crate) fn resolve_study(s: &Session, m: &MotionStudy, cmd: &str) -> Result<M
         return Ok(m.clone());
     }
     let params = joints::Params::new(&s.doc);
-    let resolved =
-        if has_exprs { solidcraft_doc::motion::expressed_study(&params, &s.doc, m).map_err(|e| bad(cmd, e.to_string()))? } else { m.clone() };
+    let resolved = if has_exprs { forma_doc::motion::expressed_study(&params, &s.doc, m).map_err(|e| bad(cmd, e.to_string()))? } else { m.clone() };
     if has_curves
         && !m.has_model_keys()
-        && let Some(err) = solidcraft_doc::motion::study_curve_errors(&params, &s.doc, &resolved).into_iter().next()
+        && let Some(err) = forma_doc::motion::study_curve_errors(&params, &s.doc, &resolved).into_iter().next()
     {
         return Err(bad(cmd, err));
     }
@@ -1592,11 +1591,7 @@ pub(crate) fn values_at(s: &Session, m: &MotionStudy, step: f64, cmd: &str) -> R
         let v = match params.as_ref() {
             Some(params) if k.has_curves() => {
                 let joint = s.doc.assembly.joints.iter().find(|j| j.id == k.joint);
-                let kind = if joint.is_some_and(|j| j.kind.is_angle(k.index)) {
-                    solidcraft_doc::expr::Kind::Angle
-                } else {
-                    solidcraft_doc::expr::Kind::Length
-                };
+                let kind = if joint.is_some_and(|j| j.kind.is_angle(k.index)) { forma_doc::expr::Kind::Angle } else { forma_doc::expr::Kind::Length };
                 let jname = joint.map_or("?", |j| j.name.as_str());
                 k.value_at_with(step, params, kind, &m.name, jname).map_err(|e| bad(cmd, e.to_string()))?.or_else(|| k.value_at(step))
             }
@@ -1690,7 +1685,7 @@ fn drive_report(cmd: &str, out: Value) -> Result<DriveReport> {
 pub(crate) fn apply_study_model_step(t: &mut Session, study: &MotionStudy, step: f64, cmd: &str) -> Result<()> {
     let failing_before: BTreeMap<u64, String> = t.model.results.iter().filter_map(|r| Some((r.id, r.error.clone()?))).collect();
     if let Some(cfg) = study.active_config_at(step) {
-        crate::cmd::config::put_row(t, solidcraft_doc::config::RowKey::Name(cfg), cmd, crate::cmd::config::Failures::Refuse)?;
+        crate::cmd::config::put_row(t, forma_doc::config::RowKey::Name(cfg), cmd, crate::cmd::config::Failures::Refuse)?;
     }
     let active_params = study.active_params_at(step);
     if !active_params.is_empty() {
@@ -1713,8 +1708,8 @@ pub(crate) fn apply_study_model_step(t: &mut Session, study: &MotionStudy, step:
 /// Applies step-keyed configuration switches and parameter overrides incrementally on a scratch session,
 /// avoiding unnecessary model rebuilds between keyframes.
 pub(crate) struct StudyModelApplier {
-    base_doc: std::sync::Arc<solidcraft_doc::Document>,
-    base_model: solidcraft_doc::Model,
+    base_doc: std::sync::Arc<forma_doc::Document>,
+    base_model: forma_doc::Model,
     last: (Option<String>, Vec<(String, String)>),
     sample_seen: bool,
 }
@@ -1812,12 +1807,12 @@ fn play(s: &mut Session, p: &Value) -> Result<Value> {
                     }
                 }
                 for feature in &mut base.features {
-                    let solidcraft_doc::FeatureKind::Pattern { occurrences, .. } = &mut feature.kind else { continue };
+                    let forma_doc::FeatureKind::Pattern { occurrences, .. } = &mut feature.kind else { continue };
                     let extra: Vec<u64> = s
                         .doc
                         .feature(feature.id)
                         .and_then(|current| match &current.kind {
-                            solidcraft_doc::FeatureKind::Pattern { occurrences, .. } => Some(occurrences.clone()),
+                            forma_doc::FeatureKind::Pattern { occurrences, .. } => Some(occurrences.clone()),
                             _ => None,
                         })
                         .map(|ids| ids.iter().copied().filter(|id| !occurrences.contains(id)).collect())
@@ -1933,7 +1928,7 @@ fn play_preview(s: &mut Session, raw: &MotionStudy, step: f64, cmd: &str) -> Res
     // Where each occurrence is shown: its move not captured, else the design's placement. A part an
     // exploded view shows apart keeps the view's shift when the joints move it (the solve carries
     // it in the copy's moves), so the frame shows it where an applied step would.
-    let shown_at = |pending: &BTreeMap<u64, Mat>, o: &solidcraft_doc::Occurrence| pending.get(&o.id).copied().unwrap_or(o.transform);
+    let shown_at = |pending: &BTreeMap<u64, Mat>, o: &forma_doc::Occurrence| pending.get(&o.id).copied().unwrap_or(o.transform);
     let design: std::collections::HashMap<u64, Mat> = s.doc.occurrences.iter().map(|o| (o.id, shown_at(&s.pending_moves, o))).collect();
     let moves: BTreeMap<u64, Mat> = sc
         .doc
@@ -2077,7 +2072,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
                     c += &format!(
                         "{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n",
                         Value::from(r.step),
-                        solidcraft_doc::csv::field(&at.occurrence),
+                        forma_doc::csv::field(&at.occurrence),
                         o[0],
                         o[1],
                         o[2],
@@ -2099,8 +2094,8 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
             let samples = StudyExport::Samples { study: m.name, steps: m.steps, samples: rows };
             serde_json::to_value(&samples).and_then(|v| serde_json::to_string_pretty(&v)).unwrap_or_default()
         };
-        solidcraft_io::vfs::check(path).map_err(|e| EngineError::Other(e.to_string()))?;
-        solidcraft_io::write_atomic(std::path::Path::new(path), text.as_bytes(), false).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        forma_io::vfs::check(path).map_err(|e| EngineError::Other(e.to_string()))?;
+        forma_io::write_atomic(std::path::Path::new(path), text.as_bytes(), false).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
         return typed_reply(
             cmd,
             StudyExported { export: StudyExport::Written { path: path.to_string(), samples: count }, unmoved, warnings, param_warnings: Vec::new() },
@@ -2158,7 +2153,7 @@ fn export_positions(s: &Session, samples: usize) -> (Vec<(String, Mat)>, bool) {
 
 /// Most samples of a motion trace: each is a solve, and a kept trace keeps every one as a fit
 /// point of its spline.
-const MAX_TRACE: usize = solidcraft_sketch::MAX_FIT_POINTS;
+const MAX_TRACE: usize = forma_sketch::MAX_FIT_POINTS;
 
 /// The joint values a trace drives to at sample `k` of `n`, applying any study config or
 /// parameter keyframes along the scratch session.
@@ -2185,15 +2180,15 @@ fn traced_point(s: &Session, p: &Value, cmd: &str) -> Result<(Vec<u64>, Vec3)> {
     let at = p.get("point").and_then(vec3).filter(|v| v.len() < 1e7).ok_or_else(|| bad(cmd, "`point` must be [x, y, z], a world point"))?;
     let mut t = s.scratch();
     t.clear_pending_moves();
-    let local = solidcraft_doc::mat_inverse(&path_world(&t, &path, cmd)?)
-        .map(|m| solidcraft_doc::apply_point(&m, at))
+    let local = forma_doc::mat_inverse(&path_world(&t, &path, cmd)?)
+        .map(|m| forma_doc::apply_point(&m, at))
         .ok_or_else(|| bad(cmd, "the occurrence's placement is not invertible"))?;
     Ok((path, local))
 }
 
 /// The world placement of an occurrence path (empty: the root).
 fn path_world(t: &Session, path: &[u64], cmd: &str) -> Result<Mat> {
-    if path.is_empty() { Ok(solidcraft_doc::IDENTITY) } else { t.occurrence_placement(path).map(|o| o.world).map_err(|e| bad(cmd, e.to_string())) }
+    if path.is_empty() { Ok(forma_doc::IDENTITY) } else { t.occurrence_placement(path).map(|o| o.world).map_err(|e| bad(cmd, e.to_string())) }
 }
 
 /// Where a point of an occurrence goes as a study plays or a joint is driven: its world
@@ -2223,7 +2218,7 @@ fn sample_trace(s: &Session, p: &Value, cmd: &str) -> Result<(Vec<Vec3>, TraceRu
         if k == 0 {
             unmoved = unmoved_joints(&t, &sol, &given);
         }
-        points.push(solidcraft_doc::apply_point(&world(&t)?, local));
+        points.push(forma_doc::apply_point(&world(&t)?, local));
         if r["stopped_by_loop"].is_object() || r["stopped_by_contact"].is_object() {
             stop = (Some(k), r["stopped_by_loop"].clone(), r["stopped_by_contact"].clone());
             break;
@@ -2359,7 +2354,7 @@ fn keep_sampled_trace(
     cmd: &str,
     points: Vec<Vec3>,
     run: TraceRun,
-    source: Option<solidcraft_doc::motion::MotionTrace>,
+    source: Option<forma_doc::motion::MotionTrace>,
 ) -> Result<Value> {
     let name = match str_(p, "name").map(str::trim).filter(|n| !n.is_empty()) {
         Some(n) => n.to_string(),
@@ -2403,14 +2398,14 @@ fn list_studies(s: &mut Session, _p: &Value) -> Result<Value> {
 /// so a listed study can be fed back to `motion.study` unchanged.
 fn study_info(s: &Session, m: &MotionStudy) -> MotionStudyInfo {
     let params = joints::Params::new(&s.doc);
-    let mut errors = solidcraft_doc::motion::study_curve_errors_keyed(&s.doc, m);
+    let mut errors = forma_doc::motion::study_curve_errors_keyed(&s.doc, m);
     let keys = m
         .keys
         .iter()
         .map(|k| {
             let joint = s.doc.assembly.joints.iter().find(|j| j.id == k.joint);
             let angle = joint.is_some_and(|j| j.kind.is_angle(k.index));
-            let (pts, key_errors) = solidcraft_doc::motion::expressed_key_points_lenient(&params, &m.name, k, joint);
+            let (pts, key_errors) = forma_doc::motion::expressed_key_points_lenient(&params, &m.name, k, joint);
             errors.extend(key_errors);
             let expressions = if k.has_exprs() { (0..pts.len()).map(|i| k.expr(i).map(str::to_string)).collect() } else { Vec::new() };
             let segs = pts.len().saturating_sub(1);
@@ -2429,7 +2424,7 @@ fn study_info(s: &Session, m: &MotionStudy) -> MotionStudyInfo {
         })
         .collect();
     for c in &m.configs {
-        if s.doc.configs.row(solidcraft_doc::config::RowKey::Name(&c.config)).is_none() {
+        if s.doc.configs.row(forma_doc::config::RowKey::Name(&c.config)).is_none() {
             errors.push(format!("motion study {}: missing configuration `{}`", m.name, c.config));
         }
     }
@@ -2437,8 +2432,8 @@ fn study_info(s: &Session, m: &MotionStudy) -> MotionStudyInfo {
     for st in check_steps {
         let mut trial = s.doc.as_ref().clone();
         if let Some(cfg) = m.active_config_at(f64::from(st))
-            && trial.configs.row(solidcraft_doc::config::RowKey::Name(cfg)).is_some()
-            && let Err(err) = trial.apply_configuration(solidcraft_doc::config::RowKey::Name(cfg))
+            && trial.configs.row(forma_doc::config::RowKey::Name(cfg)).is_some()
+            && let Err(err) = trial.apply_configuration(forma_doc::config::RowKey::Name(cfg))
         {
             errors.push(format!("motion study {}: step {st}: {err}", m.name));
             continue;
@@ -2539,7 +2534,7 @@ impl AutomaticExplode {
         let scale = explode_scale(Some(scale))?;
         let scaled = self.moves.iter().map(|(o, m, t)| (*o, *m, *t * scale)).filter(|(_, _, t)| t.len() < MAX_EXPLODE_TRANSLATION);
         let moves = placements_at(scaled, 1.0);
-        if !moves.values().all(solidcraft_doc::is_placement) {
+        if !moves.values().all(forma_doc::is_placement) {
             return Err(bad("explode.show", "exploded view moves an occurrence out of range"));
         }
         Ok(moves)
@@ -2608,7 +2603,7 @@ fn explode_show(s: &mut Session, p: &Value) -> Result<Value> {
     let i = view_index(s, p, cmd)?;
     let v = s.doc.assembly.exploded.get(i).cloned().ok_or_else(|| bad(cmd, "view"))?;
     let moves = exploded_at(&explode_moves(s, &v), 1.0);
-    if !moves.values().all(solidcraft_doc::is_placement) {
+    if !moves.values().all(forma_doc::is_placement) {
         return Err(bad(cmd, format!("exploded view `{}` moves an occurrence out of range", v.name)));
     }
     // A move not captured yet stays beside the view. The view can't be shown over one: its
@@ -2641,13 +2636,13 @@ pub(crate) fn shows_exploded_view(s: &Session) -> bool {
 }
 
 /// The exploded view the pending moves show ([`shows_exploded_view`]).
-fn pending_exploded_view(s: &Session) -> Option<&solidcraft_doc::motion::ExplodedView> {
+fn pending_exploded_view(s: &Session) -> Option<&forma_doc::motion::ExplodedView> {
     s.doc.assembly.exploded.iter().find(|v| exploded_at(&explode_moves(s, v), 1.0) == s.pending_moves)
 }
 
 /// The exploded view that places occurrence `id` where it is shown, to name it: the one shown
 /// whole, else one whose placement of `id` is the pending one (another occurrence moved since).
-pub(crate) fn exploded_view_placing(s: &Session, id: u64) -> Option<&solidcraft_doc::motion::ExplodedView> {
+pub(crate) fn exploded_view_placing(s: &Session, id: u64) -> Option<&forma_doc::motion::ExplodedView> {
     let pending = s.pending_moves.get(&id)?;
     pending_exploded_view(s).or_else(|| s.doc.assembly.exploded.iter().find(|v| exploded_at(&explode_moves(s, v), 1.0).get(&id) == Some(pending)))
 }
@@ -2661,7 +2656,7 @@ pub(crate) fn exploded_view_placing(s: &Session, id: u64) -> Option<&solidcraft_
 /// component, so each translation is turned into the parent's frame: a part inside a turned
 /// component moves the way the view gives, not along the component's axes (#13939). A component
 /// placed more than once shares its parts' placements, so there a part moves the way given in
-/// the component's first placement ([`solidcraft_doc::joints::occurrence_world`]).
+/// the component's first placement ([`forma_doc::joints::occurrence_world`]).
 pub(crate) fn explode_moves(s: &Session, v: &ExplodedView) -> Vec<(u64, Mat, Vec3)> {
     explode_moves_with_limit(s, v, MAX_EXPLODE_TRANSLATION)
 }
@@ -2682,8 +2677,8 @@ fn explode_moves_with_limit(s: &Session, v: &ExplodedView, limit: f64) -> Vec<(u
             let Some(frame) = (parent != 0).then(|| s.doc.occurrence_of(parent)).flatten() else {
                 return Some((*o, transform, *t));
             };
-            let to_parent = solidcraft_doc::mat_inverse(&solidcraft_doc::joints::occurrence_world(&s.doc, frame.id))?;
-            Some((*o, transform, solidcraft_doc::apply_vector(&to_parent, *t)))
+            let to_parent = forma_doc::mat_inverse(&forma_doc::joints::occurrence_world(&s.doc, frame.id))?;
+            Some((*o, transform, forma_doc::apply_vector(&to_parent, *t)))
         })
         .collect()
 }
@@ -2737,7 +2732,7 @@ fn explode_delete(s: &mut Session, p: &Value) -> Result<Value> {
 /// World position of a point of an occurrence (tests).
 #[cfg(test)]
 pub fn world_point(s: &Session, occurrence: u64, p: Vec3) -> Vec3 {
-    solidcraft_doc::apply_point(&joints::occurrence_world(&s.doc, occurrence), p)
+    forma_doc::apply_point(&joints::occurrence_world(&s.doc, occurrence), p)
 }
 
 #[cfg(test)]

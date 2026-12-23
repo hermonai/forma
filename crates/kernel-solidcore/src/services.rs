@@ -11,7 +11,7 @@
 //! - `Error`, `face_pair`, `mid_joint` and `mid_sheet`: the midsurface feature's helpers, until a
 //!   Midsurface family takes them.
 //!
-//! They read records and data; none makes a body, so none is routed (§2). The rest of SolidCraft
+//! They read records and data; none makes a body, so none is routed (§2). The rest of FORMA
 //! takes them from here, never from solidcore's crates directly: this crate is solidcore's adapter,
 //! and `cargo xtask layers` keeps the other crates off solidcore. Grouped as `solidcore-ops` groups
 //! them, under the same module names, so a call keeps its path below `services`.
@@ -31,25 +31,28 @@ pub use solidcore_ops::mid_sheet;
 pub use solidcore_ops::morph;
 pub use solidcore_record::step::p21;
 
+/// The record's geometry evaluated: curve and surface evaluation, exact NURBS forms, normal sections.
+pub use forma_kernel_services::brep;
+pub use forma_kernel_services::form_cage;
+pub use forma_kernel_services::form_clearance;
+pub use forma_kernel_services::form_curves;
+pub use forma_kernel_services::form_fill;
+pub use forma_kernel_services::form_match;
+pub use forma_kernel_services::form_subdivision;
+pub use forma_kernel_services::forms_view_queries;
+pub use forma_kernel_services::ordered_solve;
 pub use solidcore_ops::ray_spline;
 pub use solidcore_ops::ray_tensor;
 /// Bounded ray proofs against a record's faces (forms picking).
 pub use solidcore_tess::ray;
-/// The record's geometry evaluated: curve and surface evaluation, exact NURBS forms, normal sections.
-pub use solidcraft_kernel_services::brep;
-pub use solidcraft_kernel_services::form_cage;
-pub use solidcraft_kernel_services::form_clearance;
-pub use solidcraft_kernel_services::form_curves;
-pub use solidcraft_kernel_services::form_fill;
-pub use solidcraft_kernel_services::form_match;
-pub use solidcraft_kernel_services::form_subdivision;
-pub use solidcraft_kernel_services::forms_view_queries;
-pub use solidcraft_kernel_services::ordered_solve;
 
 pub use crate::placement::Rigid;
 
 /// The display plan and meshes (`solidcore-tess`).
 pub mod tess {
+    /// The plan evaluator's glue: a plan's mesh ([`EvaluateMesh`]) and the evaluator's partials
+    /// (the kernel services' `plan_glue`).
+    pub use forma_kernel_services::plan_glue::{EvaluateMesh, partials};
     pub use solidcore_tess::EvalCurve;
     pub use solidcore_tess::EvalSurface;
     pub use solidcore_tess::FacePlan;
@@ -60,7 +63,4 @@ pub mod tess {
     pub use solidcore_tess::mesh;
     pub use solidcore_tess::plan;
     pub use solidcore_tess::simplify;
-    /// The plan evaluator's glue: a plan's mesh ([`EvaluateMesh`]) and the evaluator's partials
-    /// (the kernel services' `plan_glue`).
-    pub use solidcraft_kernel_services::plan_glue::{EvaluateMesh, partials};
 }

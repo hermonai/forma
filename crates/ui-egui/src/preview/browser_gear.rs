@@ -13,11 +13,11 @@ struct Input<D> {
     document: D,
     commands: Vec<(String, Value)>,
     colors: Colors,
-    validation: solidcraft_engine::kernel::Validation,
+    validation: forma_engine::kernel::Validation,
     active_component: u64,
     active_occurrence_path: Option<Vec<u64>>,
-    pending_moves: std::collections::BTreeMap<u64, solidcraft_engine::doc::Mat>,
-    visibility: solidcraft_engine::Visibility,
+    pending_moves: std::collections::BTreeMap<u64, forma_engine::doc::Mat>,
+    visibility: forma_engine::Visibility,
     param_check: String,
 }
 
@@ -100,7 +100,7 @@ impl BrowserGearPreview {
         if bytes.len() > Self::MAX_REQUEST {
             return Err(TOO_LARGE.into());
         }
-        let input: Input<solidcraft_engine::doc::Document> = serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
+        let input: Input<forma_engine::doc::Document> = serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
         if input.commands.len() != 1 || !input.commands.iter().all(|(command, _)| matches!(command.as_str(), "gear.insert" | "gear.edit")) {
             return Err("expected one gear preview command".into());
         }
@@ -109,7 +109,7 @@ impl BrowserGearPreview {
         session.active_occurrence_path = input.active_occurrence_path;
         session.pending_moves = input.pending_moves;
         session.visibility = input.visibility;
-        session.param_check = solidcraft_engine::schema::ParamCheck::parse(&input.param_check).ok_or("invalid gear preview parameter mode")?;
+        session.param_check = forma_engine::schema::ParamCheck::parse(&input.param_check).ok_or("invalid gear preview parameter mode")?;
         let built = super::compute(&session, &input.commands, input.colors)?;
         let scene = built.scene;
         Ok(Self {
@@ -201,7 +201,7 @@ impl State {
 #[cfg(target_arch = "wasm32")]
 fn localized_error(error: String) -> String {
     match error.as_str() {
-        TOO_LARGE | UNAVAILABLE => solidcraft_ui_text::tr_by_id(&error).to_owned(),
+        TOO_LARGE | UNAVAILABLE => forma_ui_text::tr_by_id(&error).to_owned(),
         _ => error,
     }
 }
@@ -291,7 +291,7 @@ mod tests {
 
     #[test]
     fn browser_edit_preview_keeps_the_component_and_uncaptured_move() {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = forma_engine_app::session();
         let made = session.execute("gear.insert", &serde_json::json!({"module": 2, "teeth": 20, "face_width": 8})).unwrap();
         let component = made["component"].as_u64().unwrap();
         let occurrence = made["occurrence"].as_u64().unwrap();

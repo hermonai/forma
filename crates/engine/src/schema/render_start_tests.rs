@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use forma_derive::json;
+use forma_render::job::{Admission, CancelToken, CpuHost, ImageHost, ImageRequest, ImageTask, ImageWork, JobId, JobOptions};
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_render::job::{Admission, CancelToken, CpuHost, ImageHost, ImageRequest, ImageTask, ImageWork, JobId, JobOptions};
 
 use super::{GPU_ONLY, RUNTIME_ONLY, RenderChecked, RenderRequest, RenderStarted};
 use crate::Session;
@@ -303,29 +303,24 @@ fn the_check_takes_what_the_schema_allows() {
 struct NumericalGpu;
 
 #[cfg(not(target_arch = "wasm32"))]
-impl solidcraft_render::job::ImageExecutor for NumericalGpu {
-    fn descriptor(&self) -> solidcraft_render::job::Result<solidcraft_render::ExecutorDescriptor> {
+impl forma_render::job::ImageExecutor for NumericalGpu {
+    fn descriptor(&self) -> forma_render::job::Result<forma_render::ExecutorDescriptor> {
         let mut descriptor = CpuHost::cooperative().descriptor()?;
-        descriptor.id = solidcraft_render::ExecutorId::new("gpu-path").unwrap_or_else(|e| panic!("{e}"));
-        descriptor.profiles[0].features.extend([solidcraft_render::RenderFeature::Progressive, solidcraft_render::RenderFeature::Hdri]);
+        descriptor.id = forma_render::ExecutorId::new("gpu-path").unwrap_or_else(|e| panic!("{e}"));
+        descriptor.profiles[0].features.extend([forma_render::RenderFeature::Progressive, forma_render::RenderFeature::Hdri]);
         Ok(descriptor)
     }
-    fn admit(
-        &self,
-        scene: &solidcraft_render::ProductScene,
-        request: &ImageRequest,
-        options: JobOptions,
-    ) -> solidcraft_render::job::Result<Admission> {
+    fn admit(&self, scene: &forma_render::ProductScene, request: &ImageRequest, options: JobOptions) -> forma_render::job::Result<Admission> {
         options.validate()?;
-        solidcraft_render::job::admit(scene, &ImageRequest { environment: None, textures: None, ..request.clone() })
+        forma_render::job::admit(scene, &ImageRequest { environment: None, textures: None, ..request.clone() })
     }
     fn begin(
         &self,
-        scene: solidcraft_render::ProductScene,
+        scene: forma_render::ProductScene,
         request: ImageRequest,
         _: JobOptions,
         cancel: CancelToken,
-    ) -> solidcraft_render::job::Result<Box<dyn ImageWork>> {
+    ) -> forma_render::job::Result<Box<dyn ImageWork>> {
         Ok(Box::new(ImageTask::new(scene, ImageRequest { environment: None, textures: None, ..request }, cancel)?))
     }
 }

@@ -2,7 +2,7 @@
 //! another kernel holds answers from the topology its kernel gives, numbered by the router
 //! ([`crate::topology`]), and reads no record.
 
-use solidcraft_kernel_api::{FaceLoop, Topologies, TopologyCounts};
+use forma_kernel_api::{FaceLoop, Topologies, TopologyCounts};
 
 use super::Solidcore;
 use crate::body::Body;
@@ -45,8 +45,8 @@ impl Topologies for Solidcore {
 
 #[cfg(test)]
 mod tests {
+    use forma_kernel_api::{FaceLoop, Topologies, TopologyCounts};
     use solidcore_record::Vec3;
-    use solidcraft_kernel_api::{FaceLoop, Topologies, TopologyCounts};
 
     use crate::backend::Solidcore;
 

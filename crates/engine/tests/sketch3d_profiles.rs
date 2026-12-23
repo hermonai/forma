@@ -1,8 +1,8 @@
 //! Planar 3D sketch loops as profiles (#741): the issue's pyramid repro through the commands —
 //! `sketch.inspect` lists the tilted triangles, and `surface.patch` builds them in their planes.
 
+use forma_engine::Session;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
 
 /// Triangle area: base 20, the apex 15 above the centre: ½·20·√325.
 const TRI_AREA: f64 = 180.277_563_773_199_46;
@@ -157,7 +157,7 @@ fn a_3d_arc_closed_by_a_line_patches_as_the_exact_half_disc() {
     }
 }
 
-/// `arc-loop-patch-0.64.0.sc` was saved by the SolidCraft 0.64.0 release CLI from the two-arc
+/// `arc-loop-patch-0.64.0.sc` was saved by the FORMA 0.64.0 release CLI from the two-arc
 /// circle above, patched as the polygon of the arcs' samples (#32991). Opened now, the rebuild
 /// says the patch came out differently and keeps it as saved; Undo shows it rebuilt, the disc.
 #[test]

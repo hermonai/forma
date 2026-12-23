@@ -7,9 +7,9 @@ use crate::dialogs::Kind;
 use crate::scenario::Harness;
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
+use forma_engine::Sel;
+use forma_engine::geom::prelude::*;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
 
 /// A 40 x 30 x 20 block with a 20 x 30 x 10 step on its left half: the edge along y at x 20,
 /// z 20 is inside (concave); the block's right top edge (x 40, z 20) and the step's top right
@@ -129,7 +129,7 @@ fn chamfer_arrow_runs_along_the_up_face_of_its_edge() {
 /// The value of the open fillet or chamfer window.
 fn value(h: &Harness) -> f64 {
     let Some(Kind::Fillet { radius, .. }) = h.app.dialog.as_ref().map(|d| &d.kind) else { panic!("a fillet window") };
-    h.app.session.doc.eval(radius, solidcraft_engine::doc::expr::Kind::Length).unwrap()
+    h.app.session.doc.eval(radius, forma_engine::doc::expr::Kind::Length).unwrap()
 }
 
 /// On an inside edge (and on an outside one, a mixed chain's first edge either way), the arrow
@@ -393,7 +393,7 @@ fn blend_beside_its_arrow(command: &str, two_distances: bool, flip: bool, second
 
 fn blend_distance(h: &Harness, secondary: bool) -> f64 {
     let Some(Kind::Fillet { radius, distance2, .. }) = h.app.dialog.as_ref().map(|d| &d.kind) else { panic!("the blend form") };
-    h.app.session.doc.eval(if secondary { distance2 } else { radius }, solidcraft_engine::doc::expr::Kind::Length).unwrap()
+    h.app.session.doc.eval(if secondary { distance2 } else { radius }, forma_engine::doc::expr::Kind::Length).unwrap()
 }
 
 fn check_blend_value_field_and_drag(command: &str, two_distances: bool, flip: bool, secondary: bool) {
@@ -564,7 +564,7 @@ fn an_unchanged_snapped_chamfer_drag_takes_focus_from_the_other_distance() {
     for flip in [false, true] {
         for secondary in [false, true] {
             let (mut h, _) = blend_beside_its_arrow("solid.chamfer", true, flip, secondary);
-            let step = crate::canvas::snap_step(h.app.cam.half_height(), solidcraft_engine::view::GridDrawContext::default());
+            let step = crate::canvas::snap_step(h.app.cam.half_height(), forma_engine::view::GridDrawContext::default());
             let decimals = h.app.preferences.length_decimals;
             let first = crate::canvas::format_len_drag(&h.app.session.doc, 3.0, step, decimals);
             let second = crate::canvas::format_len_drag(&h.app.session.doc, 7.0, step, decimals);
@@ -651,7 +651,7 @@ fn settle_blend_preview(h: &mut Harness) {
     let mut last = None;
     for _ in 0..60 {
         h.frames_after_preview(1);
-        let now = (value(h).to_bits(), h.app.preview.largest_fit().and_then(solidcraft_engine::kernel::BlendFit::length_mm).map(f64::to_bits));
+        let now = (value(h).to_bits(), h.app.preview.largest_fit().and_then(forma_engine::kernel::BlendFit::length_mm).map(f64::to_bits));
         if !h.app.preview.busy && last == Some(now) {
             return;
         }
@@ -680,7 +680,7 @@ fn a_fillet_arrow_dragged_past_the_largest_radius_that_fits_stops_there() {
     let far = at + dir * 1000.0;
     h.step(&json!({"drag": [{"handle": "arrow"}, {"world": [far.x, far.y, far.z]}], "ctrl": true})).unwrap();
     settle_blend_preview(&mut h);
-    let Some(fit) = h.app.preview.largest_fit().and_then(solidcraft_engine::kernel::BlendFit::length_mm) else {
+    let Some(fit) = h.app.preview.largest_fit().and_then(forma_engine::kernel::BlendFit::length_mm) else {
         panic!("the preview names the largest radius that fits: {} mm, {:?}", value(&h), h.app.preview.error)
     };
     assert!(fit > 2.0 && fit < 900.0, "the largest radius that fits: {fit}");

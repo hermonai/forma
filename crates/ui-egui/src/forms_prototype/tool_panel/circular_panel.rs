@@ -20,7 +20,7 @@ pub(super) struct Inputs {
 }
 impl Inputs {
     pub(super) fn new(app: &SolveApp) -> Self {
-        let names = solidcraft_engine::view::construction_axes(&app.session).into_iter().map(|(feature, name, ..)| (name, feature)).collect();
+        let names = forma_engine::view::construction_axes(&app.session).into_iter().map(|(feature, name, ..)| (name, feature)).collect();
         let form = app.session.forms_prototype.as_ref();
         let (mut axis, mut sectors, mut current) = (2, 4, None);
         if let Some((origin, direction, count)) = form.and_then(|f| f.symmetry_axis()) {
@@ -41,7 +41,7 @@ pub(super) fn params(app: &SolveApp, state: &State) -> Result<serde_json::Value,
         .trim()
         .parse::<usize>()
         .ok()
-        .filter(|n| (2..=solidcraft_feature_forms::MAX_SECTORS).contains(n))
+        .filter(|n| (2..=forma_feature_forms::MAX_SECTORS).contains(n))
         .ok_or_else(|| tr!(app, "forms.circular.invalid_sectors").to_owned())?;
     let mut given = json!({"sectors":sectors,"keep":"average"});
     if inputs.keep == 1 {
@@ -55,7 +55,7 @@ pub(super) fn params(app: &SolveApp, state: &State) -> Result<serde_json::Value,
         _ => {
             let (name, feature) = inputs.names.get(inputs.name).ok_or_else(|| tr!(app, "forms.circular.axis_required").to_owned())?;
             // A construction axis goes by its feature id: its name may be read as another feature's id.
-            given["line"] = json!(solidcraft_engine::Sel::pick_key(name, Some(*feature)));
+            given["line"] = json!(forma_engine::Sel::pick_key(name, Some(*feature)));
         }
     }
     Ok(json!({"make_circular":given}))

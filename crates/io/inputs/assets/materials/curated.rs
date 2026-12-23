@@ -1,4 +1,4 @@
-//! The curated entries of the built-in SolidCraft library: standard grades, plastics, generic
+//! The curated entries of the built-in FORMA library: standard grades, plastics, generic
 //! 3D-printing materials and common rubbers, each with an engineering card whose
 //! values cite public pages. One JSON file per entry in `curated/`, named after its entry id; this
 //! list keeps them sorted by file name. A file holds `{id, look, card}`: the entry's id, the

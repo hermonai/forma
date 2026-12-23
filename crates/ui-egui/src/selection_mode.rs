@@ -2,8 +2,8 @@
 //! pick, and so what the pointer lights. One setting, `UiState::pick_mode`, set through
 //! `select.mode`; the selection filter narrows it.
 
+use forma_engine::{PickMode, Sel};
 use serde_json::json;
-use solidcraft_engine::{PickMode, Sel};
 
 use crate::SolveApp;
 use crate::viewport::Hit;

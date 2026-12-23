@@ -5,11 +5,11 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use cad_geom::circle_points::{first_off_circle, line_ends, spread_three};
+use forma_geom::paper::MAX_SIDE_MM;
+use forma_geom::prelude::*;
+use forma_kernel::api::record::{Plane, Vec2, Vec3};
+use forma_kernel::planar;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::paper::MAX_SIDE_MM;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::{Plane, Vec2, Vec3};
-use solidcraft_kernel::planar;
 
 use super::by_id::Record;
 use super::dimension::{Lookup, ModelEdge, Status, check_edge};

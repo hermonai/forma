@@ -5,10 +5,10 @@ use cad_geom::det::DetMath;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 pub const MAX_WELDS: usize = 1000;
-/// The largest id a weld record keeps: the document's feature id limit (`solidcraft_doc::MAX_FEATURE_ID`,
+/// The largest id a weld record keeps: the document's feature id limit (`forma_doc::MAX_FEATURE_ID`,
 /// which a doc test holds equal).
 pub const MAX_FEATURE_ID: u64 = 1 << 52;
-/// The longest persistent name a pick keeps: the document's (`solidcraft_doc::persistent_name::MAX_NAME_LEN`,
+/// The longest persistent name a pick keeps: the document's (`forma_doc::persistent_name::MAX_NAME_LEN`,
 /// which a doc test holds equal).
 pub const MAX_NAME_LEN: usize = 1 << 20;
 /// The longest id or system name a point's [`PickSource`] holds, in bytes.
@@ -208,13 +208,13 @@ pub struct WeldPick {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub index: Option<usize>,
     /// The persistent name of the face or edge picked (`F2:+z`, `F1:+x|F1:+z`), which finds it
-    /// again after its part changes (`solidcraft_doc::weld_follow`, T80). Older designs have none: their
+    /// again after its part changes (`forma_doc::weld_follow`, T80). Older designs have none: their
     /// picks are named the first time the weld follows its parts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// Where a weld's place (a spot's or stud's point, a seam's corner) sits on its flat face: its
     /// distance in from two straight edges of the face, found again by their names, so a face that
-    /// slides in its own plane takes the place along (`solidcraft_doc::weld_follow`). Set the first time
+    /// slides in its own plane takes the place along (`forma_doc::weld_follow`). Set the first time
     /// the weld follows its parts; older designs and places on curved faces have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_edges: Option<FromEdges>,
@@ -1153,7 +1153,7 @@ pub fn process_valid(p: &str) -> bool {
         })
 }
 fn plain(name: &str, text: Option<&str>, max: usize) -> Result<(), String> {
-    if text.is_some_and(|t| t.trim().is_empty() || t.len() > max || !solidcraft_geom::plain_text::is_plain_line(t)) {
+    if text.is_some_and(|t| t.trim().is_empty() || t.len() > max || !forma_geom::plain_text::is_plain_line(t)) {
         return Err(format!("{name} must be one plain line of at most {max} bytes"));
     }
     Ok(())

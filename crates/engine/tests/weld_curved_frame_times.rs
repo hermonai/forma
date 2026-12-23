@@ -7,19 +7,19 @@
 //!
 //! A report, not a check: it passes when every root was tried. Every line starts with TIME.
 //! Run on a quiet machine:
-//! `cargo test -p solidcraft-engine --test weld_curved_frame_times -- --ignored --nocapture` (the engine's tests turn the kernel's timers on)
+//! `cargo test -p forma-engine --test weld_curved_frame_times -- --ignored --nocapture` (the engine's tests turn the kernel's timers on)
 //! (the model from TEST_FRAME; without the feature the kernel's own table is left out).
 
 use std::f64::consts::SQRT_2;
 use std::time::Instant;
 
-use solidcraft_kernel::Body;
-use solidcraft_weld_curved::{Bead, Cover, Finish, Joint, Refusal, Sewn, Size, fillet_sewn};
+use forma_kernel::Body;
+use forma_weld_curved::{Bead, Cover, Finish, Joint, Refusal, Sewn, Size, fillet_sewn};
 
 /// Every root together in round 9, one at a time on a quiet machine, flat and concave (ms): what
 /// "times sooner" is counted from.
 const ROUND_9: [f64; 2] = [19_932.2, 29_141.7];
-/// The most threads the kernel runs one piece of work on (`solidcraft-smlib`, `MOST_RUNNING`'s
+/// The most threads the kernel runs one piece of work on (`forma-smlib`, `MOST_RUNNING`'s
 /// note: "an operation runs on at most 16 threads").
 const THREADS: usize = 16;
 /// What the kernel took to cut a ring of 6 faces by one tube wall (ms), in the limit probe of
@@ -94,13 +94,13 @@ fn cuts(bead: &Bead) -> usize {
 #[ignore = "local probe: needs Test_Frame.sc (TEST_FRAME)"]
 fn frame_upper_times() {
     let path = std::env::var("TEST_FRAME").expect("TEST_FRAME names the model");
-    let file = solidcraft_io::read_design_file_once(&path, None::<fn(solidcraft_io::DesignPreview)>, false).expect("the model reads");
+    let file = forma_io::read_design_file_once(&path, None::<fn(forma_io::DesignPreview)>, false).expect("the model reads");
     let model = file.model.or(file.stale).expect("the model has geometry");
     let names = body_names(&model.records, model.bodies.len());
     // brace 17, post 12, rails 9 and 10, then the members crossing the brace's bead
     let parts: Vec<(&str, &Body)> =
         [17, 12, 9, 10, 15, 16, 18].iter().map(|&n| member(&names, &model.bodies, n).expect("a Test_Frame member")).collect();
-    let roots = solidcraft_doc::weld_build::fillet_joint_roots(&parts, [80.5, -137.18, 420.0], 85.0);
+    let roots = forma_doc::weld_build::fillet_joint_roots(&parts, [80.5, -137.18, 420.0], 85.0);
     assert!(!roots.is_empty(), "no roots at the upper joint");
     let covers: Vec<Cover> = parts.iter().map(|p| Cover::new(p.1)).collect();
     for cover in &covers {
@@ -124,7 +124,7 @@ fn frame_upper_times() {
     let here = std::thread::available_parallelism().map_or(1, usize::from);
     let threads = here.min(THREADS);
     println!("TIME upper joint: {} roots on {} members; {here} threads here, {threads} used at once", roots.len(), parts.len());
-    solidcraft_profile::set_enabled(true);
+    forma_profile::set_enabled(true);
 
     let leg = |throat: f64| throat * SQRT_2;
     let sizes = [
@@ -139,12 +139,12 @@ fn frame_upper_times() {
     let mut tried = 0usize;
     for (k, (label, size)) in sizes.into_iter().enumerate() {
         // One at a time: the work itself, with the kernel's own timers on.
-        let before = solidcraft_profile::mark();
+        let before = forma_profile::mark();
         let started = Instant::now();
         let sewn: Vec<Result<Sewn, Refusal>> = joints.iter().map(|j| fillet_sewn(j, size)).collect();
         let shown = started.elapsed().as_secs_f64() * 1e3;
         let while_sewing = before.report();
-        let before = solidcraft_profile::mark();
+        let before = forma_profile::mark();
         let started = Instant::now();
         let cut: Vec<Option<Bead>> = sewn.iter().zip(&joints).map(|(s, j)| s.as_ref().ok().map(|s| s.trimmed(j.others))).collect();
         let cutting = started.elapsed().as_secs_f64() * 1e3;
@@ -206,12 +206,12 @@ fn frame_upper_times() {
         let runs = if here > THREADS { vec![THREADS, here] } else { vec![here] };
         for threads in runs {
             let started = Instant::now();
-            let sewn_at_once = solidcraft_kernel::map_on_threads(&queue, threads, |(_, j)| fillet_sewn(j, size));
+            let sewn_at_once = forma_kernel::map_on_threads(&queue, threads, |(_, j)| fillet_sewn(j, size));
             let shown_at_once = started.elapsed().as_secs_f64() * 1e3;
             let waiting: Vec<(usize, &Sewn, &Joint<'_>)> =
                 queue.iter().zip(&sewn_at_once).filter_map(|((i, j), s)| Some((*i, s.as_ref()?.as_ref().ok()?, *j))).collect();
             let started = Instant::now();
-            let cut_at_once = solidcraft_kernel::map_on_threads(&waiting, threads, |(_, s, j)| s.trimmed(j.others));
+            let cut_at_once = forma_kernel::map_on_threads(&waiting, threads, |(_, s, j)| s.trimmed(j.others));
             let cutting_at_once = started.elapsed().as_secs_f64() * 1e3;
             // The same beads as one at a time: as many faces sewn, as many solids left by the cuts.
             let same_sewn = queue.iter().zip(&sewn_at_once).filter(|((i, _), b)| match (sewn.get(*i), b) {

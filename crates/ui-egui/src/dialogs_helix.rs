@@ -10,10 +10,10 @@
 //! (`sketch.helix`'s `link`). The dialog computes nothing: the numbers are the design's
 //! expressions evaluated to mm and degrees, the rest is the command's.
 
+use forma_engine::Sel;
+use forma_engine::doc::expr::Kind as ValueKind;
+use forma_engine::sketch::{HelixDirection, HelixEnd, HelixInput, LinkSource};
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-use solidcraft_engine::sketch::{HelixDirection, HelixEnd, HelixInput, LinkSource};
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::{ToolBody, render};
@@ -147,7 +147,7 @@ pub(crate) fn rows(
 /// A field's value in the command's unit (mm or degrees), or why not.
 fn value(app: &SolveApp, label: &str, text: &str, kind: ValueKind) -> Result<f64, String> {
     crate::length_input::no_definition(text, label)?;
-    crate::length_input::eval(&app.session.doc, text.trim(), kind).map_err(|e| format!("{}: {e}", solidcraft_ui_text::tr_label(label)))
+    crate::length_input::eval(&app.session.doc, text.trim(), kind).map_err(|e| format!("{}: {e}", forma_ui_text::tr_label(label)))
 }
 
 /// The degrees `sketch.helix` takes for the angle field `text`, which evaluated to `radians`. A
@@ -275,7 +275,7 @@ pub fn edit(app: &mut SolveApp, link: &str) -> bool {
 pub fn status(reply: &Value) -> Option<String> {
     let turns = reply.get("turns").and_then(Value::as_f64)?;
     let pitch = reply.get("pitch").and_then(Value::as_f64)?;
-    Some(solidcraft_ui_text::format("ui.helix_done", &[("turns", &format!("{turns:.4}")), ("pitch", &format!("{pitch:.4}"))]))
+    Some(forma_ui_text::format("ui.helix_done", &[("turns", &format!("{turns:.4}")), ("pitch", &format!("{pitch:.4}"))]))
 }
 
 #[cfg(test)]

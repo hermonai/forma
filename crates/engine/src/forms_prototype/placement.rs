@@ -2,7 +2,7 @@
 use super::*;
 use crate::doc::{Mat, forms::Placement};
 use crate::kernel::form_maths::{self as affine, Fit};
-use solidcraft_feature_forms::symmetry::Symmetry;
+use forma_feature_forms::symmetry::Symmetry;
 use std::collections::BTreeSet;
 
 pub(super) fn placed_surface(mut surface: SurfacePreview, placement: &Placement) -> SurfacePreview {
@@ -153,7 +153,7 @@ impl Form {
                 *symmetry = Symmetry::of(map, std::mem::take(&mut symmetry.partners));
             } else {
                 let axis = [Vec3::X, Vec3::Y, Vec3::Z].get(symmetry.axis).copied().ok_or_else(|| error("invalid symmetry axis"))?;
-                symmetry.origin *= solidcraft_kernel::form_maths::component_along(local(axis), axis);
+                symmetry.origin *= forma_kernel::form_maths::component_along(local(axis), axis);
             }
             let map = symmetry.map().map_err(error)?;
             for (i, &j) in symmetry.partners.iter().enumerate() {

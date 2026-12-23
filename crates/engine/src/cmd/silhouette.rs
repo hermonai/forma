@@ -1,15 +1,15 @@
 //! A tightly framed, view-aligned union of the projected body meshes.
 
+use forma_geom::prelude::*;
+use forma_kernel::api::record::Vec3;
 use serde_json::Value;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
 
 use super::CommandSpec;
 use crate::params::bad;
 use crate::schema::silhouette::{SilhouetteParams, SilhouetteProjection, SilhouetteResult};
 use crate::schema::{TypedContract, output_schema_for};
 use crate::{Result, Session};
-use solidcraft_viewport::{Camera, StandardView};
+use forma_viewport::{Camera, StandardView};
 
 const CMD: &str = "inspect.silhouette";
 const CONTRACT: TypedContract<SilhouetteParams> = TypedContract::new();
@@ -204,7 +204,7 @@ pub(crate) fn camera(p: &Value) -> Result<Camera> {
         return Err(bad(CMD, "give `view` or `camera`, not both"));
     }
     let camera = if let Some(value) = p.get("camera") {
-        let named: solidcraft_doc::NamedView = serde_json::from_value(value.clone()).map_err(|e| bad(CMD, format!("bad camera: {e}")))?;
+        let named: forma_doc::NamedView = serde_json::from_value(value.clone()).map_err(|e| bad(CMD, format!("bad camera: {e}")))?;
         Camera { target: named.target, yaw: named.yaw, pitch: named.pitch, distance: named.distance, fov: named.fov, ..Default::default() }
     } else {
         let name = match p.get("view") {
@@ -285,5 +285,5 @@ fn clean(value: f64) -> f64 {
 }
 
 fn cancelled() -> bool {
-    solidcraft_kernel::stop_token().is_some_and(|t| t.is_cancelled()) || solidcraft_kernel::watch::cancelled()
+    forma_kernel::stop_token().is_some_and(|t| t.is_cancelled()) || forma_kernel::watch::cancelled()
 }

@@ -4,10 +4,10 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 
 use cad_values::{Seg2, Vec2};
+use forma_geom::Seg2Geom;
+use forma_sketch::{TextStyle, paper_text_in};
+use forma_viewport::MeshVisibility;
 use serde::Serialize;
-use solidcraft_geom::Seg2Geom;
-use solidcraft_sketch::{TextStyle, paper_text_in};
-use solidcraft_viewport::MeshVisibility;
 use tiny_skia::{FillRule, Paint, Path, PathBuilder, Pixmap, Rect, Stroke, Transform};
 
 /// The same body and optional placement reported by `view.pick`.

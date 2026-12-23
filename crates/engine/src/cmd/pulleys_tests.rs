@@ -4,8 +4,8 @@
 use cad_geom::det::DetMath;
 use std::f64::consts::PI;
 
+use forma_derive::json;
 use serde_json::Value;
-use solidcraft_derive::json;
 
 use super::pulleys::{BELT_CLEARANCE, Pulley, outline, profile, pulley_from};
 use crate::Session;

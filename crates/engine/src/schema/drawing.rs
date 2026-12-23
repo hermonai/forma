@@ -1,13 +1,13 @@
 //! Contracts and result types for the commands in `cmd/drawing.rs` (#3875): making a drawing,
 //! its own settings, and the templates a drawing starts from.
 
+use forma_doc::drawing::{Units, Updates};
+use forma_geom::cell::Projection;
+use forma_geom::revision::Numbering;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
-use solidcraft_doc::drawing::{Units, Updates};
-use solidcraft_geom::cell::Projection;
-use solidcraft_geom::revision::Numbering;
 
 use super::check::whole;
 use super::drawing_view::{LineGroupParam, SheetParam, TangentEdgesParam};
@@ -183,11 +183,11 @@ pub struct DrawingSetParams {
 
 /// A checked full profile, including when the caller supplied a library id.
 #[derive(Debug)]
-pub struct ProfileParam(pub solidcraft_doc::drafting_profile::DraftingProfile);
+pub struct ProfileParam(pub forma_doc::drafting_profile::DraftingProfile);
 
 impl<'de> Deserialize<'de> for ProfileParam {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        use solidcraft_doc::drafting_profile::DraftingProfile;
+        use forma_doc::drafting_profile::DraftingProfile;
         let value = Value::deserialize(d)?;
         let profile = if let Some(id) = value.as_str() {
             DraftingProfile::library().into_iter().find(|p| p.id == id).ok_or_else(|| D::Error::custom("unknown drafting profile id"))?
@@ -204,8 +204,8 @@ impl JsonSchema for ProfileParam {
     }
 
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
-        let ids: Vec<String> = solidcraft_doc::drafting_profile::DraftingProfile::library().into_iter().map(|p| p.id).collect();
-        let decimals = json!({"type":"integer", "minimum":0, "maximum":solidcraft_doc::display_units::MAX_DECIMALS});
+        let ids: Vec<String> = forma_doc::drafting_profile::DraftingProfile::library().into_iter().map(|p| p.id).collect();
+        let decimals = json!({"type":"integer", "minimum":0, "maximum":forma_doc::display_units::MAX_DECIMALS});
         let general = json!({"oneOf":[{"const":"none"},
             {"type":"object","required":["by_decimals"],"additionalProperties":false,"properties":{"by_decimals":{
                 "type":"object","required":["unit","linear"],"additionalProperties":false,"properties":{

@@ -1,13 +1,13 @@
 //! Sheet view identities and opening policy. Authored drawings stay in the document.
 use crate::SolveApp;
-use solidcraft_engine::doc::ids;
-use solidcraft_views::{DesignView, ViewKind};
+use forma_engine::doc::ids;
+use forma_views::{DesignView, ViewKind};
 
 pub(crate) fn subject(drawing: u64, sheet: u64) -> String {
     format!("{}/{}", ids::encode(drawing), ids::encode(sheet))
 }
 
-pub(crate) fn resolve_for_session(session: &solidcraft_engine::Session, subject: Option<&str>) -> Option<(u64, u64)> {
+pub(crate) fn resolve_for_session(session: &forma_engine::Session, subject: Option<&str>) -> Option<(u64, u64)> {
     let subject = subject?;
     if let Some((drawing, sheet)) = subject.split_once('/') {
         let (drawing, sheet) = (ids::decode(drawing)?, ids::decode(sheet)?);
@@ -21,7 +21,7 @@ pub(crate) fn resolve_for_session(session: &solidcraft_engine::Session, subject:
 
 /// Whether a Sheet view's subject names a sheet the design no longer has: deleted, not merely
 /// ambiguous (that stays an error to show). Subjects that are not sheet ids never count.
-fn gone(session: &solidcraft_engine::Session, view: &DesignView) -> bool {
+fn gone(session: &forma_engine::Session, view: &DesignView) -> bool {
     if view.kind != ViewKind::Sheet {
         return false;
     }
@@ -51,10 +51,10 @@ pub(crate) fn drop_deleted(app: &mut SolveApp) {
     }
 }
 
-pub(crate) fn filter_selection(session: &solidcraft_engine::Session, owner: (u64, u64), picks: &mut Vec<solidcraft_engine::Sel>) {
+pub(crate) fn filter_selection(session: &forma_engine::Session, owner: (u64, u64), picks: &mut Vec<forma_engine::Sel>) {
     let on = session.doc.drawing(owner.0).map(|drawing| drawing.on_sheet(owner.1));
     picks.retain(|pick| match pick {
-        solidcraft_engine::Sel::Drawing { drawing, object } => *drawing == owner.0 && on.as_ref().is_some_and(|on| on.contains(*object)),
+        forma_engine::Sel::Drawing { drawing, object } => *drawing == owner.0 && on.as_ref().is_some_and(|on| on.contains(*object)),
         _ => true,
     });
 }
@@ -137,7 +137,7 @@ fn open_local(app: &mut SolveApp, drawing: u64, sheet: u64, new: bool, beside: b
         return Ok(id);
     }
     if (app.preferences.workspace_follows_view || app.preferences.design_sub_tab_sheets)
-        && crate::view_windows::layout_views(app).len() >= solidcraft_views::MAX_VIEWS
+        && crate::view_windows::layout_views(app).len() >= forma_views::MAX_VIEWS
     {
         return Err(tr!(app, "sheet_views.limit").to_owned());
     }
@@ -153,13 +153,13 @@ fn open_local(app: &mut SolveApp, drawing: u64, sheet: u64, new: bool, beside: b
         crate::documents::view_activate(app, previous);
         crate::documents::change_views(app, |views| {
             let mut next = views.clone();
-            let placed = next.fill_empty(0, id) || next.show_beside(id, solidcraft_views::Edge::Right);
+            let placed = next.fill_empty(0, id) || next.show_beside(id, forma_views::Edge::Right);
             let placed = placed || {
                 let park = next
                     .tiles()
-                    .filter(|tiles| tiles.len() >= solidcraft_views::MAX_TILES)
-                    .and_then(|tiles| tiles.views().into_iter().rev().find(|other| *other != previous && *other != solidcraft_views::EMPTY));
-                park.is_some_and(|park| next.unshow(park) && next.show_beside(id, solidcraft_views::Edge::Right))
+                    .filter(|tiles| tiles.len() >= forma_views::MAX_TILES)
+                    .and_then(|tiles| tiles.views().into_iter().rev().find(|other| *other != previous && *other != forma_views::EMPTY));
+                park.is_some_and(|park| next.unshow(park) && next.show_beside(id, forma_views::Edge::Right))
             };
             if placed {
                 *views = next;
@@ -200,7 +200,7 @@ pub(crate) fn command_closed(app: &mut SolveApp, reply: &serde_json::Value) {
 }
 
 /// Whether a view is a Sheet view of this drawing.
-fn owned_by(session: &solidcraft_engine::Session, view: &DesignView, drawing: u64) -> bool {
+fn owned_by(session: &forma_engine::Session, view: &DesignView, drawing: u64) -> bool {
     view.kind == ViewKind::Sheet && resolve_for_session(session, view.subject.as_deref()).is_some_and(|(owner, _)| owner == drawing)
 }
 

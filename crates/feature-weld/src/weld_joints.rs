@@ -44,7 +44,7 @@
 
 use cad_geom::run;
 use cad_values::Vec3;
-use solidcraft_kernel::{Body, Contact, ContactKind, Result, RunArc, open_stretches_among};
+use forma_kernel::{Body, Contact, ContactKind, Result, RunArc, open_stretches_among};
 
 use crate::weld::{WeldPick, WeldSettings};
 use crate::weld_tab_slot::tab_in_slot;
@@ -474,7 +474,7 @@ fn in_a_part(picked: &PickedJoint, parts: &[&Body], middle: [f64; 3], leg: Optio
     // buried edges between 1 mm and a wall deep turn up
     let depth = leg.map_or(1.0, |leg| leg * std::f64::consts::SQRT_2 / 3.0);
     let at = [0, 1, 2].map(|k| middle[k] + depth * picked.joint.air[k]);
-    picked.parts.iter().filter_map(|&p| parts.get(p)).any(|part| matches!(part.classify_point(at.into()), Ok(solidcraft_kernel::PointClass::Inside)))
+    picked.parts.iter().filter_map(|&p| parts.get(p)).any(|part| matches!(part.classify_point(at.into()), Ok(forma_kernel::PointClass::Inside)))
 }
 
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -491,7 +491,7 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 /// # Errors
 /// The kernel's failure reading a face or an edge.
 pub fn find_joints(parts: [&Body; 2], reach: f64) -> Result<Vec<FoundJoint>> {
-    let _span = solidcraft_profile::span("weld", "find_joints");
+    let _span = forma_profile::span("weld", "find_joints");
     let mut found = Vec::new();
     if !(reach.is_finite() && reach >= 0.0) || parts.iter().any(|p| p.is_mesh()) {
         return Ok(found);

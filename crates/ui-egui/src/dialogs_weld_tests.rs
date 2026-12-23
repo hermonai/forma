@@ -1,6 +1,6 @@
 use super::*;
 use crate::{Services, dialogs::Dialog};
-use solidcraft_engine::Session;
+use forma_engine::Session;
 
 fn app() -> SolveApp {
     SolveApp::new(Session::default(), Services::default())
@@ -37,7 +37,7 @@ pub(crate) fn tee_weld(app: &mut SolveApp, n: u32) -> u64 {
 /// hold it (weld.create now refuses a weld placed nowhere): for what the panel sends of a weld
 /// type no T joint here builds, and opens again. The symbol is the one sent, or the settings'.
 fn saved_unplaced(s: &mut Session, p: &Value) -> u64 {
-    use solidcraft_engine::doc::weld::WeldRecord;
+    use forma_engine::doc::weld::WeldRecord;
     let settings = s.weld_settings(p).unwrap();
     let symbol = p.get("symbol").and_then(|v| serde_json::from_value(v.clone()).ok()).or_else(|| settings.symbol().ok());
     let number = 1 + s.doc.welds.iter().map(|w| w.number).max().unwrap_or(0);
@@ -341,7 +341,7 @@ fn weld_size_up_to_clicked_on_screen_measures_and_lets_go() {
     assert!(!looks(&h).0, "a click on the label arms nothing: {:?}", looks(&h));
     // the web's top face, then its top edge on the +x side
     for (what, reach) in [("face", [0.0, 0.0, 30.0]), ("edge", [4.0, 0.0, 30.0])] {
-        let at = solidcraft_ui_registry::rect_of("dialog:action:size_up_to").expect("Size up to's box is shown").center();
+        let at = forma_ui_registry::rect_of("dialog:action:size_up_to").expect("Size up to's box is shown").center();
         h.step(&json!({"click":[at.x, at.y]})).unwrap();
         h.frames_after_preview(2);
         assert!(looks(&h).0, "the box clicked is armed ({what}): {:?}", looks(&h));
@@ -361,7 +361,7 @@ fn weld_size_up_to_clicked_on_screen_measures_and_lets_go() {
 /// root 2), not at a3; a size typed in the panel stays when the picks change.
 #[test]
 fn a_fillet_on_sheet_metal_opens_at_the_sheet_thickness() {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = forma_engine_app::session();
     s.execute("sketch.create", &json!({"plane": "XY", "name": "Base"})).unwrap();
     s.execute("sketch.rectangle.two_point", &json!({"p0": [0, 0], "p1": [100, 60]})).unwrap();
     s.execute("sketch.finish", &json!({})).unwrap();
@@ -480,7 +480,7 @@ fn weld_picks_of_several_types_make_every_weld_listed_at_one_ok() {
     let items = d.inputs[0].items.clone();
     let Kind::Weld(state) = &mut d.kind else { panic!() };
     assert_eq!(state.mixed.rows.iter().map(|row| row.0.clone()).collect::<Vec<_>>(), [vec![0, 1], vec![2]], "{:?}", d.error);
-    assert_eq!(state.mixed.left, [(3, solidcraft_engine::doc::weld_build::NAMES_NO_WELD)]);
+    assert_eq!(state.mixed.left, [(3, forma_engine::doc::weld_build::NAMES_NO_WELD)]);
     assert_eq!(state.panel.weld_type, WeldType::Fillet);
     list_rows(&app, state, &items);
     let rows: Vec<(&str, bool)> = state.panel.will_create.iter().map(|row| (row.0.split(' ').next().unwrap_or(""), row.1)).collect();
@@ -537,7 +537,7 @@ fn weld_new_bead_preserves_settings_and_cancel_does_not_run() {
 /// and opens again with it.
 #[test]
 fn weld_panel_saves_the_symbol_look() {
-    use solidcraft_engine::doc::weld_symbol_place::{Font, Look};
+    use forma_engine::doc::weld_symbol_place::{Font, Look};
     let mut app = app();
     let mut d = Dialog::for_command(&app, "weld.create").unwrap();
     d.inputs[0].items = tee(&mut app, 0);
@@ -615,7 +615,7 @@ fn weld_panel_lists_the_welds_made_and_opens_one_again() {
         list_made(app, state);
         state.panel.made.iter().map(|(id, name, current)| (*id, name.clone(), *current)).collect::<Vec<_>>()
     };
-    let fillet = solidcraft_ui_text::tr_by_id("ui.weld.type.fillet");
+    let fillet = forma_ui_text::tr_by_id("ui.weld.type.fillet");
     assert_eq!(listed(&app, &mut d), [(ids[0], format!("W1 {fillet}"), false), (ids[1], format!("W2 {fillet}"), false)]);
     // the first one opened again in the same panel, the list kept
     assert!(event(&mut app, &mut d, WeldPanelEvent::EditMade(ids[0])));
@@ -711,7 +711,7 @@ fn weld_done_errors_stay_in_the_dialog_and_programmatic_calls_do_not_open_it() {
 /// user is told of both.
 #[test]
 fn weld_done_before_the_bead_is_ready_places_it_and_finishes_later() {
-    use solidcraft_engine::weld_beads::WeldNews;
+    use forma_engine::weld_beads::WeldNews;
     let mut app = app();
     app.run("solid.box", json!({"length":60,"width":40,"height":8,"corner":[-30,-20,-8],"operation":"new","body_name":"Base"})).unwrap();
     app.run("solid.box", json!({"length":8,"width":40,"height":30,"corner":[-4,-20,0],"operation":"new","body_name":"Web"})).unwrap();
@@ -787,7 +787,7 @@ fn weld_panel_type_ids_match_the_engine_contract() {
     for kind in crate::weld_panel::TYPES {
         state.panel.weld_type = kind.weld_type;
         let p = params(&state).unwrap();
-        assert!(solidcraft_engine::doc::weld::TYPES.contains(&p["weld_type"].as_str().unwrap()));
+        assert!(forma_engine::doc::weld::TYPES.contains(&p["weld_type"].as_str().unwrap()));
     }
     assert!(start(&app, "weld.create").is_some());
 }
@@ -805,7 +805,7 @@ fn weld_dialog_host_fills_available_tool_height_with_pinned_actions() {
     let ok = crate::scenario::rect_of("dialog:ok").expect("OK");
     let cancel = crate::scenario::rect_of("dialog:cancel").expect("Cancel");
     let apply = crate::scenario::rect_of("dialog:apply").expect("New weld bead");
-    let t = solidcraft_theme::Tokens::get();
+    let t = forma_theme::Tokens::get();
     let vp = crate::agent_chat::tool_space(&h.app, crate::shell::content_rect(&h.app, h.app.viewport.rect.unwrap()));
     let drag_bounds = crate::shell::tool_drag_rect(&h.app, vp);
     let gap = crate::ui_kit::Container::new(&h.ctx, crate::ui_kit::Surface::Feature).gap();
@@ -827,7 +827,7 @@ fn weld_dialog_host_fills_available_tool_height_with_pinned_actions() {
     assert!(!define.intersects(cancel));
     assert!(apply.right() <= cancel.left(), "New weld bead is at the left of the normal Cancel / OK pair");
     assert!(!cancel.intersects(ok));
-    if let Some(path) = std::env::var_os("SOLIDCRAFT_WELD_PANEL_EVIDENCE") {
+    if let Some(path) = std::env::var_os("FORMA_WELD_PANEL_EVIDENCE").or_else(|| std::env::var_os("SOLIDCRAFT_WELD_PANEL_EVIDENCE")) {
         crate::test_support::capture_tool_panel(&mut h.app, path);
     }
     println!(
@@ -838,7 +838,7 @@ fn weld_dialog_host_fills_available_tool_height_with_pinned_actions() {
 #[test]
 fn weld_params_save_type_sizes_names_optional_values_and_symbols() {
     crate::i18n::install();
-    let mut s = solidcraft_engine_app::session();
+    let mut s = forma_engine_app::session();
     let mut dialog = WeldDialog::default();
     for info in crate::weld_panel::TYPES {
         dialog.panel.pick_type(info.weld_type);
@@ -847,7 +847,7 @@ fn weld_params_save_type_sizes_names_optional_values_and_symbols() {
         let p = params(&dialog).unwrap();
         let typ = p["weld_type"].as_str().unwrap();
         let keys: Vec<_> = p["size"].as_object().unwrap().keys().map(String::as_str).collect();
-        assert!(keys.iter().all(|key| solidcraft_engine::doc::weld::size_keys(typ).contains(key)));
+        assert!(keys.iter().all(|key| forma_engine::doc::weld::size_keys(typ).contains(key)));
         // end shapes only on the types that build them (fillet, edge); weld.create refuses others
         let shaped = matches!(info.weld_type, crate::weld_panel::WeldType::Fillet | crate::weld_panel::WeldType::Edge);
         assert_eq!(p["ends"], if shaped { "tapered" } else { "square" }, "{typ}");
@@ -878,7 +878,7 @@ fn weld_params_save_type_sizes_names_optional_values_and_symbols() {
         saved_unplaced(&mut s, &p);
         assert_eq!(s.doc.welds.last().unwrap().symbol.is_some(), supported);
     }
-    let back = solidcraft_engine::doc::format::read(&serde_json::to_string(&s.doc).unwrap()).unwrap();
+    let back = forma_engine::doc::format::read(&serde_json::to_string(&s.doc).unwrap()).unwrap();
     assert_eq!(back.welds, s.doc.welds);
     dialog.panel.pick_type(crate::weld_panel::WeldType::Fillet);
     assert_eq!(params(&dialog).unwrap()["size"].as_object().unwrap().keys().map(String::as_str).collect::<Vec<_>>(), ["a"]);
@@ -986,12 +986,12 @@ fn weld_from_to_is_saved_on_the_types_that_build_it_and_edit_keeps_its_start() {
 /// neighbours (as edited), its edits are saved with the row only, and Edit Weld brings them back.
 #[test]
 fn weld_section_edits_stop_at_their_neighbours_and_are_saved_with_the_row() {
-    use solidcraft_engine::doc::weld_fillet::PlacedSection;
+    use forma_engine::doc::weld_fillet::PlacedSection;
     let at = |x: f64| [x, 0.0, 0.0];
     let placed = |number, a, b| PlacedSection { number, ends: [at(a), at(b)], skip: false, other_side: false, along: [a, b] };
     let row = vec![placed(1, 0.0, 10.0), placed(2, 40.0, 50.0), placed(3, 80.0, 90.0)];
     let mut dialog = WeldDialog::default();
-    let preview = solidcraft_engine::weld_beads::WeldPreview { sections: vec![([at(0.0), at(100.0)], row)], ..Default::default() };
+    let preview = forma_engine::weld_beads::WeldPreview { sections: vec![([at(0.0), at(100.0)], row)], ..Default::default() };
     show_preview(&mut dialog, Ok(preview));
     let p = &mut dialog.panel;
     let span = p.section_span(false, 2).unwrap();
@@ -1021,7 +1021,7 @@ fn weld_section_edits_stop_at_their_neighbours_and_are_saved_with_the_row() {
 fn weld_corners_clicked_in_the_preview_are_saved_by_point_and_wrap_all_forgets_them() {
     use crate::weld_panel::WeldType;
     let (a, b) = ([0.0, 0.0, 0.0], [40.0, 0.0, 0.0]);
-    let preview = |corners| solidcraft_engine::weld_beads::WeldPreview { corners, ..Default::default() };
+    let preview = |corners| forma_engine::weld_beads::WeldPreview { corners, ..Default::default() };
     let mut dialog = WeldDialog::default();
     dialog.panel.pick_type(WeldType::Fillet);
     show_preview(&mut dialog, Ok(preview(vec![(a, "wrapped", true), (b, "wrapped", false)])));
@@ -1089,7 +1089,7 @@ fn weld_tack_modes_and_butt_choices_save_only_applicable_dimensions() {
     for (groove, supported) in (0..9).map(|i| (i, true)) {
         dialog.panel.groove = groove;
         let p = params(&dialog).unwrap();
-        assert_eq!(p["groove"], solidcraft_engine::doc::weld::GROOVES[groove]);
+        assert_eq!(p["groove"], forma_engine::doc::weld::GROOVES[groove]);
         assert_eq!(!p["symbol"].is_null(), supported);
     }
     dialog.panel.root = 2;
@@ -1103,7 +1103,7 @@ fn weld_tack_modes_and_butt_choices_save_only_applicable_dimensions() {
 fn weld_standard_preference_is_validated_reset_on_design_and_copied_at_start() {
     let mut app = app();
     assert_eq!(app.preferences.weld_symbol_standard, "iso2553_2019_a");
-    for standard in solidcraft_engine::doc::weld::SYMBOL_STANDARDS {
+    for standard in forma_engine::doc::weld::SYMBOL_STANDARDS {
         crate::prefs::control(&mut app, &json!({"weld_symbol_standard":standard})).unwrap();
         let (kind, _) = start(&app, "weld.create").unwrap();
         let Kind::Weld(dialog) = kind else { panic!() };
@@ -1144,7 +1144,7 @@ fn the_dialog_sends_the_second_half_only_when_different_halves_is_on() {
     saved_unplaced(&mut app.session, &p);
     let saved = &app.session.doc.welds[0].settings;
     assert_eq!((saved.face2.as_deref(), saved.size.get("h"), saved.size.get("h2")), (Some("flat"), Some(&0.5), None));
-    let contour = |w: &solidcraft_engine::doc::weld::WeldRecord| w.symbol.as_ref().and_then(|s| s.arrow_side.as_ref()).map(|side| side.contour);
+    let contour = |w: &forma_engine::doc::weld::WeldRecord| w.symbol.as_ref().and_then(|s| s.arrow_side.as_ref()).map(|side| side.contour);
     assert_eq!(contour(&app.session.doc.welds[0]), Some(None), "convex and flat halves: no contour");
     dialog.panel.face2 = Face::Convex;
     dialog.panel.size.h2.clear();
@@ -1336,7 +1336,7 @@ fn a_built_weld_s_bead_is_drawn_in_the_viewport_but_is_not_a_body() {
     assert!(parts > 0);
     let picks = json!({"line":[{"face":[50,30,10],"body":"Base","index":0},{"face":[50,45,40],"body":"Stem","index":3}]});
     let id = h.app.run("weld.create", json!({"weld_type":"fillet","size":{"a":"4 mm"},"face":"flat","picks":picks})).unwrap()["id"].as_u64().unwrap();
-    let names = |st: &solidcraft_engine::doc::ModelState| st.bodies.iter().map(|b| b.name.clone()).collect::<Vec<_>>();
+    let names = |st: &forma_engine::doc::ModelState| st.bodies.iter().map(|b| b.name.clone()).collect::<Vec<_>>();
     assert_eq!(names(&crate::open_meshing::session_world(&h.app.session)), ["Base", "Stem"], "the bead is not a body");
     assert_eq!(names(&crate::open_meshing::drawn_world(&h.app.session)), ["Base", "Stem", "W1 fillet 1"], "the viewport draws the bead");
     let welded = drawn(&h);

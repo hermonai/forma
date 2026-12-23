@@ -1,6 +1,6 @@
 //! Topology operations that intentionally materialize a local evaluator do so explicitly.
 use super::*;
-use solidcraft_feature_forms::{
+use forma_feature_forms::{
     hierarchy::{AlignedLoop, Hierarchy},
     symmetry::Symmetry,
 };
@@ -361,7 +361,7 @@ impl Form {
         let old = source.hierarchy.as_ref().ok_or_else(|| error("missing original aligned hierarchy"))?;
         let next = self.hierarchy.as_ref().ok_or_else(|| error("missing continued aligned hierarchy"))?;
         let levels = next.depth.checked_sub(old.depth).ok_or_else(|| error("aligned insertion discarded source depth"))?;
-        if levels > solidcraft_feature_forms::hierarchy::MAX_DEPTH || source.cage.points.len().saturating_mul(1_usize << (2 * levels)) > 262_144 {
+        if levels > forma_feature_forms::hierarchy::MAX_DEPTH || source.cage.points.len().saturating_mul(1_usize << (2 * levels)) > 262_144 {
             return Err(error("aligned source preservation exceeds its evaluator budget"));
         }
         if self.placement != source.placement
@@ -373,7 +373,7 @@ impl Form {
         }
         let order = source.matching.as_ref().map_or(Ok(0), |matching| matching.evaluation_order(&source.cage, Some(old)))?;
         let expected = if order == 2 {
-            solidcraft_feature_forms::matching::refine_g2(&source.cage, levels).map_err(error)?
+            forma_feature_forms::matching::refine_g2(&source.cage, levels).map_err(error)?
         } else {
             source.cage.refined(levels).map_err(error)?
         };
@@ -405,8 +405,8 @@ impl Form {
     /// differences. Outward arithmetic bounds the whole parameter domain.
     #[cfg(test)]
     pub(crate) fn aligned_surface_difference_bound(
-        before: &solidcraft_geom::bspline::NurbsSurface,
-        after: &solidcraft_geom::bspline::NurbsSurface,
+        before: &forma_geom::bspline::NurbsSurface,
+        after: &forma_geom::bspline::NurbsSurface,
     ) -> Result<f64> {
         if before.degree() != after.degree() || before.knots() != after.knots() || before.count() != after.count() {
             return Err(error("continued tensor certificate requires identical parameter bases"));

@@ -7,8 +7,8 @@
 //! It takes a [`TargetKind`]: a slicer, or an app the user added (`file.send_to_app`, RFC 0018),
 //! which is sent a mesh, STEP or a copy of the design file and started with its argument template.
 
+use forma_io::Format;
 use serde_json::{Value, json};
-use solidcraft_io::Format;
 
 use super::easyprint::{Exported, export_bodies};
 use super::export_laid_to;
@@ -67,7 +67,7 @@ pub(super) struct Send<'a> {
     pub parts: Vec<(String, Vec<String>)>,
     pub format: Format,
     /// Only for [`Dest::Path`]; the slicer folder's file is always standard.
-    pub quality: solidcraft_io::MeshOptions,
+    pub quality: forma_io::MeshOptions,
     pub dest: Dest<'a>,
     /// Only for [`Dest::Folder`]: the file's name without extension, already checked with
     /// `slicer_files::check_name`. `None` keeps the name made from the design and the bodies.
@@ -121,8 +121,8 @@ fn write_in_folder(s: &mut Session, r: &Send<'_>) -> Result<Value> {
         let stem = slicer_files::copy_stem(&s.doc.name, &bodies);
         // The file replaced in place has the name alone, and Windows can't make `Aux.stl`: `_`
         // first, as Insert STEP's split files get. A numbered one (`Aux-v1.stl`) is a plain file.
-        let bare = if solidcraft_io::vfs::is_windows_device_name(&stem) { format!("_{stem}") } else { stem.clone() };
-        // Replacing is for the user's own kept copy: never for the file that is open in SolidCraft.
+        let bare = if forma_io::vfs::is_windows_device_name(&stem) { format!("_{stem}") } else { stem.clone() };
+        // Replacing is for the user's own kept copy: never for the file that is open in FORMA.
         let overwrite = copy.overwrite && !is_open_file(s, &copy.dir, &bare, ext);
         let (file, numbered, version) = if overwrite {
             let (file, numbered) =
@@ -189,16 +189,8 @@ fn export_for(s: &Session, r: &Send<'_>) -> Result<Exported> {
             return Err(bad(r.cmd, "select the bodies to send, or give `bodies`"));
         }
         let doc = s.doc.painted(&*s.world_state()?);
-        let (bytes, _) = solidcraft_io::export_with_parts_noted(
-            &doc,
-            &bodies,
-            &[],
-            Format::Step,
-            &s.doc.name,
-            &s.doc.metadata,
-            solidcraft_io::MeshQuality::Standard,
-            None,
-        )?;
+        let (bytes, _) =
+            forma_io::export_with_parts_noted(&doc, &bodies, &[], Format::Step, &s.doc.name, &s.doc.metadata, forma_io::MeshQuality::Standard, None)?;
         return Ok(Exported { bytes, ext: "step", fell_back: false, bodies, laid: Default::default() });
     }
     export_bodies(s, r.cmd, &r.bodies, r.format)
@@ -315,7 +307,7 @@ mod tests {
     /// A "PrusaSlicer 3" whose launcher logs what it is started with, and a `busctl` that says the
     /// slicer is not up for the first `cold` looks and is up after that.
     fn setup(tag: &str, cold: u32) -> (std::path::PathBuf, Slicer, String) {
-        let root = std::env::temp_dir().join(format!("solidcraft-send-{tag}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forma-send-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let launcher_dir = root.join("slic3r-app-launcher");
         std::fs::create_dir_all(&launcher_dir).unwrap();
@@ -408,7 +400,7 @@ mod tests {
 
     #[test]
     fn replace_file_never_replaces_the_file_that_is_open() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-send-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-send-open-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
@@ -424,7 +416,7 @@ mod tests {
 
     #[test]
     fn a_replaced_copy_is_never_named_for_a_windows_device() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-send-device-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-send-device-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10, "body_name": "nul"})).unwrap();
@@ -457,7 +449,7 @@ mod tests {
         assert!(std::path::Path::new(a["path"].as_str().unwrap()).exists() && std::path::Path::new(b["path"].as_str().unwrap()).exists());
         assert_eq!(a["format"], "sc");
         // The same into the user's own folder: -v1, -v2, and what is there is kept.
-        let dir = std::env::temp_dir().join(format!("solidcraft-send-sc-copy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("forma-send-sc-copy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let copy = || Some(Copy { dir: dir.clone(), overwrite: false });
         let c = write_in_folder(&mut s, &design_send(copy())).unwrap();

@@ -6,7 +6,7 @@
 //! Weeks start on Monday. Days are counted with the proleptic Gregorian calendar.
 
 use egui::{Rect, Response, Sense, Ui, vec2};
-use solidcraft_theme::Tokens;
+use forma_theme::Tokens;
 
 /// A calendar day: year, month 1 to 12, day of the month from 1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,7 +138,7 @@ pub fn cell(ui: &mut Ui, text: &str, key: &str, selected: Option<Day>, today: Da
     let inset = crate::table::cell_inset(ui);
     crate::text::paint_text(ui, rect.shrink2(vec2(inset, 0.0)), text, egui::FontId::proportional(t.font_label), t.form_ink, false);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), text));
-    solidcraft_ui_registry::publish_handle(&format!("calendar:{key}:cell"), rect.center());
+    forma_ui_registry::publish_handle(&format!("calendar:{key}:cell"), rect.center());
     let picked = open(ui, &response, key, selected, today, Some(text));
     (response, picked)
 }
@@ -174,7 +174,7 @@ fn open(ui: &mut Ui, field: &Response, key: &str, selected: Option<Day>, today: 
         crate::scope(ui, |ui| {
             let entered = draft.as_mut().and_then(|draft| {
                 let typed = ui.scope(|ui| crate::fields::text_field(ui, draft, ""));
-                solidcraft_ui_registry::publish_handle(&format!("calendar:{key}:text"), typed.response.rect.center());
+                forma_ui_registry::publish_handle(&format!("calendar:{key}:text"), typed.response.rect.center());
                 typed.inner.0.then(|| Picked::Typed(draft.trim().to_owned()))
             });
             let day = month(ui, key, month_id, at, selected, today).map(Picked::Day);
@@ -210,10 +210,10 @@ fn month(ui: &mut Ui, key: &str, month_id: egui::Id, (year, month): (i64, i64), 
     let (row, _) = ui.allocate_exact_size(vec2(width, cell), Sense::hover());
     let previous = Rect::from_min_size(row.min, vec2(cell, cell));
     let next = Rect::from_min_size(egui::pos2(row.right() - cell, row.top()), vec2(cell, cell));
-    let back = crate::mirrored_icon_button_at(ui, previous, "chevron_right", solidcraft_ui_text::tr_by_id(PREVIOUS));
-    let forward = crate::icon_button_at(ui, next, "chevron_right", solidcraft_ui_text::tr_by_id(NEXT));
-    solidcraft_ui_registry::publish_handle(&format!("calendar:{key}:previous"), previous.center());
-    solidcraft_ui_registry::publish_handle(&format!("calendar:{key}:next"), next.center());
+    let back = crate::mirrored_icon_button_at(ui, previous, "chevron_right", forma_ui_text::tr_by_id(PREVIOUS));
+    let forward = crate::icon_button_at(ui, next, "chevron_right", forma_ui_text::tr_by_id(NEXT));
+    forma_ui_registry::publish_handle(&format!("calendar:{key}:previous"), previous.center());
+    forma_ui_registry::publish_handle(&format!("calendar:{key}:next"), next.center());
     let step = if back.clicked() {
         -1
     } else if forward.clicked() {
@@ -224,19 +224,13 @@ fn month(ui: &mut Ui, key: &str, month_id: egui::Id, (year, month): (i64, i64), 
     if step != 0 {
         ui.data_mut(|d| d.insert_temp(month_id, step_month(year, month, step)));
     }
-    let name = MONTHS.get(usize::try_from(month - 1).unwrap_or(0)).map_or("", |k| solidcraft_ui_text::tr_by_id(k));
+    let name = MONTHS.get(usize::try_from(month - 1).unwrap_or(0)).map_or("", |k| forma_ui_text::tr_by_id(k));
     ui.painter().text(row.center(), egui::Align2::CENTER_CENTER, format!("{name} {year}"), font.clone(), t.form_ink);
     // The weekdays' initials, then the days in their weeks.
     let (heads, _) = ui.allocate_exact_size(vec2(width, cell * 0.8), Sense::hover());
     for (i, label) in WEEKDAYS.iter().enumerate() {
         let x = heads.left() + cell * (i as f32 + 0.5);
-        ui.painter().text(
-            egui::pos2(x, heads.center().y),
-            egui::Align2::CENTER_CENTER,
-            solidcraft_ui_text::tr_by_id(label),
-            font.clone(),
-            t.form_dim,
-        );
+        ui.painter().text(egui::pos2(x, heads.center().y), egui::Align2::CENTER_CENTER, forma_ui_text::tr_by_id(label), font.clone(), t.form_dim);
     }
     let first = weekday(year, month, 1);
     let days = days_in_month(year, month);
@@ -264,7 +258,7 @@ fn month(ui: &mut Ui, key: &str, month_id: egui::Id, (year, month): (i64, i64), 
         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), chosen, format!("{day} {name} {year}")));
         let ink = if chosen { t.on_accent } else { t.form_ink };
         ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, day.to_string(), font.clone(), ink);
-        solidcraft_ui_registry::publish_handle(&format!("calendar:{key}:day:{day}"), rect.center());
+        forma_ui_registry::publish_handle(&format!("calendar:{key}:day:{day}"), rect.center());
         if response.clicked() {
             picked = Some(this);
         }

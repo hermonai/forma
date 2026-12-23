@@ -3,11 +3,11 @@
 //! persistent name refers to), whether each origin is found today and why not, its kind, offset,
 //! angle, flip, limits, values, expressions and the motion links it takes part in. Reads only.
 
+use forma_doc::joints::{self, Joint, JointOrigin, Snap, XRef};
+use forma_doc::naming::legacy_name;
+use forma_doc::persistent_name::{Base, EdgeName, FaceName, Role};
+use forma_doc::{Document, IDENTITY, MAX_PLACEMENT_DEPTH, Mat, ModelState, Occurrence};
 use serde_json::Value;
-use solidcraft_doc::joints::{self, Joint, JointOrigin, Snap, XRef};
-use solidcraft_doc::naming::legacy_name;
-use solidcraft_doc::persistent_name::{Base, EdgeName, FaceName, Role};
-use solidcraft_doc::{Document, IDENTITY, MAX_PLACEMENT_DEPTH, Mat, ModelState, Occurrence};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 
@@ -90,7 +90,7 @@ impl<'a> Lookup<'a> {
     }
 
     /// Where `o` is in the world, as `Document::origin_world` says.
-    fn origin_world(&self, o: &JointOrigin) -> solidcraft_doc::Result<Mat> {
+    fn origin_world(&self, o: &JointOrigin) -> forma_doc::Result<Mat> {
         let on_part = self.origins.resolve(o)?;
         let worlds = self.worlds.get_or_init(|| {
             #[cfg(test)]
@@ -102,7 +102,7 @@ impl<'a> Lookup<'a> {
             at
         });
         let placed = if o.occurrence == 0 { IDENTITY } else { worlds.get(&o.occurrence).copied().unwrap_or(IDENTITY) };
-        Ok(solidcraft_doc::mat_mul(&placed, &on_part))
+        Ok(forma_doc::mat_mul(&placed, &on_part))
     }
 }
 
@@ -131,7 +131,7 @@ fn joint_json(s: &Session, found: &Lookup, sol: &joints::Solution, j: &Joint, q:
         offset: j.offset,
         offset_xy: j.offset_xy,
         offset_axis_world,
-        angle: solidcraft_doc::expr::round_reported(j.angle.to_degrees()),
+        angle: forma_doc::expr::round_reported(j.angle.to_degrees()),
         values: named_value_list(j, q),
         dofs: j.kind.dofs().iter().map(|d| (*d).to_string()).collect(),
         a,

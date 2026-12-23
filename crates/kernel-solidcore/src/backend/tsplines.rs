@@ -2,9 +2,9 @@
 //! `solidcore_nurbs::tspline`'s, which does the maths, and written back as plain values. Errors keep
 //! solidcore's words.
 
+use forma_kernel_api::tspline::{CageSquare, TRun, TSplineDef, TSplineError};
+use forma_kernel_api::{TSplines, Vec3};
 use solidcore_nurbs::tspline::{Segment, SplineError, TMesh, TSpline};
-use solidcraft_kernel_api::tspline::{CageSquare, TRun, TSplineDef, TSplineError};
-use solidcraft_kernel_api::{TSplines, Vec3};
 
 use super::Solidcore;
 use crate::Result;

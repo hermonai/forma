@@ -4,7 +4,7 @@
 //! Formal jobs, exports and every presentation this pass does not reproduce keep the CPU
 //! encoder ([`Task::encode_output`]); they never reach this module.
 use super::{Context, Result, Task, checked, gpu, scene, scopes};
-use solidcraft_render::job::{
+use forma_render::job::{
     ErrorCode, ImageWorkRawPreview, JobError, ToneMap,
     finishing::{Backdrop, BackdropMode},
 };
@@ -138,7 +138,7 @@ pub(super) fn parameters(task: &Task) -> Option<[u8; PARAMETER_BYTES]> {
         return None;
     }
     let exposure = 2.0_f64.powf(options.exposure_ev);
-    let background = task.request.background.map(solidcraft_viewport::surface::srgb8_to_linear);
+    let background = task.request.background.map(forma_viewport::surface::srgb8_to_linear);
     if !(2.0_f64.powi(-32)..=2.0_f64.powi(32)).contains(&exposure)
         || !finite(&[finishing.contrast, finishing.saturation, finishing.vignette])
         || !finite(&finishing.rgb_gain)
@@ -147,8 +147,8 @@ pub(super) fn parameters(task: &Task) -> Option<[u8; PARAMETER_BYTES]> {
     }
     let (first, second, center, radius, mode) = match options.backdrop {
         Some(Backdrop { mode, first_srgb, second_srgb, center, radius }) => (
-            first_srgb.map(solidcraft_viewport::surface::srgb8_to_linear),
-            second_srgb.map(solidcraft_viewport::surface::srgb8_to_linear),
+            first_srgb.map(forma_viewport::surface::srgb8_to_linear),
+            second_srgb.map(forma_viewport::surface::srgb8_to_linear),
             center,
             radius,
             match mode {
