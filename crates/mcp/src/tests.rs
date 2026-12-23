@@ -7898,7 +7898,7 @@ fn completion_suggests_bodies_sketches_features_commands_skills_and_prompt_args(
     let cmd_sub = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://command/{id}"}), "id", "fillet");
     assert!(cmd_sub.iter().any(|c| c == "solid.fillet"), "{cmd_sub:?}");
 
-    let skills = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "skill", "forma-m");
+    let skills = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "skill", "solidcraft-m");
     assert_eq!(skills, ["solidcraft-mechanisms", "solidcraft-modeling"]);
     let all_files = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "file", "");
     assert_eq!(

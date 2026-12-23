@@ -118,7 +118,56 @@ def capture(exe, out, review):
     print(exe, len(designs), "legacy projects plus .sc, STEP and snapshot recorded", flush=True)
 
 
-def compare(before, after, exe):
+def numbers(obj):
+    if isinstance(obj, dict):
+        return {k: numbers(v) for k, v in obj.items() if k not in {"ms", "elapsed_ms", "duration_ms", "timestamp"}}
+    if isinstance(obj, list):
+        return [numbers(v) for v in obj]
+    if isinstance(obj, (float, int)):
+        return obj
+    return None
+
+
+def compare_recipes(original, exe, out):
+    """Exercise regression and manual recipes with both builds on identical inputs."""
+    recipes = sorted((ROOT / "docs/book/scripts").glob("*.json"))
+    recipes += sorted((ROOT / "examples/regressions").rglob("*.json"))
+    reports = {}
+
+    def run(program, recipe, dest):
+        proc = command(program, "run", recipe, "--save", dest, check=False)
+        if proc.returncode:
+            return {"exit": proc.returncode, "error": proc.stderr[-500:]}
+        return query(program, "eval", dest, "--allow-errors")
+
+    folder = out / "recipes"
+    folder.mkdir()
+    failures = []
+    for index, recipe in enumerate(recipes):
+        commands = json.loads(recipe.read_text()).get("commands", [])
+        if not commands:
+            continue
+        key = str(recipe.relative_to(ROOT))
+        old = run(original, recipe, folder / f"{index}-original.sc")
+        new = run(exe, recipe, folder / f"{index}-forma.sc")
+        statuses = []
+        for report in (old, new):
+            errors = [op["error"] for op in report.get("timeline", []) if op.get("error")]
+            statuses.append((report.get("exit", 0), errors))
+        matched = (statuses[0] == statuses[1] and numbers(old) == numbers(new)
+                   and old.get("error") == new.get("error"))
+        passed = matched and statuses[0] == (0, [])
+        reports[key] = {"matched": matched, "passed": passed, "original": old, "forma": new}
+        if not matched:
+            failures.append(key)
+        if not passed:
+            print(key, "review required", statuses, flush=True)
+    (out / "recipes.json").write_text(json.dumps(reports, indent=2, sort_keys=True))
+    require(reports and not failures, f"Recipe differences: {failures}")
+    print(sum(report["passed"] for report in reports.values()), "clean recipe pairs of", len(reports))
+
+
+def compare(before, after, exe, original=None):
     def pair(key):
         return [json.loads((d / (key + ".json")).read_text()) for d in (before, after)]
     old, new = pair("commands")
@@ -163,14 +212,6 @@ def compare(before, after, exe):
         require(old[key].get("checks") == new[key].get("checks"), key + " numeric checks changed")
     print(len(old), "reference case outcomes compared")
     print("Baseline cases still failing:", [name for name in old if not new[name]["pass"]])
-    def numbers(obj):
-        if isinstance(obj, dict):
-            return {k: numbers(v) for k, v in obj.items() if k not in {"ms", "elapsed_ms", "duration_ms", "timestamp"}}
-        if isinstance(obj, list):
-            return [numbers(v) for v in obj]
-        if isinstance(obj, (float, int)):
-            return obj
-        return None
     for key in ("legacy", "sc", "step", "examples"):
         old, new = pair(key)
         require(numbers(old) == numbers(new), f"{key} measurements differ")
@@ -183,10 +224,24 @@ def compare(before, after, exe):
                 if errors(report):
                     print(name, len(errors(report)), "existing feature errors")
         print(key, "numeric reports match")
-    require(numbers(query(exe, "eval", before / "bracket.sc")) == numbers(pair("sc")[0]),
-            "Candidate cannot reopen the original native save")
-    print("Cross-version bracket read passed")
-    print("Identical snapshot bytes:", (before / "bracket.png").read_bytes() == (after / "bracket.png").read_bytes())
+    def cross_read(reader, source):
+        for suffix in ("sc", "step"):
+            report = query(reader, "eval", source / ("bracket." + suffix))
+            require(numbers(report) == numbers(json.loads((source / (suffix + ".json")).read_text())),
+                    f"{reader} disagrees with {source} on the {suffix} bracket")
+        samples = json.loads((source / "examples.json").read_text())
+        for name, expected in samples.items():
+            model = source / Path(name).with_suffix(".sc").name
+            require(numbers(query(reader, "eval", model)) == numbers(expected), f"Cross-read failed for {model}")
+        print(reader, "cross-read", len(samples), "native examples and both bracket formats")
+
+    cross_read(exe, before)
+    if original:
+        cross_read(original, after)
+        compare_recipes(original, exe, after)
+    require((before / "bracket.png").read_bytes() == (after / "bracket.png").read_bytes(),
+            "Bracket snapshot bytes differ. Check the rendering backend and compare the images.")
+    print("Identical snapshot bytes: True")
 
 
 def main():
@@ -194,13 +249,16 @@ def main():
     parser.add_argument("cli", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--baseline", type=Path, help="Original CLI capture directory")
+    parser.add_argument("--baseline-cli", type=Path, help="Use the original CLI to reopen the new exports too")
     args = parser.parse_args()
+    if args.baseline_cli and not args.baseline:
+        parser.error("--baseline-cli requires --baseline")
     exe = args.cli.resolve()
     out = args.output.resolve()
     require(not out.exists() or not any(out.iterdir()), "Use an empty capture directory")
     capture(exe, out, bool(args.baseline))
     if args.baseline:
-        compare(args.baseline.resolve(), out, exe)
+        compare(args.baseline.resolve(), out, exe, args.baseline_cli.resolve() if args.baseline_cli else None)
 
 
 if __name__ == "__main__":
