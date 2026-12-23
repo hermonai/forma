@@ -67,8 +67,8 @@ was not reached after the failed test gate.
 All 34 failure-site files match selected upstream c553. That is source equality,
 not proof of unchanged callgraphs or cause. Only two Boolean cases have an
 independent original-input clean-c553 baseline run. See the public
-[CI7 assessment](https://github.com/0xlillith/solidcraft/releases/download/material-finishes-demo-20261015/render-solidcore-main-20261103-v3-ci7-assessment.json)
-and [433-test pass list](https://github.com/0xlillith/solidcraft/releases/download/material-finishes-demo-20261015/render-solidcore-main-20261103-v3-render-workspace-433.json).
+[CI7 assessment](https://github.com/0xlillith/forma/releases/download/material-finishes-demo-20261015/render-solidcore-main-20261103-v3-ci7-assessment.json)
+and [433-test pass list](https://github.com/0xlillith/forma/releases/download/material-finishes-demo-20261015/render-solidcore-main-20261103-v3-render-workspace-433.json).
 No green full-CI, complete effect parity, default-quality or convergence claim
 follows from the passing scoped tests.
 

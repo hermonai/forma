@@ -17,29 +17,24 @@ as OK.
 
 **1. Extrude.** Click **Extrude**, then the sketch's profile: a preview appears with an arrow.
 Drag the arrow, or type the distance (12) and press Enter.
-
-<video src="../media/features/extrude.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Extruding the sketch's profile: clicking it, dragging the arrow, then typing 12 and pressing Enter"></video>
+[Upstream demonstration · extrude](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/extrude.mp4)
 
 **2. Shell.** Click **Shell**, then the face to leave open (the top). Keep the 2 mm wall and press
 Enter.
-
-<video src="../media/features/shell.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Shelling the block with its top face removed and a 2 mm wall, then turning the view to look inside"></video>
+[Upstream demonstration · shell](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/shell.mp4)
 
 **3. Fillet.** Click **Fillet**, then the four outer top edges, type the radius (1.5) and press
 Enter. Rounding after the shell keeps it simple: Shell doesn't have to follow the rounds.
-
-<video src="../media/features/fillet.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Rounding the four outer top edges of the box with a 1.5 mm fillet"></video>
+[Upstream demonstration · fillet](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/fillet.mp4)
 
 **4. Hole.** Click **Hole**, then the box's floor beside the tube: the hole goes where you
 click. Set **Diameter** to 4 and click **OK**. Its distance from two edges can be set too (below).
-
-<video src="../media/features/hole.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Placing a 4 mm hole on the floor of the box beside the tube"></video>
+[Upstream demonstration · hole](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/hole.mp4)
 
 **5. Pattern.** Open the **Arrange** panel and choose **Circular Pattern**. Set **Object Type** to
 Features and click **Hole1** on the timeline; for **Axis**, click the tube's rim. Type 4 for the
 quantity and press Enter: four holes, evenly round the tube.
-
-<video src="../media/features/pattern.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Patterning the hole four times around the tube with Circular Pattern"></video>
+[Upstream demonstration · pattern](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/pattern.mp4)
 
 **6. Change it.** Double-click **Extrude1** on the timeline: the model rolls back to it and its
 dialog opens. Type 20 and press Enter. Everything after it (shell, fillet, hole and pattern)
@@ -50,8 +45,7 @@ refused). Left blank it keeps the default name. The Fillet, Chamfer, Shell, Offs
 Mirror windows have a **Name** row while you make the feature too: leave it empty for the
 default. Editing, every feature window has one, and Right-click › Rename (F2) on the timeline
 does the same.
-
-<video src="../media/features/edit.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Double-clicking Extrude1 on the timeline, changing its distance to 20: the shell, fillet, hole and pattern rebuild"></video>
+[Upstream demonstration · edit](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/edit.mp4)
 
 ## The features
 
@@ -112,7 +106,7 @@ Extrude, Revolve, Sweep, Loft, Pipe, Thicken, Boundary Fill, Coil and the solid 
 new component under the active one, and the active component stays as it was. Every body the
 feature makes goes into that one component. The **Component** box under Operation names it; left empty, it gets the
 default name (`Component1`, `Component2` and so on). When you edit the feature you can change
-between New Body and New Component. SolidCraft refuses the change when it would move a body or give
+between New Body and New Component. FORMA refuses the change when it would move a body or give
 a later feature another result, and names that feature: a later cut that names no bodies, for
 example, reaches the bodies of the active component, or every body when that component has none, so
 moving a body into a new component can change what it cuts. It also refuses to take the feature out of a component
@@ -431,11 +425,11 @@ out, or a wide tooth) lets the hub go on one way only. The numbers that size the
 top of the dialog, and the rest is in groups that open and close: **Tooth form**, **Fit** (the
 clearances), **Tip corners**, **Chamfers**, **Groove end**, **Master spline**, **Hub** and **As
 made** (what the clearances come to). Scripts use `shaft_spline.insert`. How the numbers work is in the
-[shaft spline details](https://github.com/tangency-labs/solidcraft/blob/main/docs/shaft-splines.md).
+[shaft spline details](https://github.com/hermonai/forma/blob/main/docs/shaft-splines.md).
 
 Fillets and chamfers handle straight edges between planar faces, whole smooth loops, runs of
 neighbouring edges with mitred or spherical corners, and closed chains of curved edges (a rolling
-ball). See the roadmap's [known limitations](https://github.com/tangency-labs/solidcraft/blob/main/docs/roadmap-detail.md#known-limitations) for the rest.
+ball). See the roadmap's [known limitations](https://github.com/hermonai/forma/blob/main/docs/roadmap-detail.md#known-limitations) for the rest.
 
 **Corners** in the Chamfer dialog shows when three or more of the picked edges meet at a corner
 and every edge that meets there is picked, such as all three edges of a box corner. It sets how the chamfers close that corner. **Mitre**, the

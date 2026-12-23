@@ -17,7 +17,7 @@ Scale features, as it did when it was saved.
 
 Every thread in a design is read by one service: the kernel's thread catalogue (solidcore's
 `threads` module, `solidcore/crates/solidcore-threads/src/threads/`, which the app reaches as
-`solidcraft_kernel::threads`). A thread is its **series** and its **designation** as the service
+`forma_kernel::threads`). A thread is its **series** and its **designation** as the service
 reads it. There is no other table of sizes, drills, classes or profiles in the app, and no rule of
 its own: every size, drill, tolerance class, limit of size and groove is the service's, worked out
 from the rules and true inputs of the standards (the module documentation names each source), and
@@ -207,7 +207,7 @@ face along the thread, not one per half turn. A hole saved before opens with its
 keeps them.
 
 A Thread's modelled groove starts round the axis on the y axis of the frame the face's cylinder was
-built on (`solidcraft_kernel::cylinder_start_at`), and a taper thread's crest cone has its seam
+built on (`forma_kernel::cylinder_start_at`), and a taper thread's crest cone has its seam
 there too. A cylinder's frame has its x axis where the circle it was made from starts: a Cylinder
 starts its circle a little over a third of a right angle round from its plane's x axis
 (`SEAM_ANGLE`), a sketch circle on its sketch's x axis. The frame is turned back by that angle, so

@@ -5,9 +5,8 @@ first part, a plate with a hole and rounded edges, and introduces each part of t
 need it. It takes about five minutes.
 
 ## The window at a glance
+[Upstream demonstration · window](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/window.png)
 
-<img class="dark-ui" src="../media/ui-tour/window.png" alt="The SolidCraft window with the sample plate open, its parts numbered 1 to 8">
-<img class="light-ui" src="../media/ui-tour/window.light.png" alt="The SolidCraft window with the sample plate open, its parts numbered 1 to 8">
 
 1. **Title bar**: the File menu, undo and redo, and a tab for each open design.
 2. **Toolbar**: the commands, grouped into tabs such as Model and Sketch.
@@ -23,8 +22,7 @@ need it. It takes about five minutes.
 Drag with the right mouse button to orbit (turn the model), drag with the middle button to pan
 (slide it), and turn the wheel to zoom in or out at the pointer. The house above the axis view
 takes you back to the Home view.
-
-<video src="../media/ui-tour/navigate.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Orbiting the sample plate with a right drag, panning with a middle drag, zooming with the wheel, then clicking Home"></video>
+[Upstream demonstration · navigate](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/navigate.mp4)
 
 If you are used to another CAD application, you can switch to mouse buttons that work like it in
 **Preferences › Navigation › Mouse mapping**.
@@ -44,9 +42,8 @@ for the first corner. Type **60**, press **Tab**, type **40**, and click to plac
 **4. Draw the hole.** Click **Circle**, click a centre inside the rectangle, type **12** for the
 diameter and click. Press **Esc** to put the tool away. Each value you typed is now a dimension
 on the sketch.
+[Upstream demonstration · walk draw](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-draw.png)
 
-<img class="dark-ui" src="../media/ui-tour/walk-draw.png" alt="A sketch with a 60 by 40 mm rectangle and a 12 mm circle inside it, the Sketch tab open in the toolbar">
-<img class="light-ui" src="../media/ui-tour/walk-draw.light.png" alt="A sketch with a 60 by 40 mm rectangle and a 12 mm circle inside it, the Sketch tab open in the toolbar">
 
 **5. Finish the sketch.** Click **Finish Sketch**, at the right end of the toolbar or in the panel
 on the right. Two things appear: **Sketch1** in the **browser** on the left, and its icon in the
@@ -57,28 +54,24 @@ angle.
 the circle. The **dialog** for Extrude opens on the right, and the **viewport** shows a preview of
 the result. Type **12** for the distance and press **Enter**. The circle becomes a hole through
 the plate.
+[Upstream demonstration · walk extrude](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-extrude.png)
 
-<img class="dark-ui" src="../media/ui-tour/walk-extrude.png" alt="The Extrude dialog open on the right, with a 12 mm preview of the plate and its hole in the viewport">
-<img class="light-ui" src="../media/ui-tour/walk-extrude.light.png" alt="The Extrude dialog open on the right, with a 12 mm preview of the plate and its hole in the viewport">
 
 **7. Round the edges.** Click **Fillet**, then click the four edges around the top of the plate.
 Each one lights up as you pick it. Type **3** for the radius and press **Enter**.
+[Upstream demonstration · walk fillet](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-fillet.png)
 
-<img class="dark-ui" src="../media/ui-tour/walk-fillet.png" alt="The Fillet dialog with four top edges selected and a 3 mm radius typed">
-<img class="light-ui" src="../media/ui-tour/walk-fillet.light.png" alt="The Fillet dialog with four top edges selected and a 3 mm radius typed">
 
 That's the part. The browser now lists **Body1**, and the timeline shows the three steps that made
 it: Sketch1, Extrude1 and Fillet1.
+[Upstream demonstration · walk done](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-done.png)
 
-<img class="dark-ui" src="../media/ui-tour/walk-done.png" alt="The finished plate with a hole and rounded top edges; the timeline shows three steps">
-<img class="light-ui" src="../media/ui-tour/walk-done.light.png" alt="The finished plate with a hole and rounded top edges; the timeline shows three steps">
 
 **8. Change it.** In the timeline, double-click the second icon (Extrude1). Its dialog opens again
 with the values you gave it. Type **20** and click **OK**. The plate gets thicker, and the fillet
 is built again on the new shape. Every step in the timeline stays editable like this.
+[Upstream demonstration · walk edit](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-edit.png)
 
-<img class="dark-ui" src="../media/ui-tour/walk-edit.png" alt="Edit Extrude open from the timeline, with the distance changed to 20 mm">
-<img class="light-ui" src="../media/ui-tour/walk-edit.light.png" alt="Edit Extrude open from the timeline, with the distance changed to 20 mm">
 
 **9. Save.** Choose **File › Save** and give the design a name. Designs are saved as `.sc`
 files.

@@ -53,7 +53,7 @@ New shared crate `crates/ui-intent`: toolkit-free, wasm, `serde` + `schemars`, d
   - `Canvas { kind: CanvasKind, data, fallback }` (D7)
 - `validate()` and a published JSON Schema.
 
-Tool forms and completion actions live in `solidcraft_ui_intent::form` and `solidcraft_ui_intent::tool`. The adapter (D17) uses these form types. `ui-kit::Item` is replaced by menu nodes and `ui-kit::Menu` becomes the desktop menu presenter.
+Tool forms and completion actions live in `forma_ui_intent::form` and `forma_ui_intent::tool`. The adapter (D17) uses these form types. `ui-kit::Item` is replaced by menu nodes and `ui-kit::Menu` becomes the desktop menu presenter.
 
 ### D2. Snapshot + intent, with an explicit interaction contract
 ```rust
@@ -195,7 +195,7 @@ Preference metadata (type, default, page, range, control, help key) moves to a t
 ### D13. Quality gates for every migration PR
 - Classic on desktop is **visually unchanged** unless the PR says otherwise; the author captures before/after screenshots (AGENTS rule).
 - Each module has a `test`-host unit test driving it only by intents, and shows up in `ui.describe`.
-- Bench (`cargo bench -p solidcraft-ui-egui --bench ui_modules --features bench-support`, `docs/design/ui-architecture-bench.md`): warm idle, warm scroll, selection change, cold rebuild and ribbon-only frames on a ~5k-row fixture. Timings vary up to ~20% between runs, so the **hard gate is allocations and bytes per frame** (deterministic): no warm scenario may rise by more than 5%. Timing is compared by interleaved A/B (base and head alternately, at least 5 rounds each, same session); the median of per-round medians may not regress by more than 10%.
+- Bench (`cargo bench -p forma-ui-egui --bench ui_modules --features bench-support`, `docs/design/ui-architecture-bench.md`): warm idle, warm scroll, selection change, cold rebuild and ribbon-only frames on a ~5k-row fixture. Timings vary up to ~20% between runs, so the **hard gate is allocations and bytes per frame** (deterministic): no warm scenario may rise by more than 5%. Timing is compared by interleaved A/B (base and head alternately, at least 5 rounds each, same session); the median of per-round medians may not regress by more than 10%.
 - Browser caching splits revision-keyed structure (session UID, `doc_revision`, `model_revision`, locale, theme, link mode) from per-frame overlays (selection, hover, search, folds). No selection generation is promised until `selection` is wrapped.
 - `cargo xtask ui-modules`, `layers`, `ui-in-situ`, `wasm` pass.
 

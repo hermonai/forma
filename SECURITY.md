@@ -1,28 +1,10 @@
 # Security policy
 
-## Supported versions
-
-SolidCraft is young and moves quickly, so only the latest release gets security fixes. Please
-update to the [latest release](https://github.com/tangency-labs/solidcraft/releases/latest) before
-reporting, and check whether the problem is still on `main`.
-
-| Version | Supported |
-| --- | --- |
-| Latest release | ✅ |
-| Nightly builds | ✅ (fixes land here first) |
-| Older releases | ❌ |
+This is an independent source preview. Include the exact commit when reporting a problem. There is no published FORMA support window.
 
 ## Reporting a vulnerability
 
-Please **don't open a public issue** for a security problem. Report it privately through GitHub:
-open the repository's [Security tab](https://github.com/tangency-labs/solidcraft/security) and choose
-**Report a vulnerability**
-([direct link](https://github.com/tangency-labs/solidcraft/security/advisories/new)).
-
-Please include what you found, the steps you ran to reproduce it (a design file, command or MCP
-request), the version and platform, and what an attacker gains. I'll acknowledge the report as soon
-as I can, keep you updated in the advisory, and credit you when the fix is published unless you'd
-rather stay anonymous.
+Avoid posting sensitive details in public issues. Check the [repository security tab](https://github.com/hermonai/forma/security) for private reporting. If it is unavailable, ask a maintainer for a private reporting channel without disclosing the issue. Include a minimal reproduction, platform and affected version. Remove credentials and private designs.
 
 ## What counts as a security issue
 
@@ -31,7 +13,7 @@ access to your computer or your account. For example:
 
 - opening a design, STEP, STL or 3MF file from someone else runs code, or reads or overwrites files
   it shouldn't
-- a website or another computer can reach or control SolidCraft
+- a website or another computer can reach or control FORMA
 - an agent gets past a prompt that promised to ask you first
 - the web app reaches beyond the page's own storage
 - a release package or an update can be tampered with
@@ -39,7 +21,7 @@ access to your computer or your account. For example:
 
 ## What to report as a normal bug
 
-Please [open an issue](https://github.com/tangency-labs/solidcraft/issues/new) for these. They're
+Please [open an issue](https://github.com/hermonai/forma/issues/new) for these. They're
 still worth fixing, but they aren't security issues:
 
 - anything that needs a program already running on your computer, or the control token. A program

@@ -15,3 +15,4 @@
 | assets/icons/app/windows/exports/forma.ico | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
 | docs/book/src/generated/lip-result.png | SolidCraft contributors and FORMA contributors | Rendered by `cargo xtask book` from docs/book/scripts/lip-result.json (generated locally) | MIT OR Apache-2.0 |
 | docs/book/src/generated/lip-rim.png | SolidCraft contributors and FORMA contributors | Rendered by `cargo xtask book` from docs/book/scripts/lip-rim.json (generated locally) | MIT OR Apache-2.0 |
+| docs/screenshots/web-sample.png | FORMA contributors | Local WebAssembly build, sample plate in Chrome | MIT OR Apache-2.0 |

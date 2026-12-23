@@ -19,7 +19,7 @@ and rejects active aging.
 ## Native qualification
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_aging -- /tmp/penumbra-aging
+cargo run -p forma-gpu --example penumbra_aging -- /tmp/penumbra-aging
 python tools/penumbra/checks/check_aging.py /tmp/penumbra-aging
 ```
 

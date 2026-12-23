@@ -12,7 +12,7 @@ A script is a JSON list of commands, the same ones the UI runs:
 ]}
 ```
 
-Run one with `solidcraft-cli run script.json --out part.step`; see [building](building.md) and the [command list](features.md).
+Run one with `forma run script.json --out part.step`; see [building](building.md) and the [command list](features.md).
 
 ## File paths
 
@@ -20,7 +20,7 @@ By default, relative file paths in commands resolve against the folder where you
 Use `--script-relative` to resolve them against the script's folder instead:
 
 ```sh
-solidcraft-cli run --script-relative parts/import.json --out exported.step
+forma run --script-relative parts/import.json --out exported.step
 ```
 
 For example, put `cap.step` beside `parts/import.json`, containing:
@@ -48,8 +48,8 @@ A STEP file can load even when the reader has to leave out a solid. By default,
 loaded. To stop a batch conversion on any input warning, use
 
 ```sh
-solidcraft-cli run part.step --fail-on-import-warnings --save part.sc
-solidcraft-cli eval --in part.step --fail-on-import-warnings --quiet
+forma run part.step --fail-on-import-warnings --save part.sc
+forma eval --in part.step --fail-on-import-warnings --quiet
 ```
 
 With this option, `run`, `eval` and its alias `inspect` exit with status 1 if
@@ -64,7 +64,7 @@ their normal behavior.
 
 ## A step that fails
 
-A script stops at its first step that fails, and `solidcraft-cli run` exits with 1 without
+A script stops at its first step that fails, and `forma run` exits with 1 without
 writing `--out` or `--save`, with `--allow-errors` too (that option is for a design whose
 timeline features fail or whose bodies cannot be measured, not for steps). With `--results`, it
 still prints, or writes to `--json-out`, what the steps before the failure gave, and the failing

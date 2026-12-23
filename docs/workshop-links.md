@@ -1,11 +1,10 @@
-# Workshop links (`solidcraft://`)
+# Workshop links
 
-Every item page on the Workshop (<https://workshop.solidcraft.io>) has an **Open in SolidCraft**
-button. It is a plain link the browser hands to the desktop app:
+FORMA Studio registers `forma://` for opening Workshop items. The parser also understands `solidcraft://` links passed explicitly to `forma-studio --open-url`. Existing browser registrations for the original application remain separate. The [Workshop](https://workshop.solidcraft.io) is operated by the upstream project.
 
 ```
-solidcraft://workshop/<kind>/<owner>/<name>[@<major.minor.patch>]
-solidcraft://workshop/<kind>/<id>[@<major.minor.patch>]      (the first format, still read)
+forma://workshop/<kind>/<owner>/<name>[@<major.minor.patch>]
+forma://workshop/<kind>/<id>[@<major.minor.patch>]
 ```
 
 `kind` is `model`, `plugin` or `part` (`library` also means a parts library). The full format is
@@ -23,30 +22,30 @@ in the Workshop's `docs/link-scheme.md`; the app's parser is `crates/ui-egui/src
    nothing opens.
 3. **Finds the item.** Delisted items and versions revoked with `block` are refused with the
    Workshop's reason; a `warn` revocation is shown in the question. Without a version, the newest
-   version this SolidCraft can run is offered.
+   version this FORMA can run is offered.
 4. **Always asks first**, showing the name, kind, author, tier (Official, Community, Unverified),
    version, download size, licence and, for a plugin, the permissions it asks for. Nothing
    downloads, opens or installs before Open or Install is chosen.
 5. **Downloads the one file the index pins** (from the Workshop, or a parts library's GitHub
    release) and checks its sha256 before using it.
    - A **model** opens read-only, as File › Open would open it, so Save asks where to keep your
-     copy. A design from a newer SolidCraft opens with the usual warning.
+     copy. A design from a newer FORMA opens with the usual warning.
    - A **plugin** goes to Install plugin…'s review, which asks you to approve its permissions as it
      does for any plugin `.zip`.
    - A **parts library** unpacks into the data folder (`parts-libraries/<id>/<version>`) and the
      Parts Library panel shows it. A library zip with links, paths outside its folder, or programs
      and scripts is refused whole.
 
-If SolidCraft is already running, a link opened from the browser goes to that window
-(`apps/solidcraft/src/single_instance.rs`) instead of starting a second copy.
+If FORMA is already running, a link opened from the browser goes to that window
+(`apps/forma-studio/src/single_instance.rs`) instead of starting a second copy.
 
 ## Where the scheme is registered
 
 | Platform | Where |
 |---|---|
-| Windows (MSI) | `HKLM\Software\Classes\solidcraft` (an install for all users) or `HKCU\Software\Classes\solidcraft` (just for me), command `"solidcraft.exe" --open-url "%1"` (`assets/platforms/windows/solidcraft.wxs`) |
+| Windows (MSI) | `HKLM\Software\Classes\forma` (an install for all users) or `HKCU\Software\Classes\forma` (just for me), command `"forma-studio.exe" --open-url "%1"` (`assets/platforms/windows/forma.wxs`) |
 | macOS | `CFBundleURLTypes` in `assets/platforms/macos/Info.plist.in`; AppKit hands the link to `application:openURLs:` |
-| Linux (deb, rpm, Flatpak, Snap, Nix, FreeBSD) | `x-scheme-handler/solidcraft` in a hidden entry of its own, `io.tangencylabs.solidcraft.workshop-links.desktop` (`NoDisplay=true`, `Exec=solidcraft --open-url %u`); the visible `io.tangencylabs.solidcraft.desktop` opens files as before (`%f`) |
+| Linux (deb, rpm, Flatpak, Snap, Nix, FreeBSD) | `x-scheme-handler/forma` in a hidden entry of its own, `ai.hermon.forma.workshop-links.desktop` (`NoDisplay=true`, `Exec=forma-studio --open-url %u`); the visible `ai.hermon.forma.desktop` opens files as before (`%f`) |
 | AppImage | the two entries AppRun installs into `~/.local/share/applications` (`Exec="<AppImage>" %F`, and `Exec="<AppImage>" --open-url %u` for links) |
 
 With `--open-url`, the argument right after it is the link and the app reads nothing else from
@@ -60,5 +59,5 @@ checked (same size, time and inode). A `block` revocation matches the version as
 (`v1.2.0` and `1.2.0+build` are `1.2.0`).
 
 The portable Windows zip and the plain `.exe` register nothing; links need the MSI. From a
-terminal, `solidcraft --open-url 'solidcraft://workshop/plugin/maker/gears'` does the same as
+terminal, `forma-studio --open-url 'solidcraft://workshop/plugin/maker/gears'` does the same as
 clicking the button.

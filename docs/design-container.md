@@ -194,14 +194,14 @@ were at level one, whose fixed Huffman codes left about twice as much on disk: t
 at level one and takes 0.93 MB and 46 ms at level six; that of a shelled housing part
 (571 KB encoded) went from 74 KB and 0.8 ms to 38 KB and 3.3 ms. Reading back is no
 slower (13.0 ms and 9.6 ms for the large design). As whole files, the large design went
-from 1.96 MB to 1.08 MB and its save from 232 ms to 265 ms (`solidcraft-cli bench-open
+from 1.96 MB to 1.08 MB and its save from 232 ms to 265 ms (`forma bench-open
 --save`, a `ci` build, the median of seven); the housing part went from 146 KB to 109 KB
 with no measurable change to its save (about 0.2 s, most of it not compression). Level
 nine gives 1.00 MB and 303 ms for the large design. Every release reads any Deflate level,
 so this is no format change (#19988).
 
 `cache/bodies.bin` holds every distinct body once, in
-[SolidCraft's native B-rep encoding](native-brep.md), as contiguous slices. The
+[FORMA's native B-rep encoding](native-brep.md), as contiguous slices. The
 encoding is exact: a decoded body is the body that was saved, number for number
 (procedural intersection curves, placed revolutions and planes are stored as the
 kernel holds them, never refitted). Identical bodies share one slice (keyed by the
@@ -227,7 +227,7 @@ when the format, the producer, the evaluation source, the platform, the kernel a
 digests match: the same source compiled for the same platform computes the same
 numbers on the same kernel; a design opened on the other kernel is evaluated on it. The application version and the commit are recorded, not compared.
 
-The evaluation source (`SOLIDCRAFT_EVALUATION_SOURCE`, `crates/io/build.rs`) is a
+The evaluation source (`FORMA_EVALUATION_SOURCE`, `crates/io/build.rs`) is a
 digest of the committed source a model is computed from: the `doc` crate and every
 workspace crate it is built from (a test checks the list against their manifests),
 the vendored kernel in `solidcore/` and the patched dependencies in `vendor/` (not the
@@ -285,7 +285,7 @@ resolved and hashed, never parsed. Every feature is up to date, so an edit
 evaluates from the first feature it changes, as after any evaluation: a feature
 appended or edited at the end evaluates from the saved final state, an edit to
 feature k from the saved state before k. Moving the timeline marker, undo and redo
-reuse the saved results whose fingerprints come back. `SOLIDCRAFT_NO_MODEL_CACHE`
+reuse the saved results whose fingerprints come back. `FORMA_NO_MODEL_CACHE`
 set evaluates anyway.
 
 A thinned cache is taken the same way, and the features whose state it left out
@@ -343,11 +343,11 @@ The implementation is split into the following review increments after the
 phase-one container PR (#327):
 
 1. Seekable IO and its read-volume/hostile-input tests (the API above).
-2. A versioned SolidCraft-owned B-rep schema and bounded binary codec, tested without
+2. A versioned FORMA-owned B-rep schema and bounded binary codec, tested without
    constructing a kernel body. Topology references, oriented edge uses and face
    loops, geometric domains, analytic/spline curve and surface definitions, units,
    tolerances and orientation must have explicit semantics. Preserve face-source
-   certificates, persistent names and history using SolidCraft-owned identities.
+   certificates, persistent names and history using FORMA-owned identities.
    No kernel serialized structs, memory layouts, pointers or opaque kernel blobs
    form part of the persisted contract. No evaluated STEP round trip is a substitute.
 3. Separate adapters between the neutral schema and supported kernels. Unsupported
@@ -413,7 +413,7 @@ and of its footprint, has dimension and allocation limits. Missing, mismatched,
 truncated or malformed pictures are misses and never prevent authoritative
 document opening.
 
-On macOS, SolidCraft.app carries two Quick Look extensions (`apps/solidcraft-quicklook`): Finder
+On macOS, FORMA.app carries two Quick Look extensions (`apps/forma-quicklook`): Finder
 shows this picture as the design's icon, and Space shows the design's saved display meshes
 (see "Provisional saved display") in a 3D view turned by dragging, panned by Shift-dragging,
 right-dragging or middle-dragging, zoomed by scrolling or pinching, and reset by

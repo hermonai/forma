@@ -1,11 +1,11 @@
 # 2D Timeline
 
 The 2D Timeline is an optional view of the timeline. It shows each feature in the row of the
-component it changes. Columns are timeline steps, from left to right in the order SolidCraft
+component it changes. Columns are timeline steps, from left to right in the order FORMA
 computes them. Rows are the root of the design and its components. In an assembly with many
 components, you can see which component owns each step and which steps depend on each other.
 
-![The SolidCraft window with the 2D Timeline enabled](../generated/timeline-2d-overview.png)
+[Upstream view · The FORMA window with the 2D Timeline enabled](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-overview.png)
 
 ## Turning on the 2D Timeline
 
@@ -28,7 +28,7 @@ The 2D Timeline shows only at the bottom of the window. With the history on the 
 browser or in the browser, there is no chevron and the 1D list stays.
 
 The 2D Timeline is the History panel itself, taller. Its header holds the title, the playback
-buttons (First, Back, Play, Forward, Last), the settings button and the chevron. SolidCraft remembers
+buttons (First, Back, Play, Forward, Last), the settings button and the chevron. FORMA remembers
 the height with the rest of your layout.
 
 ### Options
@@ -43,7 +43,7 @@ shows what is on.
 
 The outline colours come from the theme: amber for prerequisites, blue for dependents.
 
-![The 2D Timeline's settings menu](../generated/timeline-2d-settings.png)
+[Upstream view · The 2D Timeline's settings menu](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-settings.png)
 
 ### Changing the height
 
@@ -52,14 +52,14 @@ Drag the top edge of the 2D Timeline panel to change its height, as with any pan
 - **One row**: Drag the edge down as far as it goes. The 2D Timeline then shows one component row
   (116 px) and a vertical scrollbar on the right. The 3D view keeps as much height as possible.
 
-![2D Timeline vertically resized to a single visible component track](../generated/timeline-2d-resize-1row.png)
+[Upstream view · 2D Timeline vertically resized to a single visible component track](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-resize-1row.png)
 
 - **All rows**: Drag the edge up until every component row shows. When the rows still don't fit,
   drag an empty area of the rows to pan them (grab and pan). You can also drag with the middle
   mouse button anywhere on the timeline, turn the mouse wheel, or use the vertical scrollbar on
   the right.
 
-![2D Timeline vertically resized to fit all five component tracks](../generated/timeline-2d-overview.png)
+[Upstream view · 2D Timeline vertically resized to fit all five component tracks](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-overview.png)
 
 ### Floating
 
@@ -77,19 +77,19 @@ When the design has joints, the 2D Timeline has two parts side by side: **Modeli
 - **Both tracks**: This is the default. Drag the grip in the middle of the splitter to change how
   much width each track gets.
 
-![Horizontally split track view showing Modeling Features and Assembly & Joints side-by-side](../generated/timeline-2d-corridor-selection.png)
+[Upstream view · Horizontally split track view showing Modeling Features and Assembly & Joints side-by-side](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-corridor-selection.png)
 
 - **Modeling track only**: Click the lower, purple button on the splitter (`>|`). The Assembly track
   closes into a narrow tab at the right, and the Modeling track takes the full width. The button
   then shows `◫`; click it to show both tracks again.
 
-![Fully expanded Modeling Features track view with Assembly contracted into the right dock tab](../generated/timeline-2d-view-modeling-full.png)
+[Upstream view · Fully expanded Modeling Features track view with Assembly contracted into the right dock tab](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-view-modeling-full.png)
 
 - **Assembly track only**: Click the upper, blue button on the splitter (`|<`). The Modeling track
   closes into a narrow tab at the left, and the Assembly track takes the full width. The button
   then shows `◫`; click it to show both tracks again.
 
-![Fully expanded Assembly & Joints track view with Modeling contracted into the left dock tab](../generated/timeline-2d-view-assembly-full.png)
+[Upstream view · Fully expanded Assembly & Joints track view with Modeling contracted into the left dock tab](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-view-assembly-full.png)
 
   A closed track's tab shows how many steps or joints it holds, with the track's name below. When
   the 2D Timeline is too short for the full name, the tab shows a shorter one ("Modeling",
@@ -100,7 +100,7 @@ When the design has joints, the 2D Timeline has two parts side by side: **Modeli
   2D Timeline highlights the other joints that share a component row with it. This shows shared
   rows only; it does not follow how the joints move each other.
 
-![Split Assembly & Joints track with active joint selection and kinematic dependencies](../generated/timeline-2d-assembly.png)
+[Upstream view · Split Assembly & Joints track with active joint selection and kinematic dependencies](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-assembly.png)
 
 ## Rows and columns
 
@@ -112,7 +112,7 @@ When the design has joints, the 2D Timeline has two parts side by side: **Modeli
   component is active.
 - **Active row**: The row of the active component has a light accent background. You can see at a
   glance which component a new feature goes into.
-- **Columns**: Each column is one timeline step, in the order SolidCraft computes the steps. After a
+- **Columns**: Each column is one timeline step, in the order FORMA computes the steps. After a
   reorder, this can differ from the order in which the features were made. An empty cell shows a
   small dot (`·`), so you can follow a column across all rows.
 - **Features that change several components**: A feature that changes bodies in several components,
@@ -149,7 +149,7 @@ relations:
   steps the selected feature can move to without breaking the design.
 - **Checking the corridor**: A move can also break a feature through its shape alone, for example
   a sketch that projects a face which a later cut puts a hole in. So when you select one feature,
-  SolidCraft tries each step of the corridor on a copy of the design, beside the window. While it
+  FORMA tries each step of the corridor on a copy of the design, beside the window. While it
   checks, a light runs along the cell dots from each end of the corridor towards the feature, and
   each bracket then moves in to the last step where the move works. The result is kept until the
   design changes. In the browser, the corridor is not checked; a drop that would break the design
@@ -162,9 +162,9 @@ relations:
   same step boundary, the bracket moves 3 px into the corridor. Both stay visible, in the Modeling
   and the Assembly track. Only the marker line reacts to the pointer.
 
-![Topological dependency highlighting and Movable Corridor selection](../generated/timeline-2d-corridor-selection.png)
+[Upstream view · Topological dependency highlighting and Movable Corridor selection](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-corridor-selection.png)
 
-![Coincident rollback marker with Smart Inset inward bracket offset](../generated/timeline-2d-corridor-smart-inset.png)
+[Upstream view · Coincident rollback marker with Smart Inset inward bracket offset](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-corridor-smart-inset.png)
 
 ## Groups and folding
 
@@ -187,13 +187,13 @@ You can put features in named groups:
 4. **Group menu**: Right-click a group card for **Open/Close Group**, **Rename Group**, **Delete Group
    but expand content** (the features stay in the timeline) and **Delete Group and content**.
 
-![Open Feature Groups with Tier 2 banners spanning member columns](../generated/timeline-2d-group.png)
+[Upstream view · Open Feature Groups with Tier 2 banners spanning member columns](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-group.png)
 
-![Folded Virtual Group Cards spanning tracks with integrated header caps and member count badges](../generated/timeline-2d-dock-closeup.png)
+[Upstream view · Folded Virtual Group Cards spanning tracks with integrated header caps and member count badges](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-dock-closeup.png)
 
 ## Suppressing features
 
-A suppressed feature stays in the timeline, but SolidCraft does not compute it.
+A suppressed feature stays in the timeline, but FORMA does not compute it.
 
 - **How it looks**: A suppressed chip has a dashed outline and a crossed-out eye
   (`assets/icons/ui/design/svg/flat/suppress.svg`) at 50% opacity over its icon, so you can still
@@ -216,9 +216,9 @@ A suppressed feature stays in the timeline, but SolidCraft does not compute it.
 
 The blue rollback marker divides the timeline:
 
-- SolidCraft computes the unsuppressed steps to the left of the marker. It does not compute the
+- FORMA computes the unsuppressed steps to the left of the marker. It does not compute the
   suppressed ones.
 - Steps to the right of the marker are inactive. Their chips are grey, at full opacity and with the
   same brightness, so the icons and labels stay readable and look different from active steps.
 
-![Timeline dock with folded virtual group cards, combine connector, and inactive steps](../generated/timeline-2d-dock-closeup.png)
+[Upstream view · Timeline dock with folded virtual group cards, combine connector, and inactive steps](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/timeline-2d-dock-closeup.png)

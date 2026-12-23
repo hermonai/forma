@@ -19,9 +19,8 @@ and clicking `d1` gives `10 + d1`. The name goes in a moment after the click, on
 the click was not the first of a double-click. Add arithmetic such as `/ 2` to build a dependent
 dimension. Press **Enter** to apply the expression or **Escape** to cancel the edit.
 Add and edit user parameters through the existing **Change Parameters** command.
+[Upstream demonstration · dialog](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/parameters/dialog.png)
 
-<img class="dark-ui" src="../media/parameters/dialog.png" alt="The Parameters dialog, numbered 1 to 5">
-<img class="light-ui" src="../media/parameters/dialog.light.png" alt="The Parameters dialog, numbered 1 to 5">
 
 **1** Apply each change as you leave its field · **2** User parameters, and **Add parameter** ·
 **3** Model parameters, grouped by the sketch or feature they belong to · **4** An expression ·
@@ -77,7 +76,7 @@ Any value input can name its value: type `width = 40` (or `#width = 40`) for a d
 value box while drawing a shape (a line's length, a rectangle's width and height, a circle's
 diameter: the shape is drawn at that size and its dimension uses the parameter), an extrude
 distance, a fillet radius, a hole diameter, a sheet metal rule, a joint's offset and so on.
-SolidCraft adds the user parameter `width` with the expression `40`, and the input uses
+FORMA adds the user parameter `width` with the expression `40`, and the input uses
 `width` from then on, so editing it again shows `width`. A bare number reads as it would in that
 input (the design's units for a length, degrees for an angle), and the parameter keeps that
 unit. The right-hand side can be any expression, such as `width = depth * 2`. The command and
@@ -215,15 +214,15 @@ In a CSV, a value that a spreadsheet would run as a formula is written with a `'
 spreadsheet shows it as text. That is a value that starts with `=`, `+`, `-` or `@`, their full-width
 forms, a tab or a line break, after any spaces and `'`; a plain number such as `-5` is left as it is.
 The import takes the `'` off again. A spreadsheet that saves the file again as CSV can drop the `'`
-(Excel does), so export again from SolidCraft instead of passing that file on. Earlier versions of
-SolidCraft wrote every value unchanged, so in a CSV from one of them, a value whose first character
+(Excel does), so export again from FORMA instead of passing that file on. Earlier versions of
+FORMA wrote every value unchanged, so in a CSV from one of them, a value whose first character
 really was a `'` typed before a formula character (`'=x`) now imports without it (`=x`).
 **Configurations** (`config.*`) keep a table of rows, each with its own parameter values and
 suppressed features, physical materials and body appearances, switched with `config.activate`.
 The table's Library picker selects material or appearance values. Choose **Follow material**
 to clear an appearance override. Custom looks retain their colour and opacity across
 activation, undo and save/reopen. See
-[configuration commands and examples](https://github.com/tangency-labs/solidcraft/blob/main/docs/configurations.md).
+[configuration commands and examples](https://github.com/hermonai/forma/blob/main/docs/configurations.md).
 
 ## Using what a driven dimension measures
 

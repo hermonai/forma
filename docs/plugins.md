@@ -16,14 +16,14 @@ are staged and published only after the guest succeeds and the app commits. A ro
 deletes staged files without replacing their targets. A filesystem failure during publication
 after app commit is reported and may leave some files changed. App commands remain
 JSON data rather than app-specific WIT types. Both crates are Shared crates;
-`cargo xtask layers` forbids direct and indirect SolidCraft dependencies.
+`cargo xtask layers` forbids direct and indirect FORMA dependencies.
 
-SolidCraft's adapter lives in `crates/engine` and uses the same command surface
+FORMA's adapter lives in `crates/engine` and uses the same command surface
 as MCP. Entries appear as `plugin_id.function`; `plugin.list` and
 `engine.describe` expose their declared inputs. Selection and target inputs
 are lists. Entries may declare named menu or ribbon slots; each app decides
 which slots exist and draws forms from the input schemas. Plugins ship no UI
-code. SolidCraft retains approval, cancellation and plugin preferences.
+code. FORMA retains approval, cancellation and plugin preferences.
 
 ## Design revisions and notifications
 
@@ -285,7 +285,7 @@ The response includes name, version, description, required `capabilities`, `min_
 namespaced `entries`, declared `entry_points` with input schemas and slots, replacement information,
 the target `folder` and whether it was `installed`. A dry run reports `installed: false`.
 Dry-run description is the package review path; there is no separate review command or folder installer.
-Review `min_host_version` for the oldest supported SolidCraft and compare `optional_capabilities`
+Review `min_host_version` for the oldest supported FORMA and compare `optional_capabilities`
 with `granted_capabilities` to see which optional features this host supports. Capability grants
 describe host API availability; the separate `approve` object still controls command groups,
 folders and memory. `extensions` contains inert plugin metadata.
@@ -316,7 +316,7 @@ For a downloaded update installed from a local `path`, `repository` can name the
 These calls never open a dialog, and neither review nor installation runs plugin code.
 
 A zip holds one plugin, with `plugin.json` and its component at the top or inside one top-level folder.
-The existing `solidcraft_io::safe_zip` reader refuses absolute paths, `..`, symlinks and device entries.
+The existing `forma_io::safe_zip` reader refuses absolute paths, `..`, symlinks and device entries.
 The installer limits the archive to 256 entries, each file to 16 MiB (an importer component may be up to 64 MiB), and input and unpacked content to
 64 MiB. The manifest has a separate 128 KiB cap. Panel layout files have their own limits:
 256 KiB per file and 1 MiB across distinct layout files in one plugin. Before publication, the host checks
@@ -327,14 +327,14 @@ The entries resolve immediately, with no restart.
 
 ## Updates
 
-A plugin can name the GitHub repository it is released from, and SolidCraft 0.49 and later offer its
+A plugin can name the GitHub repository it is released from, and FORMA 0.49 and later offer its
 new versions on its card. Installing from a URL also records that repository for updates. Older versions refuse a manifest with this field.
 
 ```json
 {"id": "gears", "name": "Gears", "version": "1.0.0", "updates": {"github": "maker/gears"}}
 ```
 
-- At every start, and once a day while SolidCraft stays open, one background request per such
+- At every start, and once a day while FORMA stays open, one background request per such
   plugin (at most 20) asks GitHub for that repository's latest release. Nothing else is sent, and a
   failed request (offline, rate limited) says nothing. The app's **Check at start and once a day**
   update setting, or the organization's policy over it, turns these checks off too.
@@ -379,21 +379,21 @@ Direct requests use a worker to keep the window responsive.
 
 ## Headless use
 
-`solidcraft-cli` (`run`, `exec`, `eval` and the other local commands) and `solidcraft-cli mcp --headless`
+`forma` (`run`, `exec`, `eval` and the other local commands) and `forma mcp --headless`
 use the same installed plugins as the desktop app. By default the approvals given in a run last for
 that run only. With `--keep-plugin-approvals` they use the same approvals as the desktop app: a
 plugin installed and approved in one such run, or in the desktop app, is used by a later one without
 installing it again:
 
 ```sh
-solidcraft-cli exec plugin.install '{"path":"importer.zip","dry_run":true}'      # review: permissions, limits, approval
-solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"importer.zip","approval":"…","archive":"…","approve":{"memory_mib":2048,"input_folder":true}}'
-solidcraft-cli --keep-plugin-approvals run import.json                           # a later run: file.import uses those approvals
+forma exec plugin.install '{"path":"importer.zip","dry_run":true}'      # review: permissions, limits, approval
+forma --keep-plugin-approvals exec plugin.install '{"path":"importer.zip","approval":"…","archive":"…","approve":{"memory_mib":2048,"input_folder":true}}'
+forma --keep-plugin-approvals run import.json                           # a later run: file.import uses those approvals
 ```
 
 - **Where they are kept.** Installed plugins are in the per-user plugins folder (`plugins` in
-  SolidCraft's data folder: `%LOCALAPPDATA%\SolidCraft`, `~/Library/Application Support/SolidCraft`, or
-  on Linux `$XDG_DATA_HOME/solidcraft`, which is `~/.local/share/solidcraft` when `XDG_DATA_HOME` is
+  FORMA's data folder: `%LOCALAPPDATA%\FORMA`, `~/Library/Application Support/FORMA`, or
+  on Linux `$XDG_DATA_HOME/forma`, which is `~/.local/share/forma` when `XDG_DATA_HOME` is
   not set), and their approvals in its hidden `.grants` folder, one `<plugin id>.json` record per
   plugin. `--plugins-dir DIR` points a run at another folder: a CI job or a script can keep its own
   plugins, and with `--keep-plugin-approvals` its own approvals, there, apart from the user's. With
@@ -408,11 +408,11 @@ solidcraft-cli --keep-plugin-approvals run import.json                          
 - **Listing and revoking.** `plugin.grants` lists every record with its `status`: `current`, `changed`
   (install and approve again), `not_installed` or `unreadable`. `plugin.revoke {id}` deletes a plugin's
   record and keeps the plugin installed; `plugin.remove {id}` deletes both. Both are commands, so the
-  same calls work from `solidcraft-cli exec`, a `run` script, MCP and the desktop app's control channel:
+  same calls work from `forma exec`, a `run` script, MCP and the desktop app's control channel:
 
   ```sh
-  solidcraft-cli --keep-plugin-approvals exec plugin.grants
-  solidcraft-cli --keep-plugin-approvals --plugins-dir ci/plugins exec plugin.revoke '{"id":"dutchman"}'
+  forma --keep-plugin-approvals exec plugin.grants
+  forma --keep-plugin-approvals --plugins-dir ci/plugins exec plugin.revoke '{"id":"dutchman"}'
   ```
 - **Several programs at once.** A record is written whole and renamed into place, so a program
   reading the store sees the old record or the new one. A running desktop app or MCP server takes in
@@ -599,7 +599,7 @@ enabled state and grant checks from every placement. Missing command-group grant
 with an explanation. Opening a command dialog executes no plugin code; Run submits the
 existing `plugin.run` transaction. By default, importer menu entries show options before choosing
 a file, and File › Open and drag-and-drop import their paths directly. So does a file named on the
-command line (`solidcraft part.smp`, also with `--read-only`), handed to a running SolidCraft by a
+command line (`forma part.smp`, also with `--read-only`), handed to a running FORMA by a
 second launch, or opened by the system: it goes to the importer that claims its extension, or, when
 none does, says that an importer plugin could open it.
 An importer entry may set `"file_first": true` in its manifest to choose the file before its
@@ -761,7 +761,7 @@ panels open again in the built-in workspaces. Entering a workspace seeds its dec
 placements once. User rearrangements are remembered per workspace, and leaving restores the
 previous workspace's layout. On restart, the host workspace opens first while plugins are
 discovered; returning to the plugin restores its saved arrangement. Updating a plugin with
-registered workspace panels requires restarting SolidCraft before re-entry. No design-format
+registered workspace panels requires restarting FORMA before re-entry. No design-format
 default changes. Missing, disabled or unsupported plugins leave Design and Render available.
 
 `on_enter` and `on_exit` name optional `read` command entries. Their parameters contain
@@ -790,7 +790,7 @@ repository (`owner/repo[@ref]` or a GitHub URL). Both call `plugin.install` with
 draws the confirmation screen and submits `plugin.install` with the reviewed `approval` and `archive` hashes and selected `approve` object.
 Successful installation persists grants in desktop preferences and the shared grant store; successful
 removal and `plugin.revoke` delete them. `SolveApp::share_plugin_grants`, called once after the
-preferences load, starts sharing; `solidcraft_engine::plugin::configure_process_plugins` does the
+preferences load, starts sharing; `forma_engine::plugin::configure_process_plugins` does the
 same for every session of a headless process started with `--keep-plugin-approvals`.
 There is one package reader and one installation confirmation screen.
 
@@ -1105,7 +1105,7 @@ A missing or hidden controller matches neither `eq` nor `in`. Controllers must b
 properties with scalar types (`string`, `boolean`, `number`, `integer` or `null`). Conditions
 cannot name nested paths. Missing properties, non-scalar controllers, values outside a
 controller's type, enum, `oneOf` or bounds, malformed conditions and dependency cycles are
-rejected when loading the plugin. `solidcraft-cli plugin check` reports these errors without
+rejected when loading the plugin. `forma plugin check` reports these errors without
 running Wasm. An invalid schema leaves the dialog's Run button off with the existing CLI/agent
 note. Conditions are bounded in depth and size.
 
@@ -1344,7 +1344,7 @@ relative path to an `.svg` file inside the package:
   entry has the generic plugin icon. Importers use the same image checks and fallback as commands.
 - On a `oneOf` option it is that option's picture in the dropdown. Pictures show when every option
   of the choice names one that passed the check below; otherwise the dropdown shows the titles alone.
-- The image is drawn like the app's own icons, and must be one: SolidCraft's icon SVG subset
+- The image is drawn like the app's own icons, and must be one: FORMA's icon SVG subset
   (the check the built-in icons pass, see `crates/look/icons/design/tools/lint_icons.py`).
   `viewBox="0 0 64 64"`; absolute `M L C Q A Z` paths, circles, groups with a clip or opacity,
   masks and clip paths. Every colour is one of the icon palette's role colours
@@ -1481,16 +1481,16 @@ The WIT package is `craft:plugin@0.2.0`. Its capability `commands@0.2` runs app 
 reports progress and cancellation, reads named files and a clock, and exports the entry. A plugin's
 `plugin.json` lists what it needs in `capabilities`, for example `"capabilities": ["commands@0.2"]`;
 the host refuses an unknown or incompatible required capability when it reads the manifest, with
-a plain message such as "needs commands 0.3; update SolidCraft or the plugin". `formats@0.2`
+a plain message such as "needs commands 0.3; update FORMA or the plugin". `formats@0.2`
 adds file-format slots: importers and exporters; `evaluate@0.2` lets an importer check its result,
 `dialog@0.1` supplies bounded field patches and file-aware form updates, `storage@0.1` keeps data
 in a design, `user-storage@0.1` keeps per-user settings for command plugins and importers
 (below), and `ui@0.1` adds host-drawn docked panels. `viewport` arrives later as its own
 versioned interface. While a version is 0.x, a minor version may break the one before it.
 
-Starting with SolidCraft 0.45.0, manifests may also declare:
+Starting with FORMA 0.45.0, manifests may also declare:
 
-- `min_host_version`: the oldest SolidCraft release the plugin supports, as a strict semantic
+- `min_host_version`: the oldest FORMA release the plugin supports, as a strict semantic
   version such as `"0.45.0"` (including a patch number, with optional prerelease or build metadata).
   This is the host version, independent of the plugin's own `version` and its capability versions.
   An older host refuses the package before unknown-field or capability errors, naming both the
@@ -1589,7 +1589,7 @@ affected. See [plugin themes](plugin-themes.md).
 
 0.2 added one error, `plugin-error.unsupported(string)`: the input is valid, but this plugin does
 not handle it, such as a file with no solids or a newer version of its format. Use it instead of
-`invalid-input`, which means the input is broken; SolidCraft then says "Sample does not support
+`invalid-input`, which means the input is broken; FORMA then says "Sample does not support
 bracket.smp: ..." instead of an "invalid" file. Plugins built against 0.1 (`commands@0.1`,
 `formats@0.1`, `evaluate@0.1`) still run unchanged: the host reads the WIT version from the
 component's own imports and exports, and serves the frozen 0.1 WIT
@@ -1755,14 +1755,14 @@ For now a `controls` layout is declared in `plugin.json` only: the WIT `ui` reco
 `control` and an `id` that is unique in the panel. A prop is a flag, a number,
 text or `{"bind": "/path"}` into the panel's data. `on_press` and `on_change` name entries in
 `runtime.entries` (entry names use dashes, like `set-coolant`); the event's `path` is the node's id, and a change carries the new value. A tree
-naming a control or prop the app doesn't have draws the "needs a newer SolidCraft" placeholder.
+naming a control or prop the app doesn't have draws the "needs a newer FORMA" placeholder.
 Rust plugins can build the tree with the generated `panel!` macro in
 [crates/ui-kit/plugin-ui/solidcraft_ui.rs](../crates/ui-kit/plugin-ui/solidcraft_ui.rs). Up to 512 nodes and
 16 levels.
 
 ## Live screens on a face
 
-A plugin with the `screen@0.1` capability draws pictures frame by frame, and SolidCraft shows them
+A plugin with the `screen@0.1` capability draws pictures frame by frame, and FORMA shows them
 on a face of the model: a game on the screen of a modelled arcade cabinet, a gauge on a panel. The
 component targets the WIT world `screen-plugin`. It exports `screen-provider` (`start` once, then
 `tick` with what the user did since the last tick, returning a frame) and imports only `log` and
@@ -1933,7 +1933,7 @@ refusal names it. The files a plugin reads or writes stay within its grants and 
 [Writing a plugin](book/src/dev/plugins.md) walks from an empty folder to a working command
 plugin and importer.
 
-- `plugin.check` (`solidcraft-cli plugin check <folder|plugin.zip>`) checks a package without
+- `plugin.check` (`forma plugin check <folder|plugin.zip>`) checks a package without
   running it, through the code Install and a call use: the installer's reader and limits, the
   manifest, the permissions (`net` is refused), the limits against the app's ceilings, and the
   component against its world (`command-plugin`, `importer-plugin`,
@@ -1941,12 +1941,12 @@ plugin and importer.
   with no WASI or network import. Each problem has a severity, the field, what is wrong and how to
   fix it. In a folder, `tests/` and hidden files are left out. It runs no plugin code, installs
   nothing and never opens a dialog.
-- `solidcraft-cli plugin test <folder|plugin.zip> [--json] [--out DIR] [--require-cases]` checks
+- `forma plugin test <folder|plugin.zip> [--json] [--out DIR] [--require-cases]` checks
   the package, installs it into a scratch plugins folder with the app's installer, and runs its
   test cases, `tests/*.json`, through `plugin.run`, `file.import` and `file.export` with the
   app's limits. An exporter writes into the scratch folder. A
   case uses its own temporary user-settings folder, removed after the run. Cases never read or
-  write the native settings folder or the folder named by `SOLIDCRAFT_SETTINGS_DIR`. A
+  write the native settings folder or the folder named by `FORMA_SETTINGS_DIR`. A
   folder's cases are in its `tests/` folder; a `.zip`'s are the `tests/` folder it holds, so a
   `.zip` made without one has none. A case names the entry, its parameters or file, the grants
   (default: everything the manifest asks for, stored in the scratch folder's grant store as an
@@ -1960,7 +1960,7 @@ plugin and importer.
 
 ## Importers
 
-An importer turns a file of another format into a SolidCraft design. Its manifest says
+An importer turns a file of another format into a FORMA design. Its manifest says
 `"capabilities": ["formats@0.2"]`, and each of its entries has `"kind": "importer"` and the
 extensions it claims, lowercase without the dot. An importer's effect is `open`: it opens a file
 as a new design and leaves the open one as it is. It need not say so; `plugin.list` and
@@ -1991,17 +1991,17 @@ dialog for the chosen file, from schema defaults. With it on, File > Open and dr
 that entry's dialog, filled in with the remembered values, for the file just chosen. The dialog's
 **Open file** button opens that file without asking for it again. If the form cannot render the
 importer's schema, the file still opens directly with schema defaults. Native readers retain
-priority for formats SolidCraft already supports.
+priority for formats FORMA already supports.
 Removing a plugin forgets all of its entries' remembered values, including when Preferences is cancelled.
 
 Scripts, CLI and MCP opens never read or update this memory and never open an options dialog.
 They receive only their explicit `options`, with schema defaults filling omitted fields; explicit
 values always take precedence. Automated imports therefore do not depend on earlier interactive runs.
 
-- **Opening.** `doc.open` opens a file SolidCraft does not read itself with the installed, enabled
+- **Opening.** `doc.open` opens a file FORMA does not read itself with the installed, enabled
   importer that claims its extension. `file.import` always uses an importer, and `format`
   (`plugin_id.entry`, listed in `plugin.list`'s `importers`) picks one for either command, for
-  example for a `.fcstd` file SolidCraft also reads. `options` passes the entry's declared options.
+  example for a `.fcstd` file FORMA also reads. `options` passes the entry's declared options.
   Two importers claiming one extension need `format`. An entry's optional `label` names its group
   in the Open dialog (default: the plugin's name), as for an export slot. File › Open offers the
   claimed extensions, and the Plugins menu has each importer's entry. With the file-first
@@ -2009,7 +2009,7 @@ values always take precedence. Automated imports therefore do not depend on earl
   [File-aware importer forms](#file-aware-importer-forms)).
 - **The world.** The component implements `importer-plugin`: it exports
   `importer.import-file(entry, file, options)` and imports `source` (the file, read in chunks of at
-  most 1 MiB), `design` (where it writes a SolidCraft design file), `log`, `control` and `clock`.
+  most 1 MiB), `design` (where it writes a FORMA design file), `log`, `control` and `clock`.
   It has no `commands` import: an importer makes a design, it does not edit the open one.
   To keep per-user preferences, add `"user-storage@0.1"` beside `"formats@0.2"` in the manifest
   and build against the additive `importer-plugin-with-storage` world in `craft:plugin@0.2.0`.
@@ -2069,13 +2069,13 @@ values always take precedence. Automated imports therefore do not depend on earl
   alongside `ok: false` and the readable `error` text. Scripts and MCP do not open a dialog;
   their error responses carry the readable text, not a stable importer refusal kind. Control
   responses use `ok` and `error`; MCP tool responses use `isError` and text content.
-- **Compiled plugins are kept.** A plugin compiles once per version: SolidCraft keeps the compiled
+- **Compiled plugins are kept.** A plugin compiles once per version: FORMA keeps the compiled
   code with Wasmtime's compilation cache in the `plugin-compile` folder of its per-user cache folder
-  (`%LOCALAPPDATA%\SolidCraft\plugin-compile`, `~/Library/Caches/SolidCraft/plugin-compile`, or
-  `~/.cache/solidcraft/plugin-compile`), never in the plugin's or a design's folder. It is safe to
-  delete: the next session compiles again. A changed plugin, SolidCraft version or setting gets its own
+  (`%LOCALAPPDATA%\FORMA\plugin-compile`, `~/Library/Caches/FORMA/plugin-compile`, or
+  `~/.cache/forma/plugin-compile`), never in the plugin's or a design's folder. It is safe to
+  delete: the next session compiles again. A changed plugin, FORMA version or setting gets its own
   entry; a damaged entry is compiled again, and a folder that can't be written only means compiling
-  each session. The folder holds machine code SolidCraft runs, so it is as trusted as the app itself.
+  each session. The folder holds machine code FORMA runs, so it is as trusted as the app itself.
 - **First file of a new plugin version.** When nothing is cached yet, the first call compiles the
   component with Wasmtime's quick baseline compiler (Winch), so a large importer starts in a second
   or two rather than half a minute. Once that call is done, the optimising compiler (Cranelift)
@@ -2109,7 +2109,7 @@ are listed in `runtime.commands`:
    "limits": {"fuel": 100000000000, "memory_mib": 512, "deadline_ms": 120000}}}
 ```
 
-- **Exporting.** `file.export` writes a file whose extension SolidCraft does not write itself with
+- **Exporting.** `file.export` writes a file whose extension FORMA does not write itself with
   the installed, enabled exporter that claims it; `format` (`plugin_id.entry`, listed in
   `plugin.list`'s `exporters`) picks one for any path, and `options` passes the slot's options.
   Two exporters claiming one extension need `format`. File › Export lists each slot as
@@ -2162,10 +2162,10 @@ message catalog (`plugin_error.*`) in the window's language; the command line an
 |---|---|
 | `unsupported` from the plugin | Sample does not support sketch.smp: the model has no solids |
 | `invalid-input` from the plugin | Sample could not open broken.smp: (its reason) |
-| More memory than plugins may use | Sample could not open big.smp: it asks for 2048 MiB of memory, and plugins may use 128 MiB. Install the plugin again and allow its memory request, or raise Max plugin memory (MiB) in Preferences › Plugins (in solidcraft-cli, max_memory_mib in the --plugin-limits file). |
-| More fuel than plugins may use | ... it asks for N fuel, and plugins may use M. Install the plugin again and allow its fuel request, or raise Max plugin fuel in Preferences › Plugins (in solidcraft-cli, max_fuel in the --plugin-limits file). |
-| More command host calls than plugins may use | ... it asks for N host calls, and plugins may use M. Raise Max plugin host calls in Preferences › Plugins (in solidcraft-cli, max_host_calls in the --plugin-limits file). |
-| More guest compute time than plugins may use | ... it asks for N ms of guest time, and plugins may use M ms. Raise Max plugin guest time (ms) in Preferences › Plugins (in solidcraft-cli, max_deadline_ms in the --plugin-limits file). |
+| More memory than plugins may use | Sample could not open big.smp: it asks for 2048 MiB of memory, and plugins may use 128 MiB. Install the plugin again and allow its memory request, or raise Max plugin memory (MiB) in Preferences › Plugins (in forma, max_memory_mib in the --plugin-limits file). |
+| More fuel than plugins may use | ... it asks for N fuel, and plugins may use M. Install the plugin again and allow its fuel request, or raise Max plugin fuel in Preferences › Plugins (in forma, max_fuel in the --plugin-limits file). |
+| More command host calls than plugins may use | ... it asks for N host calls, and plugins may use M. Raise Max plugin host calls in Preferences › Plugins (in forma, max_host_calls in the --plugin-limits file). |
+| More guest compute time than plugins may use | ... it asks for N ms of guest time, and plugins may use M ms. Raise Max plugin guest time (ms) in Preferences › Plugins (in forma, max_deadline_ms in the --plugin-limits file). |
 | It ran out of fuel, memory, host calls, stack or guest compute time | ... it used all N fuel it asks for and was stopped. Ask its author to raise its fuel limit. (memory in MiB, host calls as a count, stack in KiB, time in seconds) |
 | Its design is over 256 MiB | ... the design it made is larger than 256 MiB, the most a plugin can hand over. |
 | A trap | ... it stopped on an error inside the plugin (details). Report this to its author. |
@@ -2232,12 +2232,12 @@ failure after settings have committed. A user-settings write **does not edit the
 an undo step**. Undoing a modelling operation does not undo the user's settings. A settings-only entry declares `edit`, since it
 writes, but its successful run leaves the design unchanged.
 
-SolidCraft saves one `plugin-user-data/<plugin-id>.json` file in the user's settings folder,
+FORMA saves one `plugin-user-data/<plugin-id>.json` file in the user's settings folder,
 using an atomic replacement. It never embeds these settings in a design or shares them with
 another plugin. Desktop, scripts, MCP and CLI plugin calls use the same folder:
-`$XDG_DATA_HOME/solidcraft` (default `~/.local/share/solidcraft`) on Linux,
-`~/Library/Application Support/SolidCraft` on macOS, and `%APPDATA%/SolidCraft/data` on Windows.
-`SOLIDCRAFT_SETTINGS_DIR` selects an isolated settings folder for desktop and headless runs;
+`$XDG_DATA_HOME/forma` (default `~/.local/share/forma`) on Linux,
+`~/Library/Application Support/FORMA` on macOS, and `%APPDATA%/FORMA/data` on Windows.
+`FORMA_SETTINGS_DIR` selects an isolated settings folder for desktop and headless runs;
 `--plugins-dir` changes installed packages, not the settings folder.
 `plugin test` gives each case a temporary settings folder and removes it after the run.
 
@@ -2258,12 +2258,12 @@ A design container reserves `plugins/<plugin-id>/` for a plugin's own files. A s
 letters, digits, `.`, `_` or `-`; it must be nonempty and cannot start with `.`. Unsupported names
 are ignored.
 
-SolidCraft loads up to 1024 valid, unique plugin files across all plugins. Missing plugins,
+FORMA loads up to 1024 valid, unique plugin files across all plugins. Missing plugins,
 excess files and unreadable supported data never prevent a design from opening. Readable files
 within the limit remain available, and warnings name supported files left out and the reasons.
 An incomplete design remains editable and autosaves normally. Use **Save As** to save your work
 to a different .sc file: it keeps all readable data and the warning, but cannot recreate the
-omitted files. SolidCraft refuses to overwrite the original source (including its filesystem
+omitted files. FORMA refuses to overwrite the original source (including its filesystem
 aliases) while plugin data is missing. Recovery snapshots and partial copies record the omitted
 filenames, reasons and original source paths, so reopening or recovering them keeps this
 protection. It survives undo, cloning and edits to loaded files; saving the copy again is allowed.
@@ -2288,7 +2288,7 @@ reads and writes its files' bytes through the `storage` interface (`plugin.wit`)
 - **What it keeps.** One main JSON document (`data.json`, at most 16 MiB) and files of its own
   (`blobs/<name>`; with `cache: true`, `cache/<name>`, files it can make again). Files are at most
   256 MiB per plugin per design, and all plugin data in a design at most 256 MiB.
-  SolidCraft writes `meta.json` beside them: the plugin's id, name and version and the data's format.
+  FORMA writes `meta.json` beside them: the plugin's id, name and version and the data's format.
 - **Reading.** `storage.get` returns the main document, the data's `format`, the running plugin's
   `plugin_format`, `read_only` and the list of files with their sizes. A main document larger
   than the 1 MiB a command result may be is read in parts as its saved JSON bytes:
@@ -2315,7 +2315,7 @@ reads and writes its files' bytes through the `storage` interface (`plugin.wit`)
 
 ## Precompile for repeated CLI imports
 
-Run `solidcraft-cli plugin precompile <plugin>` with an installed plugin's name or id
+Run `forma plugin precompile <plugin>` with an installed plugin's name or id
 before repeated CLI or headless calls. We compile its component with Cranelift into
 the per-user plugin cache and wait until the cache is written, without running plugin
 code. Later calls load that code. The command reports whether it wrote code or found

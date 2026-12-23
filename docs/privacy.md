@@ -1,22 +1,24 @@
 # Privacy
 
-SolidCraft keeps your designs on your computer. This page lists everything the app sends over
+**Source preview.** Usage reporting is excluded from the default Studio and web builds. The inherited optional feature, third-party Workshop and ticket servers below remain external integrations. They are not Hermon AI services.
+
+FORMA keeps your designs on your computer. This page lists everything the app sends over
 the network by itself, and how to turn each one off.
 
 | What | When | Off switch |
 |---|---|---|
-| [Update check](book/src/guide/updates.md) | At start and once a day | Preferences › General › Updates, `SOLIDCRAFT_UPDATE_CHECK=0`, policy `CheckForUpdates` |
-| Anonymous usage statistics (below) | At most once a day | Preferences › Privacy, `DO_NOT_TRACK=1`, `SOLIDCRAFT_NO_TELEMETRY=1`, policy `UsageStatistics` |
+| [Update check](book/src/guide/updates.md) | At start and once a day | Preferences › General › Updates, `FORMA_UPDATE_CHECK=0`, policy `CheckForUpdates` |
+| Anonymous usage statistics (below) | At most once a day | Preferences › Privacy, `DO_NOT_TRACK=1`, `FORMA_NO_TELEMETRY=1`, policy `UsageStatistics` |
 
 Everything else that reaches the network does so only when you ask: sending a
 [problem report](problem-reports.md), the Assistant with an online model, opening a design link.
 
 ## Anonymous usage statistics
 
-SolidCraft sends anonymous usage statistics so we know how many installations there are, how many
+FORMA sends anonymous usage statistics so we know how many installations there are, how many
 are used each day, for how long, and which tools and operations people use. They are on unless
 you, your environment or your organization turns them off, but nothing is counted or sent until
-you agree. The first start shows a notice: **SolidCraft shares anonymous usage statistics to help
+you agree. The first start shows a notice: **FORMA shares anonymous usage statistics to help
 make it better: which tools you use, never your designs.**, with **Settings** (Preferences ›
 Privacy, where the switch is) and **OK**. Only **OK** starts counting; until then the counter
 doesn't run at all and nothing is kept to send later. **Settings** alone is no answer: the notice
@@ -50,9 +52,9 @@ One report per day of use, with exactly these fields and nothing else:
   or anything else, and not part of the settings you export. **Reset ID** makes a new one and
   deletes what was kept under the old one.
 - `day`: the calendar day (UTC) the report counts.
-- `version`, `os`, `arch`, `platform`: the SolidCraft version, `windows`, `macos`, `linux`,
+- `version`, `os`, `arch`, `platform`: the FORMA version, `windows`, `macos`, `linux`,
   `freebsd` or `web`, the processor architecture, and `desktop` or `web`.
-- `active_minutes`: the minutes in which you used the keyboard, mouse or touch in the SolidCraft
+- `active_minutes`: the minutes in which you used the keyboard, mouse or touch in the FORMA
   window. Time the window sits open unused does not count.
 - `operations`: how many times a command changed your design (an action you can undo, an edit
   of an existing feature included), by the command's id (the ids in
@@ -78,7 +80,7 @@ of the next report.
 ### When and where
 
 - Only release builds send reports; a build you compile yourself never does.
-- A finished day is sent once, the next time SolidCraft runs (a minute after it starts), in the
+- A finished day is sent once, the next time FORMA runs (a minute after it starts), in the
   background: the window never waits on it.
 - Reports go only to `https://metrics.solidcraft.io/v1/report`, over HTTPS, without cookies. They
   pass through Cloudflare's network on the way to our server. That service is separate from the
@@ -116,24 +118,24 @@ starts a new ID without asking the server to delete anything.
 ### Turning it off
 
 - **Preferences › Privacy › Share anonymous usage statistics** (**Settings** on the notice opens it). Switching it on there counts as OK.
-- The environment: `DO_NOT_TRACK=1` or `SOLIDCRAFT_NO_TELEMETRY=1` (any value but empty, `0` or
+- The environment: `DO_NOT_TRACK=1` or `FORMA_NO_TELEMETRY=1` (any value but empty, `0` or
   `false`). Preferences then says it is turned off by the environment, and no notice is shown.
 - Your organization's policy `UsageStatistics` = `0`
-  ([Managing SolidCraft in an organization](book/src/guide/managed-deployment.md)): the Windows
+  ([Managing FORMA in an organization](book/src/guide/managed-deployment.md)): the Windows
   registry or Group Policy/Intune template, a macOS configuration profile, or
-  `/etc/solidcraft/policy.json` on Linux and FreeBSD. Preferences shows **Set by your
+  `/etc/forma/policy.json` on Linux and FreeBSD. Preferences shows **Set by your
   organization**, and no notice is shown.
 
 ## Builds without usage statistics
 
-Usage statistics are the `usage-stats` cargo feature of the `solidcraft` and `solidcraft-web`
+Usage statistics are the `usage-stats` cargo feature of the `forma-studio` and `forma-web`
 packages, on in their default features. A build without it leaves all of it out: no counting, no
 notice, no network code for it and no endpoint in the binary, and Preferences › Privacy says
 **Usage statistics: not included in this build**. Distribution packagers, universities and
 anyone else who builds from source can build it so:
 
 ```sh
-cargo build --release -p solidcraft --no-default-features --features raytrace-cpu,bundled-render-library,profile,mesh-convert,cadir,solidcore
+cargo build --release -p forma-studio --no-default-features --features raytrace-cpu,bundled-render-library,profile,mesh-convert,cadir,solidcore
 ```
 
 (the default features without `usage-stats`). CI builds the app without the feature on every

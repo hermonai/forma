@@ -1,10 +1,18 @@
-# SolidCraft roadmap
+# FORMA roadmap
 
-## What SolidCraft is
+## FORMA priorities
 
-SolidCraft is open-source parametric 3D CAD written in Rust. You can sketch a part, constrain it,
+1. Establish reproducible geometry and compatibility checks across native, browser and headless hosts. Track the inherited tapered fillet discrepancy and require human review of the new glyphs.
+2. Extend review evidence to compare two revisions against explicit tolerances and show which requirements remain unchecked. Preserve the user's choice of model and approval boundaries.
+3. Add reviewable multi-step plans, parameter studies and reports that retain the input file, operation arguments, versions and validation method. Keep high-impact actions subject to approval.
+
+The inherited engineering backlog below provides context. Entries describe work to evaluate and carry no delivery dates.
+
+## What FORMA is
+
+FORMA is open-source parametric 3D CAD written in Rust. You can sketch a part, constrain it,
 build features and change a parameter to rebuild the timeline. The desktop app, browser app,
-command-line tool and MCP server share the same modelling commands. [Try the browser app](https://solidcraft.io/app).
+command-line tool and MCP server share the same modelling commands. [Build the browser app](https://github.com/hermonai/forma/tree/main/apps/forma-web).
 
 ## Works today
 
@@ -29,26 +37,26 @@ the tools you use, or a release's notes to see which changes shipped together.
 
 | Area | Live milestones |
 |---|---|
-| Part design | [Sketching](https://github.com/tangency-labs/solidcraft/milestone/14), [Solid modeling](https://github.com/tangency-labs/solidcraft/milestone/2), [Surfacing](https://github.com/tangency-labs/solidcraft/milestone/16), [Sheet metal](https://github.com/tangency-labs/solidcraft/milestone/15) |
-| Assemblies and documentation | [Assemblies & joints](https://github.com/tangency-labs/solidcraft/milestone/3), [Drawings](https://github.com/tangency-labs/solidcraft/milestone/8) |
-| Data and presentation | [Import & export](https://github.com/tangency-labs/solidcraft/milestone/5), [Scan to CAD](https://github.com/tangency-labs/solidcraft/milestone/20), [Rendering & materials](https://github.com/tangency-labs/solidcraft/milestone/17) |
-| App and automation | [Interface, web app & plugins](https://github.com/tangency-labs/solidcraft/milestone/4), [AI agents & MCP](https://github.com/tangency-labs/solidcraft/milestone/18) |
+| Part design | [Sketching](https://github.com/hermonai/forma/milestone/14), [Solid modeling](https://github.com/hermonai/forma/milestone/2), [Surfacing](https://github.com/hermonai/forma/milestone/16), [Sheet metal](https://github.com/hermonai/forma/milestone/15) |
+| Assemblies and documentation | [Assemblies & joints](https://github.com/hermonai/forma/milestone/3), [Drawings](https://github.com/hermonai/forma/milestone/8) |
+| Data and presentation | [Import & export](https://github.com/hermonai/forma/milestone/5), [Scan to CAD](https://github.com/hermonai/forma/milestone/20), [Rendering & materials](https://github.com/hermonai/forma/milestone/17) |
+| App and automation | [Interface, web app & plugins](https://github.com/hermonai/forma/milestone/4), [AI agents & MCP](https://github.com/hermonai/forma/milestone/18) |
 
 ## Next
 
-The plan is to add CamCraft as a workspace inside SolidCraft for CNC machining.
+The plan is to add CamCraft as a workspace inside FORMA for CNC machining.
 The [Craft bridge proposal](docs/rfcs/0001-craft-bridge.md) describes an earlier plan
 for two separate applications.
 
-Other proposed work and its discussion can be found in the [full milestone list](https://github.com/tangency-labs/solidcraft/milestones)
-and the [issue tracker](https://github.com/tangency-labs/solidcraft/issues).
+Other proposed work and its discussion can be found in the [full milestone list](https://github.com/hermonai/forma/milestones)
+and the [issue tracker](https://github.com/hermonai/forma/issues).
 
 ## How releases work
 
-- The [latest stable release](https://github.com/tangency-labs/solidcraft/releases/latest)
-  has downloads and release notes. The [release history](https://github.com/tangency-labs/solidcraft/releases)
+- The [latest stable release](https://github.com/hermonai/forma/releases/latest)
+  has downloads and release notes. The [release history](https://github.com/hermonai/forma/releases)
   also lists pre-releases.
-- SolidCraft offers an update when a newer stable release is available. You choose whether
+- FORMA offers an update when a newer stable release is available. You choose whether
   to install it. The available options depend on your platform and package.
   [Updates and privacy](docs/book/src/guide/updates.md)
 - Current builds upgrade older design formats on open. A design saved in a newer format opens
@@ -58,11 +66,11 @@ and the [issue tracker](https://github.com/tangency-labs/solidcraft/issues).
 
 ## Licence
 
-SolidCraft is available under the [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) licence,
+FORMA is available under the [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) licence,
 at your option. Versions already released stay available under those licences permanently.
 
 ## How to follow along
 
 - [Developer roadmap, known limitations and historical plans](docs/roadmap-detail.md)
 - [Contributing](CONTRIBUTING.md)
-- [Community Discord](https://discord.gg/FtU4NQNVDH)
+- [Community Discord](https://github.com/hermonai/forma/issues)

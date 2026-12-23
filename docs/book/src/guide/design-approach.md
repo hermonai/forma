@@ -1,7 +1,7 @@
 # How a design is built
 
-SolidCraft is a parametric, history-based modeller. You don't shape geometry directly: you
-describe the steps that make it, and SolidCraft computes the result from those steps. Change a
+FORMA is a parametric, history-based modeller. You don't shape geometry directly: you
+describe the steps that make it, and FORMA computes the result from those steps. Change a
 step or a value and everything after it is computed again. This page explains that idea and the
 usual ways of working with it. The pages after it cover each tool in detail; the
 [glossary](../reference/glossary.md) defines most of the terms used here.
@@ -90,18 +90,18 @@ design quick and makes the assembly when its structure is clear.
 | Design a bent sheet part | A base flange from a sketch, then flanges, hems and folds under a sheet metal rule | [Sheet metal](sheet-metal.md) |
 | Design a plastic enclosure | A shelled body, then bosses, lip and groove, snap fits, ribs | [Plastic parts](plastic.md) |
 | Work on a part from another program | Open a STEP, IGES, 3MF, STL or OBJ file as a new design | [Import and export](files.md) |
-| Script a design or hand it to an agent | Commands in a script for `solidcraft-cli`, or the MCP server | [Getting started](getting-started.md#cli), [MCP](mcp.md) |
+| Script a design or hand it to an agent | Commands in a script for `forma`, or the MCP server | [Getting started](getting-started.md#cli), [MCP](mcp.md) |
 
 Everything you click is a **command** with named parameters, and the toolbar, scripts, the CLI and
 AI agents all run the same commands. A design built in the window can be turned into a script with
-`solidcraft-cli script`, which rebuilds it without the window (designs with components or joints
+`forma script`, which rebuilds it without the window (designs with components or joints
 are not supported there yet).
 
 ## Terms if you come from another CAD program
 
-Other programs use other words for the same ideas. SolidCraft uses one term for each:
+Other programs use other words for the same ideas. FORMA uses one term for each:
 
-| SolidCraft | You may know it as |
+| FORMA | You may know it as |
 |---|---|
 | timeline (shown as the History strip) | history, feature tree |
 | rollback marker | rollback bar, end-of-part marker |
@@ -122,5 +122,5 @@ The full list, with what each term must not be confused with, is in the
 - The [command reference](../reference/commands.md) describes every command and its parameters.
 - **Report a bug**, in the title bar, drafts an issue report with the details the maintainers
   need, for you to review and file on GitHub; the app doesn't send anything itself.
-- Questions and ideas: the [Discord](https://discord.gg/FtU4NQNVDH) and the
-  [issue tracker](https://github.com/tangency-labs/solidcraft/issues).
+- Questions and ideas: the [GitHub issues](https://github.com/hermonai/forma/issues) and the
+  [issue tracker](https://github.com/hermonai/forma/issues).

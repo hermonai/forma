@@ -16,27 +16,23 @@ A first sketch: a 60 × 40 mm outline with a 12 mm hole in it, on the Top plane.
 
 **1. Start the sketch.** Click **New Sketch**. Each origin plane lights up as the pointer passes
 over it; click the flat one (Top, XY). The sketch opens with the view facing it.
-
-<video src="../media/sketching/create.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Clicking New Sketch, hovering two origin planes so each lights up, then clicking the Top plane: the view turns to face the new sketch"></video>
+[Upstream demonstration · create](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/create.mp4)
 
 **2. Draw.** Pick **Rectangle**, click the origin for the first corner and type the sides: 60,
 Tab, 40. Click (or press Enter) to place it. Then pick **Circle**, click a centre inside the
 rectangle, type 12 for the diameter and click. Each value you type becomes a dimension.
-
-<video src="../media/sketching/draw.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Drawing a rectangle from the origin with 60 and 40 typed into its value boxes, then a circle inside it with a 12 mm diameter typed"></video>
+[Upstream demonstration · draw](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/draw.mp4)
 
 **3. Dimension.** The rectangle is pinned by the origin and its two sides, but the circle can
 still move. Pick **Dimension**, click the circle's centre, then the left side, click where the
 dimension goes and type 20. Do the same from the bottom side. With nothing left free, the sketch
 is fully constrained and its curves turn white.
-
-<video src="../media/sketching/dimension.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Dimensioning the circle's centre 20 mm from the left side and 20 mm from the bottom side; the sketch becomes fully constrained"></video>
+[Upstream demonstration · dimension](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/dimension.mp4)
 
 **4. Finish.** Click **Finish Sketch** to go back to the model; the shaded region is a profile
 that Extrude can use ([Solid features](features.md)).
+[Upstream demonstration · parts](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/parts.png)
 
-<img class="dark-ui" src="../media/sketching/parts.png" alt="The finished sketch, numbered 1 to 5">
-<img class="light-ui" src="../media/sketching/parts.light.png" alt="The finished sketch, numbered 1 to 5">
 
 **1** Sketch tools · **2** A constraint (this side is vertical) · **3** A dimension ·
 **4** The sketch's state · **5** Finish Sketch
@@ -44,8 +40,7 @@ that Extrude can use ([Solid features](features.md)).
 **Two more tools.** **Offset** (O) draws a copy of curves at a distance: click one side of the
 rectangle and the whole outline comes along (**Chain**), type 4 and press Enter for a wall 4 mm
 inside it. The distance is a dimension like any other.
-
-<video src="../media/sketching/offset.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Offsetting the rectangle's outline 4 mm inward with one click on its bottom side"></video>
+[Upstream demonstration · offset](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/offset.mp4)
 
 **Trim** (T) removes the piece you click. **Break** splits off the same piece and keeps it.
 On a line, arc, circle or spline, each tool looks along the curve for the nearest crossing
@@ -54,8 +49,7 @@ curve with the point-on-curve snap.
 
 To trim a notch, draw a circle across the rectangle's top side. Click the piece of the side
 inside the circle, then click the half of the circle outside the rectangle.
-
-<video src="../media/sketching/trim.mp4" autoplay loop muted playsinline controls width="100%" aria-label="Trimming a notch: removing the piece of the top side inside a circle, then the circle's upper half"></video>
+[Upstream demonstration · trim](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/trim.mp4)
 
 ## Working in a sketch
 
@@ -106,7 +100,7 @@ constraint status and **Finish Sketch** button remain visible.
 Hover over a circle or arc centre, or the midpoint of a straight sketch edge, then move
 horizontally or vertically to see a dotted alignment guide. The guide connects that reference
 to the cursor's projection on the sketch axis, within the viewport; it disappears when you
-move away from the axis. SolidCraft keeps the two most recent of these references and can
+move away from the axis. FORMA keeps the two most recent of these references and can
 draw both guides. One guide on its own does not move the cursor. While a drawing tool (Line,
 Rectangle, Circle, Arc, Polygon, Slot, Point…) waits for a point, any sketch point is a
 reference too: the end of a line or arc, a rectangle's corner, or a free point. Preferences ›
@@ -194,7 +188,7 @@ left out, and the reply counts them. Insert as group and Simplify do not
 apply. In scripts, pass `three_d: true` to `sketch.insert_dxf`. Three more keys apply then:
 `layers` reads only the named layers, `by_layer: false` puts everything in one sketch, and
 `flatten: 2` snaps each closed loop that lies within 2 mm of a plane (measured after the drawing is
-placed) onto that plane. Measured corners are never exactly flat, so without `flatten` SolidCraft
+placed) onto that plane. Measured corners are never exactly flat, so without `flatten` FORMA
 finds none of them as planar 3D loops; with it, it finds the loops that are flat enough.
 
 The Sketch Palette's **Sketch Grid** option, under **More**, hides the open sketch's grid. New
@@ -263,12 +257,12 @@ becomes a dimension of that side, and the other sides stay equal to it.
 **Text** is set in the built-in font (Liberation Sans) unless it is given another: `sketch.text` and
 `sketch.edit_text` take a `font`, the family or full name of an installed font ("DejaVu Sans") or the path
 of a `.ttf` / `.otf` file, and the **Edit Text** dialog has a **Font** field for it. An unknown font is an
-error, and the font is kept with the text in the design, so the text stays editable in it. `SOLIDCRAFT_FONT_DIRS`
-adds folders to the ones searched for installed fonts. On Linux, SolidCraft also finds fonts
-registered with Fontconfig when its `fc-list` tool is available. On Windows, SolidCraft reads installed
+error, and the font is kept with the text in the design, so the text stays editable in it. `FORMA_FONT_DIRS`
+adds folders to the ones searched for installed fonts. On Linux, FORMA also finds fonts
+registered with Fontconfig when its `fc-list` tool is available. On Windows, FORMA reads installed
 font files from the current user's and machine's `Software\Microsoft\Windows NT\CurrentVersion\Fonts`
 registry keys, including absolute file paths outside the standard Windows and per-user Fonts
-folders. Restart SolidCraft after installing fonts to refresh the cached list. A text's `height`, its
+folders. Restart FORMA after installing fonts to refresh the cached list. A text's `height`, its
 `angle`, each coordinate of its `at`, its `letter_spacing` and its `line_spacing` (a factor) can be
 expressions of the design's parameters, given as strings (`"height": "plate_height / 10"`,
 `"at": ["plate_width / 2", 5]`, `"line_spacing": "leading"`), in the commands and in the **Edit Text**
@@ -663,7 +657,7 @@ Scripts use the same command, with a midpoint reference in the `points` array:
 
 `mode` can be `horizontal` or `vertical`; omitting it chooses from the current positions.
 
-The solver is SolidCraft's own (damped Gauss–Newton with degree-of-freedom analysis). Constraints:
+The solver is FORMA's own (damped Gauss–Newton with degree-of-freedom analysis). Constraints:
 coincident, horizontal/vertical, parallel, perpendicular, tangent, equal, concentric, collinear,
 midpoint, symmetry, fix, curvature (G2) and polygon. **Sketch Dimension** (D) adds linear,
 aligned, horizontal, vertical, point-to-line, line-to-circle, point-to-circle, circle-to-circle,
@@ -882,7 +876,7 @@ driver. Older offsets retain their saved fixed distances.
 ## 3D Brush
 
 Use **3D Brush** in the Model or Sketch toolbar, or press **W**, to sketch ideas and annotations
-in 3D. When no sketch is open, SolidCraft creates the next available sketch named `Brush1`,
+in 3D. When no sketch is open, FORMA creates the next available sketch named `Brush1`,
 `Brush2`, and so on. To continue a sketch, right-click its Browser row or one of its strokes
 and choose **3D Brush**. The view stays where it is.
 
@@ -917,6 +911,6 @@ change gives every selected stroke the same diameter. Use **Scale** to resize th
 uniformly about its center, including the stroke diameters. Use Copy and Paste on one or more
 selected strokes to place a copy near the cursor, with the same widths, colors, and spacing.
 Use **Paste in Place** to keep their original position. Paste into an open sketch or let
-SolidCraft create a new 3D Brush sketch.
+FORMA create a new 3D Brush sketch.
 
 Strokes and their styling are saved with the design. Undo and Redo work for stroke changes.

@@ -3,7 +3,7 @@
 Use the checklist in the body of [RFC #860][rfc] for live progress. This file is
 a dated dependency map; the [final W00–W47 plan][plan] remains the delivery plan.
 
-Coordination snapshot: **2026-10-24**, `tangency-labs/solidcraft`, branch
+Coordination snapshot: **2026-10-24**, `hermonai/forma`, branch
 [`drawings` at `4c63a88fc3035ac91b4b9dc847fffa0d2d5ec155`][base].
 This W00b child ([#6157][w00b], [PR #6163][w00b-pr]) reconciles the
 [W00–W47 plan][plan] with later decisions and public claims. It is a dated map,
@@ -691,9 +691,9 @@ draft or skipped CI is not a passing run. Recheck branch membership after a merg
 and update only the delivered slice. Do not close the umbrella RFC or claim full
 study traceability from completion of this documentation child.
 
-[base]: https://github.com/tangency-labs/solidcraft/tree/4c63a88fc3035ac91b4b9dc847fffa0d2d5ec155
-[main-oct25]: https://github.com/tangency-labs/solidcraft/tree/2741cd9a8b0b84b7d33001d8f9473198b5d53f73
-[drawings-oct25]: https://github.com/tangency-labs/solidcraft/tree/672ef13eb8b8e2cb0ddf9c795e337b73d043eb07
+[base]: https://github.com/hermonai/forma/tree/4c63a88fc3035ac91b4b9dc847fffa0d2d5ec155
+[main-oct25]: https://github.com/hermonai/forma/tree/2741cd9a8b0b84b7d33001d8f9473198b5d53f73
+[drawings-oct25]: https://github.com/hermonai/forma/tree/672ef13eb8b8e2cb0ddf9c795e337b73d043eb07
 [sheet-dxf-options]: https://github.com/tangency-labs/solidcraft/pull/6130
 [dxf-text-refusal]: https://github.com/tangency-labs/solidcraft/pull/5709
 [sketch-store-fix]: https://github.com/tangency-labs/solidcraft/pull/6336#issuecomment-6390580099
@@ -725,8 +725,8 @@ study traceability from completion of this documentation child.
 [section-crossings]: https://github.com/tangency-labs/solidcraft/pull/6272
 [section-json]: https://github.com/tangency-labs/solidcraft/pull/2068#issuecomment-6387996533
 [section-adapter]: https://github.com/tangency-labs/solidcraft/pull/2068#issuecomment-6388998429
-[text-main-check]: https://github.com/tangency-labs/solidcraft/compare/d557c09c3b5a059e553a5d9f1fb2682e52ecbaae...ac53fc1e6fab85a50bdc410178cc75133183393f
-[text-drawings-check]: https://github.com/tangency-labs/solidcraft/compare/d557c09c3b5a059e553a5d9f1fb2682e52ecbaae...672ef13eb8b8e2cb0ddf9c795e337b73d043eb07
+[text-main-check]: https://github.com/hermonai/forma/compare/d557c09c3b5a059e553a5d9f1fb2682e52ecbaae...ac53fc1e6fab85a50bdc410178cc75133183393f
+[text-drawings-check]: https://github.com/hermonai/forma/compare/d557c09c3b5a059e553a5d9f1fb2682e52ecbaae...672ef13eb8b8e2cb0ddf9c795e337b73d043eb07
 [w00b]: https://github.com/tangency-labs/solidcraft/issues/6157
 [w00b-pr]: https://github.com/tangency-labs/solidcraft/pull/6163
 [w01-pr]: https://github.com/tangency-labs/solidcraft/pull/2085
@@ -803,8 +803,8 @@ study traceability from completion of this documentation child.
 [shade-acceptance]: https://github.com/tangency-labs/solidcraft/issues/5624#issuecomment-6388998143
 [ux-acceptance]: https://github.com/tangency-labs/solidcraft/issues/4894#issuecomment-6388998672
 
-[drawings-nov2]: https://github.com/tangency-labs/solidcraft/tree/d5fd14135f0e220b45171010722a0064683c63f1
-[main-nov2]: https://github.com/tangency-labs/solidcraft/tree/841b355df1c042450061ee3dddbcb223b8e1ac6a
+[drawings-nov2]: https://github.com/hermonai/forma/tree/d5fd14135f0e220b45171010722a0064683c63f1
+[main-nov2]: https://github.com/hermonai/forma/tree/841b355df1c042450061ee3dddbcb223b8e1ac6a
 [m2-issue]: https://github.com/tangency-labs/solidcraft/issues/4894
 [w23a]: ../tests/oracle/W23a-workshop-acceptance.md#exact-geometry-and-states
 [w23-browser]: https://github.com/tangency-labs/solidcraft/pull/17648

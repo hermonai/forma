@@ -13,7 +13,7 @@ KT joint in a truss, a T, an L corner or a cross. The joint is strengthened, or 
 joined, by a flat **joint plate** laid on the coplanar faces of the tubes, on one side or both.
 The plate is bolted through the tubes, riveted, screwed to timber, or welded.
 
-Today SolidCraft has Mounting Plate (`frame.plate`, one face, a centred rectangle or round,
+Today FORMA has Mounting Plate (`frame.plate`, one face, a centred rectangle or round,
 never drills the member) and Gusset (`frame.gusset`, a triangle between two faces). Neither
 can make a plate whose outline follows several members, nor drill the tubes beneath it, nor keep
 the holes and edges within the limits a fabricator has to meet.
@@ -97,7 +97,7 @@ shape this design are below.
 - **Never crash.**
   - No panics. Every input number is checked for being finite and within bounds.
   - Member counts are capped at 6, and hole scans and layouts at fixed maxima.
-  - Every kernel call goes through `solidcraft_kernel::guard`.
+  - Every kernel call goes through `forma_kernel::guard`.
 - **Layering:**
   - outline and hole-layout geometry is pure 2D and kernel-free;
   - the feature and its evaluation live in `crates/doc`;
@@ -164,7 +164,7 @@ it; the rest are from 0f7f2396e.
 **Siblings to model on**
 - Gusset is the closest pattern: two face picks captured with `sketch::face::capture`, member
   identity kept with the plane, geometry through the kernel interface
-  (`solidcraft_kernel::gusset_prepare`: the `Frames` trait in `crates/kernel-api/src/frames.rs`,
+  (`forma_kernel::gusset_prepare`: the `Frames` trait in `crates/kernel-api/src/frames.rs`,
   whose solidcore backend calls `solidcore_ops::frame_gusset`), then extruded.
   - Command: `crates/engine/src/cmd/frame_gusset.rs:11–40`
   - Feature: `crates/doc/src/gusset.rs:13,20,120,153`
@@ -310,7 +310,7 @@ limited to the joint's members through the feature's participants.
 ### 6.4 Members of different sizes: packers
 
 - **Taken from the model, not set.** *My call* (builder check, Q1). In the prototype, alignment
-  and profiles are inputs because it has no model. In SolidCraft each member's position is
+  and profiles are inputs because it has no model. In FORMA each member's position is
   already fixed by its anchor, so the command reads it and never stores its own alignment or
   profile override. A setting that disagreed with the model would size a packer wrong, so the
   plate would float above a tube or cut into it.
@@ -497,11 +497,11 @@ on rule values and lengths, not coordinates.
 **What evaluation does:**
 1. Resolves the members from `ModelState.frame_members`.
 2. Calls the layout through `crates/feature-frames`, as Gusset does: doc calls
-   `solidcraft_feature_frames::frames_route::joint_plate_joint` and `joint_plate_layout`, which
-   run the recipe in `solidcraft_feature_frames::ops::frame_joint_plate` (the plate's choices in
-   `solidcraft_feature_frames::joint_plate`, its geometry in `cad_geom::plate_layout`, the packers'
-   hole subtraction through `solidcraft_kernel::planar_regions_boolean`). The values cross as
-   `solidcraft_feature_frames::joint_plate_data`.
+   `forma_feature_frames::frames_route::joint_plate_joint` and `joint_plate_layout`, which
+   run the recipe in `forma_feature_frames::ops::frame_joint_plate` (the plate's choices in
+   `forma_feature_frames::joint_plate`, its geometry in `cad_geom::plate_layout`, the packers'
+   hole subtraction through `forma_kernel::planar_regions_boolean`). The values cross as
+   `forma_feature_frames::joint_plate_data`.
 3. Builds the plate bodies by extruding the region with holes, adding the bevels and chamfers on
    the edges.
 4. Builds the packer bodies.
