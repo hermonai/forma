@@ -96,6 +96,8 @@ if ($BaselineWxs) {
   Write-Output '==> ICE findings main has and this does not:'
   $Gone | ForEach-Object { Write-Output "  $_" }
   Check (-not ($New | Where-Object { $_ -like 'error *' })) 'no ICE error that main does not already have'
+} else {
+  Check (-not ($Findings | Where-Object { $_ -like 'error *' })) 'no ICE error in the first FORMA installer'
 }
 
 # ---- tables --------------------------------------------------------------------------------

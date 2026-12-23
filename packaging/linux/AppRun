@@ -35,9 +35,8 @@ CLI_MARKER="# forma wrapper written by the FORMA AppImage"
 # Marks a .desktop entry this script wrote. An entry without it is the user's
 # (hand-edited, or written by an older release) and is never overwritten (#9679).
 DESK_MARKER="X-FORMA-Generated=true"
-# Compatibility shim (docs/compatibility.md): the desktop id of earlier releases (0.8 until the
-# move to Tangency Labs).
-OLD_DESK_IDS="ai.hermon.forma.legacy"
+# Reserve migrations for prior FORMA desktop IDs. Other installations can coexist.
+OLD_DESK_IDS=""
 
 # The wrapper in ~/.local/bin: $1 is the AppImage's path, $2 the home folder.
 install_cli() {

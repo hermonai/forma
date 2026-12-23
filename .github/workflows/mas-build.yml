@@ -145,7 +145,7 @@ jobs:
           if [ "$MODE" = adhoc ]; then args+=(--adhoc); fi
           if [ "$MODE" = store ] && [ "$UPLOAD" = true ]; then args+=(--upload); fi
           # Artifacts don't keep the executable bit.
-          chmod +x target/*-apple-darwin/release/forma-studio*
+          chmod +x target/*-apple-darwin/release/forma-{studio,cli-bundle,thumbnail-extension,preview-extension}
           packaging/macos/mas.sh --skip-build "${args[@]}"
       - name: Remove the keychain, API key and profiles
         if: always() && env.MODE == 'store'

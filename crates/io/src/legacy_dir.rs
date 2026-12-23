@@ -7,9 +7,8 @@ use std::path::{Path, PathBuf};
 
 /// The Linux app id (Flatpak, desktop entry, AppStream, Wayland `app_id`).
 pub const APP_ID: &str = "ai.hermon.forma";
-/// Every earlier app id, newest first (compatibility shim, docs/compatibility.md): 0.8 until the
-/// move to Tangency Labs used `ai.hermon.forma.legacy`.
-pub const PREVIOUS_APP_IDS: [&str; 1] = ["ai.hermon.forma.legacy"];
+/// No earlier FORMA Flatpak ID has shipped. Never adopt another product's data automatically.
+pub const PREVIOUS_APP_IDS: [&str; 0] = [];
 
 /// Most files and nesting copied from a legacy folder (it holds preferences, autosaves and
 /// small caches; anything bigger is not ours).
@@ -40,9 +39,13 @@ pub fn legacy_flatpak_paths(path: &Path) -> Vec<PathBuf> {
 }
 
 fn flatpak_twins(path: &Path, flatpak_id: &std::ffi::OsStr, home: &Path) -> Vec<PathBuf> {
+    flatpak_paths_for(path, flatpak_id, home, &PREVIOUS_APP_IDS)
+}
+
+fn flatpak_paths_for(path: &Path, flatpak_id: &std::ffi::OsStr, home: &Path, previous: &[&str]) -> Vec<PathBuf> {
     let apps = home.join(".var").join("app");
     match path.strip_prefix(apps.join(APP_ID)) {
-        Ok(rel) if flatpak_id == APP_ID => PREVIOUS_APP_IDS.iter().map(|old| apps.join(old).join(rel)).collect(),
+        Ok(rel) if flatpak_id == APP_ID => previous.iter().map(|old| apps.join(old).join(rel)).collect(),
         _ => Vec::new(),
     }
 }
@@ -105,7 +108,8 @@ mod tests {
         let home = Path::new("/home/u");
         let ours = home.join(".var/app/ai.hermon.forma/data/forma");
         let id = std::ffi::OsStr::new(APP_ID);
-        assert_eq!(flatpak_twins(&ours, id, home), [home.join(".var/app/ai.hermon.forma.legacy/data/forma")]);
+        assert!(flatpak_twins(&ours, id, home).is_empty());
+        assert_eq!(flatpak_paths_for(&ours, id, home, &["org.example.Old"]), [home.join(".var/app/org.example.Old/data/forma")]);
         // Outside our sandbox folder, or in another app's sandbox, there is nothing to map.
         assert!(flatpak_twins(&home.join(".local/share/forma"), id, home).is_empty());
         assert!(flatpak_twins(&ours, std::ffi::OsStr::new("org.example.Other"), home).is_empty());

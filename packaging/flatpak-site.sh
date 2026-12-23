@@ -7,19 +7,15 @@ trap 'echo "flatpak-site.sh: line $LINENO: \"$BASH_COMMAND\" failed (exit $?)" >
 site="${1:?site directory required}"
 tag="${RELEASE_TAG:-}"
 app_id=ai.hermon.forma
-# Compatibility shim (docs/compatibility.md): earlier releases used these app ids (newest first:
-# 0.8 until the move to Tangency Labs, then releases before 0.8). Their refs stay in the
-# repository, marked end-of-life with a rebase to $app_id once a release under $app_id has been
-# imported. Until then (the latest release is still from before the move), the release's bundles
-# carry an old id and are published as they are.
-legacy_ids=(ai.hermon.forma.legacy)
+# The current ID comes first. Append earlier FORMA IDs only if a future package moves.
+app_ids=("$app_id")
 if [ -z "$tag" ]; then
   tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
     --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // empty')"
 fi
 # Before the first publication the docs and browser app can still deploy.
 if [ -z "$tag" ]; then exit 0; fi
-if ! printf '%s' "$tag" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
+if ! printf '%s' "$tag" | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$' >/dev/null; then
   echo "invalid release tag: $tag" >&2
   exit 1
 fi
@@ -67,7 +63,7 @@ release_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.as
 imported=()
 for arch in x86_64 aarch64; do
   asset="forma-$version-linux-$arch.flatpak"
-  if ! printf '%s\n' "$release_assets" | grep -Fxq "$asset"; then
+  if ! printf '%s\n' "$release_assets" | grep -Fx "$asset" >/dev/null; then
     echo "::warning title=No $arch Flatpak in $tag::$tag has no $asset; the Flatpak repository keeps its previous $arch build, if any, until a release carries one."
     continue
   fi
@@ -82,14 +78,14 @@ for arch in x86_64 aarch64; do
   flatpak build-import-bundle "$validation_repo" "$bundles/$asset"
   refs="$(ostree --repo="$validation_repo" refs)"
   bundle_id=
-  for id in "$app_id" "${legacy_ids[@]}"; do
-    if printf '%s\n' "$refs" | grep -Fxq "app/$id/$arch/stable"; then
+  for id in "${app_ids[@]}"; do
+    if printf '%s\n' "$refs" | grep -Fx "app/$id/$arch/stable" >/dev/null; then
       bundle_id=$id
       break
     fi
   done
   if [ -z "$bundle_id" ]; then
-    echo "error: $asset holds none of app/{$app_id,${legacy_ids[*]}}/$arch/stable; refs:" >&2
+    echo "error: $asset holds none of the stable $arch refs for ${app_ids[*]}; refs:" >&2
     printf '%s\n' "$refs" >&2
     exit 1
   fi
@@ -118,7 +114,7 @@ for arch in x86_64 aarch64; do
     echo "$new_ref: not in the repository yet, old ids not marked end-of-life"
     continue
   fi
-  for legacy_id in "${legacy_ids[@]}"; do
+  for legacy_id in "${app_ids[@]:1}"; do
     legacy_ref="app/$legacy_id/$arch/stable"
     ostree --repo="$repo_dir" rev-parse "$legacy_ref" >/dev/null 2>&1 || continue
     mark="$(ostree --repo="$repo_dir" show --print-metadata-key=ostree.endoflife-rebase "$legacy_ref" 2>/dev/null || true)"

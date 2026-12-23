@@ -81,7 +81,7 @@ jobs:
           grep -qF -e '--end-of-life-rebase=' packaging/flatpak-site.sh
           sed -e 's/@VERSION@/0.0.0/' -e 's/@DATE@/2026-01-01/' assets/platforms/linux/ai.hermon.forma.metainfo.xml.in >"$RUNNER_TEMP/ai.hermon.forma.metainfo.xml"
           appstreamcli validate --no-net --explain "$RUNNER_TEMP/ai.hermon.forma.metainfo.xml"
-          python3 -c "import yaml; m = yaml.safe_load(open('packaging/linux/flatpak/ai.hermon.forma.bundle.yml')); assert m['id'] == 'ai.hermon.forma' and m['command'] == 'forma'"
+          python3 -c "import yaml; m = yaml.safe_load(open('packaging/linux/flatpak/ai.hermon.forma.bundle.yml')); assert m['id'] == 'ai.hermon.forma' and m['command'] == 'forma-studio'"
           python3 -c "import yaml; m = yaml.safe_load(open('packaging/linux/snap/snapcraft.yaml')); assert m['name'] == 'forma' and m['confinement'] == 'strict' and m['apps']['forma']['command'] == 'usr/bin/forma-studio'"
           python3 -m py_compile packaging/linux/snap-smoke.py
 
@@ -99,6 +99,8 @@ jobs:
           dotnet tool install --global wix --version 5.0.2
           wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
       - name: Install both ways and check
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           git fetch --depth=1 origin main
@@ -107,7 +109,14 @@ jobs:
           foreach ($f in git ls-tree --name-only FETCH_HEAD assets/platforms/windows/) {
             git show "FETCH_HEAD:$f" | Set-Content (Join-Path target/msi-scopes/main (Split-Path -Leaf $f))
           }
-          ./packaging/windows/check-msi-scopes.ps1 -Out target/msi-scopes -BaselineWxs target/msi-scopes/main/forma.wxs -FromRelease -Ui
+          # Before the first FORMA release, main may only have the original installer.
+          $checks = @{ Out = 'target/msi-scopes'; Ui = $true }
+          $base = 'target/msi-scopes/main/forma.wxs'
+          if (Test-Path $base) { $checks.BaselineWxs = $base }
+          $release = gh release list --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // empty'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check the FORMA release history' }
+          if ($release) { $checks.FromRelease = $true }
+          ./packaging/windows/check-msi-scopes.ps1 @checks
       - name: Upload logs and wizard screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

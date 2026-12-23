@@ -40,7 +40,7 @@ TARBALL="${TARBALL:-$DIST/$BASENAME.tar.gz}"
 [ -f "$TARBALL" ] || { echo "error: $TARBALL not found (run packaging/linux/package.sh --formats tar first)" >&2; exit 1; }
 command -v snapcraft >/dev/null || { echo "error: snapcraft not found (sudo snap install snapcraft --classic)" >&2; exit 1; }
 # Snap versions: at most 32 characters of [A-Za-z0-9.+~-].
-if ! printf '%s' "$VERSION" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9.+~-]{0,31}$'; then
+if ! printf '%s' "$VERSION" | grep -E '^[A-Za-z0-9][A-Za-z0-9.+~-]{0,31}$' >/dev/null; then
   echo "error: version $VERSION is not a valid snap version" >&2
   exit 1
 fi

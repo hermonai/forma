@@ -75,19 +75,30 @@ class AppRunCli(unittest.TestCase):
         self.run_apprun()
         self.assertTrue(other.is_symlink())
 
+    def test_other_products_keep_their_desktop_entry(self):
+        apps = self.home / ".local/share/applications"
+        apps.mkdir(parents=True)
+        entry = apps / "io.tangencylabs.solidcraft.desktop"
+        content = '[Desktop Entry]\nExec="/old/SolidCraft.AppImage" %F\nIcon=io.tangencylabs.solidcraft\n'
+        entry.write_text(content)
+        self.run_apprun()
+        self.assertEqual(entry.read_text(), content)
+
     def test_entries_under_earlier_app_ids_are_replaced(self):
+        runner = self.appdir / "AppRun"
+        runner.write_text(runner.read_text().replace('OLD_DESK_IDS=""', 'OLD_DESK_IDS="org.example.former"'))
         apps = self.home / ".local/share/applications"
         apps.mkdir(parents=True)
         icons = self.home / ".local/share/icons/hicolor/256x256/apps"
         icons.mkdir(parents=True)
-        for old in ("ai.hermon.forma.legacy",):
+        for old in ("org.example.former",):
             (apps / f"{old}.desktop").write_text(f'[Desktop Entry]\nExec="/old/FORMA.AppImage" %F\nIcon={old}\n')
             (icons / f"{old}.png").write_text("png")
         # An entry this script did not write (a package's, Exec on PATH) is left alone.
         (apps / "ai.storyteller.other.desktop").write_text("[Desktop Entry]\nExec=other\nIcon=ai.storyteller.other\n")
         self.run_apprun()
         self.assertTrue((apps / "ai.hermon.forma.desktop").is_file())
-        for old in ("ai.hermon.forma.legacy",):
+        for old in ("org.example.former",):
             self.assertFalse((apps / f"{old}.desktop").exists())
             self.assertFalse((icons / f"{old}.png").exists())
         self.assertTrue((apps / "ai.storyteller.other.desktop").is_file())

@@ -24,16 +24,16 @@ fail() { echo "error: $*" >&2; docker logs "$NAME" >&2 || true; exit 1; }
 # header URL NAME: the value of response header NAME for URL ("" when missing).
 header() { curl -fsI "$1" | tr -d '\r' | awk -v h="$(echo "$2" | tr '[:upper:]' '[:lower:]')" -F': ' 'tolower($1) == h { print $2 }'; }
 
-curl -fs "$BASE/" | grep -q 'forma_canvas' || fail "index.html is not the app"
+curl -fs "$BASE/" | grep 'forma_canvas' >/dev/null || fail "index.html is not the app"
 [ "$(header "$BASE/" Cache-Control)" = no-cache ] || fail "index.html must not be cached"
 [ "$(header "$BASE/sw.js" Cache-Control)" = no-cache ] || fail "sw.js must not be cached"
-curl -fs "$BASE/sw.js" | grep -q 'const VERSION = "dev"' && fail "sw.js is the unbuilt template (not a release build)"
+curl -fs "$BASE/sw.js" | grep 'const VERSION = "dev"' >/dev/null && fail "sw.js is the unbuilt template (not a release build)"
 [ "$(header "$BASE/build.json" Cache-Control)" = no-cache ] || fail "build.json must not be cached"
 
 WASM="$(curl -fs "$BASE/" | grep -o 'forma-web-[0-9a-f]\{8,16\}_bg\.wasm' | head -n1)"
 [ -n "$WASM" ] || fail "index.html names no wasm"
 [ "$(header "$BASE/$WASM" Content-Type)" = application/wasm ] || fail "$WASM is not served as application/wasm"
-header "$BASE/$WASM" Cache-Control | grep -q immutable || fail "$WASM should be cached as immutable"
+header "$BASE/$WASM" Cache-Control | grep immutable >/dev/null || fail "$WASM should be cached as immutable"
 [ "$(header "$BASE/manifest.webmanifest" Content-Type)" = application/manifest+json ] || fail "wrong manifest type"
 code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/no-such-file")"
 [ "$code" = 404 ] || fail "a missing file answers $code, not 404"
