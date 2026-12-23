@@ -757,10 +757,12 @@ fn box_iges(native: &str) -> String {
     let section = |l: &str| l.get(72..73).unwrap_or("").to_string();
     let global: String = text.lines().filter(|l| section(l) == "G").map(|l| l[..72].trim_end()).collect();
     // Field 4 (the file name) then field 5 (the native system ID) then 6 (the preprocessor).
-    let field = "7Hbox.igs,10HFORMA,19H";
+    let field = "7Hbox.igs,5HFORMA,14H";
     assert!(global.contains(field), "{global}");
     let holl = if native.is_empty() { String::new() } else { format!("{}H{native}", native.len()) };
-    let global: Vec<char> = global.replacen(field, &format!("7Hbox.igs,{holl},19H"), 1).chars().collect();
+    // Keep the original field width for an omitted ID. Otherwise the 72-column
+    // cards split a numeric value across lines in this particular fixture.
+    let global: Vec<char> = global.replacen(field, &format!("7Hbox.igs,{holl:7},14H"), 1).chars().collect();
     let mut out = String::new();
     let mut lines = 0;
     for l in text.lines() {

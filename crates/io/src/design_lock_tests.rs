@@ -66,7 +66,7 @@ fn a_lock_written_by_an_older_version_still_reads_and_is_judged_by_its_pid() {
     assert_eq!(old.status_by(now, |_| ProcessState::Gone), LockStatus::Stale(StaleReason::DeadProcess));
     // A field it does not carry is not compared, whichever of the two it lacks.
     let exe_only = Lock { process_exe: Some("forma-studio.exe".into()), ..old.clone() };
-    assert_eq!(exe_only.status_by(now, |_| running(Some(now - 10), Some("FORMA.EXE"))), LockStatus::Live);
+    assert_eq!(exe_only.status_by(now, |_| running(Some(now - 10), Some("FORMA-STUDIO.EXE"))), LockStatus::Live);
     assert_eq!(exe_only.status_by(now, |_| running(None, Some("other.exe"))), LockStatus::Stale(StaleReason::RecycledPid));
     assert_eq!(exe_only.status_by(now, |_| running(Some(now - 10), Some("other.exe"))), LockStatus::Stale(StaleReason::RecycledPid));
     let start_only = Lock { process_started: Some(now - 3600), ..old };
@@ -135,7 +135,8 @@ fn the_real_process_lookup_tells_a_running_process_from_a_missing_one() {
 #[test]
 fn program_names_compare_by_their_first_fifteen_characters_ignoring_case() {
     assert!(same_exe("FORMA.exe", "forma.EXE"));
-    assert!(same_exe("forma-desktop", "forma-desk"));
+    assert!(same_exe("forma-studio-desktop", "forma-studio-de"));
+    assert!(!same_exe("forma-studio", "forma"));
     assert!(!same_exe("forma", "notepad"));
 }
 

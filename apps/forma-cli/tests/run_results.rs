@@ -209,7 +209,15 @@ fn a_profile_names_the_feature_and_step_part_of_each_span() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let insert = dir.0.join("insert.json");
     std::fs::write(&insert, json!({"commands": [{"command": "file.insert_step", "params": {"path": part.to_string_lossy()}}]}).to_string()).unwrap();
-    let output = cli().current_dir(&dir.0).arg("run").arg(&insert).args(["--profile-out", "trace.json"]).output().unwrap();
+    // A cached import only records step.stored. Give each run a fresh store to profile the STEP reader.
+    let output = cli()
+        .current_dir(&dir.0)
+        .env("FORMA_IMPORT_CACHE_DIR", dir.0.join("imports"))
+        .arg("run")
+        .arg(&insert)
+        .args(["--profile-out", "trace.json"])
+        .output()
+        .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let trace: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.0.join("trace.json")).unwrap()).unwrap();
     let spans: Vec<&serde_json::Value> = trace["traceEvents"].as_array().unwrap().iter().filter(|e| e["ph"] == "X").collect();

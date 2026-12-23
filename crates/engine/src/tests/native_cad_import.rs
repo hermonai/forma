@@ -463,11 +463,12 @@ fn either_reader_names_the_program_and_its_up_axis() {
     let (named, described) = ("'FORMA','FORMA'", "FILE_DESCRIPTION((");
     assert!(text.contains(named) && text.contains(described), "{text}");
     let iges = String::from_utf8(two_boxes_iges()).unwrap();
-    let native = "10HFORMA,19H";
+    let native = "5HFORMA,14HFORMA IGES 5.3,";
     assert!(iges.contains(native), "{iges}");
     let mut files = Vec::new();
     for (preprocessor, system, description, want) in [
         ("FORMA", "FORMA", "", ("FORMA", Some(("z", "FORMA")))),
+        ("SolidCraft", "SolidCraft", "", ("SolidCraft", Some(("z", "SolidCraft")))),
         ("SwSTEP 2.0", "SolidWorks 2021", "", ("SolidWorks 2021", Some(("y", "SolidWorks")))),
         ("Example CAD", "Example CAD", "SolidWorks export", ("Example CAD", Some(("y", "SolidWorks")))),
         ("Example CAD", "Example CAD", "", ("Example CAD", None)),
@@ -476,10 +477,16 @@ fn either_reader_names_the_program_and_its_up_axis() {
         let header = if description.is_empty() { header } else { header.replacen(described, &format!("{described}'{description}',"), 1) };
         files.push(("step", header, want));
     }
-    for (system, want) in
-        [("FORMA", ("FORMA", Some(("z", "FORMA")))), ("SolidWorks", ("SolidWorks", Some(("y", "SolidWorks")))), ("ExampleCAD", ("ExampleCAD", None))]
-    {
-        files.push(("igs", iges.replacen(native, &format!("10H{system},19H"), 1), want));
+    for (system, want) in [
+        ("FORMA", ("FORMA", Some(("z", "FORMA")))),
+        ("SolidCraft", ("SolidCraft", Some(("z", "SolidCraft")))),
+        ("SolidWorks", ("SolidWorks", Some(("y", "SolidWorks")))),
+        ("ExampleCAD", ("ExampleCAD", None)),
+    ] {
+        // Leave the next field and each record marker at their original byte offsets.
+        let replacement = format!("{}H{system},8HIGES 5.3,", system.len());
+        assert!(replacement.len() <= native.len());
+        files.push(("igs", iges.replacen(native, &format!("{replacement:<width$}", width = native.len()), 1), want));
     }
     for (k, (ext, contents, (system, up))) in files.into_iter().enumerate() {
         let path = dir.join(format!("part{k}.{ext}"));

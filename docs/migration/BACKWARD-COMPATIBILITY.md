@@ -8,6 +8,10 @@ Both builds read all twelve legacy fixtures. Ten rebuilt without timeline errors
 
 Both programs saved the bracket. Each program could reopen the other's `.sc` output. The standalone and bundled CLI returned matching body, parameter and sketch reports. STEP retained measured geometry in this example. Native history is not part of the STEP compatibility claim.
 
+### STEP and IGES orientation
+
+FORMA recognizes both `SolidCraft` and `FORMA` as Z-up producers. The original bracket and its new equivalent were exported by their respective executables, then opened and inserted using both `solidcraft` and `cadmpeg`. All 16 combinations returned the expected producer and Z-up axis. This checks the orientation hint that drives the import dialog. It does not certify arbitrary third-party assemblies or IGES surface fidelity.
+
 ### Identity inside a file
 
 The numbered object conversion, reconstructed mesh roles and paper text source runs keep their original versioned identifiers. Changing one of these strings can detach a feature from its target even if the original file still opens. The sheet-rule pack, DXF profile, weld QA and panel-layout format tags remain stable, as do built-in library and panel IDs. The plugin approval record retains its original versioned input. Settings and saved approvals are still isolated by installation.

@@ -749,8 +749,11 @@ fn with_memory_warning(mut reply: Value, warning: Option<String>) -> Value {
 /// Y-up front view, and its name is in FILE_NAME (originating system, preprocessor version) and
 /// often FILE_DESCRIPTION. Programs we aren't sure of stay unknown, so the file is only offered.
 fn exporter_up(import: &forma_kernel::StepImport) -> Option<(&'static str, &'static str)> {
-    if import.system.trim().starts_with("FORMA") {
-        return Some(("z", "FORMA"));
+    // Original files still carry their producer's name and use the same Z-up axis.
+    for producer in ["FORMA", "SolidCraft"] {
+        if import.system.trim().starts_with(producer) {
+            return Some(("z", producer));
+        }
     }
     let named = [&import.system, &import.preprocessor, &import.description].iter().any(|h| h.to_ascii_lowercase().contains("solidworks"));
     named.then_some(("y", "SolidWorks"))

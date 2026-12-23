@@ -126,10 +126,10 @@ fn a_place_or_library_that_cannot_be_read_stays_listed_with_its_reason() {
 #[test]
 fn a_library_folder_cannot_take_formas_own_ids() {
     let dir = tempfile::tempdir().unwrap();
-    for (folder, id) in [("builtin", BUILT_IN_ID), ("other", "forma.metals")] {
+    for (folder, id) in [("builtin", BUILT_IN_ID), ("other", "forma.metals"), ("legacy", "solidcraft.metals")] {
         shop(&dir.path().join(folder), id);
         let why = unavailable(library_at(&dir.path().join(folder)).status());
-        assert!(matches!(&why, Reason::Invalid(why) if why.contains("forma.")), "{id}: {why:?}");
+        assert!(matches!(&why, Reason::Invalid(why) if why.contains("forma.") && why.contains("solidcraft.")), "{id}: {why:?}");
     }
     let set = Set::new(vec![scan(&Place::Library(path(&dir.path().join("builtin")))), scan(&Place::BuiltIn)]);
     assert_eq!(set.get("solidcraft.builtin/s275"), None);

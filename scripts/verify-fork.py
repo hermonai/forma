@@ -167,6 +167,22 @@ def compare_recipes(original, exe, out):
     print(sum(report["passed"] for report in reports.values()), "clean recipe pairs of", len(reports))
 
 
+def check_exchange_axes(original, exe, before, after):
+    """Test both STEP/IGES import paths against fresh exports without writing to the baseline."""
+    for producer, writer, capture_dir in (("SolidCraft", original, before), ("FORMA", exe, after)):
+        iges = after / f"bracket-{producer.lower()}.igs"
+        command(writer, "run", ROOT / "examples/bracket.json", "--out", iges)
+        for model in (capture_dir / "bracket.step", iges):
+            for reader in ("solidcraft", "cadmpeg"):
+                params = json.dumps({"path": str(model), "reader": reader})
+                for action in ("file.insert_step", "doc.open"):
+                    report = query(exe, "exec", action, params)
+                    actual = tuple(report.get(key) for key in ("system", "exporter", "exporter_up"))
+                    require(actual == (producer, producer, "z"),
+                            f"{model} {reader} {action} expected {producer} Z-up, got {actual}")
+        print(producer, "STEP and IGES producer and Z-up verified for both readers on open and insert")
+
+
 def compare(before, after, exe, original=None):
     def pair(key):
         return [json.loads((d / (key + ".json")).read_text()) for d in (before, after)]
@@ -238,6 +254,7 @@ def compare(before, after, exe, original=None):
     cross_read(exe, before)
     if original:
         cross_read(original, after)
+        check_exchange_axes(original, exe, before, after)
         compare_recipes(original, exe, after)
     require((before / "bracket.png").read_bytes() == (after / "bracket.png").read_bytes(),
             "Bracket snapshot bytes differ. Check the rendering backend and compare the images.")

@@ -608,8 +608,8 @@ fn read_header(bytes: &[u8]) -> Result<Header, Reason> {
         return Err(Reason::Invalid("a library needs an id (lowercase letters, digits, . _ -) and a 1-128 byte name".into()));
     }
     // A folder can't stand in for FORMA's own libraries, wherever it sits in the list.
-    if header.id.starts_with("forma.") {
-        return Err(Reason::Invalid("library ids starting with `forma.` are kept for FORMA's own libraries".into()));
+    if header.id.starts_with("solidcraft.") || header.id.starts_with("forma.") {
+        return Err(Reason::Invalid("library ids starting with `solidcraft.` or `forma.` are reserved for built-in libraries".into()));
     }
     header.provenance.validate().map_err(|e| Reason::Invalid(e.to_string()))?;
     Ok(header)
