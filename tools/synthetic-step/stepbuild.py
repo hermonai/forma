@@ -13,6 +13,7 @@ HEADER = {
     "description": "synthetic test geometry generated from formulas",
     "timestamp": "2000-01-01T00:00:00",
     "author": "synthetic",
+    # Preserve the original attribution and byte-for-byte checksums of the shared fixtures.
     "organization": "SolidCraft test corpus",
     "preprocessor": "synthetic-step generator",
     "originating_system": "synthetic-step generator",

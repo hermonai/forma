@@ -1,4 +1,4 @@
-"""SolidCraft behaviour that SKILL.md states, and the facts behind the corrections in
+"""FORMA behaviour that SKILL.md states, and the facts behind the corrections in
 solidcraft-modeling. A failure here means the skill text is out of date."""
 
 import json
@@ -180,13 +180,13 @@ def test_a_circumscribed_polygon_is_regular_without_an_extra_polygon_constraint(
     assert sketch_dof([*HEXAGON, cmd("sketch.constraint.polygon", lines=[f"l{i}" for i in range(1, 7)])]) == 0
 
 
-def test_round_features_measure_about_1e_4_off():
+def test_cylinder_volume_matches_analytic_result():
     body = execute([cmd("solid.cylinder", diameter="20 mm", height="10 mm")])["bodies"][0]
     error = abs(body["volume_mm3"] / (pi * 100 * 10) - 1)
-    assert 1e-7 < error < 1.5e-4
+    assert error < 1e-9
 
 
-def test_shallow_arcs_measure_much_worse_than_round_features():
+def test_shallow_arc_volume_matches_circular_segment():
     radius, span = 1000, radians(20)
     half = radius * sin(span / 2)
     rise = radius - radius * cos(span / 2)
@@ -198,7 +198,7 @@ def test_shallow_arcs_measure_much_worse_than_round_features():
         cmd("solid.extrude", sketch="Segment sketch", distance="10 mm"),
     ])["bodies"][0]
     exact = radius ** 2 / 2 * (span - sin(span)) * 10
-    assert 2e-4 < abs(body["volume_mm3"] / exact - 1) < 5e-3
+    assert abs(body["volume_mm3"] / exact - 1) < 1e-9
 
 
 def test_centre_of_mass_and_bounding_box_measure_within_5e_5_of_the_part_size():
@@ -219,7 +219,7 @@ def test_centre_of_mass_and_bounding_box_measure_within_5e_5_of_the_part_size():
 def test_expressions_have_no_conditionals_and_sign_of_zero_is_zero():
     def evaluate(expression):
         done = subprocess.run(
-            ["solidcraft-cli", "exec", "expr.evaluate", json.dumps({"expression": expression, "kind": "unitless"})],
+            ["forma", "exec", "expr.evaluate", json.dumps({"expression": expression, "kind": "unitless"})],
             capture_output=True, text=True,
         )
         return json.loads(done.stdout)
@@ -307,7 +307,7 @@ def test_a_command_script_works_as_a_design(tmp_path):
     script.write_text(json.dumps({"commands": BLOCK}))
     assert execute([], design=script)["bodies"][0]["volume_mm3"] == pytest.approx(40 * 40 * 12)
     shot = tmp_path / "shot.png"
-    subprocess.run(["solidcraft-cli", "snapshot", script, "--out", shot, "--width", "64", "--height", "64"],
+    subprocess.run(["forma", "snapshot", script, "--out", shot, "--width", "64", "--height", "64"],
                    capture_output=True, check=True)
     assert shot.stat().st_size > 0
 
@@ -332,14 +332,15 @@ def test_a_slot_along_y_takes_a_horizontal_dimension_on_its_second_arc():
         cmd("sketch.dimension", entities=["origin", "a2.center"], type="horizontal", value="10 mm"))) == 0
 
 
-def test_slot_ids_count_on_from_the_curves_before_it():
+@pytest.mark.parametrize("slot", ["sketch.slot.overall", "sketch.slot.center_to_center"])
+def test_slot_ids_count_on_from_the_curves_before_it(slot):
     created = run_commands([
         cmd("sketch.create", plane="XY"),
         cmd("sketch.rectangle.two_point", p0=[-30, -20], p1=[30, 20]),
-        cmd("sketch.slot.overall", p0=[-10, 0], p1=[10, 0], width=4),
+        cmd(slot, p0=[-10, 0], p1=[10, 0], width=4),
     ])[-2]["created"]
-    assert created["curves"] == ["l5", "a1", "l6", "a2"]
-    assert created["points"] == ["p5", "p6", "p7", "p8", "a1.center", "a2.center"]
+    assert created["curves"] == ["l5", "a1", "l6", "a2", "l7"]
+    assert created["points"] == ["p5", "p6", "p7", "p8", "a1.center", "a2.center", "p9"]
 
 
 def test_two_concentric_circles_extrude_as_a_ring():
@@ -374,15 +375,19 @@ def test_a_hole_sketch_under_the_part_drills_up_into_it(offset):
     assert body["center_of_mass"][2] > 5
 
 
-def test_a_fillet_between_curved_faces_stops_the_shell():
+def test_a_fillet_between_curved_faces_survives_the_shell():
     neck = [
         cmd("solid.cylinder", radius=8, height=20, body_name="C"),
         cmd("solid.sphere", radius=15, center=[0, 0, 30], operation="join", targets=["C"]),
     ]
     shell = cmd("solid.shell", faces=[[0, 0, 0]], thickness=1.5)
-    with pytest.raises(SolidCraftError, match="offset: only bodies with planes"):
-        execute([*neck, cmd("solid.fillet", edges=[[8, 0, 30 - (15 ** 2 - 8 ** 2) ** 0.5]], radius=2), shell])
-    execute([*neck, shell])
+    fillet = cmd("solid.fillet", edges=[[8, 0, 30 - (15 ** 2 - 8 ** 2) ** 0.5]], radius=2)
+    # Reference measurements from the pinned upstream CLI on the same inputs.
+    rounded = execute([*neck, fillet, shell])["bodies"][0]
+    plain = execute([*neck, shell])["bodies"][0]
+    assert rounded["faces"] == 9
+    assert rounded["volume_mm3"] == pytest.approx(4760.273249, rel=1e-6)
+    assert plain["volume_mm3"] == pytest.approx(4774.662980, rel=1e-6)
 
 
 OPEN_BOX = [
@@ -394,13 +399,12 @@ SHELL = cmd("solid.shell", faces=[[0, 0, 20]], thickness=2)
 FILLET_CENTROID = (10 - 3 * pi) / (12 - 3 * pi)  # distance of a fillet's cross-section centroid from its edge, per unit radius
 
 
-def test_an_open_rim_is_rounded_after_the_shell():
-    with pytest.raises(SolidCraftError, match="offset"):
-        execute([*OPEN_BOX, RIM, SHELL])
+@pytest.mark.parametrize("steps", [(RIM, SHELL), (SHELL, RIM)])
+def test_an_open_rim_can_be_rounded_before_or_after_the_shell(steps):
     outer = (40 * 30 - (4 - pi) * 9) * 20
     cavity = (36 * 26 - (4 - pi) * 1) * 18
     rim = (1 - pi / 4) * (2 * (40 - 6) + 2 * (30 - 6) + 2 * pi * (3 - FILLET_CENTROID))
-    body = execute([*OPEN_BOX, SHELL, RIM])["bodies"][0]
+    body = execute([*OPEN_BOX, *steps])["bodies"][0]
     assert body["volume_mm3"] == pytest.approx(outer - cavity - rim, rel=2e-4)
 
 
@@ -452,14 +456,13 @@ def standoffs_at(standoffs: list, height: float) -> tuple[float, dict]:
     return gap, {f["name"]: f["warning"] for f in high["timeline"] if f.get("warning")}
 
 
-def test_a_boolean_retry_reports_tool_displacement_without_excess_material():
+def test_flush_pilot_rebuilds_without_warnings_or_excess_material():
     gap, warned = standoffs_at(TWO_CYLINDERS, 7)
     assert abs(gap) < 0.5
-    assert "Standoff" not in warned
-    assert "tool displacement" in warned["Pilot"]
+    assert warned == {}
 
 
-def test_sinking_the_join_removes_the_warning():
+def test_sinking_the_join_preserves_growth_without_warnings():
     gap, warned = standoffs_at([
         cmd("solid.cylinder", diameter="6 mm", height="h + 1 mm", base=["-39 mm", "-24.5 mm", "1 mm"], operation="join",
             targets=["Case"], name="Standoff"),

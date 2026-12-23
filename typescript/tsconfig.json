@@ -7,10 +7,10 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "solidcraft",
+    "jsxImportSource": "@hermonai/forma",
     "types": ["bun"],
     "skipLibCheck": true,
-    "paths": { "solidcraft": ["./src/index.ts"], "solidcraft/*": ["./src/*"] }
+    "paths": { "@hermonai/forma": ["./src/index.ts"], "@hermonai/forma/*": ["./src/*"] }
   },
   "include": ["src", "examples", "tests"]
 }

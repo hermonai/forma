@@ -59,14 +59,14 @@ const pr = (number, login = 'other', state = 'open', extra = {}) => ({
   event: 'cross-referenced',
   source: { issue: {
     number, state, pull_request: {}, user: { login },
-    title: 'Work (#7)', body: '', repository: { full_name: 'bherbruck/solidcraft' },
+    title: 'Work (#7)', body: '', repository: { full_name: 'hermonai/forma' },
     ...extra,
   } },
 });
 
 function ctx(body, { assignees = [], labels = [], user = 'alice', extra = {} } = {}) {
   return {
-    repo: { owner: 'bherbruck', repo: 'solidcraft' },
+    repo: { owner: 'hermonai', repo: 'forma' },
     payload: {
       issue: {
         number: 7,
@@ -258,7 +258,7 @@ const issue = (number, assignees = ['bob']) => ({
   assignees: assignees.map((login) => ({ login })),
   labels: [{ name: 'in progress' }],
 });
-const repo = { owner: 'bherbruck', repo: 'solidcraft' };
+const repo = { owner: 'hermonai', repo: 'forma' };
 
 test('sweep releases a claim older than 72 h with no PR', async () => {
   const { github, calls } = fake({ issues: [issue(7)], timeline: [labeled(ago(80 * H))] });
@@ -298,7 +298,7 @@ test('an incidental PR mention does not extend a claim past 72 hours', async () 
 
 test('sweep never touches owner- or maintainer-claimed issues', async () => {
   const w = fake({
-    issues: [issue(1, ['bherbruck']), issue(2, ['carol']), issue(3, ['bob', 'carol'])],
+    issues: [issue(1, ['hermonai']), issue(2, ['carol']), issue(3, ['bob', 'carol'])],
     timeline: [labeled(ago(900 * H))],
     perms: { carol: 'write' },
   });
@@ -325,10 +325,10 @@ test('referencedIssues reads same-repo issue URLs and owner/repo#N closing keywo
   assert.deepEqual(
     claim.referencedIssues(
       'Chamfer: flip per edge',
-      'Fixes https://github.com/bherbruck/solidcraft/issues/28323\n' +
-        'Closes: http://github.com/BHerbruck/SolidCraft/issues/28324/\n' +
-        'Resolves https://github.com/bherbruck/solidcraft/issues/28325#issuecomment-1.\n' +
-        'Fixed bherbruck/solidcraft#28326',
+      'Fixes https://github.com/hermonai/forma/issues/28323\n' +
+        'Closes: http://github.com/HermonAI/FORMA/issues/28324/\n' +
+        'Resolves https://github.com/hermonai/forma/issues/28325#issuecomment-1.\n' +
+        'Fixed hermonai/forma#28326',
       repo,
     ),
     [28323, 28324, 28325, 28326],
@@ -336,12 +336,12 @@ test('referencedIssues reads same-repo issue URLs and owner/repo#N closing keywo
   assert.deepEqual(
     claim.referencedIssues(
       'Ignores other repos, PR URLs, and non-closing mentions',
-      'Fixes https://github.com/other/solidcraft/issues/7\n' +
-        'Fixes other/solidcraft#8\n' +
-        'Fixes https://github.com/bherbruck/solidcraft/pull/9\n' +
-        'Fixes https://github.com/bherbruck/solidcraft/issues/10/timeline\n' +
-        'See https://github.com/bherbruck/solidcraft/issues/11\n' +
-        'See bherbruck/solidcraft#12',
+      'Fixes https://github.com/other/forma/issues/7\n' +
+        'Fixes other/forma#8\n' +
+        'Fixes https://github.com/hermonai/forma/pull/9\n' +
+        'Fixes https://github.com/hermonai/forma/issues/10/timeline\n' +
+        'See https://github.com/hermonai/forma/issues/11\n' +
+        'See hermonai/forma#12',
       repo,
     ),
     [],
@@ -349,7 +349,7 @@ test('referencedIssues reads same-repo issue URLs and owner/repo#N closing keywo
   assert.deepEqual(
     claim.referencedIssues(
       'Omitted repo ignores repo-qualified references',
-      'Fixes https://github.com/bherbruck/solidcraft/issues/7 and closes bherbruck/solidcraft#8',
+      'Fixes https://github.com/hermonai/forma/issues/7 and closes hermonai/forma#8',
     ),
     [],
   );
@@ -357,8 +357,8 @@ test('referencedIssues reads same-repo issue URLs and owner/repo#N closing keywo
 
 test('sweep keeps a claim past 72 h when the linked PR uses a full issue URL or owner/repo#N', async () => {
   for (const body of [
-    'Fixes https://github.com/bherbruck/solidcraft/issues/7',
-    'Closes bherbruck/solidcraft#7',
+    'Fixes https://github.com/hermonai/forma/issues/7',
+    'Closes hermonai/forma#7',
   ]) {
     const w = fake({
       issues: [issue(7)],
@@ -371,7 +371,7 @@ test('sweep keeps a claim past 72 h when the linked PR uses a full issue URL or 
 });
 
 test('a PR with a full issue URL claims the issue and reserves it against later PRs', async () => {
-  const urlBody = 'Fixes https://github.com/bherbruck/solidcraft/issues/7';
+  const urlBody = 'Fixes https://github.com/hermonai/forma/issues/7';
   let w = fake({ byNumber: { 7: openIssue(7) } });
   assert.deepEqual(await claim.handlePull({ github: w.github, context: pullCtx(50, 'Chamfer: flip per edge', urlBody) }), [7]);
   assert.deepEqual(find(w.calls, 'addAssignees')[1].assignees, ['alice']);
@@ -460,7 +460,7 @@ test('a PR in another repository cannot reserve a local issue with the same numb
     byNumber: { 7: openIssue(7) },
     timeline: [pr(42, 'bob', 'open', {
       repository: { full_name: 'someone/other-project' },
-      body: 'Fixes #7. Related: bherbruck/solidcraft#7.',
+      body: 'Fixes #7. Related: hermonai/forma#7.',
     })],
   });
   assert.deepEqual(await claim.handlePull({ github, context: pullCtx(50, 'Thing (#7)') }), [7]);

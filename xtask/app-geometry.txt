@@ -10,13 +10,13 @@
 # `--print` regenerates the sites below. See solidcore/docs/layers.md §4 and
 # docs/design/kernel-layer.md.
 # welds #35311: move to solidcore. The weld lines this pull request adds (crates/weld-curved, feature-weld, doc, engine, ui-egui) are tracked weld debt, to move into solidcore in a later pass.
-apps/solidcraft-cli/src/kernel_cases.rs:check_case_in triangles=3
-apps/solidcraft-cli/src/kernel_cases.rs:check_construction cross=1,dot=2,normalized=4
-apps/solidcraft-cli/src/kernel_cases.rs:curvature_jumps dot=1,normalized=2
-apps/solidcraft-cli/src/lib.rs:cmd_bench_open triangles=2
-apps/solidcraft-cli/src/lib.rs:cmd_export_snapshot triangles=1
-apps/solidcraft-cli/src/oracle.rs:our_mesh triangles=1
-apps/solidcraft/src/winit_pointers.rs:WinitPointers::note normalized=1
+apps/forma-cli/src/kernel_cases.rs:check_case_in triangles=3
+apps/forma-cli/src/kernel_cases.rs:check_construction cross=1,dot=2,normalized=4
+apps/forma-cli/src/kernel_cases.rs:curvature_jumps dot=1,normalized=2
+apps/forma-cli/src/lib.rs:cmd_bench_open triangles=2
+apps/forma-cli/src/lib.rs:cmd_export_snapshot triangles=1
+apps/forma-cli/src/oracle.rs:our_mesh triangles=1
+apps/forma-studio/src/winit_pointers.rs:WinitPointers::note normalized=1
 crates/cadmpeg/src/export_textures.rs:coordinates components=5
 crates/cadmpeg/src/usd_meshes.rs:Reader::mesh triangles=2
 crates/design-preview/src/model.rs:Mesh::corners triangles=1

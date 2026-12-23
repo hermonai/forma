@@ -1,8 +1,8 @@
 # The naming corpus on the loopback kernel, nightly (docs/design/kernel-layer.md §12 step 12, §8
-# "One comparison table"): every design built on solidcore and again with SOLIDCRAFT_KERNEL=loopback,
+# "One comparison table"): every design built on solidcore and again with FORMA_KERNEL=loopback,
 # which takes each body through the kernel interface (record -> the kernel's own form -> record,
 # history by tag and read), compared design by design (`NAMING_CORPUS_KERNEL`,
-# apps/solidcraft-cli/tests/naming_corpus.rs). A design that is not identical fails the job, so a
+# apps/forma-cli/tests/naming_corpus.rs). A design that is not identical fails the job, so a
 # change that breaks the kernel seam for a kernel other than solidcore shows up the next morning
 # instead of when someone next measures by hand.
 #
@@ -69,12 +69,12 @@ jobs:
         if: steps.sccache.outcome == 'failure'
         run: echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
       - name: Build the corpus test with the loopback kernel
-        run: cargo test --locked --profile ci -p solidcraft-cli --features kernel-loopback --test naming_corpus --no-run
+        run: cargo test --locked --profile ci -p forma-cli --features kernel-loopback --test naming_corpus --no-run
       # Its pass or fail is CI's nightly verdict on the corpus; this job's is the next step's.
       - name: Run the corpus on solidcore and on the loopback
         continue-on-error: true
         run: |
-          cargo test --locked --profile ci -p solidcraft-cli --features kernel-loopback --test naming_corpus -- \
+          cargo test --locked --profile ci -p forma-cli --features kernel-loopback --test naming_corpus -- \
             --exact corpus_designs_name_alike_every_build_and_fail_where_a_reference_is_gone --nocapture
       - name: Every design identical on the loopback
         if: ${{ !cancelled() }}
@@ -118,7 +118,7 @@ jobs:
           junit=target/nextest/ci-features/junit.xml
           rm -f "$junit"
           status=0
-          cargo nextest run -p solidcraft-kernel -p solidcraft-kernel-solidcore --features backend-loopback --lib \
+          cargo nextest run -p forma-kernel -p forma-kernel-solidcore --features backend-loopback --lib \
             --cargo-profile ci --locked --profile ci-features --no-tests=pass || status=$?
           if [ "$status" -ne 0 ] && [ "$status" -ne 100 ]; then exit "$status"; fi
           cargo xtask known-failing --junit "$junit" --nextest-exit "$status"

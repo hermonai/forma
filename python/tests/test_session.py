@@ -1,4 +1,4 @@
-"""The client against a real headless SolidCraft (`SOLIDCRAFT_CLI`, or `solidcraft-cli` on PATH)."""
+"""The client against a real headless FORMA (`FORMA_CLI`, or `forma` on PATH)."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from unittest.mock import Mock
 
 import pytest
 
-import solidcraft as sc
-from solidcraft._generated.tools import TOOL_NAMES
-from solidcraft._mcp import Client
+import forma as sc
+from forma._generated.tools import TOOL_NAMES
+from forma._mcp import Client
 
 
 @pytest.fixture()
@@ -34,7 +34,7 @@ def client_process(monkeypatch, response):
 def test_client_releases_the_process_when_initialization_fails(monkeypatch):
     process = client_process(monkeypatch, '{"id":1,"error":{"message":"initialization refused"}}')
     with pytest.raises(sc.SolidCraftError, match="initialization refused"):
-        Client([], cli="solidcraft-cli")
+        Client([], cli="forma")
     assert process.stdin.closed and process.stdout.closed
     process.wait.assert_called_once()
 
@@ -42,7 +42,7 @@ def test_client_releases_the_process_when_initialization_fails(monkeypatch):
 @pytest.mark.parametrize("exit_code", [None, 0])
 def test_client_closes_both_pipes_even_if_the_server_already_exited(monkeypatch, exit_code):
     process = client_process(monkeypatch, '{"id":1,"result":{}}')
-    client = Client([], cli="solidcraft-cli")
+    client = Client([], cli="forma")
     process.poll.return_value = exit_code
     client.close()
     assert process.stdin.closed and process.stdout.closed
@@ -51,8 +51,8 @@ def test_client_closes_both_pipes_even_if_the_server_already_exited(monkeypatch,
 
 def test_client_waits_for_a_server_it_had_to_kill(monkeypatch):
     process = client_process(monkeypatch, '{"id":1,"result":{}}')
-    process.wait.side_effect = [subprocess.TimeoutExpired("solidcraft-cli", 10), -1]
-    Client([], cli="solidcraft-cli").close()
+    process.wait.side_effect = [subprocess.TimeoutExpired("forma", 10), -1]
+    Client([], cli="forma").close()
     process.kill.assert_called_once()
     assert process.wait.call_count == 2
     assert process.stdin.closed and process.stdout.closed
@@ -123,19 +123,19 @@ def test_find_lists_ids_with_their_parameters():
 
 
 def test_the_daemon_keeps_one_design_across_scripts(tmp_path: Path):
-    env = {**os.environ, "SOLIDCRAFT_SESSION": str(tmp_path / "session.json"), "SOLIDCRAFT_REPORT": "1"}
-    serve = subprocess.Popen([sys.executable, "-m", "solidcraft", "serve", "--allow-path", str(tmp_path)], env=env, cwd=tmp_path)
+    env = {**os.environ, "FORMA_SESSION": str(tmp_path / "session.json"), "FORMA_REPORT": "1"}
+    serve = subprocess.Popen([sys.executable, "-m", "forma", "serve", "--allow-path", str(tmp_path)], env=env, cwd=tmp_path)
     try:
         for _ in range(200):
             if (tmp_path / "session.json").exists():
                 break
             time.sleep(0.05)
-        first = "import solidcraft as sc\nd = sc.session()\nd.cmd.solid.box(length=10, width=10, height=10, body_name='A')\n"
+        first = "import forma as sc\nd = sc.session()\nd.cmd.solid.box(length=10, width=10, height=10, body_name='A')\n"
         out1 = subprocess.run([sys.executable, "-c", first], env=env, cwd=tmp_path, capture_output=True, text=True, check=True).stdout
-        assert "[SolidCraft] + A: vol 1000" in out1, out1
-        second = "import solidcraft as sc\nd = sc.session()\nprint(sorted(b['name'] for b in d.measure(summary=True)['bodies']))\n"
+        assert "[FORMA] + A: vol 1000" in out1, out1
+        second = "import forma as sc\nd = sc.session()\nprint(sorted(b['name'] for b in d.measure(summary=True)['bodies']))\n"
         out2 = subprocess.run([sys.executable, "-c", second], env=env, cwd=tmp_path, capture_output=True, text=True, check=True).stdout
         assert "['A']" in out2 and "no geometry changed" in out2, out2
     finally:
-        subprocess.run([sys.executable, "-m", "solidcraft", "stop"], env=env, cwd=tmp_path, check=False)
+        subprocess.run([sys.executable, "-m", "forma", "stop"], env=env, cwd=tmp_path, check=False)
         serve.wait(timeout=30)

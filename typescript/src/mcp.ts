@@ -1,6 +1,6 @@
-// A minimal MCP client over stdio to `solidcraft-cli mcp --structured`: one JSON-RPC message per
+// A minimal MCP client over stdio to `forma mcp --structured`: one JSON-RPC message per
 // line, and every tool result carries its reply as data (structuredContent {result, notes?}), so
-// nothing here parses text. The same protocol the Python client speaks (python/src/solidcraft/_mcp.py).
+// nothing here parses text. The same protocol the Python client speaks (python/src/forma/_mcp.py).
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 import { SolidCraftError } from "./cli.ts";
@@ -34,7 +34,7 @@ export class McpClient {
     });
     this.p.on("exit", () => {
       this.exited = true;
-      for (const w of this.waiting.values()) w.reject(new SolidCraftError("the SolidCraft MCP server exited"));
+      for (const w of this.waiting.values()) w.reject(new SolidCraftError("the FORMA MCP server exited"));
       this.waiting.clear();
     });
   }
@@ -44,7 +44,7 @@ export class McpClient {
     const init = (await c.rpc("initialize", {
       protocolVersion: PROTOCOL,
       capabilities: {},
-      clientInfo: { name: "solidcraft-typescript", version: "0" },
+      clientInfo: { name: "forma-typescript", version: "0" },
     })) as { serverInfo?: { version?: string } };
     c.serverVersion = init.serverInfo?.version ?? "";
     c.send({ jsonrpc: "2.0", method: "notifications/initialized" });
@@ -52,7 +52,7 @@ export class McpClient {
   }
 
   private send(msg: object): void {
-    if (this.exited) throw new SolidCraftError("the SolidCraft MCP server exited");
+    if (this.exited) throw new SolidCraftError("the FORMA MCP server exited");
     this.p.stdin.write(JSON.stringify(msg) + "\n");
   }
 
@@ -74,14 +74,14 @@ export class McpClient {
     return r;
   }
 
-  /** A tool's result; throws SolidCraftError with SolidCraft's message on an error result. */
+  /** A tool's result; throws SolidCraftError with FORMA's message on an error result. */
   async callTool(name: string, args: object): Promise<unknown> {
     const r = (await this.rpc("tools/call", { name, arguments: args })) as {
       structuredContent?: { result?: unknown };
       isError?: boolean;
     };
     if (!r.structuredContent && !r.isError)
-      throw new SolidCraftError(`solidcraft-cli ${this.serverVersion} sends no structured results; set SOLIDCRAFT_CLI to a newer solidcraft-cli`);
+      throw new SolidCraftError(`forma ${this.serverVersion} sends no structured results; set FORMA_CLI to a newer forma`);
     const result = r.structuredContent?.result;
     if (r.isError) throw new SolidCraftError(`${name}: ${typeof result === "string" ? result : JSON.stringify(result)}`);
     return result;

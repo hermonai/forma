@@ -1,4 +1,4 @@
-"""Scores a design against a real-world task's checks (realworld.py), on SolidCraft itself.
+"""Scores a design against a real-world task's checks (realworld.py), on FORMA itself.
 
 The design arrives as a STEP file (exported from the run's final state), is inserted into a fresh
 headless session, and each check runs there: holes from `body_topology`'s cylindrical faces,
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import solidcraft as sc
+import forma as sc
 
 sys.path.insert(0, str(Path(__file__).parent))
 import realworld  # noqa: E402

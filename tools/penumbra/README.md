@@ -14,14 +14,14 @@ See [development overview and actual captured images](../../docs/penumbra/README
 ## Run self-contained tests and examples
 
 ```sh
-cargo build -p solidcraft-gpu --example penumbra_machined_normal_map
-cargo run -p solidcraft-gpu --example penumbra_machined_normal_map -- ./local-run all
+cargo build -p forma-gpu --example penumbra_machined_normal_map
+cargo run -p forma-gpu --example penumbra_machined_normal_map -- ./local-run all
 python3 tools/penumbra/materials.py selftest
 python3 tools/penumbra/fdm.py ./fdm-demo --body-name "PLA coupon" --body-index 0 \
   --anchor 0 0 2 --build-axis 1 0 0 --side-normal 0 0 1
 ```
 
-The Python probes require NumPy, Pillow and (for EXR verification) the OpenEXR Python bindings. The first example writes only to a new output directory. Set `SOLIDCRAFT_GPU=hardware` or `SOLIDCRAFT_GPU=software` to run a backend separately. Additional fixture examples report required parameters when called without arguments.
+The Python probes require NumPy, Pillow and (for EXR verification) the OpenEXR Python bindings. The first example writes only to a new output directory. Set `FORMA_GPU=hardware` or `FORMA_GPU=software` to run a backend separately. Additional fixture examples report required parameters when called without arguments.
 
 For a qualified native Opus fixture, `penumbra_opus_resumable DESIGN.sc FLUX_ROOT CAPTURE_DIR all` expects separately sourced inputs. It commits matching EXR/PNG pairs. Only a complete capture produces `delivery-plan.json` and its seal. Use a digest recorded at the trusted capture boundary:
 
@@ -37,19 +37,19 @@ The final video and production migration are separate acceptance milestones.
 
 ```sh
 python3 tools/penumbra/prepare_fdm_coupons.py ./fdm-cad
-SOLIDCRAFT_GPU=hardware cargo run -p solidcraft-gpu --example penumbra_fdm_coupons -- ./fdm-cad ./fdm-radeon all
-SOLIDCRAFT_GPU=software cargo run -p solidcraft-gpu --example penumbra_fdm_coupons -- ./fdm-cad ./fdm-software quick
+FORMA_GPU=hardware cargo run -p forma-gpu --example penumbra_fdm_coupons -- ./fdm-cad ./fdm-radeon all
+FORMA_GPU=software cargo run -p forma-gpu --example penumbra_fdm_coupons -- ./fdm-cad ./fdm-software quick
 python3 tools/penumbra/checks/check_fdm_native.py ./fdm-radeon ./fdm-software --reject-controls
 ```
 
-The CAD preparation command uses an existing `solidcraft-cli` that supports embedded surfaces; use `--solidcraft-cli PATH` to choose it. The renderer command invokes the experimental native example, not the installed app’s default render engine. Output directories must be new.
+The CAD preparation command uses an existing `forma` that supports embedded surfaces; use `--forma PATH` to choose it. The renderer command invokes the experimental native example, not the installed app’s default render engine. Output directories must be new.
 
 
 ## Reproduce the polymer finish calibration
 
 ```sh
-SOLIDCRAFT_GPU=hardware cargo run -p solidcraft-gpu --example penumbra_polymer_finishes -- ./polymer-radeon
-SOLIDCRAFT_GPU=software cargo run -p solidcraft-gpu --example penumbra_polymer_finishes -- ./polymer-software
+FORMA_GPU=hardware cargo run -p forma-gpu --example penumbra_polymer_finishes -- ./polymer-radeon
+FORMA_GPU=software cargo run -p forma-gpu --example penumbra_polymer_finishes -- ./polymer-software
 python3 tools/penumbra/checks/check_polymer_native.py ./polymer-radeon ./polymer-software
 ```
 

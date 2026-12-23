@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from solidcraft import _daemon
+from forma import _daemon
 
 
 @pytest.fixture
@@ -108,7 +108,7 @@ def endpoint(tmp_path, monkeypatch):
 
 
 def test_stop_command_closes_the_connection(monkeypatch):
-    from solidcraft import __main__
+    from forma import __main__
 
     remote = Mock()
     monkeypatch.setattr(__main__, "daemon_running", lambda: True)

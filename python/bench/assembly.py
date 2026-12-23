@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-import solidcraft as sc
+import forma as sc
 
 TASKS = {
     "quadruped": {

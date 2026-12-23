@@ -1,9 +1,9 @@
 ---
 name: solidcraft-modeling
-description: Use when building a new part, enclosure, bracket, plate, flange or any other 3D solid in SolidCraft through its MCP server (tools such as find_commands, call_command, batch, measure, screenshot), or when a SolidCraft session is using many tool calls or tokens.
+description: Use when building a new part, enclosure, bracket, plate, flange or any other 3D solid in FORMA through its MCP server (tools such as find_commands, call_command, batch, measure, screenshot), or when a FORMA session is using many tool calls or tokens.
 ---
 
-# SolidCraft modeling
+# FORMA modeling
 
 ## Overview
 Work the part out as numbers first. Then build it and check each stage against values you computed yourself. Pick the tool by the work: **`run_script`** (one TypeScript program, see "Code mode" below) when the part has loops, a pattern of computed positions (bolt circles, fin or rib arrays, grids), or many features or parts in one go; **`batch`** for a short fixed list of steps and quick edits; `call_command` for one change. A clean build takes 3-4 build batches, about 10-13 calls with the checks. Command shapes, plane axes, ids, reply sizes and known traps are in `reference.md` next to this file, so you do not need to explore the command catalog.
@@ -11,11 +11,11 @@ Work the part out as numbers first. Then build it and check each stage against v
 **Build, check, fix.** Before you build, write down the checks the part must pass with the numbers you expect: critical dimensions and fits (an M6 clearance hole 6.4 to 6.6 mm), hole count and positions, walls and minimum thickness, manufacturability, and that it still rebuilds after a parameter change. Mass only against a weight budget, capacity only for a container: never plan or check by volume. Build, run them, fix what fails and run them again until every one passes; report the results and say plainly what still fails. Never say done without a passing check. Before each command, say what it should change and compare with what it did (`report: true` on `batch`, `delta: true` on `call_command`); after each step judge it (a refusal, a failing feature, or a wrong result that succeeded), give the cause in one line and fix that. The loop and the command for each check: "The check loop" in `solidcraft-checking`.
 
 ## Python or tool calls
-When you can run Python and the part needs loops, computed positions or NumPy, script it with the `solidcraft` package from PyPI (`pip install solidcraft`): every command and MCP tool is a typed method, and a script costs fewer tokens than the same work as separate tool calls. Call the MCP tools directly when you have no Python, for a few quick changes, or to work in the user's open app. The script follows the same plan and checks as below:
+When you can run Python and the part needs loops, computed positions or NumPy, script it with the `forma` package from PyPI (`pip install hermon-forma`): every command and MCP tool is a typed method, and a script costs fewer tokens than the same work as separate tool calls. Call the MCP tools directly when you have no Python, for a few quick changes, or to work in the user's open app. The script follows the same plan and checks as below:
 
 ```python
 import numpy as np
-import solidcraft as sc
+import forma as sc
 
 with sc.session() as d:
     d.cmd.solid.box(length=60, width=40, height=8, body_name="Plate")
@@ -25,17 +25,17 @@ with sc.session() as d:
     print(d.changes())  # + Plate: vol 18596.8142  bbox [0, 0, 0]..[60, 40, 8]  faces 12
 ```
 
-It runs SolidCraft's CLI: an installed SolidCraft app (`SolidCraft --cli`) or `solidcraft-cli` on `PATH`, the same minor version or newer; without one it downloads its own version's CLI once. `sc.find("fillet")` lists command ids with their parameters. More: [docs/python-api.md](https://github.com/tangency-labs/solidcraft/blob/main/docs/python-api.md).
+It runs FORMA's CLI: an installed FORMA app (`FORMA --cli`) or `forma` on `PATH`, the same minor version or newer; without one it downloads its own version's CLI once. `sc.find("fillet")` lists command ids with their parameters. More: [docs/python-api.md](https://github.com/hermonai/forma/blob/main/docs/python-api.md).
 
 ## Code mode: one script over MCP
 With only the MCP tools, a part with many steps, computed positions or loops goes in one `run_script` call, not a `batch` you write out by hand: a loop of 12 holes or 9 fins is three lines, each step is checked as it runs, and a wrong step stops the run before anything is built on it. It is a TypeScript program whose commands are functions (`solid.box({...})`), with an expectation on any step (`{expect: {bodies: 1, volume_mm3: ...}}`) and `check(ok, "what")` for your own numbers. The run stops at the first wrong step, names its line, and puts the design back. `dry_run: true` tries a change without keeping it. Guide and tested examples: `skill_reference {"skill":"solidcraft-modeling","file":"code-mode.md"}`.
 
 ## Before the first call
-1. In SolidCraft's own chat or any MCP client, call `skill_reference {"skill":"solidcraft-modeling"}`. From a shell with no MCP session, run `solidcraft-cli skill solidcraft-modeling reference.md` and read its "Command scripts" section. Elsewhere, read `reference.md`.
+1. In FORMA's own chat or any MCP client, call `skill_reference {"skill":"solidcraft-modeling"}`. From a shell with no MCP session, run `forma skill solidcraft-modeling reference.md` and read its "Command scripts" section. Elsewhere, read `reference.md`.
 2. Run `inspect_design {"measure":false,"sketches":false}`, even when you think the session is empty.
-   - The SolidCraft server's instructions end with `Backend: connected to the SolidCraft app` when it drives the user's open app, and with `Backend: headless` otherwise.
+   - The FORMA server's instructions end with `Backend: connected to the FORMA app` when it drives the user's open app, and with `Backend: headless` otherwise.
    - If the design has timeline features, ask before calling `file.new` or `doc.open`, because both discard unsaved work. You can also build into the open design.
-3. The user's current selection comes with every reply; when they say 'this', 'these' or 'the selected', use it. It is a text block at the end of a reply (`[Selected in SolidCraft right now: ...]`), left out when nothing is selected; faces and edges come with the names and indices the tools take.
+3. The user's current selection comes with every reply; when they say 'this', 'these' or 'the selected', use it. It is a text block at the end of a reply (`[Selected in FORMA right now: ...]`), left out when nothing is selected; faces and edges come with the names and indices the tools take.
 4. Write a plan:
    - the parameters
    - the placement: centre the part on the origin so patterns and mirrors can work from the planes
@@ -70,7 +70,7 @@ With only the MCP tools, a part with many steps, computed positions or loops goe
 - **Profiles:** extrude takes every region by default, and a region inside another is a hole in it: two concentric circles give a ring. A third circle inside the ring gives a separate disc body. Pass `profiles` to choose regions.
 - **Order:** fillet the outside edges before you shell, so the shell follows the fillets. There are two exceptions:
   - An edge of the face the shell removes, such as the rim of an open box: round it after the shell, because the shell can fail on it.
-  - A fillet between two curved faces, such as a sphere joined to a cylinder: the shell then fails with `offset: only bodies with planes, cylinders, cones, spheres and tori`. Shell first. The inside corner then stays sharp, so the wall there is thinner than `thickness`.
+  - For a fillet between curved faces, check the inner offset and wall thickness. The cylinder and sphere example supports shelling after the fillet. If an offset fails, try shelling first and inspect the inside corner before accepting the change.
 
 ## Verify
 - **Each stage:** read the batch's `report` (`report: true`): which bodies each step added, removed or changed, and which features newly fail. A cut or hole that changed no body has missed, even though it reported success. Then run the stage's checks: `measure {}` (about 0.9 KB per body; `{"summary":true}` keeps name, bbox, face count and `closed`) for extents, and the commands of "The check loop" in `solidcraft-checking` for the rest.

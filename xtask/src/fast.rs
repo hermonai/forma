@@ -556,10 +556,7 @@ mod tests {
         let not_sample = crate::test_nextest::NOT_MATRIX_SAMPLE;
         // The expression pull requests add to `default()` in ci.yml's "Run tests" step.
         assert!(ci.contains(&format!("base='default() & {not_sample}'")), "ci.yml no longer filters `{not_sample}`");
-        assert_eq!(
-            workspace_filter(&set(&["solidcraft-engine", "solidcraft-io"])),
-            format!("(package(=solidcraft-engine) | package(=solidcraft-io)) & {not_sample}")
-        );
+        assert_eq!(workspace_filter(&set(&["forma-engine", "forma-io"])), format!("(package(=forma-engine) | package(=forma-io)) & {not_sample}"));
     }
 
     #[test]
@@ -572,10 +569,10 @@ mod tests {
 
     #[test]
     fn named_packages_are_found_in_either_workspace() {
-        let ws = vec![("crates/engine/".to_string(), "solidcraft-engine".to_string())];
+        let ws = vec![("crates/engine/".to_string(), "forma-engine".to_string())];
         let sc = vec![("crates/solidcore/".to_string(), "solidcore".to_string())];
-        let sel = explicit(&ws, &sc, &["solidcraft-engine".into(), "solidcore".into()]).unwrap();
-        assert_eq!((sel.packages, sel.solidcore), (set(&["solidcraft-engine"]), set(&["solidcore"])));
+        let sel = explicit(&ws, &sc, &["forma-engine".into(), "solidcore".into()]).unwrap();
+        assert_eq!((sel.packages, sel.solidcore), (set(&["forma-engine"]), set(&["solidcore"])));
         assert!(explicit(&ws, &sc, &["nope".into()]).is_err());
     }
 

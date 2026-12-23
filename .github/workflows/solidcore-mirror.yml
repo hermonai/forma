@@ -1,4 +1,4 @@
-# Mirror SolidCraft's vendored kernel to its own repository.
+# Mirror FORMA's vendored kernel to its own repository.
 #
 # `solidcore` is the SolidCore kernel, vendored with `git subtree`, so `main` keeps
 # SolidCore's history. This workflow pushes the commits under `solidcore` back to
@@ -7,8 +7,8 @@
 # It mirrors incrementally (scripts/ci/solidcore-mirror.sh): one mirror commit per new first-parent
 # main commit that changes solidcore/ (one per pull request), each with exactly that commit's
 # solidcore/ tree, its author, dates and message (a merge commit's subject becomes the pull request's
-# title with " (#N)", as a squash commit reads), and a `solidcraft: <sha>` trailer. The
-# last one records the main commit it reached (`solidcraft-main:`), where the next run starts; the
+# title with " (#N)", as a squash commit reads), and a `forma: <sha>` trailer. The
+# last one records the main commit it reached (`forma-main:`), where the next run starts; the
 # first run starts from the vendoring merge. Never `git subtree split`: it replays main's whole
 # history (about 100 minutes) and overflows dash's recursion limit.
 #
@@ -39,13 +39,14 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The directory in SolidCraft that is the whole of SolidCore.
+  # The directory in FORMA that is the whole of SolidCore.
   PREFIX: solidcore
-  SOLIDCORE_URL: git@github.com:tangency-labs/solidcore.git
+  SOLIDCORE_URL: ${{ vars.FORMA_KERNEL_MIRROR }}
   SOLIDCORE_BRANCH: main
 
 jobs:
   mirror:
+    if: vars.FORMA_KERNEL_MIRROR != '' && vars.FORMA_DISTRIBUTION == 'enabled'
     name: Mirror main's kernel commits
     runs-on: blacksmith-2vcpu-ubuntu-2404
     # Incremental: seconds per run.
@@ -110,7 +111,7 @@ jobs:
             echo
             echo "| | commit |"
             echo "| --- | --- |"
-            echo "| SolidCraft \`$PREFIX\` mirror ($COUNT new) | \`$SPLIT\` |"
+            echo "| FORMA \`$PREFIX\` mirror ($COUNT new) | \`$SPLIT\` |"
             echo "| solidcore \`$SOLIDCORE_BRANCH\` | \`$REMOTE\` |"
             echo
             case "$STATE" in

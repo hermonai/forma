@@ -1,7 +1,7 @@
 # The tests of builds with other cargo features than the workspace's, nightly. CI's test jobs build
 # the workspace once, with the features its crates unify to, so a test written for another build
 # (`#[cfg(not(feature = ...))]`, or behind a feature no app turns on) never runs there:
-# - the kernel stub: solidcraft-kernel without its `solidcore` feature (`cargo xtask kernel-stub`
+# - the kernel stub: forma-kernel without its `solidcore` feature (`cargo xtask kernel-stub`
 #   only checks that the app roots compile; this runs the stub's own tests);
 # - the Mac App Store build (`mas`): the store build's refusals in the engine and the window;
 # - the renderer without the CPU ray tracer (`raytrace-cpu`) and the engine without the bundled
@@ -67,20 +67,20 @@ jobs:
       - name: The kernel stub's tests
         if: ${{ !cancelled() }}
         run: |
-          cargo nextest run -p solidcraft-kernel --no-default-features --lib \
+          cargo nextest run -p forma-kernel --no-default-features --lib \
             --cargo-profile ci --locked --profile ci-features --no-tests=fail
       # One package at a time: the engine's and the window's test libraries compiled side by side
       # outgrow the runner's memory.
       - name: The Mac App Store build's tests
         if: ${{ !cancelled() }}
         run: |
-          for p in solidcraft-engine solidcraft-ui-egui; do
+          for p in forma-engine forma-ui-egui; do
             cargo nextest run -p "$p" --features mas --lib \
               --cargo-profile ci --locked --profile ci-features --no-tests=fail -E 'test(/the_store_build_/)'
           done
       - name: The tests of the renderer without the CPU ray tracer and the bundled render library
         if: ${{ !cancelled() }}
         run: |
-          cargo nextest run -p solidcraft-render -p solidcraft-engine --lib \
+          cargo nextest run -p forma-render -p forma-engine --lib \
             --cargo-profile ci --locked --profile ci-features --no-tests=fail \
-            -E 'package(=solidcraft-render) | (package(=solidcraft-engine) & test(/^cmd::render::/))'
+            -E 'package(=forma-render) | (package(=forma-engine) & test(/^cmd::render::/))'

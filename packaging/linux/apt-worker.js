@@ -1,17 +1,17 @@
-// The Cloudflare Worker behind https://apt.solidcraft.io (Worker `solidcraft-apt`). Deployed by
+// The Cloudflare Worker behind the configured apt host (Worker `forma-apt`). Deployed by
 // hand when this file changes; .github/workflows/apt.yml never deploys it.
 //
 //   /dists/...            the signed indexes, from the `apt-repository` branch of this repository
-//   /solidcraft.gpg       the repository's public key, from the same branch
+//   /forma.gpg       the repository's public key, from the same branch
 //   /pool/<tag>/<file>    302 to the GitHub release asset releases/download/<tag>/<file>
 //   /                     302 to the install instructions (a page, never a file)
 //
 // apt checks every package against the size and hash in the signed index, so neither the
 // redirect nor this proxy needs to be trusted.
-const REPO = "tangency-labs/solidcraft";
+const REPO = "hermonai/forma";
 const BRANCH = "apt-repository";
 const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}`;
-const DOCS = "https://docs.solidcraft.io/guide/getting-started.html#linux-apt-repository";
+const DOCS = "https://github.com/hermonai/forma/blob/main/docs/downloads.md";
 
 // Only names this repository uses: no "..", no query strings passed upstream.
 const SAFE = /^[A-Za-z0-9._+~-]+$/;
@@ -32,7 +32,7 @@ export default {
     if (parts[0] === "pool" && parts.length === 3 && parts[2].endsWith(".deb")) {
       return Response.redirect(`https://github.com/${REPO}/releases/download/${parts[1]}/${parts[2]}`, 302);
     }
-    const isKey = parts.length === 1 && parts[0] === "solidcraft.gpg";
+    const isKey = parts.length === 1 && parts[0] === "forma.gpg";
     if (!isKey && parts[0] !== "dists") {
       return new Response("not found\n", { status: 404 });
     }

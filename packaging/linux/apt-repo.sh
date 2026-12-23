@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds a release's .deb packages to the apt repository at https://apt.solidcraft.io and signs it.
+# Adds a release's .deb packages to the apt repository at the configured apt host and signs it.
 # Run by .github/workflows/apt.yml; runs the same way by hand for a backfill or a test suite.
 #
 #   packaging/linux/apt-repo.sh <repo-dir> <suite> <tag> <deb>...
@@ -11,7 +11,7 @@
 # by-hash copies, Release, Release.gpg and InRelease.
 #
 # The .debs themselves are not stored: a stanza's Filename is pool/<tag>/<asset name>, and
-# apt.solidcraft.io (packaging/linux/apt-worker.js) redirects /pool/<tag>/<file> to the GitHub
+# the configured apt host (packaging/linux/apt-worker.js) redirects /pool/<tag>/<file> to the GitHub
 # release asset releases/download/<tag>/<file>. apt checks each download against the size and
 # hash in the signed index, so the redirect needs no trust.
 #
@@ -43,8 +43,8 @@ trap 'rm -rf -- "$WORK"' EXIT
 mkdir -p "$WORK/pool/$TAG"
 for deb in "$@"; do
   pkg="$(dpkg-deb -f "$deb" Package)"
-  if [ "$pkg" != solidcraft ]; then
-    echo "error: $deb is package '$pkg', not solidcraft" >&2
+  if [ "$pkg" != forma ]; then
+    echo "error: $deb is package '$pkg', not forma" >&2
     exit 1
   fi
   arch="$(dpkg-deb -f "$deb" Architecture)"
@@ -99,8 +99,8 @@ for arch in $ARCHES; do
 done
 rm -f "$DIST/Release" "$DIST/Release.gpg" "$DIST/InRelease"
 apt-ftparchive \
-  -o APT::FTPArchive::Release::Origin=SolidCraft \
-  -o APT::FTPArchive::Release::Label=SolidCraft \
+  -o APT::FTPArchive::Release::Origin=FORMA \
+  -o APT::FTPArchive::Release::Label=FORMA \
   -o "APT::FTPArchive::Release::Suite=$SUITE" \
   -o "APT::FTPArchive::Release::Codename=$SUITE" \
   -o "APT::FTPArchive::Release::Architectures=$ARCHES" \

@@ -37,7 +37,7 @@ jobs:
     name: Comment on the PR
     # Cancelled: a newer request for the same label replaced this run, and that run comments.
     if: >-
-      github.repository_owner == 'tangency-labs' &&
+      github.repository == 'hermonai/forma' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion != 'cancelled'
     runs-on: blacksmith-2vcpu-ubuntu-2404
@@ -115,11 +115,11 @@ jobs:
           url() { # platform
             local id
             id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --paginate \
-              --jq ".artifacts[] | select(.name == \"solidcraft-$short-$1\") | .id" | head -n1)"
+              --jq ".artifacts[] | select(.name == \"forma-$short-$1\") | .id" | head -n1)"
             [[ "$id" =~ ^[0-9]+$ ]] && echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts/$id"
           }
 
-          marker='<!-- solidcraft-test-build -->'
+          marker='<!-- forma-test-build -->'
           declare -A line
           # Our own comment only: written by github-actions[bot], which nobody else can edit. Its old text is
           # never carried forward; the body is rebuilt from this run's results alone.

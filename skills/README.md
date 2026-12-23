@@ -1,15 +1,15 @@
-# Skills for agents that use SolidCraft
+# Skills for agents that use FORMA
 
-Skills for agents that model, edit and check designs through SolidCraft's [MCP server](../docs/mcp.md), report what went wrong, or author plugins. Each folder is
+Skills for agents that model, edit and check designs through FORMA's [MCP server](../docs/mcp.md), report what went wrong, or author plugins. Each folder is
 one skill in the [Agent Skills](https://agentskills.io) format: a `SKILL.md` with a name and a
 description that tell the agent when to load it, and an optional supporting reference file.
 
-The modelling documents are built into SolidCraft: its MCP server's `skill_reference` tool returns them, so an
-agent without file access (such as the one in SolidCraft's own chat) can still read a skill's reference.
+The modelling documents are built into FORMA: its MCP server's `skill_reference` tool returns them, so an
+agent without file access (such as the one in FORMA's own chat) can still read a skill's reference.
 `solidcraft-reporting` is checked against the same tools but not embedded. The plugin authoring
 skill is also read from this repository rather than embedded in the MCP server.
 
-The skills for working on SolidCraft's code (contributing, PRs, tests, layers, UI rules) are a different set, in [`.agents/skills/`](../.agents/skills/README.md). `AGENTS.md` routes to both; `cargo xtask skills` fails when its table, these folders or their READMEs disagree, or a file, `cargo xtask` command or skill they name is gone.
+The skills for working on FORMA's code (contributing, PRs, tests, layers, UI rules) are a different set, in [`.agents/skills/`](../.agents/skills/README.md). `AGENTS.md` routes to both; `cargo xtask skills` fails when its table, these folders or their READMEs disagree, or a file, `cargo xtask` command or skill they name is gone.
 
 | Skill | Loads when the agent |
 |---|---|
@@ -21,7 +21,7 @@ The skills for working on SolidCraft's code (contributing, PRs, tests, layers, U
 | [`solidcraft-plugins`](solidcraft-plugins/SKILL.md) | authors, packages or tests a command plugin or importer, including its manifest, permissions and budgets |
 | [`solidcraft-reporting`](solidcraft-reporting/SKILL.md) | hears that something went wrong (a crash, a failed command, a wrong shape or number, a hang): reproduces it in a fresh design, shrinks it to a minimal script and writes the bug report |
 
-Tool names: by default `solidcraft-cli mcp` lists `find_commands`, `call_command`, `batch`, `inspect_design`, `measure`, `body_topology`, `screenshot`, `pending` and `skill_reference` (`--all-tools` or `SOLIDCRAFT_MCP_ALL_TOOLS=1` also lists `list_commands`, `describe_command`, `execute`, `new_design`, `open`, `save`, `export` and the others, and they answer by name either way). The skills use the default names: `call_command {"id":"file.new"}`, `doc.open`, `file.save` and `file.export` stand in for the tools `new_design`, `open`, `save` and `export`. Servers older than the one that added `call_command` and `find_commands` list only the tools by name (`open`, `save`, `execute` and so on): use those names there. Checked against `crates/mcp/src/tools.rs` (`CORE_TOOLS`) and `crates/mcp/src/options.rs`.
+Tool names: by default `forma mcp` lists `find_commands`, `call_command`, `batch`, `inspect_design`, `measure`, `body_topology`, `screenshot`, `pending` and `skill_reference` (`--all-tools` or `FORMA_MCP_ALL_TOOLS=1` also lists `list_commands`, `describe_command`, `execute`, `new_design`, `open`, `save`, `export` and the others, and they answer by name either way). The skills use the default names: `call_command {"id":"file.new"}`, `doc.open`, `file.save` and `file.export` stand in for the tools `new_design`, `open`, `save` and `export`. Servers older than the one that added `call_command` and `find_commands` list only the tools by name (`open`, `save`, `execute` and so on): use those names there. Checked against `crates/mcp/src/tools.rs` (`CORE_TOOLS`) and `crates/mcp/src/options.rs`.
 
 The modelling skills teach the agent to:
 - write down the checks the result must pass before building, then build, check, fix and repeat until they pass
@@ -32,7 +32,7 @@ The modelling skills teach the agent to:
 
 They also list the traps that otherwise cost failed calls. Examples are the sketch axes of the XZ plane, edge picks that snap to the nearest edge, and cuts that miss but still report success.
 
-The modelling skills are written for SolidCraft 0.8 and later; `solidcraft-mechanisms` for `main` after 0.11.1 (the next release), which counts the degrees of freedom of closed loops; `solidcraft-reporting` for 0.18 and later; `solidcraft-sheetmetal` for the build with `segments` on an edge flange (the `feat/sheet-flange-segments` branch; `unfold_method` on a rule needs PR #9911).
+The modelling skills are written for FORMA 0.8 and later; `solidcraft-mechanisms` for `main` after 0.11.1 (the next release), which counts the degrees of freedom of closed loops; `solidcraft-reporting` for 0.18 and later; `solidcraft-sheetmetal` for the build with `segments` on an edge flange (the `feat/sheet-flange-segments` branch; `unfold_method` on a rule needs PR #9911).
 
 
 ## Install
@@ -40,21 +40,21 @@ The modelling skills are written for SolidCraft 0.8 and later; `solidcraft-mecha
 The modelling skills, for Claude Code in all projects:
 
 ```sh
-git clone --depth 1 https://github.com/tangency-labs/solidcraft
-cp -r solidcraft/skills/solidcraft-{modeling,editing,checking,mechanisms,sheetmetal} ~/.claude/skills/
+git clone --depth 1 https://github.com/hermonai/forma
+cp -r forma/skills/forma-{modeling,editing,checking,mechanisms,sheetmetal} ~/.claude/skills/
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone --depth 1 https://github.com/tangency-labs/solidcraft
-foreach ($s in 'modeling','editing','checking','mechanisms','sheetmetal') { Copy-Item -Recurse solidcraft\skills\solidcraft-$s $HOME\.claude\skills\ }
+git clone --depth 1 https://github.com/hermonai/forma
+foreach ($s in 'modeling','editing','checking','mechanisms','sheetmetal') { Copy-Item -Recurse forma\skills\forma-$s $HOME\.claude\skills\ }
 ```
 
 - **One project only:** copy the folders into that project's `.claude/skills/` instead.
 - **Other agents:** for agents that read the Agent Skills format, copy the folders into the skills directory their documentation names.
-- **Updating:** copy the folders again after you update SolidCraft.
-- **Contributing:** the contributor skills need no install. Tell your assistant: "I want to contribute to SolidCraft. Read https://github.com/tangency-labs/solidcraft/blob/main/.agents/skills/solidcraft-contributing/SKILL.md and help me get started."
+- **Updating:** copy the folders again after you update FORMA.
+- **Contributing:** the contributor skills need no install. Tell your assistant: "I want to contribute to FORMA. Read https://github.com/hermonai/forma/blob/main/.agents/skills/forma-contributing/SKILL.md and help me get started."
 
 ## Maintaining
 
@@ -64,6 +64,6 @@ foreach ($s in 'modeling','editing','checking','mechanisms','sheetmetal') { Copy
 - Its second worked example, the hinge as a linked subassembly, runs in CI as `mechanisms_skill_linked_subassembly_example_moves_as_documented`: it checks the bill of materials, makes one hinge flexible and then the other, drives each to its own angle and checks both against their hand-computed centres of mass.
 - The worked example in `solidcraft-sheetmetal/reference.md` runs in CI: `sheetmetal_skill_example_builds_as_documented` builds the segmented flange, checks the volume against the hand formula and checks the bend table's lengths, angles and flat centre lines.
 - `skills_name_only_real_tools_and_commands` checks that every tool and command the skills call exists.
-- `solidcraft-checking/scripts/tests` checks that skill's helpers, its traps and conventions, and the facts behind the corrections in `solidcraft-modeling`: `PYTHONDONTWRITEBYTECODE=1 uv run --no-project --with pytest --with build123d pytest -p no:cacheprovider skills/solidcraft-checking/scripts/tests`. The tests run the `solidcraft-cli` on `PATH`, not the workspace build, and CI does not run them.
+- `solidcraft-checking/scripts/tests` checks that skill's helpers, its traps and conventions, and the facts behind the corrections in `solidcraft-modeling`: `PYTHONDONTWRITEBYTECODE=1 uv run --no-project --with pytest --with build123d pytest -p no:cacheprovider skills/solidcraft-checking/scripts/tests`. The tests run the `forma` on `PATH`, not the workspace build, and CI does not run them.
 - When a command, a parameter name or a behaviour that these files describe changes, update them in the same PR.
 - Facts that describe current limitations, such as edge picks without a distance limit, should go once the limitation is fixed.

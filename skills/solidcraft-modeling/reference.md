@@ -1,4 +1,4 @@
-# SolidCraft command reference for agents
+# FORMA command reference for agents
 
 Over MCP, build a part as one `run_script` program (TypeScript; each command below is a function taking the same parameters, `solid.box({...})`): see `code-mode.md` next to this file. The command shapes here are the same in a script, a `batch` and `call_command`.
 
@@ -48,7 +48,7 @@ These are the shapes of the commands a part build needs, so an agent rarely has 
   - Two-point and center rectangles accept `rotatable: true` independently of `equal`, keeping one Horizontal constraint on the bottom side. Set both to keep the sides equal, then delete that Horizontal constraint to let the square turn.
   - `rectangle.center` adds 2 construction diagonals, so each corner joins 3 lines. Where more than two lines meet, a construction line is not a side, so `sketch.fillet {"point":"p3","radius":2}` rounds the corner between its two sides. With `center` and `corner` given as coordinates its centre point is `p5` (the fifth point it makes).
   - `rectangle.two_point` (`p0`, `p1`) and `rectangle.center` (`center`, `corner`) also take a snap that holds the point: `"mid:<line>"`, `"on:<curve>:x,y"`, `"x:<a>+<b>:x,y"`, `"vertex:x,y,z"`, `{vertex: [x,y,z]}` or `{on_edge: [x,y,z]}`. The snap's point is made before the rectangle's own, so do not count ids then: read the corners from `corners` and all new points from `created.points`. A `center` snapped onto a curve, a midpoint or a crossing is the first point in `created.points`.
-- **Slots:** `sketch.slot.overall` and `sketch.slot.center_to_center` create 2 lines, 2 arcs and 4 points, plus `a1.center` and `a2.center`. The ids count on from what the sketch already has: in an empty sketch `l1, a1, l2, a2` and `p1`-`p4`, after a `rectangle.two_point` `l5, a1, l6, a2` and `p5`-`p8`.
+- **Slots:** Both `sketch.slot.overall` and `sketch.slot.center_to_center` return a closed profile of two lines and two arcs, a construction line and a midpoint. Read the returned IDs from `created`. After a two-point rectangle in an otherwise empty sketch, the boundary is `l5, a1, l6, a2`, the construction line is `l7` and the points are `p5`–`p8`, `a1.center`, `a2.center` and `p9`. Exclude construction geometry when selecting the boundary.
   - **Which end is which:** the first arc in the returned `curves` is the round end at `p1` and the second the one at `p0` (`a1` and `a2` in a sketch with no arcs yet). Dimension each arc centre with the numbers of its own end: swapped, the dimensions move the slot or are refused. In `slot.center_to_center` the centres are at `p1` and `p0`; in `slot.overall` each is `width/2` inside its end.
   - The `length` role of `slot.overall` is the overall length. The arc centres are at ±(length/2 - width/2).
   - After `length` and `width`, 3 dof remain. To remove them, dimension `origin` to `a1.center` horizontally and vertically, and `origin` to `a2.center` vertically. For a slot along Y the solver refuses that last dimension as over-constraining; dimension `a2.center` horizontally instead.
@@ -166,13 +166,13 @@ After `set_parameter L=120` the volume is 35335.2 mm³, and the holes stay in th
 
 ## Command scripts: the same commands from a shell
 
-Without an MCP session, put the commands in a file and run it with `solidcraft-cli`. The file has a batch's shape, `{"commands":[{"command":ID,"params":{...}}]}`: the worked example above is a whole script.
+Without an MCP session, put the commands in a file and run it with `forma`. The file has a batch's shape, `{"commands":[{"command":ID,"params":{...}}]}`: the worked example above is a whole script.
 
 ```
-solidcraft-cli eval plate.json                                  # build and measure, write nothing
-solidcraft-cli run plate.json --out plate.step --save plate.sc  # build, then write the files
-solidcraft-cli run --in plate.sc --param L=120 --out long.step  # the saved design at another value
-solidcraft-cli commands --id solid.extrude                      # one command's parameters and schema
+forma eval plate.json                                  # build and measure, write nothing
+forma run plate.json --out plate.step --save plate.sc  # build, then write the files
+forma run --in plate.sc --param L=120 --out long.step  # the saved design at another value
+forma commands --id solid.extrude                      # one command's parameters and schema
 ```
 
 - **Check:** `eval` prints what `measure` returns. Compare `volume_mm3` and `faces` with your expected values before you write a file.
@@ -185,10 +185,10 @@ solidcraft-cli commands --id solid.extrude                      # one command's 
 
 ## Reading `measure`
 
-- **Tolerance:** analytic and measured volumes agree to about 0.001-0.01%, so treat a gap that small as a match. Long shallow arcs measure worse, about 0.1% (R 1000 mm over 20 degrees).
+- **Tolerance:** Calculate the expected volume independently and set an absolute or relative tolerance for the particular design before measuring. In the reference cases, a cylinder and a shallow circular segment agree with their analytic volumes within 1e-9 relative error. Repeat the check for the actual model and export format.
 - **Face counts:** compare the logical `faces`, not the larger `kernel.faces`.
 - **Reply types:** `set_parameter` returns `recomputed` as a number. A batch reply echoes every step.
-- **Boolean warning:** a feature `warning` such as `Boolean retry: temporary coincident-face separation up to 2.050000e0 mm per face` means the kernel nudged faces that coincide. A join flush on a face, such as a cylinder joined onto the floor of a shelled box, or a tapered cut that starts on a face, does not log it. When the volume still matches your number the warning is harmless. When it does not, the retry may have left the geometry wrong, with no error. A standoff built as a joined cylinder with a cut pilot hole, patterned together, reports `tool displacement` (moving a tool by about 2e-4 mm) but its volume agrees with the analytic growth; a boss with its hole as one ring profile (two concentric circles, extrude the ring) builds without a warning at every height tried (3 to 20 mm).
+- **Boolean warnings** such as `Boolean retry` can indicate a temporary adjustment to coincident faces. Inspect the timeline after each rebuild. Compare the volume change against the expected material added or removed, then inspect the affected faces and hole locations. The standoff and pilot example can build without a warning. A matching volume alone cannot identify a misplaced feature.
 
 ## Reply cost (0.8, plate example)
 

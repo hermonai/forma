@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build and package SolidCraft for Linux (<arch> is x86_64, aarch64 or riscv64):
+# Build and package FORMA for Linux (<arch> is x86_64, aarch64 or riscv64):
 #
-#   $DIST/solidcraft-<version>-linux-<arch>.AppImage        any distro with glibc >= the build host's
-#   $DIST/solidcraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/solidcraft-<version>-linux-<arch>.deb             Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/solidcraft-<version>-linux-<arch>.rpm             Fedora, openSUSE, RHEL, ...
-#   $DIST/solidcraft-<version>-linux-<arch>.tar.gz          plain FHS-style tree (bin/, share/)
+#   $DIST/forma-<version>-linux-<arch>.AppImage        any distro with glibc >= the build host's
+#   $DIST/forma-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
+#   $DIST/forma-<version>-linux-<arch>.deb             Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/forma-<version>-linux-<arch>.rpm             Fedora, openSUSE, RHEL, ...
+#   $DIST/forma-<version>-linux-<arch>.tar.gz          plain FHS-style tree (bin/, share/)
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"]
 #
@@ -43,10 +43,10 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export SOLIDCRAFT_MAINTAINER="${SOLIDCRAFT_MAINTAINER:-Tangency Labs <contact@tangencylabs.io>}"
-BASENAME="solidcraft-$VERSION-linux-$ARCH"
+export FORMA_MAINTAINER="${FORMA_MAINTAINER:-FORMA contributors <noreply@github.com>}"
+BASENAME="forma-$VERSION-linux-$ARCH"
 
-echo "==> SolidCraft $VERSION for Linux $ARCH ($FORMATS)"
+echo "==> FORMA $VERSION for Linux $ARCH ($FORMATS)"
 
 # The package ships stripped, so the line tables the release profile keeps (for Windows' .pdb)
 # would be thrown away here: leave them out. Measured on a clean 16-vCPU build of the app and the
@@ -55,10 +55,10 @@ echo "==> SolidCraft $VERSION for Linux $ARCH ($FORMATS)"
 export CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-false}"
 if [ "$SKIP_BUILD" = 0 ]; then
   if [ -n "${CROSS_TARGET:-}" ]; then
-    (cd "$ROOT" && cargo build --release --locked -p solidcraft -p solidcraft-cli --target "$CROSS_TARGET")
+    (cd "$ROOT" && cargo build --release --locked -p forma-studio -p forma-cli --target "$CROSS_TARGET")
     BIN="$CARGO_TARGET_DIR/$CROSS_TARGET/release"
   else
-    (cd "$ROOT" && cargo build --release --locked -p solidcraft -p solidcraft-cli)
+    (cd "$ROOT" && cargo build --release --locked -p forma-studio -p forma-cli)
     BIN="$CARGO_TARGET_DIR/release"
   fi
 else
@@ -74,14 +74,14 @@ rm -rf "$WORK"
 
 # The crash symbol index: the app ships stripped, so its frame names live here
 # (docs/crash-reports.md). Written from the unstripped binary; strip does not move addresses.
-(cd "$ROOT" && cargo xtask symbols "$BIN/solidcraft" --out "$WORK/index/SolidCraft.sym.gz")
+(cd "$ROOT" && cargo xtask symbols "$BIN/forma-studio" --out "$WORK/index/FORMA.sym.gz")
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-# One engine binary per package: solidcraft-cli is the launcher that starts solidcraft as the CLI
-# (apps/solidcraft-cli/src/bundle_stub.rs). The real CLI ships on its own for headless use, in
-# solidcraft-cli-<version>-linux-<arch>.tar.gz below.
-install -Dm755 "$BIN/solidcraft" "$STAGE/usr/bin/solidcraft"
-install -Dm755 "$BIN/solidcraft-cli-bundle" "$STAGE/usr/bin/solidcraft-cli"
+# One engine binary per package: forma is the launcher that starts forma as the CLI
+# (apps/forma-cli/src/bundle_stub.rs). The real CLI ships on its own for headless use, in
+# forma-cli-<version>-linux-<arch>.tar.gz below.
+install -Dm755 "$BIN/forma-studio" "$STAGE/usr/bin/forma-studio"
+install -Dm755 "$BIN/forma-cli-bundle" "$STAGE/usr/bin/forma"
 # The host strip may not understand the target binaries. Report that error on a cross-build.
 strip_binaries() {
   if [ -n "${CROSS_TARGET:-}" ]; then
@@ -90,30 +90,30 @@ strip_binaries() {
     strip "$@" 2>/dev/null || true
   fi
 }
-strip_binaries "$STAGE/usr/bin/solidcraft" "$STAGE/usr/bin/solidcraft-cli"
-install -Dm644 "$WORK/index/SolidCraft.sym.gz" "$STAGE/usr/lib/solidcraft/SolidCraft.sym.gz"
+strip_binaries "$STAGE/usr/bin/forma-studio" "$STAGE/usr/bin/forma"
+install -Dm644 "$WORK/index/FORMA.sym.gz" "$STAGE/usr/lib/forma/FORMA.sym.gz"
 install -Dm644 "$ROOT/assets/platforms/linux/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 # solidcraft:// links: a hidden entry of their own, so the visible one opens files as it always has.
 install -Dm644 "$ROOT/assets/platforms/linux/$APP_ID.workshop-links.desktop" "$STAGE/usr/share/applications/$APP_ID.workshop-links.desktop"
 install -Dm644 "$ROOT/assets/platforms/linux/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$SOLIDCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$FORMA_BUILD_DATE/g" \
   "$ROOT/assets/platforms/linux/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
-make_icons "$BIN/solidcraft-cli" "$WORK/icons"
+make_icons "$BIN/forma" "$WORK/icons"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$WORK/icons/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/solidcraft"
-copy_docs "$STAGE/usr/share/doc/solidcraft"
+mkdir -p "$STAGE/usr/share/doc/forma"
+copy_docs "$STAGE/usr/share/doc/forma"
 
 # The real CLI alone, for headless use and the Python client (packaging/python/wheels.sh): the
 # package above carries the launcher, so the CLI is published beside it, with the licence files.
-CLI_DIR="$WORK/cli/solidcraft-cli-$VERSION-linux-$ARCH"
+CLI_DIR="$WORK/cli/forma-cli-$VERSION-linux-$ARCH"
 mkdir -p "$CLI_DIR"
-install -m 755 "$BIN/solidcraft-cli" "$CLI_DIR/solidcraft-cli"
-strip_binaries "$CLI_DIR/solidcraft-cli"
+install -m 755 "$BIN/forma" "$CLI_DIR/forma"
+strip_binaries "$CLI_DIR/forma"
 copy_docs "$CLI_DIR"
-tar -C "$WORK/cli" -czf "$DIST/solidcraft-cli-$VERSION-linux-$ARCH.tar.gz" "solidcraft-cli-$VERSION-linux-$ARCH"
-echo "wrote $DIST/solidcraft-cli-$VERSION-linux-$ARCH.tar.gz"
+tar -C "$WORK/cli" -czf "$DIST/forma-cli-$VERSION-linux-$ARCH.tar.gz" "forma-cli-$VERSION-linux-$ARCH"
+echo "wrote $DIST/forma-cli-$VERSION-linux-$ARCH.tar.gz"
 
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.workshop-links.desktop"
@@ -146,7 +146,7 @@ fi
 
 # ---- AppImage -----------------------------------------------------------------------------------
 if has appimage; then
-  APPDIR="$WORK/SolidCraft.AppDir"
+  APPDIR="$WORK/FORMA.AppDir"
   cp -R "$STAGE" "$APPDIR"
   mv "$APPDIR/usr/share/doc" "$WORK/doc-unused"
   # AppRun is a script, not a symlink: it installs the .desktop entry and icons into
@@ -172,8 +172,8 @@ if has appimage; then
   # Update information: AppImageUpdate and the like fetch only the changed blocks of a newer
   # release through the .zsync published next to each AppImage. `latest` is the newest published
   # release that is not a pre-release.
-  REPO="${GITHUB_REPOSITORY:-bherbruck/solidcraft}"
-  UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|solidcraft-*-linux-$ARCH.AppImage.zsync"
+  REPO="${GITHUB_REPOSITORY:-hermonai/forma}"
+  UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|forma-*-linux-$ARCH.AppImage.zsync"
   # Extract-and-run: works without FUSE (containers, CI). With zsyncmake on the host appimagetool
   # also writes the .zsync, into its working directory, hence the cd.
   (cd "$DIST" && ARCH="$ARCH" APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" --no-appstream -u "$UPDATE_INFO" "$APPDIR" "$OUT")
@@ -187,9 +187,9 @@ fi
 
 if [ -n "${CROSS_TARGET:-}" ] && [ -n "${CROSS_RUNNER:-}" ]; then
   # The launcher would exec the app outside the runner. Pass its arguments to the app directly.
-  "$CROSS_RUNNER" "$STAGE/usr/bin/solidcraft" --cli --version
+  "$CROSS_RUNNER" "$STAGE/usr/bin/forma-studio" --cli --version
 else
-  "$STAGE/usr/bin/solidcraft-cli" --version
+  "$STAGE/usr/bin/forma" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

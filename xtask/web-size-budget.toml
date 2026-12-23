@@ -4,7 +4,7 @@
 # the old limits' ratio (256 MB : 90 MB). A raise goes in a PR as its own reviewed lines.
 # Baselines: main 9ddcd5b4cf (2026-12-15), the size the check measured there.
 
-[solidcraft-web]
+[forma-web]
 raw = 512000000
 gzip = 180000000
 baseline-raw = 257152853

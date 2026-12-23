@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build and package SolidCraft for macOS:
+# Build and package FORMA for macOS:
 #
-#   $DIST/solidcraft-<version>-macos-<arch>.dmg        SolidCraft.app (with solidcraft-cli and the
+#   $DIST/forma-<version>-macos-<arch>.dmg        FORMA.app (with forma and the
 #                                                      Quick Look extensions inside) on a
 #                                                      drag-to-Applications DMG with a drawn window
 #                                                      (assets/platforms/macos/dmg)
-#   $DIST/solidcraft-cli-<version>-macos-<arch>.zip    the headless CLI with the licence files
+#   $DIST/forma-cli-<version>-macos-<arch>.zip    the headless CLI with the licence files
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build] [--sign]
 #        packaging/macos/package.sh --build-only <rust-target>
@@ -26,7 +26,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 # The same reverse-DNS id as the Linux APP_ID.
-MACOS_BUNDLE_ID=io.tangencylabs.solidcraft
+MACOS_BUNDLE_ID=ai.hermon.forma
 
 # sign_code <path> [identifier] [entitlements] [always]: Developer ID with the hardened runtime and
 # a secure timestamp, or the ad-hoc signature (Apple silicon refuses unsigned code) without an
@@ -155,9 +155,9 @@ export CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER="${CARGO_TARGET_AARCH64_APPLE_DA
 export CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER="${CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER:-$MACOS_CLANG}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
-APP="$WORK/SolidCraft.app"
-DMG="$DIST/solidcraft-$VERSION-macos-$ARCH.dmg"
-CLI_ZIP="$DIST/solidcraft-cli-$VERSION-macos-$ARCH.zip"
+APP="$WORK/FORMA.app"
+DMG="$DIST/forma-$VERSION-macos-$ARCH.dmg"
+CLI_ZIP="$DIST/forma-cli-$VERSION-macos-$ARCH.zip"
 
 # The architecture name the app's symbol index uses, matching `std::env::consts::ARCH`.
 arch_of() {
@@ -173,7 +173,7 @@ arch_of() {
 # does not move addresses.
 write_symbols() {
   local target="$1"
-  (cd "$ROOT" && cargo xtask symbols "$CARGO_TARGET_DIR/$target/release/solidcraft" --out "$CARGO_TARGET_DIR/$target/release/solidcraft.sym.gz")
+  (cd "$ROOT" && cargo xtask symbols "$CARGO_TARGET_DIR/$target/release/forma-studio" --out "$CARGO_TARGET_DIR/$target/release/forma-studio.sym.gz")
 }
 
 # The package ships stripped, so the line tables the release profile keeps (for Windows' .pdb)
@@ -186,17 +186,17 @@ if [ -n "$BUILD_ONLY" ]; then
     aarch64-apple-darwin | x86_64-apple-darwin) ;;
     *) echo "unknown --build-only target $BUILD_ONLY" >&2; exit 2 ;;
   esac
-  echo "==> SolidCraft $VERSION for macOS ($BUILD_ONLY, build only)"
-  (cd "$ROOT" && cargo build --release --locked -p solidcraft -p solidcraft-cli -p solidcraft-quicklook --target "$BUILD_ONLY")
+  echo "==> FORMA $VERSION for macOS ($BUILD_ONLY, build only)"
+  (cd "$ROOT" && cargo build --release --locked -p forma-studio -p forma-cli -p forma-quicklook --target "$BUILD_ONLY")
   write_symbols "$BUILD_ONLY"
   exit 0
 fi
 
-echo "==> SolidCraft $VERSION for macOS ($ARCH)"
+echo "==> FORMA $VERSION for macOS ($ARCH)"
 if [ "$SKIP_BUILD" = 0 ]; then
   args=()
   for t in "${TARGETS[@]}"; do args+=(--target "$t"); done
-  (cd "$ROOT" && cargo build --release --locked -p solidcraft -p solidcraft-cli -p solidcraft-quicklook "${args[@]}")
+  (cd "$ROOT" && cargo build --release --locked -p forma-studio -p forma-cli -p forma-quicklook "${args[@]}")
   for t in "${TARGETS[@]}"; do write_symbols "$t"; done
 fi
 
@@ -247,9 +247,9 @@ trap cleanup_mount EXIT
 
 rm -rf "$WORK"
 mkdir -p "$WORK/bin"
-# The Quick Look extensions (apps/solidcraft-quicklook): Finder icons and Space previews of designs.
+# The Quick Look extensions (apps/forma-quicklook): Finder icons and Space previews of designs.
 EXTENSIONS=(thumbnail preview)
-for bin in solidcraft solidcraft-cli solidcraft-cli-bundle solidcraft-thumbnail-extension solidcraft-preview-extension; do
+for bin in forma-studio forma forma-cli-bundle forma-thumbnail-extension forma-preview-extension; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   # lipo skips a missing input without an error, which would ship a one-architecture universal app.
@@ -266,23 +266,23 @@ done
 # PyPI's 100 MB limit. The app's frame names are in the symbol indexes written above instead
 # (docs/crash-reports.md). Stripped here, before anything is signed, so every copy carries the same
 # signed bytes.
-strip "$WORK/bin/solidcraft" "$WORK/bin/solidcraft-cli"
-codesign --force --sign - --timestamp=none "$WORK/bin/solidcraft-cli" # runnable here (Apple silicon) until signed for good below
+strip "$WORK/bin/forma-studio" "$WORK/bin/forma"
+codesign --force --sign - --timestamp=none "$WORK/bin/forma" # runnable here (Apple silicon) until signed for good below
 
-# ---- SolidCraft.app ----------------------------------------------------------------------------
+# ---- FORMA.app ----------------------------------------------------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$WORK/bin/solidcraft" "$APP/Contents/MacOS/SolidCraft"
-# solidcraft-cli next to the app, as every other package has it: the agent chat starts it as the
-# agent's MCP server (`solidcraft-cli mcp --connect`) and looks for it beside the running program.
-# It is the launcher (apps/solidcraft-cli/src/bundle_stub.rs), not a second engine: the launcher
-# starts this app's own executable as the CLI (`SolidCraft --cli …`), so the app holds one copy of
+cp "$WORK/bin/forma-studio" "$APP/Contents/MacOS/FORMA-Studio"
+# forma next to the app, as every other package has it: the agent chat starts it as the
+# agent's MCP server (`forma mcp --connect`) and looks for it beside the running program.
+# It is the launcher (apps/forma-cli/src/bundle_stub.rs), not a second engine: the launcher
+# starts this app's own executable as the CLI (`FORMA --cli …`), so the app holds one copy of
 # the engine (about 0.86 GB) instead of two (about 1.36 GB).
-cp "$WORK/bin/solidcraft-cli-bundle" "$APP/Contents/MacOS/solidcraft-cli"
+cp "$WORK/bin/forma-cli-bundle" "$APP/Contents/MacOS/forma"
 # Apple-compiled layered icon and older-macOS fallback (regeneration: assets/README.md).
 # Keep compiled resources so packaging also works on runners with older Xcode versions.
 cp "$ROOT/assets/icons/app/macos/exports/Assets.car" "$APP/Contents/Resources/Assets.car"
-cp "$ROOT/assets/icons/app/macos/exports/icon.icns" "$APP/Contents/Resources/SolidCraft.icns"
+cp "$ROOT/assets/icons/app/macos/exports/icon.icns" "$APP/Contents/Resources/FORMA.icns"
 # The file types' document icons (CFBundleTypeIconFile and UTTypeIconFile in Info.plist).
 for kind in part:Part assembly:Assembly drawing:Drawing drawing-template:DrawingTemplate; do
   cp "$ROOT/assets/icons/documents/macos/exports/${kind%%:*}.icns" "$APP/Contents/Resources/${kind#*:}.icns"
@@ -290,7 +290,7 @@ done
 # The crash symbol indexes, one per architecture, beside the stripped app (docs/crash-reports.md).
 if [ "$ARCH" = universal ]; then archs=(aarch64 x86_64); else archs=("$(arch_of "${TARGETS[0]}")"); fi
 for arch in "${archs[@]}"; do
-  cp "$CARGO_TARGET_DIR/${arch}-apple-darwin/release/solidcraft.sym.gz" "$APP/Contents/Resources/SolidCraft-$arch.sym.gz"
+  cp "$CARGO_TARGET_DIR/${arch}-apple-darwin/release/forma-studio.sym.gz" "$APP/Contents/Resources/FORMA-$arch.sym.gz"
 done
 mkdir -p "$APP/Contents/Resources/Licenses"
 copy_docs "$APP/Contents/Resources/Licenses"
@@ -301,9 +301,9 @@ printf 'APPL????' >"$APP/Contents/PkgInfo"
 # Each is a bundle of its own (CFBundlePackageType XPC!) with a sandboxed signature.
 for ext in "${EXTENSIONS[@]}"; do
   name="$(tr '[:lower:]' '[:upper:]' <<<"${ext:0:1}")${ext:1}"
-  appex="$APP/Contents/PlugIns/SolidCraft$name.appex"
+  appex="$APP/Contents/PlugIns/FORMA$name.appex"
   mkdir -p "$appex/Contents/MacOS"
-  cp "$WORK/bin/solidcraft-$ext-extension" "$appex/Contents/MacOS/solidcraft-$ext-extension"
+  cp "$WORK/bin/forma-$ext-extension" "$appex/Contents/MacOS/forma-$ext-extension"
   sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
     "$ROOT/assets/platforms/macos/${name}Extension.Info.plist.in" >"$appex/Contents/Info.plist"
   plutil -lint "$appex/Contents/Info.plist"
@@ -312,7 +312,7 @@ done
 # unsigned helper in Contents/MacOS. The entitlements go on the bundle (they apply to the main
 # executable): the 3D mouse driver is loaded by the app, not by the CLI. The extensions get their
 # sandbox entitlements even when ad-hoc signed.
-sign_code "$APP/Contents/MacOS/solidcraft-cli" "$MACOS_BUNDLE_ID.cli" "$SCRIPT_DIR/cli-entitlements.plist"
+sign_code "$APP/Contents/MacOS/forma" "$MACOS_BUNDLE_ID.cli" "$SCRIPT_DIR/cli-entitlements.plist"
 for appex in "$APP"/Contents/PlugIns/*.appex; do
   sign_code "$appex" "" "$SCRIPT_DIR/quicklook-entitlements.plist" always
 done
@@ -326,8 +326,8 @@ if [ -n "$SIGN_IDENTITY" ]; then
   info="$(codesign --display --entitlements - --xml "$APP" 2>/dev/null)"
   grep -q 'com.apple.security.cs.disable-library-validation' <<<"$info"
 fi
-test -x "$APP/Contents/MacOS/solidcraft-cli" || { echo "solidcraft-cli is missing from $APP" >&2; exit 1; }
-for appex in "$APP"/Contents/PlugIns/SolidCraft{Thumbnail,Preview}.appex; do
+test -x "$APP/Contents/MacOS/forma" || { echo "forma is missing from $APP" >&2; exit 1; }
+for appex in "$APP"/Contents/PlugIns/FORMA{Thumbnail,Preview}.appex; do
   # macOS loads an extension only when it is sandboxed.
   info="$(codesign --display --entitlements - --xml "$appex" 2>/dev/null)"
   grep -q 'com.apple.security.app-sandbox' <<<"$info" || { echo "$appex is not sandboxed" >&2; exit 1; }
@@ -335,8 +335,8 @@ done
 if [ "$NOTARIZE" = 1 ]; then
   # Staple the app itself, so a copy dragged out of the DMG opens offline too.
   echo "==> notarizing $APP"
-  ditto -c -k --keepParent "$APP" "$WORK/SolidCraft-app.zip"
-  notarize "$WORK/SolidCraft-app.zip"
+  ditto -c -k --keepParent "$APP" "$WORK/FORMA-app.zip"
+  notarize "$WORK/FORMA-app.zip"
   staple "$APP"
   validate "$APP"
 fi
@@ -353,38 +353,38 @@ rm -f "$DMG"
 "$VENV/bin/dmgbuild" -s "$DMG_ART/settings.py" \
   -D "here=$DMG_ART" -D "app=$APP" -D "readme=$ROOT/assets/platforms/macos/README.txt" \
   -D "icns=$ROOT/assets/icons/app/macos/exports/icon.icns" \
-  SolidCraft "$DMG"
+  FORMA "$DMG"
 
 # Check the image as a user gets it: mount it and look inside.
 MNT="$(mktemp -d)"
 hdiutil attach -readonly -nobrowse -mountpoint "$MNT" "$DMG"
 MOUNTED_MNT="$MNT"
-ls -la "$MNT" "$MNT/SolidCraft.app/Contents" "$MNT/SolidCraft.app/Contents/MacOS" "$MNT/SolidCraft.app/Contents/Resources"
+ls -la "$MNT" "$MNT/FORMA.app/Contents" "$MNT/FORMA.app/Contents/MacOS" "$MNT/FORMA.app/Contents/Resources"
 test -L "$MNT/Applications" && test "$(readlink "$MNT/Applications")" = /Applications
 # The window's look: Finder layout, background art and the volume icon.
 test -s "$MNT/.DS_Store" && test -s "$MNT/.VolumeIcon.icns"
 test -s "$MNT/.background.tiff"
-plutil -lint "$MNT/SolidCraft.app/Contents/Info.plist"
+plutil -lint "$MNT/FORMA.app/Contents/Info.plist"
 # Check the names Finder/LaunchServices actually use, and the bundle identity.
 for key in CFBundleName CFBundleDisplayName CFBundleExecutable CFBundleIconFile CFBundleIconName; do
-  test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$MNT/SolidCraft.app/Contents/Info.plist")" = SolidCraft
+  test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$MNT/FORMA.app/Contents/Info.plist")" = FORMA
 done
-test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$MNT/SolidCraft.app/Contents/Info.plist")" = "$MACOS_BUNDLE_ID"
-test -s "$MNT/SolidCraft.app/Contents/Resources/SolidCraft.icns"
-cmp "$ROOT/assets/icons/app/macos/exports/icon.icns" "$MNT/SolidCraft.app/Contents/Resources/SolidCraft.icns"
-cmp "$ROOT/assets/icons/app/macos/exports/Assets.car" "$MNT/SolidCraft.app/Contents/Resources/Assets.car"
+test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$MNT/FORMA.app/Contents/Info.plist")" = "$MACOS_BUNDLE_ID"
+test -s "$MNT/FORMA.app/Contents/Resources/FORMA.icns"
+cmp "$ROOT/assets/icons/app/macos/exports/icon.icns" "$MNT/FORMA.app/Contents/Resources/FORMA.icns"
+cmp "$ROOT/assets/icons/app/macos/exports/Assets.car" "$MNT/FORMA.app/Contents/Resources/Assets.car"
 cmp "$ROOT/assets/platforms/macos/README.txt" "$MNT/README.txt"
 for app_bin in \
-  "$MNT/SolidCraft.app/Contents/MacOS/SolidCraft" \
-  "$MNT/SolidCraft.app/Contents/MacOS/solidcraft-cli" \
-  "$MNT/SolidCraft.app/Contents/PlugIns/SolidCraftThumbnail.appex/Contents/MacOS/solidcraft-thumbnail-extension" \
-  "$MNT/SolidCraft.app/Contents/PlugIns/SolidCraftPreview.appex/Contents/MacOS/solidcraft-preview-extension"; do
+  "$MNT/FORMA.app/Contents/MacOS/FORMA-Studio" \
+  "$MNT/FORMA.app/Contents/MacOS/forma" \
+  "$MNT/FORMA.app/Contents/PlugIns/SolidCraftThumbnail.appex/Contents/MacOS/forma-thumbnail-extension" \
+  "$MNT/FORMA.app/Contents/PlugIns/SolidCraftPreview.appex/Contents/MacOS/forma-preview-extension"; do
   assert_macho_archs "$app_bin" "$ARCH"
 done
-test -s "$MNT/SolidCraft.app/Contents/Resources/Licenses/THIRD-PARTY-LICENSES.txt"
+test -s "$MNT/FORMA.app/Contents/Resources/Licenses/THIRD-PARTY-LICENSES.txt"
 # Not --strict: the mounted HFS volume adds Finder info, which strict verification rejects.
-codesign --verify --deep --verbose=2 "$MNT/SolidCraft.app"
-smoke_version "$MNT/SolidCraft.app/Contents/MacOS/SolidCraft"
+codesign --verify --deep --verbose=2 "$MNT/FORMA.app"
+smoke_version "$MNT/FORMA.app/Contents/MacOS/FORMA-Studio"
 hdiutil detach "$MNT"
 rmdir "$MNT" 2>/dev/null || true
 MOUNTED_MNT=""
@@ -403,7 +403,7 @@ if [ "$NOTARIZE" = 1 ]; then
   MNT="$(mktemp -d)"
   hdiutil attach -readonly -nobrowse -mountpoint "$MNT" "$DMG"
   MOUNTED_MNT="$MNT"
-  spctl --assess --type execute --verbose=4 "$MNT/SolidCraft.app"
+  spctl --assess --type execute --verbose=4 "$MNT/FORMA.app"
   hdiutil detach "$MNT"
   rmdir "$MNT" 2>/dev/null || true
   MOUNTED_MNT=""
@@ -411,11 +411,11 @@ fi
 
 # ---- CLI ---------------------------------------------------------------------------------------
 echo "==> building $CLI_ZIP"
-CLI_DIR="$WORK/solidcraft-cli-$VERSION-macos-$ARCH"
+CLI_DIR="$WORK/forma-cli-$VERSION-macos-$ARCH"
 mkdir -p "$CLI_DIR"
-cp "$WORK/bin/solidcraft-cli" "$CLI_DIR/"
-assert_macho_archs "$CLI_DIR/solidcraft-cli" "$ARCH"
-sign_code "$CLI_DIR/solidcraft-cli" "$MACOS_BUNDLE_ID.cli" "$SCRIPT_DIR/cli-entitlements.plist"
+cp "$WORK/bin/forma" "$CLI_DIR/"
+assert_macho_archs "$CLI_DIR/forma" "$ARCH"
+sign_code "$CLI_DIR/forma" "$MACOS_BUNDLE_ID.cli" "$SCRIPT_DIR/cli-entitlements.plist"
 copy_docs "$CLI_DIR"
 rm -f "$CLI_ZIP"
 ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
@@ -425,6 +425,6 @@ if [ "$NOTARIZE" = 1 ]; then
   notarize "$CLI_ZIP"
 fi
 
-smoke_version "$CLI_DIR/solidcraft-cli"
+smoke_version "$CLI_DIR/forma"
 echo "==> done"
 ls -lh "$DMG" "$CLI_ZIP"

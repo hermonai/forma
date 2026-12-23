@@ -1,48 +1,48 @@
 #!/bin/sh
-# SolidCraft AppImage entry point (packaging/linux/AppRun; installed by package.sh).
+# FORMA AppImage entry point (packaging/linux/AppRun; installed by package.sh).
 # Adapted from PhotoCraft's AppRun (storytold/photocraft, Apache-2.0; see ATTRIBUTION.md).
 #
 # On Wayland the compositor resolves a window's dock icon by taking the window's
-# app_id (io.tangencylabs.solidcraft) and looking up an installed .desktop file.
+# app_id (ai.hermon.forma) and looking up an installed .desktop file.
 # An AppImage installs nothing, so every AppImage run would otherwise show the
 # generic "Wayland" icon. Best-effort desktop integration: on first run
 # (and whenever the AppImage's path changes) install the .desktop entry and the
 # hicolor icons into $XDG_DATA_HOME, refresh the icon cache, point Icon= at the
 # installed PNG (panels that skip the theme cache still show the mark; #10673),
-# then launch. Only an entry this script generated (marked X-SolidCraft-Generated)
+# then launch. Only an entry this script generated (marked X-FORMA-Generated)
 # is ever replaced: rewriting the entry during a launch makes GNOME Shell lose the
 # window it is about to map (#9679), so a user-edited entry survives and never
 # triggers a rewrite. Every failure here must leave the launch untouched. Opt out with
-# SOLIDCRAFT_NO_DESKTOP_INTEGRATION=1, or for good with an empty
-# file $XDG_DATA_HOME/solidcraft/no-desktop-integration. Nothing is installed either
+# FORMA_NO_DESKTOP_INTEGRATION=1, or for good with an empty
+# file $XDG_DATA_HOME/forma/no-desktop-integration. Nothing is installed either
 # when appimaged (go-appimage) already made an entry for this AppImage, or when a
 # launcher that manages AppImages (Gear Lever, AppImageLauncher) started it: it sets
 # DESKTOPINTEGRATION and owns the menu entry.
 #
-# The same step puts `solidcraft-cli` on PATH: a small wrapper script in ~/.local/bin that starts this
-# AppImage in command-line mode (SOLIDCRAFT_APPIMAGE_CLI=1 makes AppRun run the bundled
-# solidcraft-cli), so MCP clients and shells find it by name. It is rewritten when the AppImage
+# The same step puts `forma` on PATH: a small wrapper script in ~/.local/bin that starts this
+# AppImage in command-line mode (FORMA_APPIMAGE_CLI=1 makes AppRun run the bundled
+# forma), so MCP clients and shells find it by name. It is rewritten when the AppImage
 # runs from a new place; while the AppImage it names is gone it prints one line saying so (exit 127).
 # A file there that this script did not write is never touched. The same opt-outs apply.
 
 set -u
 
 APPDIR="$(dirname "$(readlink -f "$0")")"
-DESK_ID=io.tangencylabs.solidcraft
+DESK_ID=ai.hermon.forma
 # The hidden entry that handles solidcraft:// links (Workshop links, docs/workshop-links.md).
-HANDLER_ID=io.tangencylabs.solidcraft.workshop-links
-CLI_MARKER="# solidcraft-cli wrapper written by the SolidCraft AppImage"
+HANDLER_ID=ai.hermon.forma.workshop-links
+CLI_MARKER="# forma wrapper written by the FORMA AppImage"
 # Marks a .desktop entry this script wrote. An entry without it is the user's
 # (hand-edited, or written by an older release) and is never overwritten (#9679).
-DESK_MARKER="X-SolidCraft-Generated=true"
+DESK_MARKER="X-FORMA-Generated=true"
 # Compatibility shim (docs/compatibility.md): the desktop id of earlier releases (0.8 until the
 # move to Tangency Labs).
-OLD_DESK_IDS="ai.storyteller.solidcraft"
+OLD_DESK_IDS="ai.hermon.forma.legacy"
 
 # The wrapper in ~/.local/bin: $1 is the AppImage's path, $2 the home folder.
 install_cli() {
   bin="${XDG_BIN_HOME:-$2/.local/bin}"
-  wrapper="$bin/solidcraft-cli"
+  wrapper="$bin/forma"
   # Anything there that is not our wrapper (a file, a link, a directory) is the user's.
   if [ -e "$wrapper" ] || [ -L "$wrapper" ]; then
     [ -f "$wrapper" ] && [ ! -L "$wrapper" ] && grep -qF "$CLI_MARKER" "$wrapper" 2>/dev/null || return 0
@@ -54,7 +54,7 @@ install_cli() {
   # rewrites the wrapper with that path (integrate, on every launch). The $ in the single-quoted
   # text are the wrapper's own, expanded when it runs.
   # shellcheck disable=SC2016
-  printf '#!/bin/sh\n%s\napp="%s"\nif [ ! -f "$app" ]; then\n  echo "solidcraft-cli: the SolidCraft AppImage this command starts is no longer at $app; open SolidCraft once from where it is now to update this command, or delete $0" >&2\n  exit 127\nfi\nSOLIDCRAFT_APPIMAGE_CLI=1 exec "$app" "$@"\n' "$CLI_MARKER" "$1" >"$tmp" 2>/dev/null || { rm -f "$tmp"; return 0; }
+  printf '#!/bin/sh\n%s\napp="%s"\nif [ ! -f "$app" ]; then\n  echo "forma: the FORMA AppImage this command starts is no longer at $app; open FORMA once from where it is now to update this command, or delete $0" >&2\n  exit 127\nfi\nFORMA_APPIMAGE_CLI=1 exec "$app" "$@"\n' "$CLI_MARKER" "$1" >"$tmp" 2>/dev/null || { rm -f "$tmp"; return 0; }
   chmod 755 "$tmp" 2>/dev/null
   if cmp -s "$tmp" "$wrapper" 2>/dev/null; then
     rm -f "$tmp"
@@ -97,7 +97,7 @@ write_entry() {
 }
 
 integrate() {
-  case "${SOLIDCRAFT_NO_DESKTOP_INTEGRATION:-}" in
+  case "${FORMA_NO_DESKTOP_INTEGRATION:-}" in
     1 | true | yes) return 0 ;;
   esac
   # The AppImage runtime exports $APPIMAGE; without it (an extracted AppDir) there
@@ -114,7 +114,7 @@ integrate() {
   home="${HOME:-}"
   [ -n "$home" ] || return 0
   data="${XDG_DATA_HOME:-$home/.local/share}"
-  [ -e "$data/solidcraft/no-desktop-integration" ] && return 0
+  [ -e "$data/forma/no-desktop-integration" ] && return 0
   install_cli "$appimage" "$home"
   src_desktop="$APPDIR/usr/share/applications/$DESK_ID.desktop"
   src_handler="$APPDIR/usr/share/applications/$HANDLER_ID.desktop"
@@ -194,10 +194,10 @@ integrate() {
 }
 
 # Started through the wrapper `integrate` installs: the command-line tool, with no integration.
-if [ "${SOLIDCRAFT_APPIMAGE_CLI:-}" = 1 ]; then
-  unset SOLIDCRAFT_APPIMAGE_CLI
-  exec "$APPDIR/usr/bin/solidcraft-cli" "$@"
+if [ "${FORMA_APPIMAGE_CLI:-}" = 1 ]; then
+  unset FORMA_APPIMAGE_CLI
+  exec "$APPDIR/usr/bin/forma" "$@"
 fi
 
 integrate
-exec "$APPDIR/usr/bin/solidcraft" "$@"
+exec "$APPDIR/usr/bin/forma-studio" "$@"

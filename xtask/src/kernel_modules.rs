@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use crate::solidcore_paths::Site;
 
 /// Each kernel module in an open maths crate, as a path prefix, and where app code reaches it.
-pub const KERNEL_MODULES: &[(&str, &str)] = &[("solidcore_nurbs::tspline", "solidcraft_kernel::tspline (kernel-api's TSplines family)")];
+pub const KERNEL_MODULES: &[(&str, &str)] = &[("solidcore_nurbs::tspline", "forma_kernel::tspline (kernel-api's TSplines family)")];
 
 /// Old uses of a kernel module that stay for now: `(file, path)`, each with why.
 pub const ALLOWED: &[(&str, &str, &str)] = &[];
@@ -99,7 +99,7 @@ mod tests {
         assert!(check(&sites(&[allowed])).is_empty());
         let bad = check(&sites(&[allowed, ("crates/doc", "crates/doc/src/tspline_surface.rs", "solidcore_nurbs::tspline::TSpline")]));
         assert_eq!(bad.len(), 1, "{bad:?}");
-        assert!(bad[0].contains("crates/doc/src/tspline_surface.rs") && bad[0].contains("solidcraft_kernel::tspline"));
+        assert!(bad[0].contains("crates/doc/src/tspline_surface.rs") && bad[0].contains("forma_kernel::tspline"));
         let router = check(&sites(&[allowed, ("crates/kernel", "crates/kernel/src/unrouted.rs", "solidcore_nurbs::tspline::TSpline")]));
         assert_eq!(router.len(), 1, "the router reaches kernel modules through the adapter: {router:?}");
         assert!(

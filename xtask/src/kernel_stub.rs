@@ -21,15 +21,14 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
 /// The composition roots: the app binaries, the only crates that name a kernel (§3).
-pub const ROOTS: &[&str] = &["solidcraft", "solidcraft-cli"];
+pub const ROOTS: &[&str] = &["forma-studio", "forma-cli"];
 
 /// The crates between the roots and the router whose tests the stub build compiles (CI's stub
 /// step: `cargo check -p ... --no-default-features --tests`). Without their defaults, their test
 /// graph must reach no solidcore crate but the kept ones ([`test_blockers`]): a crate's own build
 /// and tests take its defaults, solidcore and the features that need it included, and a
 /// dev-dependency asks none of those itself.
-pub const TESTED: &[&str] =
-    &["solidcraft-kernel", "solidcraft-doc", "solidcraft-io", "solidcraft-exchange", "solidcraft-engine", "solidcraft-ui-egui"];
+pub const TESTED: &[&str] = &["forma-kernel", "forma-doc", "forma-io", "forma-exchange", "forma-engine", "forma-ui-egui"];
 
 /// The root feature that builds the app with the stub kernel and without solidcore.
 pub const STUB_FEATURE: &str = "kernel-stub";
@@ -46,9 +45,9 @@ pub fn is_neutral(name: &str) -> bool {
     crate::layers::NEUTRAL_CRATES.contains(&name) || KEPT.contains(&name)
 }
 
-/// SolidCraft crates on solidcore's side of the seam: its adapter and the crates that only wrap
+/// FORMA crates on solidcore's side of the seam: its adapter and the crates that only wrap
 /// solidcore (§1, "End state: the crates"). The router reaches them behind its solidcore build.
-pub const ADAPTERS: &[&str] = &["solidcraft-kernel-solidcore", "solidcraft-smlib", "solidcraft-kernel-services"];
+pub const ADAPTERS: &[&str] = &["forma-kernel-solidcore", "forma-smlib", "forma-kernel-services"];
 
 /// A package of the graph: its name and, for a path package, its directory.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -279,26 +278,26 @@ mod tests {
     use super::*;
 
     const TREE: &str = "\
-0solidcraft v0.57.0 (/w/apps/solidcraft)
-1solidcraft-engine v0.57.0 (/w/crates/engine)
-2solidcraft-kernel v0.57.0 (/w/crates/kernel)
-3solidcraft-kernel-api v0.57.0 (/w/crates/kernel-api)
+0forma-studio v0.57.0 (/w/apps/forma-studio)
+1forma-engine v0.57.0 (/w/crates/engine)
+2forma-kernel v0.57.0 (/w/crates/kernel)
+3forma-kernel-api v0.57.0 (/w/crates/kernel-api)
 4cad-values v0.1.0 (/w/solidcore/crates/cad-values)
 4serde v1.0.228
 4solidcore-record v0.1.0 (/w/solidcore/crates/solidcore-record)
-3solidcraft-kernel-solidcore v0.57.0 (/w/crates/kernel-solidcore)
+3forma-kernel-solidcore v0.57.0 (/w/crates/kernel-solidcore)
 4solidcore-ops v0.1.0 (/w/solidcore/crates/solidcore-ops)
 5solidcore-record v0.1.0 (/w/solidcore/crates/solidcore-record) (*)
-4solidcraft-geom v0.57.0 (/w/crates/geom)
+4forma-geom v0.57.0 (/w/crates/geom)
 5solidcore-tess v0.1.0 (/w/solidcore/crates/solidcore-tess)
-2solidcraft-geom v0.57.0 (/w/crates/geom) (*)
-1solidcraft-derive v0.57.0 (/w/crates/derive) (proc-macro)
+2forma-geom v0.57.0 (/w/crates/geom) (*)
+1forma-derive v0.57.0 (/w/crates/derive) (proc-macro)
 ";
 
     /// The stub build's `--tests` pass compiles the tested crates' tests with no solidcore crate:
     /// read from this workspace's own graph (`cargo tree`, no build). Before the engine, io and
     /// ui-egui took `mesh-convert` and `cadir` as defaults, their dev-dependencies asked them and
-    /// turned solidcraft-kernel's `solidcore` and solidcore-cadir on in those tests.
+    /// turned forma-kernel's `solidcore` and solidcore-cadir on in those tests.
     #[test]
     fn the_tested_crates_tests_reach_no_solidcore_crate_without_their_defaults() {
         let root = crate::root();
@@ -312,11 +311,11 @@ mod tests {
     #[test]
     fn the_tree_is_read_with_every_edge() {
         let g = parse_tree(TREE);
-        assert_eq!(g.root.as_deref(), Some("solidcraft"));
-        assert!(g.edges.contains(&("solidcraft-engine".into(), "solidcraft-geom".into())), "a deduped package keeps its edge");
+        assert_eq!(g.root.as_deref(), Some("forma-studio"));
+        assert!(g.edges.contains(&("forma-engine".into(), "forma-geom".into())), "a deduped package keeps its edge");
         assert!(g.edges.contains(&("solidcore-ops".into(), "solidcore-record".into())));
         assert_eq!(g.packages["serde"].path, None);
-        assert_eq!(g.packages["solidcraft-derive"].path.as_deref(), Some("/w/crates/derive"));
+        assert_eq!(g.packages["forma-derive"].path.as_deref(), Some("/w/crates/derive"));
     }
 
     #[test]
@@ -325,13 +324,13 @@ mod tests {
         let got: Vec<(&str, &str)> = b.iter().map(|b| (b.from.as_str(), b.to.as_str())).collect();
         // the router's edge to the adapter, and geom's to tess (reached through engine directly);
         // the neutral crates and anything inside the adapter are not edges a stub build sees
-        assert_eq!(got, [("solidcraft-geom", "solidcore-tess"), ("solidcraft-kernel", "solidcraft-kernel-solidcore")]);
-        assert_eq!(b[0].chain, ["solidcraft", "solidcraft-engine", "solidcraft-geom", "solidcore-tess"]);
+        assert_eq!(got, [("forma-geom", "solidcore-tess"), ("forma-kernel", "forma-kernel-solidcore")]);
+        assert_eq!(b[0].chain, ["forma-studio", "forma-engine", "forma-geom", "solidcore-tess"]);
     }
 
     #[test]
     fn paths_with_parentheses_and_any_drive_letter_stay_whole() {
-        assert_eq!(package_path(" v1 (/w/solidcraft (copy)/crates/geom) (*)").as_deref(), Some("/w/solidcraft (copy)/crates/geom"));
+        assert_eq!(package_path(" v1 (/w/forma (copy)/crates/geom) (*)").as_deref(), Some("/w/forma (copy)/crates/geom"));
         assert_eq!(package_path(" v1 (D:\\w\\crates\\geom)").as_deref(), Some("D:/w/crates/geom"));
         assert_eq!(package_path(" v1.0.228"), None);
         assert_eq!(package_path(" v1 (/w/crates/derive) (proc-macro)").as_deref(), Some("/w/crates/derive"));
@@ -339,7 +338,8 @@ mod tests {
 
     #[test]
     fn a_graph_with_only_neutral_crates_has_no_blockers() {
-        let tree = "0solidcraft v1 (/w/apps/solidcraft)\n1solidcraft-kernel-api v1 (/w/crates/kernel-api)\n2cad-values v1 (/w/solidcore/crates/cad-values)\n";
+        let tree =
+            "0forma-studio v1 (/w/apps/forma-studio)\n1forma-kernel-api v1 (/w/crates/kernel-api)\n2cad-values v1 (/w/solidcore/crates/cad-values)\n";
         assert!(blockers(&parse_tree(tree), "/w").is_empty());
     }
 
@@ -347,7 +347,7 @@ mod tests {
     fn the_open_maths_crates_are_kept_like_any_neutral_crate() {
         // solidcore-nurbs' rim gap bound rounds with solidcore-numerics' next_up/next_down; any crate may
         // name the open maths crates, so a stub build keeps them (kernel-layer.md §3)
-        let tree = "0solidcraft v1 (/w/apps/solidcraft)\n1solidcore-nurbs v1 (/w/solidcore/crates/solidcore-nurbs)\n2solidcore-numerics v1 (/w/solidcore/crates/solidcore-numerics)\n";
+        let tree = "0forma-studio v1 (/w/apps/forma-studio)\n1solidcore-nurbs v1 (/w/solidcore/crates/solidcore-nurbs)\n2solidcore-numerics v1 (/w/solidcore/crates/solidcore-numerics)\n";
         assert!(blockers(&parse_tree(tree), "/w").is_empty());
     }
 }

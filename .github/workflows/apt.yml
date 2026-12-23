@@ -1,4 +1,4 @@
-# The apt repository at https://apt.solidcraft.io, so Debian and Ubuntu users update SolidCraft
+# The apt repository at https://${{ vars.FORMA_APT_HOST }}, so Debian and Ubuntu users update FORMA
 # with `sudo apt update && sudo apt upgrade` (docs/downloads.md, "apt repository").
 #
 #   stable   full releases
@@ -11,7 +11,7 @@
 #
 # The signed indexes live on the `apt-repository` branch (dists/ and the public key only, so no
 # workflow runs on it); git history is the index history. The Cloudflare Worker at
-# apt.solidcraft.io (packaging/linux/apt-worker.js) serves them and redirects
+# ${{ vars.FORMA_APT_HOST }} (packaging/linux/apt-worker.js) serves them and redirects
 # /pool/<tag>/<file> to the GitHub release asset; apt checks each download against the signed
 # index. Earlier versions stay in the index, so users can pin or downgrade.
 #
@@ -20,7 +20,7 @@
 # `suites` for a test suite).
 #
 # Secrets: APT_SIGNING_KEY and APT_SIGNING_PASSPHRASE, the repository's signing key (public half
-# in packaging/linux/solidcraft-apt.asc; fingerprint 351DF6E74FC0772042076E3CFD263F95FCB8C01A).
+# in packaging/linux/forma-apt.asc; fingerprint 351DF6E74FC0772042076E3CFD263F95FCB8C01A).
 name: apt repository
 
 on:
@@ -46,7 +46,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'tangency-labs/solidcraft'
+    if: vars.FORMA_DISTRIBUTION == 'enabled' && (github.repository == 'hermonai/forma')
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     permissions:
@@ -118,7 +118,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/debs"
           # The versioned names only; the unversioned copies are the same files.
-          gh release download "$TAG" -D "$RUNNER_TEMP/debs" -p 'solidcraft-[0-9]*-linux-*.deb'
+          gh release download "$TAG" -D "$RUNNER_TEMP/debs" -p 'forma-[0-9]*-linux-*.deb'
           ls -l "$RUNNER_TEMP/debs"
           for deb in "$RUNNER_TEMP"/debs/*.deb; do dpkg-deb -f "$deb" Package Version Architecture; done
       - name: Import the signing key
@@ -133,7 +133,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/apt-passphrase"
           printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
           # The repository's key, and only it, signs.
-          want="$(gpg --batch --with-colons --show-keys packaging/linux/solidcraft-apt.asc | awk -F: '/^fpr/{print $10; exit}')"
+          want="$(gpg --batch --with-colons --show-keys packaging/linux/forma-apt.asc | awk -F: '/^fpr/{print $10; exit}')"
           gpg --batch --with-colons --list-secret-keys "$want" >/dev/null
           { echo "GNUPGHOME=$GNUPGHOME"; echo "APT_SIGNING_FPR=$want"; echo "APT_SIGNING_PASSPHRASE_FILE=$RUNNER_TEMP/apt-passphrase"; } >>"$GITHUB_ENV"
       - name: Update and sign the suites
@@ -142,7 +142,7 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
           SUITES: ${{ steps.plan.outputs.suites }}
         run: |
-          cp packaging/linux/solidcraft-apt.asc apt-repository/solidcraft.gpg
+          cp packaging/linux/forma-apt.asc apt-repository/forma.gpg
           for suite in $SUITES; do
             packaging/linux/apt-repo.sh apt-repository "$suite" "$TAG" "$RUNNER_TEMP"/debs/*.deb
             echo "- $suite: $TAG added" >>"$GITHUB_STEP_SUMMARY"
@@ -167,19 +167,19 @@ jobs:
         run: |
           # The public URL: each suite's InRelease verifies with the published key and its index
           # lists the new release. GitHub's raw cache can lag a few minutes behind the push.
-          curl -fsSL https://apt.solidcraft.io/solidcraft.gpg | gpg --batch --dearmor >"$RUNNER_TEMP/keyring.gpg"
-          cmp <(gpg --batch --dearmor <packaging/linux/solidcraft-apt.asc) "$RUNNER_TEMP/keyring.gpg"
+          curl -fsSL https://${{ vars.FORMA_APT_HOST }}/forma.gpg | gpg --batch --dearmor >"$RUNNER_TEMP/keyring.gpg"
+          cmp <(gpg --batch --dearmor <packaging/linux/forma-apt.asc) "$RUNNER_TEMP/keyring.gpg"
           for suite in $SUITES; do
             for _ in $(seq 1 40); do
-              if curl -fsSL "https://apt.solidcraft.io/dists/$suite/InRelease" -o "$RUNNER_TEMP/InRelease" \
+              if curl -fsSL "https://${{ vars.FORMA_APT_HOST }}/dists/$suite/InRelease" -o "$RUNNER_TEMP/InRelease" \
                 && gpgv --keyring "$RUNNER_TEMP/keyring.gpg" "$RUNNER_TEMP/InRelease" 2>/dev/null \
-                && curl -fsSL "https://apt.solidcraft.io/dists/$suite/main/binary-amd64/Packages" | grep -qF "Filename: pool/$TAG/"; then
+                && curl -fsSL "https://${{ vars.FORMA_APT_HOST }}/dists/$suite/main/binary-amd64/Packages" | grep -qF "Filename: pool/$TAG/"; then
                 echo "$suite serves $TAG"
                 continue 2
               fi
               sleep 15
             done
-            echo "::warning::apt.solidcraft.io does not show $TAG in $suite yet (the branch has it; caches lag)"
+            echo "::warning::${{ vars.FORMA_APT_HOST }} does not show $TAG in $suite yet (the branch has it; caches lag)"
           done
       - name: Remove the key material
         if: always()

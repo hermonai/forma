@@ -82,7 +82,7 @@ class Synthetic(unittest.TestCase):
             self.assertEqual(affected.select(SYNTH, [p]), (False, []), p)
 
     def test_windows_metadata_selects_packages_and_preserves_triggers(self):
-        for root in [r"C:\work space\solidcraft", r"\\server\shared work\solidcraft"]:
+        for root in [r"C:\work space\forma", r"\\server\shared work\forma"]:
             for trailing in ["", "\\", "/"]:
                 with self.subTest(root=root, trailing=trailing):
                     meta = windows_metadata(root + trailing)
@@ -93,7 +93,7 @@ class Synthetic(unittest.TestCase):
                         self.assertEqual(affected.select(meta, [path]), (True, []), path)
 
     def test_windows_metadata_rejects_a_manifest_in_a_sibling_workspace(self):
-        for root in [r"C:\work space\solidcraft", r"\\server\shared work\solidcraft"]:
+        for root in [r"C:\work space\forma", r"\\server\shared work\forma"]:
             with self.subTest(root=root):
                 meta = windows_metadata(root + "\\")
                 sibling = root.replace("\\", "/") + "-sibling/crates/base/Cargo.toml"
@@ -209,9 +209,9 @@ class RealWorkspace(unittest.TestCase):
     def test_render_change_selects_render_and_dependents_not_kernel(self):
         full, pk = affected.select(self.meta, ["crates/render/src/lib.rs"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-render", pk)
+        self.assertIn("forma-render", pk)
         self.assertGreater(len(pk), 1)
-        self.assertNotIn("solidcraft-kernel", pk)
+        self.assertNotIn("forma-kernel", pk)
 
     def test_bin_only_change_tests_without_lib(self):
         # #30801: only a bin-only package changed; `--lib` made cargo refuse it. xtask is the
@@ -221,13 +221,13 @@ class RealWorkspace(unittest.TestCase):
         self.assertEqual(affected.test_target_flags(self.meta, pk), ["--bins", "--tests"])
 
     def test_app_only_change_tests_the_app_with_its_lib(self):
-        full, pk = affected.select(self.meta, ["apps/solidcraft/src/gpu_probe.rs"])
-        self.assertEqual((full, pk), (False, ["solidcraft"]))
+        full, pk = affected.select(self.meta, ["apps/forma-studio/src/gpu_probe.rs"])
+        self.assertEqual((full, pk), (False, ["forma"]))
         self.assertEqual(affected.test_target_flags(self.meta, pk), ["--lib", "--bins", "--tests"])
 
     def test_library_change_keeps_the_lib_flag(self):
         full, pk = affected.select(self.meta, ["crates/render/src/lib.rs"])
-        self.assertIn("solidcraft", pk)
+        self.assertIn("forma", pk)
         self.assertEqual(affected.test_target_flags(self.meta, pk), ["--lib", "--bins", "--tests"])
 
     def test_cargo_lock_selects_full(self):
@@ -239,32 +239,32 @@ class RealWorkspace(unittest.TestCase):
     def test_engine_test_data_selects_the_engine_and_its_dependents_not_the_kernel(self):
         full, pk = affected.select(self.meta, ["tests/hole_matrix/known_failures.txt"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-engine", pk)
-        self.assertNotIn("solidcraft-kernel", pk)
-        self.assertNotIn("solidcraft-render", pk)
+        self.assertIn("forma-engine", pk)
+        self.assertNotIn("forma-kernel", pk)
+        self.assertNotIn("forma-render", pk)
 
     def test_oracle_cases_select_the_cli_and_xtask_not_the_kernel(self):
         full, pk = affected.select(self.meta, ["tests/oracle/box/recipe.json"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-cli", pk)
+        self.assertIn("forma", pk)
         self.assertIn("xtask", pk)
-        self.assertNotIn("solidcraft-kernel", pk)
+        self.assertNotIn("forma-kernel", pk)
 
     def test_embedded_root_files_select_their_crate(self):
-        for path, pkg in [("ATTRIBUTION.md", "solidcraft-ui-egui"), ("LICENSE-MIT", "solidcraft-engine"),
-                          ("NOTICE", "solidcraft-engine"), ("THIRD-PARTY-LICENSES.txt", "solidcraft-engine"),
-                          ("skills/solidcraft-modeling/SKILL.md", "solidcraft-mcp"),
-                          (".agents/skills/solidcraft-tests/SKILL.md", "xtask"), (".claude/skills", "xtask")]:
+        for path, pkg in [("ATTRIBUTION.md", "forma-ui-egui"), ("LICENSE-MIT", "forma-engine"),
+                          ("NOTICE", "forma-engine"), ("THIRD-PARTY-LICENSES.txt", "forma-engine"),
+                          ("skills/solidcraft-modeling/SKILL.md", "forma-mcp"),
+                          (".agents/skills/forma-tests/SKILL.md", "xtask"), (".claude/skills", "xtask")]:
             full, pk = affected.select(self.meta, [path])
             self.assertFalse(full, path)
             self.assertIn(pkg, pk, path)
-            self.assertNotIn("solidcraft-kernel", pk, path)
+            self.assertNotIn("forma-kernel", pk, path)
 
     def test_solidcore_ops_selects_its_users_not_the_whole_workspace(self):
         full, pk = affected.select(self.meta, ["solidcore/crates/solidcore-ops/src/lib.rs"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-kernel-solidcore", pk)
-        self.assertIn("solidcraft-smlib", pk)
+        self.assertIn("forma-kernel-solidcore", pk)
+        self.assertIn("forma-smlib", pk)
         self.assertLess(len(pk), len(self.meta["packages"]))
 
     def test_solidcore_own_tools_select_nothing(self):
@@ -276,18 +276,18 @@ class RealWorkspace(unittest.TestCase):
     def test_solidcore_lockfile_selects_the_io_crate_that_hashes_it(self):
         full, pk = affected.select(self.meta, ["solidcore/Cargo.lock"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-io", pk)
-        self.assertNotIn("solidcraft-kernel", pk)
+        self.assertIn("forma-io", pk)
+        self.assertNotIn("forma-kernel", pk)
 
     def test_mapped_test_data_and_attribution_notes(self):
         self.assertEqual(affected.select(self.meta, ["attribution/pending/x.md"]), (False, ["xtask"]))
         full, pk = affected.select(self.meta, ["tests/kernel-cases/EXEMPT"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-engine", pk)
-        self.assertNotIn("solidcraft-render", pk)
+        self.assertIn("forma-engine", pk)
+        self.assertNotIn("forma-render", pk)
         full, pk = affected.select(self.meta, ["tests/units/length_fields.txt"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-engine", pk)
+        self.assertIn("forma-engine", pk)
 
     def test_unmapped_test_data_selects_full(self):
         self.assertEqual(affected.select(self.meta, ["tests/tools/x.json"]), (True, []))
@@ -295,10 +295,10 @@ class RealWorkspace(unittest.TestCase):
     def test_vendored_egui_selects_the_ui_and_apps_not_the_kernel(self):
         full, pk = affected.select(self.meta, ["vendor/egui/crates/egui-wgpu/src/winit.rs"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-ui-egui", pk)
-        self.assertIn("solidcraft", pk)
-        self.assertNotIn("solidcraft-kernel", pk)
-        self.assertNotIn("solidcraft-engine", pk)
+        self.assertIn("forma-ui-egui", pk)
+        self.assertIn("forma", pk)
+        self.assertNotIn("forma-kernel", pk)
+        self.assertNotIn("forma-engine", pk)
 
     def test_vendor_readme_alone_selects_nothing(self):
         self.assertEqual(affected.select(self.meta, ["vendor/README.md"]), (False, []))
@@ -306,10 +306,10 @@ class RealWorkspace(unittest.TestCase):
     def test_translation_selects_the_ui_and_xtask_not_the_kernel(self):
         full, pk = affected.select(self.meta, ["assets/locales/ja.json", "assets/locales/it.json"])
         self.assertFalse(full)
-        self.assertIn("solidcraft-ui-egui", pk)
+        self.assertIn("forma-ui-egui", pk)
         self.assertIn("xtask", pk)
-        self.assertNotIn("solidcraft-kernel", pk)
-        self.assertNotIn("solidcraft-engine", pk)
+        self.assertNotIn("forma-kernel", pk)
+        self.assertNotIn("forma-engine", pk)
 
 
 if __name__ == "__main__":

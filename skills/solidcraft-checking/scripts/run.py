@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a SolidCraft command script and print a short report: a failure, feature warnings,
+"""Run a FORMA command script and print a short report: a failure, feature warnings,
 sketches that are not fully constrained, and body measurements. A document.inspect inside the
 script reports that state too, its lines prefixed with its step; the end state comes last."""
 
@@ -25,7 +25,7 @@ def run_commands(commands: list, design: Path | None = None, save: Path | None =
     with tempfile.TemporaryDirectory() as tmp:
         script = Path(tmp) / "script.json"
         script.write_text(json.dumps({"commands": [*commands, INSPECT]}))
-        args = ["solidcraft-cli", "run", str(script), "--results"]
+        args = ["forma", "run", str(script), "--results"]
         if design:
             args += ["--in", str(design)]
         if save:

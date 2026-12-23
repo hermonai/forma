@@ -1,6 +1,6 @@
 //! `cargo xtask test`: build the workspace's tests once, then run every test binary.
 //! By default they all run at once, with sequential doc/wasm `side` jobs alongside.
-//! SOLIDCRAFT_TEST_JOBS opts into a shared bound for test binaries and those side jobs, and
+//! FORMA_TEST_JOBS opts into a shared bound for test binaries and those side jobs, and
 //! splits each binary's libtest threads and action-matrix workers across the binaries in flight.
 
 use std::ffi::OsStr;
@@ -14,16 +14,16 @@ use crate::{cargo, root};
 struct TestBin {
     label: String,
     /// nextest's binary id, which the known-failing and quarantine lists name tests by:
-    /// `solidcraft-kernel` for a library, `solidcraft-cli::naming_corpus` for an integration
-    /// test, `solidcraft::bin/solidcraft` for a binary.
+    /// `forma-kernel` for a library, `forma-cli::naming_corpus` for an integration
+    /// test, `forma-studio::bin/forma-studio` for a binary.
     id: String,
     exe: String,
     dir: String,
 }
 
 /// The kernel's boolean property tests draw new random inputs every run, so CI runs them only in
-/// its nightly property-tests job, and so does this unless `SOLIDCRAFT_PROPERTY_TESTS` is set.
-const PROPERTY_TESTS: &str = "solidcraft-kernel-solidcore::boolean_props";
+/// its nightly property-tests job, and so does this unless `FORMA_PROPERTY_TESTS` is set.
+const PROPERTY_TESTS: &str = "forma-kernel-solidcore::boolean_props";
 
 /// The tests CI's gate (`cargo xtask known-failing`) lets fail: those known to fail today and
 /// the flaky ones in quarantine, by nextest's `<binary id>::<test name>`.
@@ -49,13 +49,13 @@ impl Allowed {
 /// the `side` jobs in order. A configured job bound includes the sequential side-job worker.
 /// Each prints a line when it ends; a failure prints its whole output and does not cancel work.
 pub fn run(cargo_args: &[&str], test_args: &[&str], side: Vec<(String, Command)>) -> Result<(), String> {
-    let limit = job_limit(std::env::var_os("SOLIDCRAFT_TEST_JOBS").as_deref())?;
+    let limit = job_limit(std::env::var_os("FORMA_TEST_JOBS").as_deref())?;
     let split = thread_split(limit, std::thread::available_parallelism().map_or(1, |n| n.get()));
     let allowed = Allowed::read(&root())?;
     let mut bins = build(cargo_args)?;
-    if std::env::var_os("SOLIDCRAFT_PROPERTY_TESTS").is_none() && bins.iter().any(|b| b.id == PROPERTY_TESTS) {
+    if std::env::var_os("FORMA_PROPERTY_TESTS").is_none() && bins.iter().any(|b| b.id == PROPERTY_TESTS) {
         bins.retain(|b| b.id != PROPERTY_TESTS);
-        eprintln!("test: {PROPERTY_TESTS} left out: it draws new random inputs every run (CI runs it nightly); SOLIDCRAFT_PROPERTY_TESTS=1 runs it");
+        eprintln!("test: {PROPERTY_TESTS} left out: it draws new random inputs every run (CI runs it nightly); FORMA_PROPERTY_TESTS=1 runs it");
     }
     let start = Instant::now();
     let side_count = side.len();
@@ -112,10 +112,8 @@ pub fn run(cargo_args: &[&str], test_args: &[&str], side: Vec<(String, Command)>
 /// ui-egui test that drives a progressive render. libtest knows no test groups, so without this
 /// they run with every test thread at once, beside the other binaries on the GPU (#9040). Each
 /// entry is the binary's id, the libtest filter, and whether the filter names one test exactly.
-const GPU_PATH: [(&str, &str, bool); 2] = [
-    ("solidcraft-gpu", "path::", false),
-    ("solidcraft-ui-egui", "render_workspace::tests::progressive_image_controls_route_to_the_registered_host", true),
-];
+const GPU_PATH: [(&str, &str, bool); 2] =
+    [("forma-gpu", "path::", false), ("forma-ui-egui", "render_workspace::tests::progressive_image_controls_route_to_the_registered_host", true)];
 
 /// The test arguments a caller may pass and still have the `gpu-path` tests run apart: flags that
 /// take no value and select no tests by name.
@@ -157,7 +155,7 @@ fn job_limit(value: Option<&OsStr>) -> Result<Option<usize>, String> {
         .and_then(|v| v.parse::<usize>().ok())
         .filter(|n| *n > 0)
         .map(Some)
-        .ok_or_else(|| "SOLIDCRAFT_TEST_JOBS must be a positive integer".into())
+        .ok_or_else(|| "FORMA_TEST_JOBS must be a positive integer".into())
 }
 
 /// The per-binary worker count that keeps the whole run inside the machine's parallelism:
@@ -337,8 +335,8 @@ fn binary_id(package: &str, kind: &str, name: &str) -> String {
     }
 }
 
-/// The package name in a cargo package id: `path+file:///…/crates/engine#solidcraft-engine@0.45.0`,
-/// or `path+file:///…/solidcraft-cli#0.45.0` where the folder has the package's name.
+/// The package name in a cargo package id: `path+file:///…/crates/engine#forma-engine@0.45.0`,
+/// or `path+file:///…/forma#0.45.0` where the folder has the package's name.
 fn package_name(package_id: &str) -> String {
     let (url, fragment) = package_id.split_once('#').unwrap_or((package_id, ""));
     match fragment.split_once('@') {
@@ -510,8 +508,8 @@ mod tests {
         assert!(std::env::var_os("PATH").is_some());
         assert_eq!(budget_env("PATH", Some(4)), None);
         assert_eq!(budget_env("PATH", None), None);
-        assert_eq!(budget_env("SOLIDCRAFT_BUDGET_ENV_PROBE", Some(4)).as_deref(), Some("4"));
-        assert_eq!(budget_env("SOLIDCRAFT_BUDGET_ENV_PROBE", None), None);
+        assert_eq!(budget_env("FORMA_BUDGET_ENV_PROBE", Some(4)).as_deref(), Some("4"));
+        assert_eq!(budget_env("FORMA_BUDGET_ENV_PROBE", None), None);
     }
 
     #[test]
@@ -534,19 +532,19 @@ mod tests {
 
     #[test]
     fn gpu_path_tests_run_one_at_a_time_apart_from_the_rest_of_their_binary() {
-        let (rest, alone) = gpu_path_split("solidcraft-gpu", &[], false).unwrap();
+        let (rest, alone) = gpu_path_split("forma-gpu", &[], false).unwrap();
         assert_eq!(rest, ["--skip", "path::"]);
         assert_eq!(alone, ["path::", "--test-threads", "1"]);
-        let (rest, alone) = gpu_path_split("solidcraft-ui-egui", &["--nocapture"], false).unwrap();
+        let (rest, alone) = gpu_path_split("forma-ui-egui", &["--nocapture"], false).unwrap();
         let test = "render_workspace::tests::progressive_image_controls_route_to_the_registered_host";
         assert_eq!(rest, ["--exact", "--skip", test]);
         assert_eq!(alone, ["--exact", test, "--test-threads", "1"]);
-        assert_eq!(gpu_path_split("solidcraft-engine", &[], false), None);
-        assert_eq!(gpu_path_split("solidcraft-gpu::depth", &[], false), None, "only the library holds the path tests");
+        assert_eq!(gpu_path_split("forma-engine", &[], false), None);
+        assert_eq!(gpu_path_split("forma-gpu::depth", &[], false), None, "only the library holds the path tests");
         for caller in [&["path::tracer"][..], &["--exact", "x"], &["--test-threads", "4"], &["--skip", "slow"]] {
-            assert_eq!(gpu_path_split("solidcraft-gpu", caller, false), None, "{caller:?} chose tests or threads");
+            assert_eq!(gpu_path_split("forma-gpu", caller, false), None, "{caller:?} chose tests or threads");
         }
-        assert_eq!(gpu_path_split("solidcraft-gpu", &[], true), None, "RUST_TEST_THREADS chose the threads");
+        assert_eq!(gpu_path_split("forma-gpu", &[], true), None, "RUST_TEST_THREADS chose the threads");
     }
 
     #[test]
@@ -573,11 +571,11 @@ mod tests {
 
     #[test]
     fn binary_ids_match_nextest() {
-        assert_eq!(binary_id("solidcraft-kernel", "lib", "solidcraft_kernel"), "solidcraft-kernel");
-        assert_eq!(binary_id("solidcraft-cli", "test", "naming_corpus"), "solidcraft-cli::naming_corpus");
-        assert_eq!(binary_id("solidcraft", "bin", "solidcraft"), "solidcraft::bin/solidcraft");
-        assert_eq!(package_name("path+file:///w/crates/engine#solidcraft-engine@0.45.0"), "solidcraft-engine");
-        assert_eq!(package_name("path+file:///w/apps/solidcraft-cli#0.45.0"), "solidcraft-cli");
+        assert_eq!(binary_id("forma-kernel", "lib", "forma_kernel"), "forma-kernel");
+        assert_eq!(binary_id("forma-cli", "test", "naming_corpus"), "forma-cli::naming_corpus");
+        assert_eq!(binary_id("forma-studio", "bin", "forma-studio"), "forma-studio::bin/forma-studio");
+        assert_eq!(package_name("path+file:///w/crates/engine#forma-engine@0.45.0"), "forma-engine");
+        assert_eq!(package_name("path+file:///w/apps/forma-cli#0.45.0"), "forma-cli");
     }
 
     /// libtest's pretty output for `results`, (name, passed), with each failure's captured

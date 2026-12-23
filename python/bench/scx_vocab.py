@@ -1,5 +1,5 @@
 """Arm E: scx v15.1's vocabulary (box, cylinder, hole, sketch, hollow, part, ...) on top of the
-package's session, unchanged: scx's own functions, with its bridge replaced by `solidcraft.session()`.
+package's session, unchanged: scx's own functions, with its bridge replaced by `forma.session()`.
 
     from scx_vocab import *      # the vocabulary, plus `d`, the session (d.cmd..., d.measure(), ...)
 
@@ -15,7 +15,7 @@ import math
 import sys
 from pathlib import Path
 
-import solidcraft as sc
+import forma as sc
 
 SCX = Path(__file__).resolve().parents[2] / "docs" / "scx-hybrid" / "scx.py"
 _spec = importlib.util.spec_from_file_location("scx", SCX)

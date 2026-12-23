@@ -1,4 +1,4 @@
-# The documentation site on GitHub Pages: the book (docs/book) at https://docs.solidcraft.io/
+# The documentation site on GitHub Pages: the book (docs/book) at the FORMA docs origin
 # the web app at /app/ (the latest release), /app-rc/ (the newest release candidate) and
 # /app-edge/ (this commit), and the UI kit's component gallery at /kit/ (this commit). Needs
 # Settings → Pages → Source = GitHub Actions; skipped while the repository is private.
@@ -36,7 +36,7 @@ env:
 
 jobs:
   build:
-    if: ${{ !github.event.repository.private }}
+    if: vars.FORMA_DISTRIBUTION == 'enabled' && (!github.event.repository.private)
     outputs:
       web-size: ${{ steps.web-size.outcome }}
     # Blacksmith, as CI: the web app's release build outgrew 60 minutes on GitHub's 4-core runner.
@@ -58,16 +58,16 @@ jobs:
           tar -xzf "$RUNNER_TEMP/trunk.tar.gz" -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Install a software Vulkan driver (lavapipe)
-        # The book's pictures are `solidcraft-cli snapshot`s, drawn on the GPU; the runner has none.
+        # The book's pictures are `forma snapshot`s, drawn on the GPU; the runner has none.
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
       - name: Build the book
         env:
-          SOLIDCRAFT_GPU: software
+          FORMA_GPU: software
         run: cargo xtask book
       - name: Build the web app
-        working-directory: apps/solidcraft-web
+        working-directory: apps/forma-web
         run: trunk build --release --public-url ./
       - name: Check the web app's wasm sizes (xtask/web-size-budget.toml)
         id: web-size
@@ -131,7 +131,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # https://app.solidcraft.io/ is tangency-labs/solidcraft-app's Pages site, which publishes the
+  # The separate app site is hermonai/forma-app's Pages site, which publishes the
   # same web zip as /app/ above. Tell it when the stable release changes, so both addresses move
   # together: its own hourly check runs hours late. It deploys on every push to its main.
   app-site:
@@ -139,13 +139,13 @@ jobs:
     runs-on: blacksmith-2vcpu-ubuntu-2404
     env:
       GH_TOKEN: ${{ github.token }}
-      APP_DEPLOY_KEY: ${{ secrets.SOLIDCRAFT_APP_DEPLOY_KEY }}
+      APP_DEPLOY_KEY: ${{ secrets.FORMA_APP_DEPLOY_KEY }}
     steps:
-      - name: Record the stable release in solidcraft-app
+      - name: Record the stable release in forma-app
         run: |
           set -euo pipefail
           if [ -z "$APP_DEPLOY_KEY" ]; then
-            echo "::warning::SOLIDCRAFT_APP_DEPLOY_KEY is not set, so app.solidcraft.io waits for its own hourly check."
+            echo "::warning::FORMA_APP_DEPLOY_KEY is not set, so the app site waits for its own hourly check."
             exit 0
           fi
           # The same choice as packaging/web-channels.sh: the latest release that is not a pre-release.
@@ -155,10 +155,10 @@ jobs:
           install -d -m 700 "$RUNNER_TEMP/ssh"
           (umask 077 && printf '%s\n' "$APP_DEPLOY_KEY" > "$RUNNER_TEMP/ssh/app")
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/ssh/app -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
-          git clone -q --depth 1 git@github.com:tangency-labs/solidcraft-app.git "$RUNNER_TEMP/app"
+          git clone -q --depth 1 git@github.com:hermonai/forma-app.git "$RUNNER_TEMP/app"
           cd "$RUNNER_TEMP/app"
           if [ "$(cat release.txt 2>/dev/null || true)" = "$stable" ]; then
-            echo "solidcraft-app already has $stable"
+            echo "forma-app already has $stable"
             exit 0
           fi
           printf '%s\n' "$stable" > release.txt
@@ -166,4 +166,4 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898183+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Release $stable"
           git push -q origin HEAD:main
-          echo "solidcraft-app now deploys $stable"
+          echo "forma-app now deploys $stable"

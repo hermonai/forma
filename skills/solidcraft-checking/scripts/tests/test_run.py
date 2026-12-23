@@ -36,7 +36,17 @@ def test_flags_underconstrained_sketch(tmp_path):
     assert 'SKETCH "Loose": dof 3, solved' in result.stdout
 
 
-def test_reports_step_warnings(tmp_path):
+def test_reports_step_and_final_warnings_separately():
+    # Exercise warning output independently of whether a particular Boolean needs a retry.
+    before = {"timeline": [{"name": "Pilot", "warning": "Boolean retry"}], "bodies": []}
+    after = {"timeline": [{"name": "Boss", "warning": "tool displacement"}], "bodies": []}
+    assert run.script_report([depth("7 mm"), run.INSPECT, depth("5 mm")], [{}, before, {}, after]) == [
+        'step 2 WARN "Pilot": Boolean retry', "step 2 no bodies",
+        'WARN "Boss": tool displacement', "no bodies",
+    ]
+
+
+def test_reports_flush_pilot_volume(tmp_path):
     result = report(tmp_path, [
         {"command": "parameters.add", "params": {"name": "h", "expression": "5 mm"}},
         {"command": "solid.box", "params": {"length": 91, "width": 62, "height": 30, "center": [0, 0, 15], "body_name": "Case"}},
@@ -47,7 +57,8 @@ def test_reports_step_warnings(tmp_path):
         {"command": "solid.cylinder", "params": {"diameter": "2.5 mm", "height": "h", "base": [-39, -24.5, 2], "operation": "cut", "targets": ["Case"], "name": "Pilot"}},
     ])
     assert result.returncode == 0, result.stderr
-    assert 'WARN "Pilot": Boolean retry' in result.stdout
+    assert "BODY Case: volume 27816.832 mm3" in result.stdout
+    assert "WARN" not in result.stdout
 
 
 def test_fails_on_a_bad_step(tmp_path):
@@ -83,7 +94,7 @@ def test_execute_raises_on_failure():
 
 @pytest.fixture
 def flush_design(tmp_path):
-    """A shelled case with a joined standoff and a cut pilot hole; Pilot warns tool displacement."""
+    """A shelled case with a joined standoff and a cut pilot hole."""
     design = tmp_path / "standoff.json"
     built = report(tmp_path, [
         {"command": "parameters.add", "params": {"name": "h", "expression": "5 mm"}},
@@ -102,19 +113,19 @@ def depth(value: str) -> dict:
     return {"command": "parameters.change", "params": {"name": "h", "expression": value}}
 
 
-def test_reports_warnings_after_a_parameter_change(tmp_path, flush_design):
+def test_reports_rebuilt_volume_after_a_parameter_change(tmp_path, flush_design):
     flush = report(tmp_path, [depth("7 mm")], "--in", flush_design)
     assert flush.returncode == 0, flush.stderr
-    assert 'WARN "Pilot": Boolean retry' in flush.stdout
+    assert "BODY Case: volume 27863.563 mm3" in flush.stdout
+    assert "WARN" not in flush.stdout
 
 
 def test_reports_every_inspection_in_the_script(tmp_path, flush_design):
     walk = report(tmp_path, [depth("7 mm"), {"command": "document.inspect", "params": {"measure": True}},
                              depth("5 mm")], "--in", flush_design)
-    lines = walk.stdout.splitlines()
-    assert any(line.startswith('step 2 WARN "Pilot": Boolean retry') for line in lines)
-    assert any(line.startswith("step 2 BODY Case: volume") for line in lines)
-    assert any(line.startswith('WARN "Pilot": Boolean retry') for line in lines)
+    assert walk.returncode == 0, walk.stderr
+    measurements = [line.split(" mm3")[0] for line in walk.stdout.splitlines()]
+    assert measurements == ["step 2 BODY Case: volume 27863.563", "BODY Case: volume 27816.832"]
 
 
 def test_reports_bodies_inspected_without_measurements(tmp_path):

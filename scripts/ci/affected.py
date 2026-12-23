@@ -30,7 +30,7 @@ on pushes to main alike).
 --test-targets prints the cargo target flags that build the given packages' tests: `--bins
 --tests` always, and `--lib` only when one of them has a library. Cargo refuses `--lib` when no
 selected package has one ("no library targets found in package"), as for the app package
-`solidcraft`, which is binaries only. No package (the whole workspace) gets all three.
+`forma`, which is binaries only. No package (the whole workspace) gets all three.
 """
 import argparse
 import json
@@ -52,17 +52,17 @@ IGNORED_PREFIXES = ("docs/", "packaging/", ".github/", "scripts/claim/", "script
 IGNORED_FILES = ("vendor/README.md",)
 # Root files that a crate embeds (include_str!), so they are not ignorable documentation.
 EMBEDDED = {
-    "ATTRIBUTION.md": "solidcraft-ui-egui",
-    "LICENSE-MIT": "solidcraft-engine",
-    "LICENSE-APACHE": "solidcraft-engine",
-    "NOTICE": "solidcraft-engine",
-    "THIRD-PARTY-LICENSES.txt": "solidcraft-engine",
+    "ATTRIBUTION.md": "forma-ui-egui",
+    "LICENSE-MIT": "forma-engine",
+    "LICENSE-APACHE": "forma-engine",
+    "NOTICE": "forma-engine",
+    "THIRD-PARTY-LICENSES.txt": "forma-engine",
 }
 # Folders that only some packages read: the UI embeds the catalogs and xtask checks them; the MCP
 # server's tests read the in-app agent skills; xtask checks the dev skills and their link.
 EMBEDDED_PREFIXES = {
-    "assets/locales/": ("solidcraft-ui-egui", "xtask"),
-    "skills/": ("solidcraft-mcp",),
+    "assets/locales/": ("forma-ui-egui", "xtask"),
+    "skills/": ("forma-mcp",),
     ".agents/skills/": ("xtask",),
     ".claude/skills": ("xtask",),
     # The pending attribution notes: xtask checks and folds them (xtask pending, assets).
@@ -74,12 +74,12 @@ TEST_DATA = {
     "tests/hole_matrix/": ("crates/engine/",),
     "tests/projection/": ("crates/engine/",),
     "tests/taper/": ("crates/engine/",),
-    "tests/oracle/": ("apps/solidcraft-cli/", "xtask/"),
-    "tests/action_matrix/": ("apps/solidcraft-cli/", "crates/engine/", "xtask/"),
+    "tests/oracle/": ("apps/forma-cli/", "xtask/"),
+    "tests/action_matrix/": ("apps/forma-cli/", "crates/engine/", "xtask/"),
     "tests/units/": ("crates/engine/",),
     # The kernel cases (and their EXEMPT list): the kernel rig grades them in its own job; these
     # packages' tests read them too.
-    "tests/kernel-cases/": ("apps/solidcraft-cli/", "crates/cadmpeg/", "crates/engine/", "crates/io/",
+    "tests/kernel-cases/": ("apps/forma-cli/", "crates/cadmpeg/", "crates/engine/", "crates/io/",
                             "crates/kernel-solidcore/", "xtask/"),
 }
 # Vendored crates.io patches (vendor/<tree>/) and the dependency names through which workspace
