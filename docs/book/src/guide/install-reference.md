@@ -5,10 +5,9 @@ upgrade notes for each system, the web app's builds and links, self-hosting and 
 
 ## Windows
 
-An update keeps the choice: the installer, and FORMA's own **Install** button, update an
-install for all users for all users and an install just for you just for you. Both can be on one
-computer; each is updated and uninstalled on its own, and while both are there your own
-`.sc` files and `solidcraft://` links open the copy installed just for you.
+The MSI supports a per-user installation and a machine-wide installation. Keep the original
+scope when updating. When both are present, your `.sc` files and `forma://` links should open
+the per-user copy. Test this behaviour on the destination system before deployment.
 
 Silent installs, for scripts and deployment tools:
 
@@ -80,13 +79,11 @@ Snap configuration lives in `packaging/linux/snap`. Store availability has not b
 the browser remembers it until `?webgpu`, and an app installed from Chrome or Edge starts with it
 too. Designs are saved in the browser's private file storage, which needs HTTPS or localhost.
 
-The web app at `/app/` is always the latest release. Two more builds are there to try early:
-the [release candidate](../app-rc/) (the newest `-rc` pre-release; a page saying so appears
-until the first one is out) and the [edge build](../app-edge/) (the current `main`, rebuilt on
-every change). **Both can break, and a design saved in them may not open in the release.** Each
-keeps its designs, settings and recovery copies apart from the release's, so trying one never
-changes what the release sees, and nothing is copied between them: to move a design, save it to
-a file in one and open the file in the other. Search engines are told to skip both.
+A host can publish the stable, release candidate and development builds under `/app/`,
+`/app-rc/` and `/app-edge/`. This source preview does not establish a public deployment.
+Use a separate copy of a design when testing a different build. Export a native file to move
+a design between channels, since each keeps its own settings and recovery copies. Check that
+the intended release can reopen your design before replacing the original.
 
 After the first visit the web app works offline: the browser keeps a copy of it. Online, each
 launch gets the latest published build (the browser downloads it once when it changes); offline,

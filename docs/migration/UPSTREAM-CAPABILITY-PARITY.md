@@ -24,10 +24,10 @@ The command ID is the original and current API for scripts, the control protocol
 | CAD-05 | Forms, midsurface and plastic design | `examples/acceptance` | PRESERVED | Subdivision, two midsurface projects and sensor enclosure reopened without timeline errors. |
 | CAD-06 | Sheet metal, welds, fabrication, CAM, simulation | `crates/engine`, `crates/engine-cam` | NOT VERIFIED | Coverage of individual commands below. No full machine, fabrication or simulation qualification. |
 | IO-01 | Native and legacy documents | `crates/io`, `crates/doc` | PRESERVED | Twelve legacy documents and a cross-version save opened. Two documents retain five existing broken references. |
-| IO-02 | STEP round trip | `crates/exchange`, `crates/io` | PRESERVED | Measured bracket and topology match. Remaining readers, drawings, tolerances and vendor-specific variants unverified. |
+| IO-02 | STEP round trip | `crates/exchange`, `crates/io` | PRESERVED | Measured STEP bracket and topology match. Both readers retained STEP and IGES orientation hints across both producers. Drawings, tolerances and vendor-specific variants need further checks. |
 | VIS-01 | CLI snapshot | `crates/viewport` | PRESERVED | Matching bracket PNG bytes. Photoreal rendering, GPU variants and material libraries need separate coverage. |
 | UI-01 | Native window | `apps/forma-studio` | RENAMED | Sample, native Metal viewport, inspection, revision read and screenshot exercised. Other hosts and long sessions unverified. |
-| UI-02 | Browser | `apps/forma-web` | RENAMED | See browser checks in the report. Offline channels, persistence migrations and every GPU backend remain unverified. |
+| UI-02 | Browser | `apps/forma-web` | RENAMED | WebGPU sample and browser API tested. Offline update checks passed on a copy without debug symbols. Public channels, persistence migrations and other backends need testing. |
 | UI-03 | Localization, keyboard, pen, accessibility, custom themes | `assets/locales`, `crates/ui-egui`, `crates/theme` | NOT VERIFIED | Resource and catalogue checks only. Human review remains open. |
 | EXT-01 | CLI | `apps/forma-cli` | RENAMED | Shared dispatcher, commands, run, eval, oracle, snapshot and MCP. OS package launchers require target-host testing. |
 | EXT-02 | MCP tools, prompts and resources | `crates/mcp` | PRESERVED | 11 default, 19 Conjure and 42 expanded tool contracts matched. Five prompts, three original resources and five templates retained. Discovery and read paths tested. |
@@ -43,11 +43,6 @@ Each row maps a package manifest. Check the command and product tables for behav
 
 | Original package | Baseline manifest | Current package | Current manifest | Status |
 | --- | --- | --- | --- | --- |
-
-## Command coverage
-
-73 command IDs have direct workflow evidence under this conservative rule. The remaining 1147 entries have schema comparison only in this table, including 42 placeholders. The separate geometry replay exercises further operations indirectly. Additional evidence comes from scripts in the book and regression suite that both builds saved and reopened without a feature error. Failure cases receive no coverage credit.
-
 | `craft-plugin` | `crates/craft-plugin/Cargo.toml` | `craft-plugin` | same path | NOT VERIFIED |
 | `craft-plugin-wasm` | `crates/craft-plugin-wasm/Cargo.toml` | `craft-plugin-wasm` | same path | NOT VERIFIED |
 | `craft-script` | `crates/script/Cargo.toml` | `craft-script` | same path | NOT VERIFIED |
@@ -134,6 +129,10 @@ Server identity changed from `solidcraft` to `forma`. Tools are called by their 
 
 **Prompts**  `model-part`, `edit-design`, `check-parameters`, `diagnose-feature`, `assembly-clearance`.
 
+
+## Command coverage
+
+75 command IDs have direct workflow evidence, including the two open and insert commands tested with STEP and IGES. The remaining 1,145 entries have schema comparison only in this table, including 42 placeholders. The separate geometry replay exercises further operations indirectly. Additional evidence comes from scripts in the book and regression suite that both builds saved and reopened without a feature error. Failure cases receive no coverage credit.
 
 ## Sketch
 
@@ -726,7 +725,7 @@ Server identity changed from `solidcraft` to `forma`. Tools are called by their 
 | `file.import_cache_clear` | Clear Reused Imports | `crates/engine/src/cmd/file.rs` | No literal found | same path | NOT VERIFIED | Schema matched, behaviour untested |
 | `file.insert_gerber` | Insert PCB | `crates/engine/src/cmd/board_import.rs` | `crates/engine/tests/unit/schema/board_import_tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
 | `file.insert_mesh` | Insert Mesh | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/unit/cmd/hole_stacks_tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
-| `file.insert_step` | Insert STEP | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/unit/cmd/dogbone_tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
+| `file.insert_step` | Insert STEP | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/unit/cmd/dogbone_tests.rs` | same path | PRESERVED | Both readers recognized original STEP and IGES exports as Z-up in both builds. FORMA also recognized its own exports. [Details](BACKWARD-COMPATIBILITY.md#step-and-iges-orientation) |
 | `file.move` | Move Design File | `crates/engine/src/cmd/file_library.rs` | `crates/engine/tests/unit/schema/file_library_tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
 | `file.new` | New Design | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/unit/cmd/stable_profiles_sides_tests.rs` | same path | PRESERVED | Passed in chebyshev-motion-trace.json |
 | `file.open_in_easyprint` | Open with EasyPrint | `crates/engine/src/cmd/file.rs` | `crates/engine/src/tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
@@ -1306,7 +1305,7 @@ Server identity changed from `solidcraft` to `forma`. Tools are called by their 
 | Command ID | Original label | Upstream implementation | Original test or example | FORMA implementation | Status | Result or limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | `doc.info` | Design File Info | `crates/engine/src/cmd/inspect.rs` | `crates/engine/src/plugin/tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
-| `doc.open` | Open | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/draft_regressions.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
+| `doc.open` | Open | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/draft_regressions.rs` | same path | PRESERVED | Both readers recognized original STEP and IGES exports as Z-up in both builds. FORMA also recognized its own exports. [Details](BACKWARD-COMPATIBILITY.md#step-and-iges-orientation) |
 | `doc.recover` | Recover Design | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/unit/schema/file_tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
 | `doc.recovery_discard` | Discard Recovered Design | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/unit/schema/file_tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |
 | `doc.recovery_list` | Recoverable Designs | `crates/engine/src/cmd/file.rs` | `crates/engine/tests/unit/schema/file_tests.rs` | same path | NOT VERIFIED | Schema matched, behaviour untested |

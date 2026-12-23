@@ -8,7 +8,7 @@ A Hephaestus Product · Powered by Hermon AI
 
 Design a parametric part in FORMA Studio, change a dimension from a script, then ask an agent to inspect the same design. The desktop, browser, CLI and Model Context Protocol (MCP) server use a shared command registry. The feature history stays editable.
 
-[Start building](docs/building.md) · [Command catalog](docs/features.md) · [Agent integration](docs/mcp.md) · [Migration report](docs/migration/UPSTREAM-CAPABILITY-PARITY.md)
+[Start building](docs/building.md) · [Command catalog](docs/features.md) · [Agent integration](docs/mcp.md) · [Migration report](docs/migration/UPSTREAM-CAPABILITY-PARITY.md) · [Git change summary](docs/migration/CHANGE-SUMMARY.md)
 
 ## Make a bracket
 

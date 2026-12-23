@@ -16,7 +16,7 @@ uses those, never its own string.
 | Drag-drop, recent files, `doc.open`, MCP `open`, CLI `eval`/`run`, Insert/Link/Relink design | go through the same format detection in `forma_io` (`is_design_container_path` for links) |
 | Browser file picker | `apps/forma-web/src/disk.rs` (`open_options`, `opens_design`) |
 | Windows | `assets/platforms/windows/forma.wxs`: `.sc` is the design ProgId's extension; `.solidcraft` points at the same ProgId and is in `SupportedTypes` |
-| macOS | `assets/platforms/macos/Info.plist.in`: `sc` and `forma` in the design document type and its `ai.hermon.forma.design` UTI |
+| macOS | `assets/platforms/macos/Info.plist.in`: `sc` and `solidcraft` in the design document type and its `ai.hermon.forma.design` UTI |
 | Linux / FreeBSD / Flatpak / Snap | `assets/platforms/linux/ai.hermon.forma.mime.xml`: `*.sc` and `*.solidcraft` globs under `application/x-solidcraft`; the `.desktop` file names that type |
 
 Opening a `.solidcraft` file and pressing **Save** writes that same file: nothing is renamed behind
