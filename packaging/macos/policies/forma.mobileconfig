@@ -14,7 +14,7 @@
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.example.solidcraft-policy</string>
+  <string>com.example.forma-policy</string>
   <key>PayloadUUID</key>
   <string>6F1A6C55-2B5E-4C1F-9C3B-0B2C2D5E8A01</string>
   <key>PayloadDisplayName</key>
@@ -29,7 +29,7 @@
       <key>PayloadVersion</key>
       <integer>1</integer>
       <key>PayloadIdentifier</key>
-      <string>com.example.solidcraft-policy.settings</string>
+      <string>com.example.forma-policy.settings</string>
       <key>PayloadUUID</key>
       <string>6F1A6C55-2B5E-4C1F-9C3B-0B2C2D5E8A02</string>
       <key>PayloadDisplayName</key>
@@ -48,7 +48,7 @@
       <key>OrganizationName</key>
       <string>Example Corp</string>
       <key>SettingsProfile</key>
-      <string>/Library/Application Support/Example Corp/solidcraft-profile.json</string>
+      <string>/Library/Application Support/Example Corp/forma-profile.json</string>
       <key>UpdateMaxVersion</key>
       <string>0.56.0</string>
       <key>UpdateFeedUrl</key>

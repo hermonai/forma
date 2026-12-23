@@ -213,7 +213,7 @@ The change applies the next time FORMA starts.</string>
       <string id="ThemeFile">Theme file</string>
       <string id="ThemeFile_Explain">A FORMA theme file (.json) that sets the colours for everyone, for example your organization's colours (Preferences, Interface, Theme, Follow a theme file).
 
-Enabled: enter the full path of the file, for example C:\ProgramData\ACME\solidcraft-theme.json or a file on a network share. FORMA follows it: its colours replace the chosen theme, and a change to the file shows within a second, without a restart. People cannot stop following it or follow another file, not even with the --theme-file option. Keep the file where people cannot change it.
+Enabled: enter the full path of the file, for example C:\ProgramData\ACME\forma-theme.json or a file on a network share. FORMA follows it: its colours replace the chosen theme, and a change to the file shows within a second, without a restart. People cannot stop following it or follow another file, not even with the --theme-file option. Keep the file where people cannot change it.
 
 If the file is missing or is not a theme file, the last theme that loaded stays on, and Preferences says why the file was not applied.
 
@@ -238,7 +238,7 @@ The change applies the next time FORMA starts.</string>
       <string id="SettingsProfile">Settings profile</string>
       <string id="SettingsProfile_Explain">A settings profile file (.json) that gives each new person your preferred settings, such as the toolbar buttons and the Donate and Discord buttons. Export it in FORMA with the settings.profile.export command.
 
-Enabled: enter the full path of the file, for example C:\ProgramData\ACME\solidcraft-profile.json or a file on a network share. FORMA applies it once, the first time a person starts it with no saved settings. It locks nothing: people can change every setting afterwards, and a change to the file is not applied again. A setting that another policy sets keeps that policy's value.
+Enabled: enter the full path of the file, for example C:\ProgramData\ACME\forma-profile.json or a file on a network share. FORMA applies it once, the first time a person starts it with no saved settings. It locks nothing: people can change every setting afterwards, and a change to the file is not applied again. A setting that another policy sets keeps that policy's value.
 
 If the file is missing, cannot be read or is not a settings profile, FORMA applies nothing.
 
@@ -252,11 +252,11 @@ Disabled: FORMA offers no EasyPrint and sends no model to Printables, whether a 
 
 The change applies the next time FORMA starts.</string>
       <string id="AllowProblemReports">Allow problem reports</string>
-      <string id="AllowProblemReports_Explain">Report a problem sends a report to FORMA's ticket server (tickets.solidcraft.io), or opens a draft issue on GitHub, with the details the person chooses: a description, a screenshot, system information and, when they tick them, the design and a crash report.
+      <string id="AllowProblemReports_Explain">Report a problem sends a report to the upstream ticket server (tickets.solidcraft.io), or opens a draft issue on GitHub, with the details the person chooses: a description, a screenshot, system information and, when they tick them, the design and a crash report.
 
 Enabled or Not configured: people can send reports.
 
-Disabled: no report opens or is sent, whether from the application bar, a failed operation, a crash or an AI agent. FORMA says that the organization turned reports off, and Help, About SolidCraft, Copy diagnostic information still copies the details for your IT team.
+Disabled: no report opens or is sent, whether from the application bar, a failed operation, a crash or an AI agent. FORMA says that the organization turned reports off, and Help, About FORMA, Copy diagnostic information still copies the details for your IT team.
 
 The change applies the next time FORMA starts.</string>
       <string id="DxfDashedHiddenLines">Export hidden edges as dashed lines</string>

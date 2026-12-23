@@ -276,7 +276,7 @@ cp "$WORK/bin/forma-studio" "$APP/Contents/MacOS/FORMA-Studio"
 # forma next to the app, as every other package has it: the agent chat starts it as the
 # agent's MCP server (`forma mcp --connect`) and looks for it beside the running program.
 # It is the launcher (apps/forma-cli/src/bundle_stub.rs), not a second engine: the launcher
-# starts this app's own executable as the CLI (`FORMA --cli …`), so the app holds one copy of
+# starts this app's own executable as the CLI (`FORMA-Studio --cli …`), so the app holds one copy of
 # the engine (about 0.86 GB) instead of two (about 1.36 GB).
 cp "$WORK/bin/forma-cli-bundle" "$APP/Contents/MacOS/forma"
 # Apple-compiled layered icon and older-macOS fallback (regeneration: assets/README.md).
@@ -366,9 +366,10 @@ test -s "$MNT/.DS_Store" && test -s "$MNT/.VolumeIcon.icns"
 test -s "$MNT/.background.tiff"
 plutil -lint "$MNT/FORMA.app/Contents/Info.plist"
 # Check the names Finder/LaunchServices actually use, and the bundle identity.
-for key in CFBundleName CFBundleDisplayName CFBundleExecutable CFBundleIconFile CFBundleIconName; do
+for key in CFBundleName CFBundleDisplayName CFBundleIconFile CFBundleIconName; do
   test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$MNT/FORMA.app/Contents/Info.plist")" = FORMA
 done
+test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$MNT/FORMA.app/Contents/Info.plist")" = FORMA-Studio
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$MNT/FORMA.app/Contents/Info.plist")" = "$MACOS_BUNDLE_ID"
 test -s "$MNT/FORMA.app/Contents/Resources/FORMA.icns"
 cmp "$ROOT/assets/icons/app/macos/exports/icon.icns" "$MNT/FORMA.app/Contents/Resources/FORMA.icns"
@@ -377,8 +378,8 @@ cmp "$ROOT/assets/platforms/macos/README.txt" "$MNT/README.txt"
 for app_bin in \
   "$MNT/FORMA.app/Contents/MacOS/FORMA-Studio" \
   "$MNT/FORMA.app/Contents/MacOS/forma" \
-  "$MNT/FORMA.app/Contents/PlugIns/SolidCraftThumbnail.appex/Contents/MacOS/forma-thumbnail-extension" \
-  "$MNT/FORMA.app/Contents/PlugIns/SolidCraftPreview.appex/Contents/MacOS/forma-preview-extension"; do
+  "$MNT/FORMA.app/Contents/PlugIns/FORMAThumbnail.appex/Contents/MacOS/forma-thumbnail-extension" \
+  "$MNT/FORMA.app/Contents/PlugIns/FORMAPreview.appex/Contents/MacOS/forma-preview-extension"; do
   assert_macho_archs "$app_bin" "$ARCH"
 done
 test -s "$MNT/FORMA.app/Contents/Resources/Licenses/THIRD-PARTY-LICENSES.txt"

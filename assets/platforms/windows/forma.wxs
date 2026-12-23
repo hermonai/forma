@@ -11,7 +11,7 @@
   the installed scope and folder and skips both pages), Ready, progress, and a Finish page with a
   ticked "Launch FORMA" box. Installs a Start Menu shortcut, forma-cli (and adds its folder to the system PATH), the licence files (including
   THIRD-PARTY-LICENSES.txt), makes FORMA the owner of `.sc` (and of the older `.solidcraft`), of the linked design files
-  (`.scprt`, `.scasm`, `.scdwg`, `.scdwgt`, each with its own icon) and of `solidcraft://` links, and offers it under
+  (`.scprt`, `.scasm`, `.scdwg`, `.scdwgt`, each with its own icon) and of `forma://` links, and offers it under
   "Open with" for STEP, IGES, 3MF and STL. `msiexec /qn` installs silently.
 
   Install scope (docs/book/src/guide/getting-started.md, "Installing on Windows"). The package is
@@ -260,7 +260,7 @@
            One component per scope, each with a GUID of its own: a component installed in both
            contexts at once (both kinds of install on one PC) keeps its per-user registry values
            when the per-user install is removed, which would leave this user's .sc files and
-           solidcraft:// links pointing at a deleted program. -->
+           forma:// links pointing at a deleted program. -->
       <Component Id="FormaRegistryMachine" Guid="5041CF70-C277-5CC5-A15A-E25C236F989A" Condition="NOT $(var.PerUser)">
         <?include forma-registry.wxi ?>
       </Component>

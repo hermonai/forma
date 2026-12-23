@@ -29,7 +29,7 @@ set -u
 
 APPDIR="$(dirname "$(readlink -f "$0")")"
 DESK_ID=ai.hermon.forma
-# The hidden entry that handles solidcraft:// links (Workshop links, docs/workshop-links.md).
+# The hidden entry that handles forma:// links (Workshop links, docs/workshop-links.md).
 HANDLER_ID=ai.hermon.forma.workshop-links
 CLI_MARKER="# forma wrapper written by the FORMA AppImage"
 # Marks a .desktop entry this script wrote. An entry without it is the user's
@@ -48,7 +48,7 @@ install_cli() {
     [ -f "$wrapper" ] && [ ! -L "$wrapper" ] && grep -qF "$CLI_MARKER" "$wrapper" 2>/dev/null || return 0
   fi
   mkdir -p "$bin" 2>/dev/null || return 0
-  tmp="$bin/.solidcraft-cli.tmp.$$"
+  tmp="$bin/.forma-cli.tmp.$$"
   # The AppImage can be moved or deleted after this is written: then the wrapper says so in one
   # line instead of the shell's "exec: ...: not found". Running the AppImage from its new place
   # rewrites the wrapper with that path (integrate, on every launch). The $ in the single-quoted
@@ -176,7 +176,7 @@ integrate() {
   # left alone for good, so it can never trigger such a rewrite.
   mkdir -p "$apps" 2>/dev/null || return 0
   write_entry "$DESK_ID" "$src_desktop" '%F' || return 0
-  # solidcraft:// links: a hidden entry of its own, so the visible one above opens files exactly
+  # forma:// links: a hidden entry of its own, so the visible one above opens files exactly
   # as it always has. The link is the one argument the app reads after --open-url.
   if [ -f "$src_handler" ]; then
     write_entry "$HANDLER_ID" "$src_handler" '--open-url %u' || return 0

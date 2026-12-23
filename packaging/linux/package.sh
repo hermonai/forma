@@ -77,7 +77,7 @@ rm -rf "$WORK"
 (cd "$ROOT" && cargo xtask symbols "$BIN/forma-studio" --out "$WORK/index/FORMA.sym.gz")
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-# One engine binary per package: forma is the launcher that starts forma as the CLI
+# One engine binary per package: forma is the launcher that starts forma-studio as the CLI
 # (apps/forma-cli/src/bundle_stub.rs). The real CLI ships on its own for headless use, in
 # forma-cli-<version>-linux-<arch>.tar.gz below.
 install -Dm755 "$BIN/forma-studio" "$STAGE/usr/bin/forma-studio"
@@ -93,7 +93,7 @@ strip_binaries() {
 strip_binaries "$STAGE/usr/bin/forma-studio" "$STAGE/usr/bin/forma"
 install -Dm644 "$WORK/index/FORMA.sym.gz" "$STAGE/usr/lib/forma/FORMA.sym.gz"
 install -Dm644 "$ROOT/assets/platforms/linux/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
-# solidcraft:// links: a hidden entry of their own, so the visible one opens files as it always has.
+# forma:// links: a hidden entry of their own, so the visible one opens files as it always has.
 install -Dm644 "$ROOT/assets/platforms/linux/$APP_ID.workshop-links.desktop" "$STAGE/usr/share/applications/$APP_ID.workshop-links.desktop"
 install -Dm644 "$ROOT/assets/platforms/linux/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 mkdir -p "$STAGE/usr/share/metainfo"

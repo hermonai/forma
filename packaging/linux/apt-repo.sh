@@ -105,7 +105,7 @@ apt-ftparchive \
   -o "APT::FTPArchive::Release::Codename=$SUITE" \
   -o "APT::FTPArchive::Release::Architectures=$ARCHES" \
   -o APT::FTPArchive::Release::Components=main \
-  -o "APT::FTPArchive::Release::Description=SolidCraft, open-source parametric 3D CAD ($SUITE)" \
+  -o "APT::FTPArchive::Release::Description=FORMA, open-source parametric 3D CAD ($SUITE)" \
   -o APT::FTPArchive::Release::Acquire-By-Hash=yes \
   release "$DIST" >"$WORK/Release"
 mv "$WORK/Release" "$DIST/Release"

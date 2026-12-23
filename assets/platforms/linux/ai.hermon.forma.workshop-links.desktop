@@ -1,4 +1,4 @@
-# solidcraft:// links only (a Workshop page's Open in FORMA button, docs/workshop-links.md).
+# forma:// Workshop links only (docs/workshop-links.md).
 # Hidden from menus; the visible entry, ai.hermon.forma.desktop, opens files as before.
 # The link is the one argument the app reads after --open-url; it looks the item up in the signed
 # Workshop index and asks before it opens or installs anything.

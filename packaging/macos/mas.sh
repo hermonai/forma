@@ -53,7 +53,7 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 build() {
   local args=()
   for t in "$@"; do args+=(--target "$t"); done
-  (cd "$ROOT" && cargo build --release --locked -p forma-studio -p forma-cli -p forma-quicklook --features forma/mas "${args[@]}")
+  (cd "$ROOT" && cargo build --release --locked -p forma-studio -p forma-cli -p forma-quicklook --features forma-studio/mas "${args[@]}")
 }
 if [ -n "$BUILD_ONLY" ]; then
   if [ "$SKIP_BUILD" = 1 ] || [ "$ADHOC" = 1 ] || [ "$UPLOAD" = 1 ]; then
@@ -95,7 +95,7 @@ if [ "$SKIP_BUILD" = 0 ]; then build "${TARGETS[@]}"; fi
 rm -rf "$WORK"
 mkdir -p "$WORK/bin" "$DIST"
 EXTENSIONS=(thumbnail preview)
-for bin in forma forma-cli-bundle forma-thumbnail-extension forma-preview-extension; do
+for bin in forma-studio forma-cli-bundle forma-thumbnail-extension forma-preview-extension; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   # lipo skips a missing input without an error, which would ship a one-architecture app.
@@ -107,7 +107,7 @@ strip "$WORK/bin/forma-studio"
 # ---- FORMA.app, laid out as package.sh lays out the DMG's ---------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Licenses"
-cp "$WORK/bin/forma-studio" "$APP/Contents/MacOS/FORMA"
+cp "$WORK/bin/forma-studio" "$APP/Contents/MacOS/FORMA-Studio"
 cp "$WORK/bin/forma-cli-bundle" "$APP/Contents/MacOS/forma"
 cp "$ROOT/assets/icons/app/macos/exports/Assets.car" "$APP/Contents/Resources/Assets.car"
 cp "$ROOT/assets/icons/app/macos/exports/icon.icns" "$APP/Contents/Resources/FORMA.icns"
@@ -184,7 +184,7 @@ for code in "$APP" "$APP/Contents/MacOS/forma" "$APP"/Contents/PlugIns/*.appex; 
 done
 # A store-signed app (distribution certificate + App Store profile) can't launch outside the store:
 # macOS kills it on start (exit 137). Only the ad-hoc build is run as a smoke test.
-if [ "$ADHOC" = 1 ]; then "$APP/Contents/MacOS/FORMA" --version; fi
+if [ "$ADHOC" = 1 ]; then "$APP/Contents/MacOS/FORMA-Studio" --version; fi
 
 if [ "$ADHOC" = 1 ]; then
   rm -f "$ADHOC_ZIP"

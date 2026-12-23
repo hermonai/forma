@@ -12,13 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class AppRunCli(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.appdir = self.tmp / "app" / "AppDir"
         (self.appdir / "usr/bin").mkdir(parents=True)
         (self.appdir / "usr/share/applications").mkdir(parents=True)
         shutil.copy(ROOT / "packaging/linux/AppRun", self.appdir / "AppRun")
-        (self.appdir / "usr/share/applications/ai.hermon.forma.desktop").write_text("[Desktop Entry]\nExec=forma\n")
+        (self.appdir / "usr/share/applications/ai.hermon.forma.desktop").write_text("[Desktop Entry]\nExec=forma-studio\n")
         for name in ("forma-studio", "forma"):
             p = self.appdir / "usr/bin" / name
             p.write_text(f"#!/bin/sh\necho {name} \"$@\"\n")
@@ -102,7 +102,7 @@ class AppRunCli(unittest.TestCase):
         src.mkdir(parents=True)
         (src / "ai.hermon.forma.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         (self.appdir / "usr/share/applications/ai.hermon.forma.desktop").write_text(
-            "[Desktop Entry]\nExec=forma\nIcon=ai.hermon.forma\n"
+            "[Desktop Entry]\nExec=forma-studio\nIcon=ai.hermon.forma\n"
         )
         self.run_apprun()
         desk = (self.home / ".local/share/applications/ai.hermon.forma.desktop").read_text()
@@ -119,7 +119,7 @@ class AppRunCli(unittest.TestCase):
 
     def test_workshop_links_get_a_hidden_entry_of_their_own(self):
         # The shipped entries: the visible one opens files as it always has (%f, no scheme), and
-        # solidcraft:// links have a hidden entry that passes the link after --open-url.
+        # forma:// links have a hidden entry that passes the link after --open-url.
         linux = ROOT / "assets/platforms/linux"
         shipped = (linux / "ai.hermon.forma.desktop").read_text()
         handler = (linux / "ai.hermon.forma.workshop-links.desktop").read_text()

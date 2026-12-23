@@ -124,7 +124,7 @@ $WordCount = Invoke-Com $si 'Property' 'GetProperty' @(15)
 Write-Output "==> Summary: Word Count = $WordCount (bit 8 clear: Windows asks for elevation as it always did)"
 Check (($WordCount -band 8) -eq 0) 'Word Count keeps elevation for the default per-machine install'
 foreach ($q in @(
-    "SELECT ``Property``, ``Value`` FROM ``Property`` WHERE ``Property``='ALLUSERS' OR ``Property``='MSIINSTALLPERUSER' OR ``Property``='SolidcraftScope' OR ``Property``='REINSTALLMODE'",
+    "SELECT ``Property``, ``Value`` FROM ``Property`` WHERE ``Property``='ALLUSERS' OR ``Property``='MSIINSTALLPERUSER' OR ``Property``='FormaScope' OR ``Property``='REINSTALLMODE'",
     'SELECT `Component`, `Directory_`, `Condition`, `KeyPath` FROM `Component`',
     'SELECT `Root`, `Key`, `Name`, `Value`, `Component_` FROM `Registry`',
     'SELECT `Environment`, `Name`, `Value`, `Component_` FROM `Environment`',
@@ -184,9 +184,9 @@ function Assert-Machine([string] $Version) {
   Check (Test-Path "$MachineDir\forma-studio.exe") "all users: $MachineDir\forma-studio.exe"
   Check (Test-Path "$MachineDir\forma.exe") 'all users: forma.exe'
   Check (Test-Path $MachineMenu) 'all users: Start menu shortcut in ProgramData'
-  Check ((Get-Command-Value 'HKLM:\Software\Classes\forma\shell\open\command') -like '*--open-url*') 'all users: solidcraft:// under HKLM\Software\Classes'
-  Check ((Get-Command-Value 'HKLM:\Software\Classes\.sc') -eq 'Solidcraft.Design') 'all users: .sc under HKLM\Software\Classes'
-  foreach ($type in @(@('.scprt', 'Solidcraft.Part', 'part'), @('.scasm', 'Solidcraft.Assembly', 'assembly'), @('.scdwg', 'Solidcraft.Drawing', 'drawing'), @('.scdwgt', 'Solidcraft.DrawingTemplate', 'drawing-template'))) {
+  Check ((Get-Command-Value 'HKLM:\Software\Classes\forma\shell\open\command') -like '*--open-url*') 'all users: forma:// under HKLM\Software\Classes'
+  Check ((Get-Command-Value 'HKLM:\Software\Classes\.sc') -eq 'Forma.Design') 'all users: .sc under HKLM\Software\Classes'
+  foreach ($type in @(@('.scprt', 'Forma.Part', 'part'), @('.scasm', 'Forma.Assembly', 'assembly'), @('.scdwg', 'Forma.Drawing', 'drawing'), @('.scdwgt', 'Forma.DrawingTemplate', 'drawing-template'))) {
     Check ((Get-Command-Value "HKLM:\Software\Classes\$($type[0])") -eq $type[1]) "all users: $($type[0]) under HKLM\Software\Classes"
     Check ((Get-Command-Value "HKLM:\Software\Classes\$($type[1])\DefaultIcon") -like "*\icons\$($type[2]).ico*") "all users: $($type[1]) shows its own icon"
   }
@@ -197,7 +197,7 @@ function Assert-Machine([string] $Version) {
 }
 function Assert-NoMachine {
   Check (-not (Test-Path "$MachineDir\forma-studio.exe")) 'no all-users files'
-  Check (-not (Test-Path 'HKLM:\Software\Classes\forma')) 'no solidcraft:// under HKLM'
+  Check (-not (Test-Path 'HKLM:\Software\Classes\forma')) 'no forma:// under HKLM'
   Check (-not (Test-Path 'HKLM:\Software\FORMA')) 'no HKLM\Software\FORMA'
   Check ((Get-PathEntries 'Machine' $MachineDir) -eq 0) 'not on the system PATH'
   Check ((Get-Installed 4).Count -eq 0) 'no all-users product'
@@ -206,9 +206,9 @@ function Assert-User([string] $Version) {
   Check (Test-Path "$UserDir\forma-studio.exe") "just for me: $UserDir\forma-studio.exe"
   Check (Test-Path "$UserDir\forma.exe") 'just for me: forma.exe'
   Check (Test-Path $UserMenu) "just for me: Start menu shortcut in the user's profile"
-  Check ((Get-Command-Value 'HKCU:\Software\Classes\forma\shell\open\command') -like '*--open-url*') 'just for me: solidcraft:// under HKCU\Software\Classes'
-  Check ((Get-Command-Value 'HKCU:\Software\Classes\.sc') -eq 'Solidcraft.Design') 'just for me: .sc under HKCU\Software\Classes'
-  foreach ($type in @(@('.scprt', 'Solidcraft.Part', 'part'), @('.scasm', 'Solidcraft.Assembly', 'assembly'), @('.scdwg', 'Solidcraft.Drawing', 'drawing'), @('.scdwgt', 'Solidcraft.DrawingTemplate', 'drawing-template'))) {
+  Check ((Get-Command-Value 'HKCU:\Software\Classes\forma\shell\open\command') -like '*--open-url*') 'just for me: forma:// under HKCU\Software\Classes'
+  Check ((Get-Command-Value 'HKCU:\Software\Classes\.sc') -eq 'Forma.Design') 'just for me: .sc under HKCU\Software\Classes'
+  foreach ($type in @(@('.scprt', 'Forma.Part', 'part'), @('.scasm', 'Forma.Assembly', 'assembly'), @('.scdwg', 'Forma.Drawing', 'drawing'), @('.scdwgt', 'Forma.DrawingTemplate', 'drawing-template'))) {
     Check ((Get-Command-Value "HKCU:\Software\Classes\$($type[0])") -eq $type[1]) "just for me: $($type[0]) under HKCU\Software\Classes"
     Check ((Get-Command-Value "HKCU:\Software\Classes\$($type[1])\DefaultIcon") -like "*\icons\$($type[2]).ico*") "just for me: $($type[1]) shows its own icon"
   }
@@ -220,9 +220,9 @@ function Assert-User([string] $Version) {
 }
 function Assert-NoUser {
   Check (-not (Test-Path "$UserDir\forma-studio.exe")) 'no per-user files'
-  Check (-not (Test-Path 'HKCU:\Software\Classes\forma')) 'no solidcraft:// under HKCU'
+  Check (-not (Test-Path 'HKCU:\Software\Classes\forma')) 'no forma:// under HKCU'
   Check (-not (Test-Path 'HKCU:\Software\Classes\.sc')) 'no .sc under HKCU'
-  Check (-not (Test-Path 'HKCU:\Software\Classes\Solidcraft.Design')) 'no Solidcraft.Design under HKCU'
+  Check (-not (Test-Path 'HKCU:\Software\Classes\Forma.Design')) 'no Forma.Design under HKCU'
   Check (-not (Test-Path 'HKCU:\Software\Classes\.scprt')) 'no .scprt under HKCU'
   Check (-not (Test-Path $UserMenu)) "no Start menu shortcut in the user's profile"
   Check (-not (Test-Path 'HKCU:\Software\FORMA')) 'no HKCU\Software\FORMA'
@@ -322,7 +322,7 @@ if (Test-Path $resultFile) {
   Get-Content $resultFile | Write-Output
   Check (-not $r.admin) "standard user $($r.user) is not an administrator"
   Check ($r.perUserExit -eq 0) "standard user: just-for-me install succeeds without an administrator (exit $($r.perUserExit))"
-  Check ($r.perUserExe -and $r.perUserHandler -and -not $r.machineHandler) 'standard user: files and solidcraft:// in the profile and HKCU only'
+  Check ($r.perUserExe -and $r.perUserHandler -and -not $r.machineHandler) 'standard user: files and forma:// in the profile and HKCU only'
   Check ($r.perUserUninstallExit -eq 0) 'standard user: uninstall'
   Check ($r.perMachineExit -ne 0) "standard user: the default all-users install still needs an administrator (exit $($r.perMachineExit))"
 } else {

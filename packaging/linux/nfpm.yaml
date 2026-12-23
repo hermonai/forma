@@ -11,13 +11,13 @@ release: 1
 section: graphics
 priority: optional
 maintainer: ${FORMA_MAINTAINER}
-vendor: SolidCraft contributors
+vendor: FORMA contributors
 homepage: https://github.com/hermonai/forma/
 license: MIT OR Apache-2.0
 description: |-
   Open-source, independent parametric 3D CAD
   Sketches with a constraint solver, a parametric feature timeline, components and
-  joints, sheet metal; STEP, IGES, 3MF, STL and OBJ. Includes forma-cli, a
+  joints, sheet metal; STEP, IGES, 3MF, STL and OBJ. Includes forma, a
   headless command runner and MCP server for AI agents.
 
 # The binaries link only glibc and libgcc_s directly. Windowing (X11/Wayland, xkbcommon) and the
@@ -69,8 +69,8 @@ contents:
   - src: ${STAGE}/usr/bin/forma-studio
     dst: /usr/bin/forma-studio
     file_info: { mode: 0755 }
-  - src: ${STAGE}/usr/bin/forma-cli
-    dst: /usr/bin/forma-cli
+  - src: ${STAGE}/usr/bin/forma
+    dst: /usr/bin/forma
     file_info: { mode: 0755 }
   - src: ${STAGE}/usr/lib/forma/FORMA.sym.gz
     dst: /usr/lib/forma/FORMA.sym.gz

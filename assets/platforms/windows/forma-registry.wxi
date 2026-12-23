@@ -18,7 +18,7 @@
   <RegistryValue Root="HKMU" Key="Software\Classes\.3mf\OpenWithProgids" Name="Forma.Model" Value="" Type="string" />
   <RegistryValue Root="HKMU" Key="Software\Classes\.stl\OpenWithProgids" Name="Forma.Model" Value="" Type="string" />
 
-  <!-- solidcraft:// links (a Workshop page's Open in FORMA button, docs/workshop-links.md):
+  <!-- forma:// links (a Workshop page's Open in FORMA button, docs/workshop-links.md):
        the browser starts the app with the link as its open-url argument. The app looks the item up
        in the signed Workshop index and asks before it opens or installs anything. -->
   <RegistryValue Root="HKMU" Key="Software\Classes\forma" Value="URL:FORMA" Type="string" />

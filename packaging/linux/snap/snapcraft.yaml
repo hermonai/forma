@@ -60,8 +60,8 @@ apps:
       # on 127.0.0.1 for agents and tests.
       - network
       - network-bind
-  # solidcraft:// links (a Workshop page's Open in FORMA button): the same app, started by
-  # the hidden handler entry (`Exec=forma --open-url %u`, which snapd points at this app),
+  # forma:// links (a Workshop page's Open in FORMA button): the same app, started by
+  # the hidden handler entry (`Exec=forma-studio --open-url %u`, which snapd points at this app),
   # so the visible entry above opens files as it always has.
   workshop-links:
     command: usr/bin/forma-studio

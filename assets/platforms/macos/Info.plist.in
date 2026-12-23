@@ -39,7 +39,7 @@
   <true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key>
   <true/>
-  <!-- solidcraft:// links (a Workshop page's Open in FORMA button, docs/workshop-links.md):
+  <!-- forma:// links (a Workshop page's Open in FORMA button, docs/workshop-links.md):
        AppKit hands them to application:openURLs: (apps/forma-studio/src/open_documents.rs). -->
   <key>CFBundleURLTypes</key>
   <array>
@@ -60,7 +60,7 @@
       <key>CFBundleTypeName</key>
       <string>FORMA design</string>
       <key>CFBundleTypeExtensions</key>
-      <!-- forma: designs saved before .sc (compatibility shim, docs/compatibility.md). -->
+      <!-- solidcraft: designs saved before .sc (compatibility shim, docs/compatibility.md). -->
       <array><string>sc</string><string>solidcraft</string></array>
       <key>LSItemContentTypes</key>
       <array><string>ai.hermon.forma.design</string></array>

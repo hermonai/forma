@@ -119,13 +119,13 @@
           # The CLI draws the same packaging icons as the other Linux distributions.
           cargoBuildFlags = [
             "-p"
-            "forma"
+            "forma-studio"
             "-p"
             "forma-cli"
           ];
           cargoInstallFlags = [
             "-p"
-            "forma"
+            "forma-studio"
             "-p"
             "forma-cli"
           ];
@@ -180,18 +180,18 @@
               mit
               asl20
             ];
-            mainProgram = "forma";
+            mainProgram = "forma-studio";
           };
         };
       });
 
       apps = forAllSystems (pkgs: let
-        package = self.packages.${pkgs.stdenv.hostPlatform.system}.solidcraft;
+        package = self.packages.${pkgs.stdenv.hostPlatform.system}.forma;
         desktop = { type = "app"; program = "${package}/bin/forma-studio"; };
       in {
         default = desktop;
         forma = desktop;
-        cli = { type = "app"; program = "${package}/bin/forma-cli"; };
+        cli = { type = "app"; program = "${package}/bin/forma"; };
       });
     };
 }
