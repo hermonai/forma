@@ -1709,7 +1709,7 @@ impl JsonSchema for DxfProfileParam {
     }
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         json_schema!({
-            "description": "A DXF profile file's path, or the profile itself: {format: \"forma-dxf-profile\", version?, name?, note?, roles?: {<role>: {on?, layer?, color?, linetype?}}}.",
+            "description": "A DXF profile file's path, or the profile itself: {format: \"solidcraft-dxf-profile\", version?, name?, note?, roles?: {<role>: {on?, layer?, color?, linetype?}}}.",
             "anyOf": [
                 {"type": "string", "minLength": 1},
                 {"type": "object", "required": ["format"]}

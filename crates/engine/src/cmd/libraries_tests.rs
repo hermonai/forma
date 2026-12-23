@@ -665,7 +665,7 @@ fn the_library_write_commands_change_files_and_the_next_command_sees_them() {
     assert_ne!(edited["revision"], added["revision"]);
 
     // A copy of a built-in entry, found by listing the built-in library.
-    let built_in = run(&mut s, "library.entry.list", json!({"library": "forma.builtin"}));
+    let built_in = run(&mut s, "library.entry.list", json!({"library": "solidcraft.builtin"}));
     let source = built_in["entries"].as_array().and_then(|e| e.iter().find(|e| e["id"].is_string())).cloned().unwrap_or_default();
     let copied = run(&mut s, "library.entry.copy", json!({"entry": source["id"], "to": "user.shop"}));
     assert!(copied["entry"].as_str().is_some_and(|id| id.starts_with("user.shop/")), "{copied}");
@@ -674,7 +674,7 @@ fn the_library_write_commands_change_files_and_the_next_command_sees_them() {
         ("library.entry.edit", json!({"entry": added["entry"], "revision": added["revision"], "definition": firmer}), "changed since it was read"),
         ("library.entry.edit", json!({"entry": added["entry"], "revision": "0", "definition": firmer}), "64 hex digits"),
         ("library.entry.remove", json!({"entry": added["entry"], "revision": "g".repeat(64)}), "64 hex digits"),
-        ("library.entry.add", json!({"library": "forma.builtin", "definition": steel}), "built-in library"),
+        ("library.entry.add", json!({"library": "solidcraft.builtin", "definition": steel}), "built-in library"),
         (
             "library.entry.add",
             json!({"library": "user.shop", "definition": {"kind": "material", "value": {"name": "Bad", "density_g_cm3": -1}}}),
@@ -795,13 +795,13 @@ fn a_library_material_is_copied_with_its_receipt_and_assigned_in_one_undo_step()
     assert_eq!((renamed["material"].clone(), renamed["reused"].clone(), s.doc.user_materials.len()), (json!("Renamed steel"), json!(true), 1));
 
     // An old built-in material is named; a curated card is copied with the built-in library's receipt.
-    let steel = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "forma.builtin/material-steel"})).unwrap();
-    assert_eq!(steel, json!({"bodies": ["Specimen"], "material": "Steel", "entry": "forma.builtin/material-steel"}));
+    let steel = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "solidcraft.builtin/material-steel"})).unwrap();
+    assert_eq!(steel, json!({"bodies": ["Specimen"], "material": "Steel", "entry": "solidcraft.builtin/material-steel"}));
     assert_eq!(s.doc.user_materials.len(), 1, "an old built-in material isn't copied");
-    let card = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "forma.builtin/material-1-4016"})).unwrap();
+    let card = s.execute("material.assign", &json!({"bodies": ["Specimen"], "entry": "solidcraft.builtin/material-1-4016"})).unwrap();
     assert_eq!((card["material"].clone(), card["reused"].clone()), (json!("1.4016"), json!(false)));
     let curated = s.doc.user_materials.iter().find(|m| m.name == "1.4016").and_then(|m| m.origin.clone()).unwrap();
-    assert_eq!(curated.library(), "forma.builtin");
+    assert_eq!(curated.library(), "solidcraft.builtin");
 
     // A design material of the same name with other values is never overwritten.
     s.execute("material.create", &json!({"name": "Bench steel", "density_g_cm3": 7.0})).unwrap();
@@ -815,7 +815,7 @@ fn a_library_material_is_copied_with_its_receipt_and_assigned_in_one_undo_step()
         (json!({"bodies": ["Specimen"], "entry": "Shop steel"}), "<library id>/<entry id>"),
         (json!({"bodies": ["Specimen"], "entry": 5}), "<library id>/<entry id>"),
         (json!({"bodies": ["Specimen"], "entry": id, "material": "Steel"}), "not both"),
-        (json!({"bodies": ["Nobody"], "entry": "forma.builtin/material-1-4057"}), "existing bodies"),
+        (json!({"bodies": ["Nobody"], "entry": "solidcraft.builtin/material-1-4057"}), "existing bodies"),
     ] {
         let e = s.execute("material.assign", &p).unwrap_err().to_string();
         assert!(e.contains(why), "{p}: {e}");

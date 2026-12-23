@@ -3556,7 +3556,7 @@ mod tests {
     }
 
     fn profile(roles: serde_json::Value) -> Result<DxfExportProfile> {
-        DxfExportProfile::from_json(&serde_json::json!({"format": "forma-dxf-profile", "version": 1, "roles": roles}))
+        DxfExportProfile::from_json(&serde_json::json!({"format": "solidcraft-dxf-profile", "version": 1, "roles": roles}))
     }
 
     #[test]
@@ -3668,13 +3668,13 @@ mod tests {
         use serde_json::json;
         for (given, why) in [
             (json!([]), "a profile is a JSON object"),
-            (json!({}), "`format` must be \"forma-dxf-profile\""),
-            (json!({"format": "forma-sheet-rules"}), "`format` must be"),
-            (json!({"format": "forma-dxf-profile", "version": 2}), "the profile is version 2; this FORMA reads version 1"),
-            (json!({"format": "forma-dxf-profile", "version": "1"}), "`version` must be 1"),
-            (json!({"format": "forma-dxf-profile", "units": "inch"}), "`units` is not known"),
-            (json!({"format": "forma-dxf-profile", "name": "a\nb"}), "`name` must be text of at most 128 characters on one line"),
-            (json!({"format": "forma-dxf-profile", "roles": []}), "`roles` must be an object"),
+            (json!({}), "`format` must be \"solidcraft-dxf-profile\""),
+            (json!({"format": "solidcraft-sheet-rules"}), "`format` must be"),
+            (json!({"format": "solidcraft-dxf-profile", "version": 2}), "the profile is version 2; this FORMA reads version 1"),
+            (json!({"format": "solidcraft-dxf-profile", "version": "1"}), "`version` must be 1"),
+            (json!({"format": "solidcraft-dxf-profile", "units": "inch"}), "`units` is not known"),
+            (json!({"format": "solidcraft-dxf-profile", "name": "a\nb"}), "`name` must be text of at most 128 characters on one line"),
+            (json!({"format": "solidcraft-dxf-profile", "roles": []}), "`roles` must be an object"),
         ] {
             let error = DxfExportProfile::from_json(&given).unwrap_err().to_string();
             assert!(error.starts_with("DXF profile: ") && error.contains(why), "{given}: {error}");

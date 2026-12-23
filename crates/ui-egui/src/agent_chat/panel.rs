@@ -437,7 +437,7 @@ fn toggle_or_reveal(app: &mut SolveApp, only_show: bool) {
 
     let shared = app.panel_runtime().filter(|_| !app.preferences.agent_chat_popped).and_then(|runtime| {
         let layout = runtime.layout().layout();
-        let panel = layout.instances.iter().find(|panel| panel.kind.0 == "forma.assistant")?;
+        let panel = layout.instances.iter().find(|panel| panel.kind.0 == "solidcraft.assistant")?;
         let section = layout.containing(&panel.id).ok();
         let reveal = !app.agent_chat.open || !panel.requested_open || section.is_some_and(|section| section.collapsed || section.active != panel.id);
         let mutations = if reveal {
@@ -653,7 +653,7 @@ pub fn draw_content(chat: &mut AgentChat, view: &PanelView, prefs: &AgentPanelPr
 
 fn shared_section(app: &SolveApp) -> Option<&forma_engine::panels::Section> {
     let layout = app.panel_runtime()?.layout().layout();
-    let instance = layout.instances.iter().find(|instance| instance.kind.0 == "forma.assistant")?;
+    let instance = layout.instances.iter().find(|instance| instance.kind.0 == "solidcraft.assistant")?;
     let section = layout.containing(&instance.id).ok()?;
     (section.active == instance.id).then_some(section)
 }

@@ -384,7 +384,7 @@ fn detached_panel_host_follows_workspace_and_remembers_its_own_placement() {
     let mut app = crate::SolveApp::new(forma_engine::Session::default(), Default::default());
     super::production::enable_production(&mut app).unwrap();
     let root = app.panel_runtime().unwrap().environment().window.clone();
-    let review = WorkspaceId::new("forma.review").unwrap();
+    let review = WorkspaceId::new("solidcraft.review").unwrap();
     let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
     let ctx = egui::Context::default();
     let mut detached = PopOutPanels::default();
@@ -536,7 +536,7 @@ fn an_older_base64_catalogue_still_reads_and_saves_as_plain_json() {
 fn corrupt_saved_preset(value: &mut serde_json::Value, name: &str) {
     let presets = value["catalogue"]["users"].as_array_mut().unwrap();
     let preset = presets.iter_mut().find(|preset| preset["name"] == name).unwrap();
-    let text = preset["record"]["text"].as_str().unwrap().replacen("forma.panel-layout", "xolidcraft.panel-layout", 1);
+    let text = preset["record"]["text"].as_str().unwrap().replacen("solidcraft.panel-layout", "xolidcraft.panel-layout", 1);
     preset["record"]["text"] = text.into();
 }
 
@@ -15827,7 +15827,7 @@ fn production_bottom_history_is_a_strip_that_does_not_collapse_and_skips_the_gap
         let frame = h.app.universal_panel_frame().unwrap();
         frame.layout.sections.iter().find(|card| card.instance == id("history")).unwrap().outer.size.height
     };
-    let shots = h.app.panel_runtime().unwrap().layout().registry().get(&PanelKind::new("forma.render_shots").unwrap()).unwrap();
+    let shots = h.app.panel_runtime().unwrap().layout().registry().get(&PanelKind::new("solidcraft.render_shots").unwrap()).unwrap();
     let one_row = shots.fixed_bottom_height.unwrap();
     assert_eq!(strip(&h), one_row);
     let frame = h.app.universal_panel_frame().unwrap();

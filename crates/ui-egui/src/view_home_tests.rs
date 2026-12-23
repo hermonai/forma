@@ -625,7 +625,7 @@ fn timeline_toggle_history_layout_and_reset_layout_restore_a_closed_timeline() {
 
     // Switching History into the Browser enables Reset Layout, and layout.reset restores the bar
     // across built-in modelling workspaces (not only Classic).
-    for workspace in ["forma.classic", "forma.modelling"] {
+    for workspace in ["solidcraft.classic", "solidcraft.modelling"] {
         h.app.run("layout.workspace.select", json!({"workspace": workspace})).unwrap();
         h.settle();
         h.app.run("view.history_layout", json!({"dock": "browser"})).unwrap();

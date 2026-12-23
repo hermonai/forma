@@ -2295,7 +2295,7 @@ fn cmd_exec(args: &[String]) -> Result<(), String> {
 }
 
 /// `mcp setup`: add the server to each installed AI client, with the path that runs this CLI
-/// again ([`program`]): under a package's launcher (`forma --cli`) that is the launcher, not
+/// again ([`program`]): under a package's launcher (`forma-studio --cli`) that is the launcher, not
 /// the app's executable, which would open the window (#29089).
 fn cmd_mcp_setup(args: &[String]) -> Result<(), String> {
     use forma_engine::agent_setup as setup;
@@ -2492,7 +2492,7 @@ fn cmd_mcp(args: &[String]) -> Result<(), String> {
             let mut remote = forma_mcp::Remote::new(addr, flag(args, "--token")).with_param_check(param_check);
             if let Err(e) = remote.try_connect() {
                 forma_engine::note!(
-                    "forma mcp: no FORMA app at {addr} yet ({e}); start it with `forma --control {port}` \
+                    "forma mcp: no FORMA app at {addr} yet ({e}); start it with `forma-studio --control {port}` \
                      (or FORMA_CONTROL_PORT={port}), tool calls connect once it runs"
                 );
             }

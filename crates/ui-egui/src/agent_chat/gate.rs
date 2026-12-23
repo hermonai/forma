@@ -1013,8 +1013,8 @@ mod tests {
             ("library.entry.remove", json!({"entry": "user.shop/material-steel", "revision": "0"}), "library.entry.remove: user.shop/material-steel"),
             (
                 "library.entry.copy",
-                json!({"entry": "forma.builtin/material-steel", "to": "user.shop"}),
-                "library.entry.copy: forma.builtin/material-steel, user.shop",
+                json!({"entry": "solidcraft.builtin/material-steel", "to": "user.shop"}),
+                "library.entry.copy: solidcraft.builtin/material-steel, user.shop",
             ),
         ] {
             assert_eq!(exec(id, p.clone()), Verdict::Ask(question.into()), "{id} {p}");

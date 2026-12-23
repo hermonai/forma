@@ -15,7 +15,7 @@ use super::DxfLinetype;
 use crate::{IoError, Result};
 
 /// The `format` of a profile file.
-pub const DXF_PROFILE_FORMAT: &str = "forma-dxf-profile";
+pub const DXF_PROFILE_FORMAT: &str = "solidcraft-dxf-profile";
 /// The version this code reads and writes.
 pub const DXF_PROFILE_VERSION: u64 = 1;
 /// A profile file is at most this long.

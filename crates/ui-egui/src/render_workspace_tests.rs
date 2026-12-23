@@ -5949,7 +5949,7 @@ fn render_workspace_shots_toggle_persists_and_design_roundtrip_preserves_state()
     h.frames(3);
     use forma_engine::panels::PanelKind;
     let shots = test_panel(&h.app, "render-shots").unwrap();
-    let spec = h.app.panel_runtime().unwrap().layout().registry().get(&PanelKind::new("forma.render_shots").unwrap()).unwrap();
+    let spec = h.app.panel_runtime().unwrap().layout().registry().get(&PanelKind::new("solidcraft.render_shots").unwrap()).unwrap();
     assert!(shots.inline);
     assert_eq!(shots.outer.size.height, spec.fixed_bottom_height.unwrap());
     h.step(&json!({"click":{"handle":"render:shots:hide"}})).unwrap();

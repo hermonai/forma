@@ -22,7 +22,7 @@ pub const MANIFEST_SUFFIX: &str = ".sclibrary.json";
 pub const FORMAT: &str = "solidcraft-library-folder/1";
 const FORMAT_FAMILY: &str = "solidcraft-library-folder/";
 /// The id of the built-in library.
-pub const BUILT_IN_ID: &str = "forma.builtin";
+pub const BUILT_IN_ID: &str = "solidcraft.builtin";
 /// Where the built-in library's 14 old materials come from: doc's `MATERIALS` table.
 const OLD_MATERIALS: &str = "crates/doc/embedded/assets/materials/library.rs";
 

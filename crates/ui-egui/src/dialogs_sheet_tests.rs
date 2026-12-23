@@ -527,7 +527,7 @@ fn exported_dxf(h: &crate::scenario::Harness) -> Option<String> {
 #[test]
 fn flat_pattern_exports_the_dxf_with_the_chosen_profile() {
     let profile = json!({
-        "format": "forma-dxf-profile",
+        "format": "solidcraft-dxf-profile",
         "name": "Example laser",
         "roles": {
             "outline": {"layer": "LASER_CUT", "color": 7},
@@ -583,7 +583,7 @@ fn flat_pattern_exports_the_dxf_with_the_chosen_profile() {
 /// with it: a cutter that expects its own layers must not get the standard ones by mistake.
 #[test]
 fn flat_pattern_refuses_to_export_with_a_dxf_profile_it_cannot_use() {
-    let mut h = flat_panel_with_profile_file(r#"{"format": "forma-dxf-profile", "roles": {"engrave": {"layer": "MARK"}}}"#);
+    let mut h = flat_panel_with_profile_file(r#"{"format": "solidcraft-dxf-profile", "roles": {"engrave": {"layer": "MARK"}}}"#);
     h.step(&json!({"widget": "Choose profile…"})).unwrap();
     h.frames(3);
     let texts = painted_texts(&mut h);
@@ -601,7 +601,7 @@ fn flat_pattern_refuses_to_export_with_a_dxf_profile_it_cannot_use() {
     // The file is read again at each export: once it is mended, the same choice exports.
     std::fs::write(
         h.dir.join("example-laser.json"),
-        r#"{"format": "forma-dxf-profile", "roles": {"etch": {"layer": "MARK"}, "outline": {"layer": "LASER_CUT"}}}"#,
+        r#"{"format": "solidcraft-dxf-profile", "roles": {"etch": {"layer": "MARK"}, "outline": {"layer": "LASER_CUT"}}}"#,
     )
     .unwrap();
     // The first click opens the export's options, the second exports.

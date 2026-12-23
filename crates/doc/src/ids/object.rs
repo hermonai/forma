@@ -74,7 +74,7 @@ impl ObjectId {
             return ObjectId::NIL;
         }
         let digest =
-            Sha256::new().chain_update(b"forma numbered id:").chain_update(key.0.to_be_bytes()).chain_update(number.to_be_bytes()).finalize();
+            Sha256::new().chain_update(b"solidcraft numbered id:").chain_update(key.0.to_be_bytes()).chain_update(number.to_be_bytes()).finalize();
         let mut first = [0u8; 16];
         for (bit, byte) in first.iter_mut().zip(digest.iter()) {
             *bit = *byte;

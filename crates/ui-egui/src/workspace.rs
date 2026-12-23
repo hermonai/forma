@@ -1235,7 +1235,7 @@ mod tests {
             })
             .unwrap();
         let saved = crate::panel_runtime::persistent_preferences_value(&h.app).unwrap().unwrap();
-        assert_eq!(saved["selected"], "forma.classic");
+        assert_eq!(saved["selected"], "solidcraft.classic");
         let mut reopened = crate::scenario::Harness::new();
         // The persisted preference record restores the host workspace before discovery.
         reopened.app.disable_panel_runtime().unwrap();

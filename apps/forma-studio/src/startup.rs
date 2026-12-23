@@ -739,13 +739,13 @@ pub fn no_window_message(error: &str, settings: Option<&Path>) -> String {
          The software renderer was tried too. Things to try:\n\
          - Install or update the graphics driver (on Windows, from the GPU maker's site rather than Windows Update).\n\
          - Over Remote Desktop or in a virtual machine, enable 3D acceleration or run it on the machine itself.\n\
-         - Start it once with `forma --safe-mode`.\n\
+         - Start it once with `forma-studio --safe-mode`.\n\
          - Rename the settings folder: {folder}\n\n\
          More: https://github.com/hermonai/forma/blob/main/docs/book/src/guide/troubleshooting.md"
     )
 }
 
-/// `forma --open-url LINK`, as the system starts FORMA for a `solidcraft://` link
+/// `forma-studio --open-url LINK`, as the system starts FORMA for a `solidcraft://` link
 /// (Windows' `--open-url "%1"`, the Linux handler entry's `--open-url %u`). `None`: no
 /// `--open-url`, an ordinary launch. `Some(link)`: the argument right after the first
 /// `--open-url` (`None` when there is none, or it isn't text). Every other argument is ignored,

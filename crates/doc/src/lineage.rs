@@ -854,13 +854,13 @@ pub(crate) fn reconstructed_tool(body: Body, positions: &[Vec3], triangles: &[[u
         ReconstructionKind::Analytic => 0,
         ReconstructionKind::Faceted => 1,
     };
-    mesh_faces_named(body, b"forma-mesh-reconstruction-v6", FACE_ORDER_VERSION, kind, positions, triangles, tolerance)
+    mesh_faces_named(body, b"solidcraft-mesh-reconstruction-v6", FACE_ORDER_VERSION, kind, positions, triangles, tolerance)
 }
 
 /// A mesh rebuilt by Convert Mesh's Reconstruct method (crates/feature-mesh-fit/src/untessellator), its faces named
 /// like [`reconstructed_tool`]'s, under a prefix of their own: the face order is untessellator's.
 pub(crate) fn reconstructed_primitives_tool(body: Body, positions: &[Vec3], triangles: &[[u32; 3]], tolerance: f64) -> Traced {
-    mesh_faces_named(body, b"forma-mesh-untessellate-v1", 1, 0, positions, triangles, tolerance)
+    mesh_faces_named(body, b"solidcraft-mesh-untessellate-v1", 1, 0, positions, triangles, tolerance)
 }
 
 /// Each face of a body rebuilt from a mesh named `mesh:<digest>:face:<k>`, the digest of the

@@ -108,7 +108,12 @@ pub fn run_api(site: &str, smoke: bool) -> Result<(), String> {
     cdp.call("Emulation.setFocusEmulationEnabled", json!({"enabled": true}))?;
     // Use the app's normal backend selection, including WebGPU where available.
     cdp.call("Page.navigate", json!({"url": format!("http://127.0.0.1:{}{PREFIX}", server.port)}))?;
-    wait_for(&mut cdp, "!!window.solidcraft && !document.getElementById('forma_loading')", "the browser API is ready", |v| v == true)?;
+    wait_for(
+        &mut cdp,
+        "!!window.forma && window.forma === window.solidcraft && !document.getElementById('forma_loading')",
+        "the browser API is ready",
+        |v| v == true,
+    )?;
     println!("web-api-test: mouse buttons: {}", mouse_test(&mut cdp)?);
     let result = cdp.eval(API_TEST)?;
     let path = downloads.join("Untitled-view.dxf");
@@ -134,7 +139,7 @@ pub fn run_api(site: &str, smoke: bool) -> Result<(), String> {
     let mut preview_tab = browser.new_tab()?;
     preview_tab.call("Emulation.setDeviceMetricsOverride", json!({"width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": false}))?;
     preview_tab.call("Page.navigate", json!({"url": format!("http://127.0.0.1:{}{PREFIX}?embed=editor", server.port)}))?;
-    wait_for(&mut preview_tab, "!!window.solidcraft && !document.getElementById('forma_loading')", "the preview test page is ready", |value| {
+    wait_for(&mut preview_tab, "!!window.forma && !document.getElementById('forma_loading')", "the preview test page is ready", |value| {
         value == true
     })?;
     let preview = preview_tab.eval(FORM_PREVIEW_TEST)?;
@@ -157,7 +162,7 @@ fn smoke_test(cdp: &mut Cdp, port: u16, downloads: &Path) -> Result<(), String> 
     cdp.call("Emulation.setDeviceMetricsOverride", json!({"width": 1280, "height": 720, "deviceScaleFactor": 1, "mobile": false}))?;
     cdp.call("Page.navigate", json!({"url": format!("http://127.0.0.1:{port}{PREFIX}")}))?;
     loop {
-        let state = match cdp.eval("({error: window.smokeError, loadingText: document.getElementById('forma_loading')?.textContent, ready: !!window.solidcraft && !document.getElementById('forma_loading')})") {
+        let state = match cdp.eval("({error: window.smokeError, loadingText: document.getElementById('forma_loading')?.textContent, ready: !!window.forma && !document.getElementById('forma_loading')})") {
             Ok(state) => state,
             // Navigation can replace about:blank's execution context during the first poll.
             Err(e) if e.contains("Execution context was destroyed") || e.contains("Cannot find context") => Value::Null,
@@ -185,9 +190,9 @@ fn smoke_test(cdp: &mut Cdp, port: u16, downloads: &Path) -> Result<(), String> 
         // with that request's frame, after at least three paints and its GPU readback.
         let shot = cdp.eval(&format!(
             "window.smokeRun(async () => {{
-                await window.solidcraft.request('ui.camera', {{yaw: {yaw}, fit: true}});
-                const shot = await window.solidcraft.request('ui.screenshot', {{path: '/downloads/{name}'}});
-                const ui = await window.solidcraft.request('ui.inspect');
+                await window.forma.request('ui.camera', {{yaw: {yaw}, fit: true}});
+                const shot = await window.forma.request('ui.screenshot', {{path: '/downloads/{name}'}});
+                const ui = await window.forma.request('ui.inspect');
                 if (!Number.isFinite(ui.camera.yaw) || Math.abs(ui.camera.yaw - {yaw}) > 1e-6) throw new Error('camera did not reach yaw {yaw}');
                 return shot;
             }})"
@@ -246,7 +251,7 @@ window.smokeRun = async run => {
 "#;
 
 const SMOKE_TEST: &str = r#"(async () => {
-    const app = window.solidcraft;
+    const app = window.forma;
     const check = (ok, message) => { if (!ok) throw new Error(message); };
     await app.request('ui.home', {open: false});
     await app.execute('solid.box', {length: 30, width: 20, height: 10, body_name: 'Browser smoke box'});
@@ -283,7 +288,7 @@ fn drawing_test(browser: &Chrome, port: u16) -> Result<String, String> {
 /// The app started afresh at `?drawing={step}`, then [`DRAWING_TEST`] run in it with `kept`.
 fn start_and_run(tab: &mut Cdp, port: u16, step: &str, kept: &Value) -> Result<Value, String> {
     tab.call("Page.navigate", json!({"url": format!("http://127.0.0.1:{port}{PREFIX}?drawing={step}")}))?;
-    let ready = format!("location.search === '?drawing={step}' && !!window.solidcraft && !document.getElementById('forma_loading')");
+    let ready = format!("location.search === '?drawing={step}' && !!window.forma && !document.getElementById('forma_loading')");
     wait_for(tab, &ready, &format!("the app starts ({step})"), |v| v == true)?;
     tab.eval(&format!("{DRAWING_TEST}({PLATE}, {kept})"))
 }
@@ -303,7 +308,7 @@ fn views_test(browser: &Chrome, port: u16) -> Result<String, String> {
 /// The app started afresh at `?views={step}`, then [`VIEWS_TEST`] run in it with `left`.
 fn start_views_step(tab: &mut Cdp, port: u16, step: &str, left: &Value) -> Result<Value, String> {
     tab.call("Page.navigate", json!({"url": format!("http://127.0.0.1:{port}{PREFIX}?views={step}")}))?;
-    let ready = format!("location.search === '?views={step}' && !!window.solidcraft && !document.getElementById('forma_loading')");
+    let ready = format!("location.search === '?views={step}' && !!window.forma && !document.getElementById('forma_loading')");
     wait_for(tab, &ready, &format!("the app starts ({step})"), |v| v == true)?;
     tab.eval(&format!("{VIEWS_TEST}({left})"))
 }
@@ -312,7 +317,7 @@ fn start_views_step(tab: &mut Cdp, port: u16, step: &str, left: &Value) -> Resul
 /// (waited for until the browser has the file) and turned to a camera; that camera is the answer.
 /// Else that design opened again, its camera compared with `left`, and the setting turned off.
 const VIEWS_TEST: &str = r#"(async (left) => {
-    const app = window.solidcraft;
+    const app = window.forma;
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     const path = '/opfs/Views test.sc';
     const deadline = performance.now() + 120_000;
@@ -369,7 +374,7 @@ const PLATE: &str = include_str!("../../examples/acceptance/drawing_m2.json");
 /// nothing out of date. Last the host keeps the design and says it saved it, so the next start
 /// has nothing to recover. Wasm aborts reject at once instead of leaving the reply unsettled.
 const DRAWING_TEST: &str = r#"(async (plate, kept) => {
-    const app = window.solidcraft;
+    const app = window.forma;
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     const crashed = new Promise((_, reject) => {
         window.addEventListener('error', event => reject(event.error || new Error(event.message)), {once: true});
@@ -438,7 +443,7 @@ const DRAWING_TEST: &str = r#"(async (plate, kept) => {
 /// moving inside the page lets go of none (#16209).
 fn mouse_test(cdp: &mut Cdp) -> Result<String, String> {
     // The model viewport, not the start page, under the pointer.
-    let ui = cdp.eval("window.solidcraft.request('ui.home', {open: false}).then(() => window.solidcraft.request('ui.inspect'))")?;
+    let ui = cdp.eval("window.forma.request('ui.home', {open: false}).then(() => window.forma.request('ui.inspect'))")?;
     let at = |i: usize| ui["viewport"][i].as_f64().ok_or("web-api-test: no model viewport");
     let (x, y) = (at(0)? + at(2)? / 2.0, at(1)? + at(3)? / 2.0);
     let mouse = |cdp: &mut Cdp, kind: &str, (x, y): (f64, f64), button: &str, buttons: u32| {
@@ -448,7 +453,9 @@ fn mouse_test(cdp: &mut Cdp) -> Result<String, String> {
     };
     // The buttons egui holds once two frames have run.
     let held = |cdp: &mut Cdp| -> Result<u64, String> {
-        let v = cdp.eval("(async () => { await window.solidcraft.request('ui.inspect'); await window.solidcraft.request('ui.inspect'); return window.solidcraft.buttons(); })()")?;
+        let v = cdp.eval(
+            "(async () => { await window.forma.request('ui.inspect'); await window.forma.request('ui.inspect'); return window.forma.buttons(); })()",
+        )?;
         v.as_u64().ok_or_else(|| format!("web-api-test: buttons() gave {v}"))
     };
     let expect = |cdp: &mut Cdp, want: u64, what: &str| -> Result<(), String> {
@@ -518,7 +525,7 @@ const PULLED_BOX: &str = include_str!("../../examples/acceptance/forms_pulled_bo
 // Drive the normal Form panel. The full suite also holds a real worker reply
 // to make supersession deterministic without depending on the time spent fitting.
 const FORM_CHECK_TEST: &str = r#"(async (recipe, roundTripOnly) => {
-    const app = window.solidcraft;
+    const app = window.forma;
     const Worker = window.Worker;
     let hold = false;
     let withheld;
@@ -642,7 +649,7 @@ const FORM_CHECK_TEST: &str = r#"(async (recipe, roundTripOnly) => {
 /// Hold the worker's message after it computes the real Boolean. The page must still answer
 /// inspect while the preview waits, then display the result without committing the Form.
 const FORM_PREVIEW_TEST: &str = r#"(async () => {
-    const app = window.solidcraft;
+    const app = window.forma;
     const Worker = window.Worker;
     let withheld;
     window.Worker = class extends Worker {
@@ -704,7 +711,7 @@ const KEYS_TEST: &str = r#"(async () => {
 })()"#;
 
 const API_TEST: &str = r#"(async () => {
-    const app = window.solidcraft;
+    const app = window.forma;
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     const waitForUi = async (ready, message) => {
         const deadline = performance.now() + 120_000;

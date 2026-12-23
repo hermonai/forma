@@ -1595,7 +1595,7 @@ fn window_content(app: &mut SolveApp, ui: &mut Ui, id: WindowId, chrome: Chrome,
     app.viewport.palette_rect = None;
     let panels = if child_options(app).panels {
         let tab = std::mem::replace(&mut app.ui.tab, panel_context.tab.into());
-        let owner = format!("forma.panels.{}.{}", app.docs.current_tab(), id);
+        let owner = format!("solidcraft.panels.{}.{}", app.docs.current_tab(), id);
         let prepared = crate::panel_runtime::prepare_pop_out_panels(app, ui, rect, panel_context.workspace, &owner, panel_context.layout);
         app.ui.tab = tab;
         prepared

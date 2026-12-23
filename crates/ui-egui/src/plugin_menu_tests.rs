@@ -4611,9 +4611,9 @@ mod native {
             })
             .unwrap();
         h.frames(2);
-        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"forma.review"})).unwrap();
+        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"solidcraft.review"})).unwrap();
         h.frames(2);
-        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"forma.classic"})).unwrap();
+        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"solidcraft.classic"})).unwrap();
         h.frames(2);
         assert_eq!(
             h.app.panel_runtime().unwrap().layout().layout().containing(&id).unwrap().location,
@@ -4627,13 +4627,13 @@ mod native {
         }
         h.frames(2);
         assert!(!h.app.universal_panel_frame().unwrap().layout.sections.iter().any(|section| section.instance == id));
-        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"forma.review"})).unwrap();
+        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"solidcraft.review"})).unwrap();
         h.frames(2);
         assert!(
             h.app.universal_panel_frame().unwrap().layout.sections.iter().any(|section| section.instance == id),
             "a consumed hide request does not replay in another workspace"
         );
-        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"forma.classic"})).unwrap();
+        h.app.run_panel_command("layout.workspace.select", &json!({"workspace":"solidcraft.classic"})).unwrap();
         h.frames(2);
         let saved = crate::panel_runtime::preferences_value(&h.app).unwrap();
         let mut restarted = crate::scenario::Harness::new();

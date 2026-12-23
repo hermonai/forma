@@ -211,7 +211,7 @@ fn the_harness_app_has_no_my_library_after_a_restart() {
 fn copies_and_stars_of_library_entries_are_kept_in_the_preferences() {
     let mut h = Harness::new();
     run(&mut h, "solid.box", json!({"body_name": "Specimen", "length": 10, "width": 10, "height": 10}));
-    let listed = run(&mut h, "library.entry.list", json!({"library": "forma.builtin"}));
+    let listed = run(&mut h, "library.entry.list", json!({"library": "solidcraft.builtin"}));
     let ids = |kind: &str| -> Vec<String> {
         let entries = listed["entries"].as_array().cloned().unwrap_or_default();
         entries.iter().filter(|e| e["kind"] == kind).filter_map(|e| e["id"].as_str().map(str::to_string)).collect()

@@ -85,6 +85,8 @@ impl Api {
         }
         let window = web_sys::window().ok_or_else(|| error("no window"))?;
         js_sys::Reflect::set(&window, &"forma".into(), &object)?;
+        // Both names share the same queue, permissions and active document.
+        js_sys::Reflect::set(&window, &"solidcraft".into(), &object)?;
         Ok(api)
     }
 

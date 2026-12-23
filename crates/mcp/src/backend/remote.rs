@@ -43,7 +43,7 @@ fn echoed(v: &Value) -> Option<ParamCheck> {
 }
 
 /// A running FORMA app reached through its loopback control port
-/// (`forma --control PORT`): the shared control client ([`Connection`]), with the agent's
+/// (`forma-studio --control PORT`): the shared control client ([`Connection`]), with the agent's
 /// folders on every request and the calls checked against their commands' contracts.
 pub struct Remote {
     conn: Connection,
@@ -490,7 +490,7 @@ impl Backend for Remote {
             // Still "connected to the FORMA app": the skills tell bridged from headless by it.
             format!(
                 "connected to the FORMA app at {} once it runs (the user watches the viewport). It was not running \
-                 when this server started; until it is (`forma --control {}`), tool calls say so",
+                 when this server started; until it is (`forma-studio --control {}`), tool calls say so",
                 self.conn.addr(),
                 self.conn.port()
             )

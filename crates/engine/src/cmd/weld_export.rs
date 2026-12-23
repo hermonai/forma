@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 const CMD: &str = "weld.export";
 const CONTRACT: TypedContract<WeldExportParams> = TypedContract::new();
 /// The list's name in its JSON, so a reader knows the file.
-const FORMAT: &str = "forma.weld_qa";
+const FORMAT: &str = "solidcraft.weld_qa";
 /// Goes up when a key or column is taken away, renamed or changes its meaning; a new one leaves it.
 const VERSION: u32 = 1;
 /// The sizes a CSV row has a column for, in column order: lengths in millimetres, then the count.

@@ -741,7 +741,7 @@ pub(super) fn resolved_package_hash(text: &[u8], component: &[u8], manifest: &Ma
 
 pub(super) fn package_hash(manifest: &[u8], component: &[u8]) -> String {
     let mut digest = Sha256::new();
-    digest.update(b"forma-plugin-approval-v1\0");
+    digest.update(b"solidcraft-plugin-approval-v1\0");
     digest.update((manifest.len() as u64).to_le_bytes());
     digest.update(manifest);
     digest.update(component);
