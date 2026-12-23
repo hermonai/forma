@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld type: edge</title>
-  <path d="M6 24L29 24L29 52L6 52Z" fill="#b8c3cf"/>
-  <path d="M6 24L29 24L29 52L6 52Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M35 24L58 24L58 52L35 52Z" fill="#b8c3cf"/>
-  <path d="M35 24L58 24L58 52L35 52Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M29 24L35 24L35 52L29 52Z" fill="#328bd3"/>
-  <path d="M29 24L35 24L35 52L29 52Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M24 24Q32 10 40 24Z" fill="#328bd3"/>
-  <path d="M24 24Q32 10 40 24Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Type Edge</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L20 30M15 30L15 50M36 30L26 30L26 50L36 50M26 40L31 40M42 50L42 30L47 30L52 40L52 50L42 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

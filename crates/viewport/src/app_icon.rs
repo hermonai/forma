@@ -11,40 +11,34 @@ struct Face {
 }
 
 const FACES: [Face; 5] = [
-    // Inner side of the upper step.
     Face {
-        outline: &[(547.883, 282.66), (709.797, 188.211), (709.797, 375.985)],
-        from: ((619.14, 179.734), [29, 99, 198]),
-        to: ((694.687, 396.761), [21, 73, 158]),
+        outline: &[(12.0, 24.0), (74.0, 24.0), (74.0, 42.0), (32.0, 42.0), (32.0, 88.0), (12.0, 98.0)],
+        from: ((0.0, 0.0), [57, 143, 195]),
+        to: ((0.0, 106.0), [57, 143, 195]),
     },
-    // Top of the lower step.
     Face {
-        outline: &[(727.797, 593.626), (727.797, 407.136), (889.571, 500.381)],
-        from: ((619.14, 413.244), [69, 159, 255]),
-        to: ((790.839, 605.547), [35, 121, 231]),
+        outline: &[(12.0, 20.0), (32.0, 8.0), (94.0, 8.0), (74.0, 20.0)],
+        from: ((0.0, 0.0), [169, 185, 196]),
+        to: ((0.0, 106.0), [169, 185, 196]),
     },
-    // Right face, with the recess.
     Face {
-        outline: &[(530.0, 521.17), (691.797, 427.912), (691.797, 655.928), (907.594, 531.545), (907.594, 740.159), (530.0, 957.8)],
-        from: ((632.876, 399.508), [27, 102, 207]),
-        to: ((783.971, 968.175), [18, 69, 150]),
+        outline: &[(78.0, 24.0), (94.0, 14.0), (94.0, 31.0), (78.0, 41.0)],
+        from: ((0.0, 0.0), [40, 100, 144]),
+        to: ((0.0, 106.0), [40, 100, 144]),
     },
-    // Left face, stepped.
     Face {
-        outline: &[(116.406, 510.769), (116.406, 303.529), (494.0, 521.17), (494.0, 957.8), (314.203, 854.167), (314.203, 624.777)],
-        from: ((207.063, 303.357), [37, 141, 245]),
-        to: ((426.837, 968.175), [20, 97, 218]),
+        outline: &[(36.0, 52.0), (70.0, 52.0), (70.0, 66.0), (36.0, 66.0)],
+        from: ((0.0, 0.0), [57, 184, 155]),
+        to: ((0.0, 106.0), [57, 184, 155]),
     },
-    // Top of the extruded profile.
     Face {
-        outline: &[(134.374, 272.334), (512.0, 53.364), (691.828, 157.015), (476.117, 282.846), (673.752, 396.761), (512.0, 489.993)],
-        from: ((385.63, 53.364), [81, 173, 255]),
-        to: ((522.989, 510.769), [43, 131, 241]),
+        outline: &[(74.0, 52.0), (86.0, 45.0), (86.0, 58.0), (74.0, 66.0)],
+        from: ((0.0, 0.0), [33, 137, 116]),
+        to: ((0.0, 106.0), [33, 137, 116]),
     },
 ];
 
-/// The mark's extent in SVG units: left, top, width, height.
-const BOUNDS: (f32, f32, f32, f32) = (116.406, 53.364, 791.188, 904.436);
+const BOUNDS: (f32, f32, f32, f32) = (0.0, 0.0, 106.0, 106.0);
 
 /// Render the application mark as row-major, straight-alpha RGBA pixels.
 ///
@@ -130,19 +124,12 @@ mod tests {
         assert!(super::rgba(2049).is_err());
     }
 
-    /// Borderless: no white edge lines, and the gaps between faces are see-through. At 256 px
-    /// the gap between the left and right faces (SVG x 494..530) is transparent on the row
-    /// through the middle of the mark, and no opaque pixel is white.
     #[test]
-    fn shared_mark_is_borderless() {
-        let size = 256;
-        let pixels = super::rgba(size).expect("valid size");
-        let px = |x: usize, y: usize| pixels.as_chunks::<4>().0[y * size + x];
-        let s = size as f32 / 904.436;
-        let gap_x = ((size as f32 - 791.188 * s) / 2.0 + (512.0 - 116.406) * s) as usize;
-        let row = ((750.0 - 53.364) * s) as usize;
-        assert_eq!(px(gap_x, row)[3], 0, "the seam between the left and right faces is a gap");
-        assert!(px(gap_x - 8, row)[3] == 255 && px(gap_x + 8, row)[3] == 255, "faces on both sides of the gap");
-        assert!(pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0 || p[0] < 200), "no white edges");
+    fn gauge_is_separate_from_the_profile() {
+        let pixels = super::rgba(106).expect("valid size");
+        let row = &pixels.as_chunks::<4>().0[58 * 106..];
+        assert_eq!(row[22], [57, 143, 195, 255]);
+        assert_eq!(row[34][3], 0);
+        assert_eq!(row[48], [57, 184, 155, 255]);
     }
 }

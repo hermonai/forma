@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld contour: butt, flat (flush)</title>
-  <path d="M6 50L58 50" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M18 26L32 50L46 26" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M16 16L48 16" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Contour Butt Flat</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 50L20 50M26 50L26 30L36 30L31 40L26 40L36 50L26 50M26 40L31 40M42 50L42 30L52 30M42 40L47 40" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld type: fusion spot</title>
-  <path d="M6 26L46 26L46 36L6 36Z" fill="#b8c3cf"/>
-  <path d="M6 26L46 26L46 36L6 36Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M18 36L58 36L58 46L18 46Z" fill="#b8c3cf"/>
-  <path d="M18 36L58 36L58 46L18 46Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M24 26Q32 14 40 26Z" fill="#328bd3"/>
-  <path d="M24 26Q32 14 40 26Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M24 36A8 8 0 1 0 40 36A8 8 0 1 0 24 36Z" fill="#328bd3"/>
-  <path d="M24 36A8 8 0 1 0 40 36A8 8 0 1 0 24 36Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Type Fusion Spot</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 40L20 40L20 50L10 50M26 50L26 30L36 30L36 40L26 40M42 30L52 30L52 50L42 50L42 30" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

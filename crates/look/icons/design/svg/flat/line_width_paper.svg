@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Real line width</title>
-  <path d="M20 22L44 22A10 10 0 0 1 44 42L20 42A10 10 0 0 1 20 22Z" fill="currentColor"/>
+  <title>Line Width Paper</title>
+  <path d="M6 19L29 7L58 19M29 5L29 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L10 50L20 50M26 30L26 50L31 40L36 50L36 30M42 50L42 30L52 30L52 40L42 40" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

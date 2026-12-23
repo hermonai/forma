@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld type: flanged corner</title>
-  <path d="M6 38L34 38L34 48L6 48Z" fill="#b8c3cf"/>
-  <path d="M6 38L34 38L34 48L6 48Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M34 12L44 12L44 48L34 48Z" fill="#b8c3cf"/>
-  <path d="M34 12L44 12L44 48L34 48Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M44 48L56 48L44 36Z" fill="#328bd3"/>
-  <path d="M44 48L56 48L44 36Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Type Flanged Corner</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L20 30M15 30L15 50M26 50L26 30L36 30M26 40L31 40M52 30L42 30L42 50L52 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

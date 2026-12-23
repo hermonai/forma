@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld symbol: surfacing</title>
-  <path d="M6 47L58 47" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M12 47A10 16 0 0 1 32 47A10 16 0 0 1 52 47" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Symbol Surfacing</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 40L20 40L20 50L10 50M36 30L26 30L26 40L36 40L36 50L26 50M42 30L42 50L52 50L52 30" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

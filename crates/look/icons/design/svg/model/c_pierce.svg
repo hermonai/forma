@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Pierce</title>
-  <path d="M12.8 36L51.2 36" fill="none" stroke="currentColor" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M24 14Q32 32 40 50" fill="none" stroke="currentColor" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="32" cy="36" r="7.3" fill="#ffffff"/>
-  <circle cx="32" cy="36" r="5.6" fill="#236ead"/>
+  <title>C Pierce</title>
+  <path d="M6 19L29 7L58 19M29 5L29 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 50L10 30L20 30L20 40L10 40M26 30L36 30M31 30L31 50M26 50L36 50M52 30L42 30L42 50L52 50M42 40L47 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

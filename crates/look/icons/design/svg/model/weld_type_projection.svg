@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld type: projection</title>
-  <path d="M6 20L42 20L42 32L36 32L32 38L28 32L6 32Z" fill="#b8c3cf"/>
-  <path d="M6 20L42 20L42 32L36 32L32 38L28 32L6 32Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M22 32L58 32L58 44L22 44Z" fill="#b8c3cf"/>
-  <path d="M22 32L58 32L58 44L22 44Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M25 36A7 9 0 1 0 39 36A7 9 0 1 0 25 36Z" fill="#328bd3"/>
-  <path d="M25 36A7 9 0 1 0 39 36A7 9 0 1 0 25 36Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Type Projection</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L20 30M15 30L15 50M26 50L26 30L36 30L36 40L26 40M42 50L42 30L52 30L52 40L42 40M47 40L52 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

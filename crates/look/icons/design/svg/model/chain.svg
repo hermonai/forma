@@ -1,12 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Chain</title>
-  <path d="M12.34 23.66L23.34 34.66A8 8 0 0 0 34.66 23.34L23.66 12.34A8 8 0 0 0 12.34 23.66Z" fill="none" stroke="#34465b" stroke-width="9.6" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M12.34 23.66L23.34 34.66A8 8 0 0 0 34.66 23.34L23.66 12.34A8 8 0 0 0 12.34 23.66Z" fill="none" stroke="#b8c3cf" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M29.34 40.66L40.34 51.66A8 8 0 0 0 51.66 40.34L40.66 29.34A8 8 0 0 0 29.34 40.66Z" fill="none" stroke="#34465b" stroke-width="9.6" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M29.34 40.66L40.34 51.66A8 8 0 0 0 51.66 40.34L40.66 29.34A8 8 0 0 0 29.34 40.66Z" fill="none" stroke="#328bd3" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <defs><clipPath id="chain-grey-overlap"><path d="M0 0L0 64L64 64Z" fill="none"/></clipPath></defs>
-  <g clip-path="url(#chain-grey-overlap)">
-  <path d="M12.34 23.66L23.34 34.66A8 8 0 0 0 34.66 23.34L23.66 12.34A8 8 0 0 0 12.34 23.66Z" fill="none" stroke="#34465b" stroke-width="9.6" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M12.34 23.66L23.34 34.66A8 8 0 0 0 34.66 23.34L23.66 12.34A8 8 0 0 0 12.34 23.66Z" fill="none" stroke="#b8c3cf" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
-  </g>
+  <path d="M6 20L32 6L58 20M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 50L20 50M26 30L26 50M26 40L36 40M36 30L36 50M42 50L42 30L47 30L52 30L52 50M42 40L52 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

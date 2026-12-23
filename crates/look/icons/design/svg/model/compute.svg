@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Compute</title>
-  <path d="M14.78 23.97A19 19 0 0 1 49.22 23.97" fill="none" stroke="#236ead" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M51.5 28.86L43.17 22.82L52.23 18.59Z" fill="#236ead"/>
-  <path d="M49.22 40.03A19 19 0 0 1 14.78 40.03" fill="none" stroke="#236ead" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M12.5 35.14L20.83 41.18L11.77 45.41Z" fill="#236ead"/>
+  <path d="M6 20L32 6L58 20M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 50L20 50M26 30L36 30L36 50L26 50L26 30M42 50L42 30L52 30L47 40L42 40L52 50L42 50M42 40L47 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

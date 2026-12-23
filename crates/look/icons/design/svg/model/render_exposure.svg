@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Exposure — brighten or darken the picture</title>
-  <circle cx="32" cy="32" r="25" fill="#e2e8ef"/>
-  <path d="M32 7A25 25 0 0 1 32 57Z" fill="#236ead"/>
-  <circle cx="32" cy="32" r="25" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M14 32L27 32M20.5 25.5L20.5 38.5" fill="none" stroke="#34465b" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M37 32L50 32" fill="none" stroke="#ffffff" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Render Exposure</title>
+  <path d="M5 51L5 16L19 16L24 7L40 7L45 16L59 16L59 51" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 50L20 50M10 40L15 40M26 30L36 50M36 30L26 50M42 50L42 30L52 30L52 40L42 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

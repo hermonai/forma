@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Link broken</title>
-  <path d="M 15.03 30.12 L 13.15 32 A 13.33 13.33 -45 0 0 32.01 50.86 L 33.89 48.98 M 30.12 15.03 L 32 13.15 A 13.33 13.33 -45 0 1 50.86 32.01 L 48.98 33.89" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Link Broken</title>
+  <path d="M6 19L6 8L22 8M42 8L58 8L58 19M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L10 50L20 50M26 50L26 30L36 30L31 40L26 40L36 50L26 50M26 40L31 40M42 50L42 30L52 30L52 40L42 40M47 40L52 50" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

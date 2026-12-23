@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the SolidCraft disk image window background (background.tiff).
+"""Draw the FORMA disk image window background (background.tiff).
 
 A blueprint sheet: deep blue with a drafting grid, a double border with ticks, a circle round each
 icon, dash-dot centre lines, a leader arrow from the app to Applications and a small title block.
@@ -31,12 +31,12 @@ AX, CY = LAYOUT["app"]
 BX, _ = LAYOUT["applications"]
 SS = 6  # drawing scale: 3x the 2x output, reduced afterwards
 
-PAPER_TOP, PAPER_BOTTOM = (28, 84, 158), (18, 58, 118)
-LINE = (226, 238, 252)
-PALE = (190, 215, 245)
+PAPER_TOP, PAPER_BOTTOM = (25, 54, 76), (16, 30, 43)
+LINE = (233, 238, 242)
+PALE = (169, 185, 196)
 # Finder draws the icon names itself, black in Light and white in Dark appearance, and the art
 # cannot change that: each name sits on a mid-tone plate that both colours read on.
-PLATE = (92, 132, 196)
+PLATE = (57, 143, 195)
 PLATE_W, PLATE_H, PLATE_GAP = 116, 22, 8
 
 
@@ -114,7 +114,7 @@ def draw_sheet():
         d.line([(px(t), px(H - 15)), (px(t), px(H - 10))], fill=(*LINE, 255), width=px(0.8))
 
     # Title, top left. The left icon's centre line sits to its right and starts below it.
-    text(d, (30, 24), "SolidCraft", sans(20, 600), (*LINE, 255))
+    text(d, (30, 24), "FORMA", sans(20, 600), (*LINE, 255))
     text(d, (31, 49), "PARAMETRIC 3D CAD", mono(7), (*PALE, 255), tracking=0.9)
 
     # A circle round each icon, with centre lines that stop short of circles, plates and text.

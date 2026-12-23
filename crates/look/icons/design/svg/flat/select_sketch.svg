@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Sketch features</title>
-  <path d="M10 46C18 14 46 14 54 46" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="10" cy="46" r="8.6" fill="#ffffff"/>
-  <circle cx="54" cy="46" r="8.6" fill="#ffffff"/>
-  <circle cx="32" cy="22.5" r="8.6" fill="#ffffff"/>
-  <circle cx="10" cy="46" r="5.8" fill="currentColor"/>
-  <circle cx="54" cy="46" r="5.8" fill="currentColor"/>
-  <circle cx="32" cy="22.5" r="5.8" fill="currentColor"/>
+  <title>Select Sketch</title>
+  <path d="M6 19L6 8L22 8M42 8L58 8L58 19M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 40L20 40L20 50L10 50M26 30L26 50M36 30L26 40L36 50M52 30L42 30L42 50L52 50M42 40L47 40" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

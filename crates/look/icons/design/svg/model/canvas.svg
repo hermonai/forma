@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Canvas</title>
-  <path d="M11 10L53 10A5 5 0 0 1 58 15L58 49A5 5 0 0 1 53 54L11 54A5 5 0 0 1 6 49L6 15A5 5 0 0 1 11 10Z" fill="#e2e8ef"/>
-  <path d="M7 50L7 47L22 29L33 42L41 34L57 51L57 50A4 4 0 0 1 53 54L11 54A4 4 0 0 1 7 50Z" fill="#328bd3"/>
-  <circle cx="44" cy="23" r="5" fill="#236ead"/>
-  <path d="M11 10L53 10A5 5 0 0 1 58 15L58 49A5 5 0 0 1 53 54L11 54A5 5 0 0 1 6 49L6 15A5 5 0 0 1 11 10Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M6 20L32 6L58 20M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 30L10 30L10 50L20 50M26 50L26 30L31 30L36 30L36 50M26 40L36 40M42 50L42 30L52 50L52 30" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

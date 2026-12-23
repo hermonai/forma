@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld type: diffusion (look to be decided)</title>
-  <path d="M14 12L50 12L50 32L14 32Z" fill="#b8c3cf"/>
-  <path d="M14 12L50 12L50 32L14 32Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M14 32L50 32L50 52L14 52Z" fill="#b8c3cf"/>
-  <path d="M14 32L50 32L50 52L14 52Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M14 32L50 32" fill="none" stroke="#236ead" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+  <title>Weld Type Diffusion</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L20 30M15 30L15 50M26 50L26 30L31 30L36 40L36 50L26 50M42 30L52 30M47 30L47 50M42 50L52 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

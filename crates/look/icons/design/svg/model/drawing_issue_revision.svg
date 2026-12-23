@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Issue revision</title>
-  <path d="M11 10L40 10Q43 10 43 13L43 51Q43 54 40 54L11 54Q8 54 8 51L8 13Q8 10 11 10Z" fill="#e2e8ef" stroke="#34465b" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 22L34 22M16 32L32 32" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M29 43L55 43M47 35L55 43L47 51" fill="none" stroke="#236ead" stroke-width="4.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <title>Drawing Issue Revision</title>
+  <path d="M5 54L5 7L44 7L59 20L59 54M44 8L44 20L58 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L20 30M15 30L15 50M10 50L20 50M26 50L26 30L36 30L36 40L26 40M31 40L36 50M52 30L42 30L42 50L52 50M42 40L47 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

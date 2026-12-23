@@ -1,11 +1,9 @@
-# SolidCraft app icon
+# FORMA application icons
 
-The SolidCraft app icon: its sources (`shared/source`, `macos/source`) and the platform exports
-built from them (`linux`, `macos/exports`, `windows`).
+[The mark](../../branding/logo/forma-mark.svg) defines the symbol. The desktop rasterizer in [app_icon.rs](../../../crates/viewport/src/app_icon.rs) supplies the native window image and CLI exports. Use the platform-specific files here for packaging.
 
-## Licence
+* `macos/source/FORMA.icon` is the Icon Composer project. Export the paired asset catalogue and ICNS together.
+* `linux/exports/hicolor` contains the standard sizes for `ai.hermon.forma`. The web manifest and browser tab reuse these PNGs.
+* `windows/exports` contains executable and installer icons. Keep the DIB and compressed PNG encodings separate.
 
-The app icon is part of SolidCraft's branding, under the SolidCraft Brand Licence
-([LICENSE-BRAND](../../../LICENSE-BRAND)), not MIT OR Apache-2.0. Use it as part of SolidCraft;
-using it for anything else, including a fork published under another name, needs the maintainers'
-written permission first. ATTRIBUTION.md lists every file with its licence.
+Check [resource instructions](../../README.md) and [credits](../../../ATTRIBUTION.md) when changing an export. The FORMA artwork is available under MIT OR Apache-2.0.

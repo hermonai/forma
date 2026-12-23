@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Edge polygon</title>
-  <path d="M56 32L44 52.78L20 52.78L8 32L20 11.22L44 11.22Z" fill="#b9ddf8" stroke="#236ead" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="44" cy="52.78" r="5.8" fill="#ffffff"/>
-  <circle cx="44" cy="52.78" r="3.4" fill="#236ead"/>
-  <circle cx="20" cy="52.78" r="5.8" fill="#ffffff"/>
-  <circle cx="20" cy="52.78" r="3.4" fill="#236ead"/>
+  <title>Polygon Edge</title>
+  <path d="M6 19L29 7L58 19M29 5L29 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 50L10 30L20 30L20 40L10 40M36 30L26 30L26 50L36 50M26 40L31 40M42 50L42 30L47 30L52 40L52 50L42 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -4,8 +4,8 @@ Every non-code asset in this repository (images, icons, fonts, example parts) is
 its author, source and licence. `cargo xtask assets` (part of `cargo xtask ci`) fails if an asset
 file is missing from this table.
 
-**Policy (mandatory):** SolidCraft contains **no Autodesk iconography, images, artwork, fonts,
-templates, materials or help text.** Every asset is original work by SolidCraft contributors or
+**Policy (mandatory):** FORMA contains **no Autodesk iconography, images, artwork, fonts,
+templates, materials or help text.** Every asset is original work by FORMA or SolidCraft contributors or
 third-party material under an open licence. Screenshots of Autodesk software are never committed.
 
 Editable drawing code, native projects and shipped exports are collected under `assets/`.
@@ -42,19 +42,12 @@ Editable drawing code, native projects and shipped exports are collected under `
 | examples/render-path-studio.json | SolidCraft contributors | original procedural opaque enclosure, teal insert and metal fasteners for progressive rendering; no imported models | MIT OR Apache-2.0 |
 | crates/gpu/src/path/path.wgsl | SolidCraft contributors | original software BVH traversal and path integration using the existing SolidCraft surface/studio equations; no external shader source | MIT OR Apache-2.0 |
 | crates/gpu/src/pbr.rs | SolidCraft contributors | original WGSL translation of SolidCraft's opaque surface and fixed studio reference, embedded as Rust source; no external shader code | MIT OR Apache-2.0 |
-| assets/icons/app/macos/source/SolidCraft.icon/icon.json | SolidCraft contributors | approved Icon Composer composition and appearance settings for the original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/macos/source/SolidCraft.icon/Assets/02-grid.svg | SolidCraft contributors | original perspective grid with elliptical radial alpha, exported from VectorCraft | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/macos/source/SolidCraft.icon/Assets/02-grid-dark.svg | SolidCraft contributors | original blue perspective grid with elliptical radial alpha, exported from VectorCraft for the Dark appearance | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/macos/source/SolidCraft.icon/Assets/03-solid-blue-cutout.svg | SolidCraft contributors | original saturated blue CAD solid with transparent topology cutouts, edited and exported with VectorCraft | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/macos/exports/Assets.car | SolidCraft contributors | Apple actool compilation of assets/icons/app/macos/source/SolidCraft.icon for macOS; contains original artwork only | SolidCraft Brand Licence (LICENSE-BRAND) |
+| assets/icons/app/macos/exports/Assets.car | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
 | assets/archive/icons/macos-v1/source/icon.vectorcraft | SolidCraft contributors | retained editable historical VectorCraft source, with named face and background layers; redundant exports retired | MIT OR Apache-2.0 |
-| assets/icons/app/macos/exports/icon.icns | SolidCraft contributors | macOS fallback compiled by Apple's actool from the approved assets/icons/app/macos/source/SolidCraft.icon composition | SolidCraft Brand Licence (LICENSE-BRAND) |
+| assets/icons/app/macos/exports/icon.icns | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
 | assets/models/test_boat.bin | 3DBenchy.com | 3DBenchy.com | Public Domain |
 | assets/models/make_test_boat.py | SolidCraft contributors | original script that packs a model into the compact file above | MIT OR Apache-2.0 |
-| docs/screenshots/class-a-blend.png | SolidCraft contributors | screenshot of SolidCraft itself: a 24 mm and a 10 mm box bridged by a `surface.blend` sheet (G1 at both edges), rendered by the app's `ui.render` in the dark theme with examples/demo/class_a_shots.py | MIT OR Apache-2.0 |
-| docs/screenshots/class-a-crown.png | SolidCraft contributors | screenshot of SolidCraft itself: a patch crowned with `surface.patch crown=0.3` over a skew four-line rim, rendered by the app's `ui.render` in the dark theme with examples/demo/class_a_shots.py | MIT OR Apache-2.0 |
-| docs/screenshots/class-a-boundary.png | SolidCraft contributors | screenshot of SolidCraft itself: a surface through two 3D sketch splines built by `surface.boundary`, rendered by the app's `ui.render` in the dark theme with examples/demo/class_a_shots.py | MIT OR Apache-2.0 |
-| docs/screenshots/sample-plate.png | SolidCraft contributors | screenshot of SolidCraft 0.22.1 itself (`solidcraft --sample`, default dark theme, 1600x1000) | MIT OR Apache-2.0 |
+| docs/screenshots/sample-plate.png | FORMA contributors | FORMA Studio sample session, rendered locally | MIT OR Apache-2.0 |
 | assets/samples/exports/0.png | SolidCraft contributors | original Sample Plate from `crates/engine/src/sample.rs`, exported by the SolidCraft thumbnail renderer | MIT OR Apache-2.0 |
 | assets/samples/exports/1.png | SolidCraft contributors | original Sheet Metal Bracket from `crates/engine/src/sample.rs`, exported by the SolidCraft thumbnail renderer | MIT OR Apache-2.0 |
 | assets/samples/exports/2.png | SolidCraft contributors | original Hinge Assembly from `crates/engine/src/sample.rs`, exported by the SolidCraft thumbnail renderer | MIT OR Apache-2.0 |
@@ -62,10 +55,6 @@ Editable drawing code, native projects and shipped exports are collected under `
 | assets/samples/exports/4.png | SolidCraft contributors | original Bolted Flange from `crates/engine/src/sample.rs`, exported by the SolidCraft thumbnail renderer | MIT OR Apache-2.0 |
 | assets/samples/exports/5.png | SolidCraft contributors | original Vent Plate from `crates/engine/src/sample.rs`, exported by the SolidCraft thumbnail renderer | MIT OR Apache-2.0 |
 | assets/samples/exports/scripts.json | SolidCraft contributors | SHA-256 fingerprints of the original sample scripts, generated with the shipped thumbnails | MIT OR Apache-2.0 |
-| docs/screenshots/demo.gif | SolidCraft contributors | original screen recording of the actual SolidCraft 0.22.1 English desktop UI (default dark theme, software renderer) modelling an original Raspberry Pi 4 case (no logos or branding; the engraved text is set in the system's DejaVu Sans Bold), generated with examples/demo/record_ui.sh and its original animated pointer overlay (6× playback, idle pauses cut) | MIT OR Apache-2.0 |
-| docs/screenshots/demo.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.22.1 English desktop UI (default dark theme, software renderer) modelling an original Raspberry Pi 4 case (no logos or branding; the engraved text is set in the system's DejaVu Sans Bold), generated with examples/demo/record_ui.sh and its original animated pointer overlay (6× playback, idle pauses cut) | MIT OR Apache-2.0 |
-| docs/screenshots/rover-build.gif | 0xlillith (model); SolidCraft contributors (recording) | screen recording of the actual SolidCraft 0.22.1 desktop UI (default dark theme, software renderer) replaying the timeline of the SELENE rover (`Rover-recorded.solidcraft` from https://github.com/0xlillith/solidcraft-rover, an original model by 0xlillith built through SolidCraft MCP); the model's lettering follows Ubuntu Light outlines (Canonical Ltd., Ubuntu Font Licence 1.0, as noted in that repository); the emblem is the SolidCraft project icon (15× playback, idle pauses cut, constant-rate camera orbit) | MIT OR Apache-2.0 |
-| docs/screenshots/rover-build.mp4 | 0xlillith (model); SolidCraft contributors (recording) | screen recording of the actual SolidCraft 0.22.1 desktop UI (default dark theme, software renderer) replaying the timeline of the SELENE rover (`Rover-recorded.solidcraft` from https://github.com/0xlillith/solidcraft-rover, an original model by 0xlillith built through SolidCraft MCP); the model's lettering follows Ubuntu Light outlines (Canonical Ltd., Ubuntu Font Licence 1.0, as noted in that repository); the emblem is the SolidCraft project icon | MIT OR Apache-2.0 |
 | docs/design/ux-redesign/model-floating.png | SolidCraft contributors | original UX mockup (Model tab, floating layout) rendered from an HTML mockup that uses the original Technical Accent icon set; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/ux-redesign/model-compact.png | SolidCraft contributors | original UX mockup (Model tab, compact docked layout) rendered from an HTML mockup that uses the original Technical Accent icon set; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/ux-redesign/sketch.png | SolidCraft contributors | original UX mockup (Sketch tab) rendered from an HTML mockup that uses the original Technical Accent icon set; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
@@ -73,8 +62,8 @@ Editable drawing code, native projects and shipped exports are collected under `
 | docs/design/ux-redesign/start-page.png | SolidCraft contributors | original UX mockup (start page (File view)) rendered from an HTML mockup that uses the original Technical Accent icon set; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/ux-redesign/workspaces.png | SolidCraft contributors | original UX mockup (workspace switcher) rendered from an HTML mockup that uses the original Technical Accent icon set; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/ux-redesign/command-map.png | SolidCraft contributors | original UX mockup (ribbon command map) rendered from an HTML mockup that uses the original Technical Accent icon set; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
-| assets/branding/web/source/og.png | SolidCraft contributors | original 1280 × 640 social preview card (the SolidCraft mark, name and tagline), served by the docs site for link previews | SolidCraft Brand Licence (LICENSE-BRAND) |
-| docs/book/src/generated/sample-plate.png | SolidCraft contributors | copy of docs/screenshots/sample-plate.png made by `cargo xtask book` (gitignored) | MIT OR Apache-2.0 |
+| assets/branding/web/source/og.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| docs/book/src/generated/sample-plate.png | FORMA contributors | copy of docs/screenshots/sample-plate.png made by `cargo xtask book` (gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/bracket.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot examples/bracket.json`; gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/enclosure.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/enclosure.json`; gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/revolve.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/revolve.json`; gitignored) | MIT OR Apache-2.0 |
@@ -146,18 +135,16 @@ Editable drawing code, native projects and shipped exports are collected under `
 | assets/fonts/craft-ui-tc/OFL.txt | Adobe / Google Inc. (Noto CJK); SolidCraft header | Accompanying OFL for CraftUI-TC.otf | SIL OFL 1.1 |
 | crates/look/fonts/ibm-plex-mono/OFL.txt | IBM Corp. | Unmodified accompanying font licence | SIL OFL 1.1 |
 | crates/look/fonts/ibm-plex-sans/OFL.txt | IBM Corp. | Unmodified accompanying font licence | SIL OFL 1.1 |
-| assets/icons/app/linux/exports/hicolor/128x128/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/linux/exports/hicolor/16x16/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/linux/exports/hicolor/24x24/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/linux/exports/hicolor/256x256/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/linux/exports/hicolor/32x32/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/linux/exports/hicolor/48x48/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/linux/exports/hicolor/512x512/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/viewport/src/app_icon.rs | SolidCraft contributors | Original SolidCraft drawing code: the borderless mark, drawn from the faces and gradients of assets/icons/app/macos/source/SolidCraft.icon/Assets/03-solid-blue-cutout.svg | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/shared/source/windows_ico.rs | SolidCraft contributors | Original SolidCraft resource data or drawing code, collected without redesign | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/windows/exports/solidcraft-executable.ico | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/icons/app/windows/exports/solidcraft.ico | SolidCraft contributors | Generated from crates/viewport/src/app_icon.rs with the original CLI/ICO encoders | SolidCraft Brand Licence (LICENSE-BRAND) |
+| assets/icons/app/linux/exports/hicolor/128x128/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| assets/icons/app/linux/exports/hicolor/16x16/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| assets/icons/app/linux/exports/hicolor/24x24/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| assets/icons/app/linux/exports/hicolor/256x256/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| assets/icons/app/linux/exports/hicolor/32x32/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| assets/icons/app/linux/exports/hicolor/48x48/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| assets/icons/app/linux/exports/hicolor/512x512/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| assets/icons/app/linux/exports/hicolor/64x64/apps/ai.hermon.forma.png | FORMA contributors | Original FORMA profile, wordmark or platform export | MIT OR Apache-2.0 |
+| crates/viewport/src/app_icon.rs | SolidCraft contributors and FORMA contributors | Original FORMA profile rendered by the inherited coverage rasterizer | MIT OR Apache-2.0 |
+| assets/icons/app/shared/source/windows_ico.rs | SolidCraft contributors | Windows DIB encoder retained from the upstream project | MIT OR Apache-2.0 |
 | crates/look/src/glyphs.rs | SolidCraft / VectorCraft contributors | Original glyphs; caption geometry adapted from VectorCraft titlebar.rs (https://github.com/storytold/vectorcraft) | MIT OR Apache-2.0 |
 | crates/ui-egui/src/icons/markers.rs | SolidCraft contributors | Original SolidCraft resource data or drawing code, collected without redesign | MIT OR Apache-2.0 |
 | crates/ui-egui/src/icons/navigation.rs | SolidCraft contributors | Original SolidCraft resource data or drawing code, collected without redesign | MIT OR Apache-2.0 |
@@ -190,17 +177,17 @@ Editable drawing code, native projects and shipped exports are collected under `
 | assets/locales/zh.json | SolidCraft contributors | Original SolidCraft resource data or drawing code, collected without redesign | MIT OR Apache-2.0 |
 | assets/locales/zh-TW.json | SolidCraft contributors | Original Traditional Chinese (Taiwan) translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | crates/doc/embedded/assets/materials/library.rs | SolidCraft contributors | Original SolidCraft resource data or drawing code, collected without redesign | MIT OR Apache-2.0 |
-| assets/platforms/linux/io.tangencylabs.solidcraft.desktop | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
-| assets/platforms/linux/io.tangencylabs.solidcraft.metainfo.xml.in | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
-| assets/platforms/linux/io.tangencylabs.solidcraft.mime.xml | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
-| assets/platforms/macos/dmg/background.tiff | SolidCraft contributors | original disk image window background (blueprint sheet: grid, double border, circles, centre lines, leader arrow, title block) drawn by assets/platforms/macos/dmg/make_background.py in IBM Plex Sans/Mono; 1x and 2x representations | MIT OR Apache-2.0 |
+| assets/platforms/linux/ai.hermon.forma.desktop | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
+| assets/platforms/linux/ai.hermon.forma.metainfo.xml.in | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
+| assets/platforms/linux/ai.hermon.forma.mime.xml | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
+| assets/platforms/macos/dmg/background.tiff | SolidCraft contributors and FORMA contributors | adapted disk image window background (blueprint sheet: grid, double border, circles, centre lines, leader arrow, title block) drawn by assets/platforms/macos/dmg/make_background.py in IBM Plex Sans/Mono; 1x and 2x representations | MIT OR Apache-2.0 |
 | assets/platforms/macos/dmg/make_background.py | SolidCraft contributors | authoring script that draws the disk image background (Pillow); not part of any build | MIT OR Apache-2.0 |
 | assets/platforms/macos/dmg/layout.json | SolidCraft contributors | disk image window size, icon size and icon positions shared by the background script and settings.py | MIT OR Apache-2.0 |
 | assets/platforms/macos/dmg/settings.py | SolidCraft contributors | dmgbuild settings (MIT, https://github.com/dmgbuild/dmgbuild) for the SolidCraft disk image; original settings, no dmgbuild code copied | MIT OR Apache-2.0 |
 | assets/platforms/macos/Info.plist.in | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
 | assets/platforms/macos/README.txt | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
-| assets/platforms/windows/solidcraft.en-us.wxl | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
-| assets/platforms/windows/solidcraft.wxs | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
+| assets/platforms/windows/forma.en-us.wxl | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
+| assets/platforms/windows/forma.wxs | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft | Apache-2.0 |
 | crates/viewport-gpu/shaders/viewport.wgsl | SolidCraft contributors | Original SolidCraft resource data or drawing code, collected without redesign | MIT OR Apache-2.0 |
 | crates/look/themes/gruvbox-dark.json | SolidCraft contributors | original SolidCraft theme file mapping SolidCraft's UI colours to the Gruvbox palette's colour values (Gruvbox by Pavel Pertsev, https://github.com/morhetz/gruvbox, MIT) | MIT OR Apache-2.0 |
 | crates/look/themes/gruvbox-light.json | SolidCraft contributors | original SolidCraft theme file mapping SolidCraft's UI colours to the Gruvbox palette's colour values (Gruvbox by Pavel Pertsev, https://github.com/morhetz/gruvbox, MIT) | MIT OR Apache-2.0 |
@@ -228,97 +215,97 @@ Editable drawing code, native projects and shipped exports are collected under `
 | crates/io/src/native_cad/fixtures/edged_block.FCStd | SolidCraft contributors | original test compound of a 10 × 20 × 30 mm box and the box's own 12 edges, saved by FreeCAD 26.3 run as an external program (`make_edged_block_fcstd.py` beside it); no third-party geometry | MIT OR Apache-2.0 |
 | crates/look/icons/design/aliases.toml | SolidCraft contributors | icon ids that share a master, original SolidCraft data | MIT OR Apache-2.0 |
 | crates/color/inputs/palette.toml | SolidCraft contributors | icon colour roles (light and dark) and accents, original SolidCraft data | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/bug_report.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/chevron.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/chevron_right.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/close.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/disclosure_closed.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/disclosure_open.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/fit.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/folder.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/help.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/home.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/lookat.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/moon.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/nav_settings.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/orbit.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/plus.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/pan.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/perspective.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_appearance.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_assistant.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_design.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_general.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_graphics.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_layout.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_mouse3d.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_navigation.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_plugins.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_shortcuts.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_sketch.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/prefs_tools.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/redo.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/save.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/settings.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/settings_keyboard.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/settings_monitor.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/settings_mouse.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/settings_palette.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/settings_plug.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/spin.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/style.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/undo.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/zoom.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/accessibility.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/activate.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/align.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/appearance.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/arc3.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/arc_center.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/arc_slot.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/arc_tangent.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/as_built.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/auto_constrain.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/axis.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/bendtable.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/blend.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/blend_surface.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/body.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/boss.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/boundary.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/boundary_fill.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/box.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/break.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_coincident.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_collinear.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_concentric.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_equal.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_fix.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_hv.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_midpoint.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_parallel.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_perpendicular.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_polygon.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_smooth.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_symmetry.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_tangent.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/camera.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/canvas.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/capture.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/center_of_mass.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/centerline.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/chain.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/chamfer.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/checkpoint.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/circle.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/circle2.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/circle3.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/circle_tt.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/circle_ttt.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/coil.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/colored_components.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/combine.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/component.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/flat/bug_report.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/chevron.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/chevron_right.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/close.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/disclosure_closed.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/disclosure_open.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/fit.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/folder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/help.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/home.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/lookat.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/moon.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/nav_settings.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/orbit.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/plus.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/pan.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/perspective.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_appearance.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_assistant.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_design.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_general.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_graphics.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_layout.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_mouse3d.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_navigation.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_plugins.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_shortcuts.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_sketch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/prefs_tools.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/redo.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/save.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/settings.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/settings_keyboard.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/settings_monitor.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/settings_mouse.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/settings_palette.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/settings_plug.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/spin.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/style.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/undo.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/zoom.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/accessibility.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/activate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/align.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/appearance.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/arc3.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/arc_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/arc_slot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/arc_tangent.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/as_built.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/auto_constrain.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/axis.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/bendtable.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/blend.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/blend_surface.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/body.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/boss.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/boundary.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/boundary_fill.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/box.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/break.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_coincident.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_collinear.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_concentric.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_equal.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_fix.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_hv.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_midpoint.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_parallel.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_perpendicular.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_polygon.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_smooth.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_symmetry.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_tangent.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/camera.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/canvas.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/capture.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/center_of_mass.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/centerline.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/chain.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/chamfer.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/checkpoint.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/circle.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/circle2.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/circle3.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/circle_tt.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/circle_ttt.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/coil.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/colored_components.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/combine.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/component.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 
 ### Render workspace icon drafts
 
@@ -326,276 +313,276 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 
 | File | Author | Source | Licence |
 |---|---|---|---|
-| crates/look/icons/design/svg/model/render_all_shots.svg | SolidCraft contributors | original Camera icon master (64 grid): stacked camera bodies with a lower-right play badge | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_appearance.svg | SolidCraft contributors | original Looks icon master (64 grid): shaded look sphere on the top corner of an accent-shaded cube | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_aspect_frame.svg | SolidCraft contributors | original Camera icon master (64 grid): wide rounded frame with two opposite corner brackets | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_backdrop.svg | SolidCraft contributors | original Studio icon master (64 grid): grey cube in front of a tall upright accent panel | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_cancel.svg | SolidCraft contributors | original Output icon master (64 grid): picture with a lower-right round stop badge | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_check.svg | SolidCraft contributors | original Output icon master (64 grid): picture with a lower-right round check badge | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_compare.svg | SolidCraft contributors | original Output icon master (64 grid): two grey pictures split by a vertical slider with opposed arrows | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_copy_look.svg | SolidCraft contributors | original Looks icon master (64 grid): look sphere in a square frame offset from a second frame outline | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_execute.svg | SolidCraft contributors | original Output icon master (64 grid): picture with a lower-right round play badge | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_export_image.svg | SolidCraft contributors | original Output icon master (64 grid): picture with a large outward diagonal arrow at the upper right | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_exposure.svg | SolidCraft contributors | original Camera icon master (64 grid): split light and accent disc with plus and minus marks | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_fit_product.svg | SolidCraft contributors | original Camera icon master (64 grid): grey cube inside four corner brackets | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_frame_guides.svg | SolidCraft contributors | original Camera icon master (64 grid): rounded frame with a rule-of-thirds grid and four accent nodes | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_from_material.svg | SolidCraft contributors | original Looks icon master (64 grid): look sphere struck through above a plain grey slab | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_ground.svg | SolidCraft contributors | original Studio icon master (64 grid): grey cube on a slab with an accent contact patch | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_lens.svg | SolidCraft contributors | original Camera icon master (64 grid): concentric lens rings around an accent centre | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_library.svg | SolidCraft contributors | original Studio icon master (64 grid): row of three look spheres, middle one accent, on a shelf bar | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_light_area.svg | SolidCraft contributors | original Lights icon master (64 grid): slanted flat panel above a dotted accent stem | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_light_by_highlight.svg | SolidCraft contributors | original Lights icon master (64 grid): shaded sphere with a ringed highlight target and dotted stem arriving from above | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_light_point.svg | SolidCraft contributors | original Lights icon master (64 grid): round source disc with centre dot above a dotted accent stem | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_light_spot.svg | SolidCraft contributors | original Lights icon master (64 grid): cone source with curved rim above a dotted accent stem | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_lighting_presets.svg | SolidCraft contributors | original Studio icon master (64 grid): two stacked cards, the front one holding a light bulb | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_output_size.svg | SolidCraft contributors | original Output icon master (64 grid): picture frame with a diagonal double-headed dimension arrow | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_paint.svg | SolidCraft contributors | original Looks icon master (64 grid): flat brush with an accent tip, light ferrule and slate handle | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_pick_up.svg | SolidCraft contributors | original Looks icon master (64 grid): eyedropper with a grey bulb, slate crossbar and accent sampling tip | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_quality.svg | SolidCraft contributors | original Output icon master (64 grid): three rising bars, the tallest in accent | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_replace_all.svg | SolidCraft contributors | original Looks icon master (64 grid): grey sample sphere with an arrow to an accent sphere beside a second one | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_results.svg | SolidCraft contributors | original Output icon master (64 grid): stack of two pictures, the front one showing a landscape | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_same_look.svg | SolidCraft contributors | original Looks icon master (64 grid): look sphere and three cubes, the two matching cubes ringed | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_shot.svg | SolidCraft contributors | original Camera icon master (64 grid): camera body with a lower-right plus badge | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_shots_strip.svg | SolidCraft contributors | original Camera icon master (64 grid): strip of three small frames, the middle one in accent | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_solo_light.svg | SolidCraft contributors | original Lights icon master (64 grid): point source and dotted stem inside four corner focus brackets | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_sun.svg | SolidCraft contributors | original Lights icon master (64 grid): source disc with eight short radial rays | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_transparent_background.svg | SolidCraft contributors | original Output icon master (64 grid): grey cube on a checker tile | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_update_shot.svg | SolidCraft contributors | original Camera icon master (64 grid): camera body with a lower-right refresh badge | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/render_all_shots.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_appearance.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_aspect_frame.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_backdrop.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_cancel.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_check.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_compare.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_copy_look.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_execute.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_export_image.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_exposure.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_fit_product.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_frame_guides.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_from_material.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_ground.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_lens.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_library.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_light_area.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_light_by_highlight.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_light_point.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_light_spot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_lighting_presets.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_output_size.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_paint.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_pick_up.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_quality.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_replace_all.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_results.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_same_look.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_shot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_shots_strip.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_solo_light.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_sun.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_transparent_background.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_update_shot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 
 ### UI icon masters (continued)
 
 | File | Author | Source | Licence |
 |---|---|---|---|
-| crates/look/icons/design/svg/model/compute.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/configuration_table.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/conic.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constrainer.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/convert_sheet.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/copy.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/curvature_comb.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/curvature_map.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/cylinder.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/decal.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/delete.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/dimension.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/dots.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/draft.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/draft_analysis.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/drive.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/dxf.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/edge_continuity.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/edit.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/ellipse.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/emboss.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/environment_map.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/explode.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/export.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/extend.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/extrude.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/eye.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/fastener.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/favorite_look.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/fillet.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/filter.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/finish.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/fit_section.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/flange.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/flat.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/fold.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/folder.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/graph.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/hem.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/hole.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/import.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/include.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/inspect.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/interference.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/intersect.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/intersection_curve.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/iso_analysis.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/iso_curve.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/joint.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/joint_origin.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/library.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/line.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/line_mid.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/lip.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/list.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/loft.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/material.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/measure.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/min_radius.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/mirror.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/motion_link.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/move.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/new.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/offset.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/offset_face.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/offset_surface.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/open.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/origin.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/params.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/paste.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/patch.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/pattern.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/pattern_circ.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/pattern_path.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/pattern_rect.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/perforate.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/pipe.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/silhouette.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/assistant.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/agent_link.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/offset_two_sides.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/offset_symmetric.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/import_tray.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/export_tray.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/send.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/stop.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/shield.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/status_recovery.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/frame_member.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_environment.svg | SolidCraft contributors | original Studio icon master (64 grid): dome with a grey cube inside | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/style_shaded.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/style_wireframe.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/style_hidden_edges.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/style_translucent.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/select_faces_edges.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/select_bodies.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/select_features.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/select_parts.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/select_components.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/select_sketch.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/display.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/grid.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/ground_shadow.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/ambient_occlusion.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/collision_auto.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sheet_corner_miter.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/placeholder.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane_angle.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plastic_assign.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plastic_rule.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/play.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/point.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/polygon.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/presspull.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/project.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/project_surface.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rect.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rect3.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rect_center.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rect_rounded.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/refold.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rename.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_image.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/render_scene.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/reorder.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rest.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/restore.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/reverse_normal.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/revert.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/revolve.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rib.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rigid_group.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rollback.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/ruled.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/scale.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/section.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/select.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sheet.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sheet_rules.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/shell.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sketch.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sketch_chamfer.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sketch_fillet.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sketch_mirror.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/slot.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/snap.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sphere.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/spline.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/spline_cv.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/split_body.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/split_face.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/spun.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/star.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/status_error.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/status_warning.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/stitch.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/suppress.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/surface.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/svg.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sweep.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/text.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/thicken.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/thread.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/torus.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/trim.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/unfold.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/unstitch.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/untrim.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/update.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/zebra.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/as_built.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/component.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/curvature_comb.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/interference.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/iso_analysis.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/joint.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/pattern.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/section.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/workspace/ws_animate.svg | SolidCraft contributors | workspace icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/polygon_circumscribed.svg | SolidCraft contributors | original sketch variant icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/polygon_edge.svg | SolidCraft contributors | original sketch variant icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/slot_overall.svg | SolidCraft contributors | original sketch variant icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/slot_center.svg | SolidCraft contributors | original sketch variant icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/arc_slot_center.svg | SolidCraft contributors | original sketch variant icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sketch_chamfer_angle.svg | SolidCraft contributors | original sketch variant icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/sketch_chamfer_two_distances.svg | SolidCraft contributors | original sketch variant icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/gear.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rack_pinion.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/screw.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/cam.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/trace.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/agent_chat.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/normal.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/infinite.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/pattern_flip.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/pattern_center.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/reach.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/cut.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/compare.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/web.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/replace_face.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/bounding_solid.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/delete_face.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/snap_fit.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/contact_sets.svg | SolidCraft contributors | original contact icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/contact_all.svg | SolidCraft contributors | original contact icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/contact_off.svg | SolidCraft contributors | original contact icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/contact_new.svg | SolidCraft contributors | original contact icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/axis_through_cylinder.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/axis_normal_to_face.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/axis_two_planes.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/axis_two_points.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/axis_edge.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/point_vertex.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/point_two_edges.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/point_three_planes.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/point_center.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/point_edge_plane.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/point_along_path.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane_midplane.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane_two_edges.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane_three_points.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane_tangent.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane_along_path.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/plane_perpendicular.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/workspace/ws_design.svg | SolidCraft contributors | workspace icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/workspace/ws_drawing.svg | SolidCraft contributors | workspace icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/workspace/ws_render.svg | SolidCraft contributors | workspace icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/compute.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/configuration_table.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/conic.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constrainer.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/convert_sheet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/copy.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/curvature_comb.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/curvature_map.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/cylinder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/decal.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/delete.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/dimension.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/dots.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/draft.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/draft_analysis.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drive.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/dxf.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/edge_continuity.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/edit.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/ellipse.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/emboss.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/environment_map.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/explode.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/export.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/extend.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/extrude.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/eye.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/fastener.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/favorite_look.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/fillet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/filter.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/finish.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/fit_section.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/flange.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/flat.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/fold.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/folder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/graph.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/hem.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/hole.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/import.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/include.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/inspect.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/interference.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/intersect.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/intersection_curve.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/iso_analysis.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/iso_curve.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/joint.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/joint_origin.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/library.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/line.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/line_mid.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/lip.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/list.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/loft.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/material.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/measure.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/min_radius.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/mirror.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/motion_link.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/move.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/new.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/offset.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/offset_face.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/offset_surface.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/open.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/origin.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/params.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/paste.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/patch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/pattern.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/pattern_circ.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/pattern_path.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/pattern_rect.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/perforate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/pipe.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/silhouette.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/assistant.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/agent_link.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/offset_two_sides.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/offset_symmetric.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/import_tray.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/export_tray.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/send.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/stop.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/shield.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/status_recovery.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/frame_member.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_environment.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/style_shaded.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/style_wireframe.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/style_hidden_edges.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/style_translucent.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/select_faces_edges.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/select_bodies.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/select_features.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/select_parts.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/select_components.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/select_sketch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/display.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/grid.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/ground_shadow.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/ambient_occlusion.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/collision_auto.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sheet_corner_miter.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/placeholder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane_angle.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plastic_assign.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plastic_rule.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/play.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/point.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/polygon.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/presspull.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/project.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/project_surface.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rect.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rect3.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rect_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rect_rounded.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/refold.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rename.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_image.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/render_scene.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/reorder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rest.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/restore.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/reverse_normal.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/revert.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/revolve.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rib.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rigid_group.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rollback.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/ruled.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/scale.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/section.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/select.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sheet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sheet_rules.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/shell.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sketch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sketch_chamfer.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sketch_fillet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sketch_mirror.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/slot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/snap.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sphere.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/spline.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/spline_cv.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/split_body.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/split_face.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/spun.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/star.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/status_error.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/status_warning.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/stitch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/suppress.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/surface.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/svg.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sweep.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/text.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/thicken.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/thread.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/torus.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/trim.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/unfold.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/unstitch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/untrim.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/update.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/zebra.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/as_built.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/component.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/curvature_comb.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/interference.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/iso_analysis.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/joint.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/pattern.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/section.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/workspace/ws_animate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/polygon_circumscribed.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/polygon_edge.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/slot_overall.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/slot_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/arc_slot_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sketch_chamfer_angle.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sketch_chamfer_two_distances.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/gear.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rack_pinion.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/screw.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/cam.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/trace.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/agent_chat.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/normal.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/infinite.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/pattern_flip.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/pattern_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/reach.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/cut.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/compare.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/web.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/replace_face.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/bounding_solid.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/delete_face.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/snap_fit.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/contact_sets.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/contact_all.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/contact_off.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/contact_new.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/axis_through_cylinder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/axis_normal_to_face.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/axis_two_planes.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/axis_two_points.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/axis_edge.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/point_vertex.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/point_two_edges.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/point_three_planes.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/point_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/point_edge_plane.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/point_along_path.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane_midplane.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane_two_edges.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane_three_points.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane_tangent.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane_along_path.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/plane_perpendicular.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/workspace/ws_design.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/workspace/ws_drawing.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/workspace/ws_render.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/references.toml | SolidCraft contributors | original icon authoring or review tool resource | MIT OR Apache-2.0 |
 | crates/look/icons/design/tools/author/bases.py | SolidCraft contributors | original icon authoring or review tool resource | MIT OR Apache-2.0 |
 | crates/look/icons/design/tools/author/new_icon.py | SolidCraft contributors | original icon authoring or review tool resource | MIT OR Apache-2.0 |
@@ -614,12 +601,12 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 
 | docs/book/src/og.png | SolidCraft contributors | copy of assets/branding/web/source/og.png staged by cargo xtask book (gitignored) | MIT OR Apache-2.0 |
 | docs/sponsors/blacksmith-ci-powered.png | Blacksmith (blacksmith.sh) | "CI powered by Blacksmith" sponsor banner supplied by Blacksmith for the sponsorship credit; used only to credit the sponsor, not part of the application | © Blacksmith, used with permission |
-| crates/look/icons/design/svg/model/path_flange.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/path_flange.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | docs/book/src/generated/hem.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/hem.json`; gitignored), original sheet metal demonstration | MIT OR Apache-2.0 |
 | docs/book/scripts/hem.json | SolidCraft contributors | original parametric recipe for an 80 × 50 mm sheet with an 8 mm returned edge, authored for the command guide | MIT OR Apache-2.0 |
 | crates/look/themes/clay.json | SolidCraft contributors | original SolidCraft theme file (Clay, light): warm paper palette chosen for SolidCraft | MIT OR Apache-2.0 |
 | crates/look/themes/clay-dark.json | SolidCraft contributors | original SolidCraft theme file (Clay Dark): warm charcoal palette chosen for SolidCraft | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/cone.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/cone.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/ar.json | Abdullah (A-AL-ANAZI) | Original Arabic translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/he.json | SolidCraft contributors | Original Hebrew translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | crates/look/themes/cga.json | SolidCraft contributors | original SolidCraft theme file using the 16 colours of the IBM Color Graphics Adapter (black, cyan, magenta, and white of its high-intensity palette 1 for the interface) | MIT OR Apache-2.0 |
@@ -630,29 +617,29 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/bs.json | Tarik Sijercic (tsijercic1) | Original Bosnian translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/hr.json | Tarik Sijercic (tsijercic1) | Original Croatian translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/sr.json | Tarik Sijercic (tsijercic1) | Original Serbian (ekavian, Cyrillic) translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/finish_edit.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/finish_edit.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | `assets/locales/pending/sketch-tracking-guides.json` | SolidCraft contributors | Original alignment-guide preference labels and help text | MIT OR Apache-2.0 |
 | assets/locales/pending/point-clouds.json | SolidCraft contributors | Original point-cloud UI strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/plane-at-angle-through-axis.json | SolidCraft contributors | Original Plane at Angle through-axis preference messages and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/viewport-background-gradient.json` | SolidCraft contributors | Original viewport background gradient preference messages and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/feature_group.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/mesh_body.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/timeline_play.svg | SolidCraft contributors | Original history playback icon; canonical grey_cube base and original action cue | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/timeline_stop.svg | SolidCraft contributors | Original history playback icon; canonical grey_cube base and original action cue | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/status_pin.svg | SolidCraft contributors | Original analytic pin icon for persistent viewport results | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/feature_group.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/mesh_body.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/timeline_play.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/timeline_stop.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/status_pin.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/render-wear.json | SolidCraft contributors | Original UI labels and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/equation_curve.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/equation_curve.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/sketch-recent-snap.json | SolidCraft contributors | Original preference messages for the recent centre and midpoint snap | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/construction_line.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_horizontal.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_vertical.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_angle.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_parallel.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_perpendicular.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_tangent_external.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_tangent_at.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_tangent_two.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/construction_line_bisector.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/construction_line.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_horizontal.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_vertical.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_angle.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_parallel.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_perpendicular.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_tangent_external.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_tangent_at.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_tangent_two.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/construction_line_bisector.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | docs/book/src/generated/equation-circle.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/equation-circle.json`; gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/equation-flower.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/equation-flower.json`; gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/equation-involute.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/equation-involute.json`; gitignored) | MIT OR Apache-2.0 |
@@ -660,9 +647,9 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | docs/book/src/generated/equation-parabola.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/equation-parabola.json`; gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/equation-spiral.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/equation-spiral.json`; gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/equation-wave.png | SolidCraft contributors | rendered by `cargo xtask book` (`solidcraft-cli snapshot docs/book/scripts/equation-wave.json`; gitignored) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/print_face.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/print_face.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/fi.json | SolidCraft contributors | Original Finnish translation of SolidCraft's English catalog, AI-assisted (Claude Code) clean-room from the English and not yet reviewed line by line by a native speaker; no commercial CAD text used | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/plane_axis_point.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/plane_axis_point.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | docs/design/preferences/figures/aa-2x.dark.svg | SolidCraft contributors | original SolidCraft artwork drawn for the Preferences redesign (tracker #9863), extracted from the design board as a standalone SVG | MIT OR Apache-2.0 |
 | docs/design/preferences/figures/aa-2x.light.svg | SolidCraft contributors | original SolidCraft artwork drawn for the Preferences redesign (tracker #9863), extracted from the design board as a standalone SVG | MIT OR Apache-2.0 |
 | docs/design/preferences/figures/aa-4x.dark.svg | SolidCraft contributors | original SolidCraft artwork drawn for the Preferences redesign (tracker #9863), extracted from the design board as a standalone SVG | MIT OR Apache-2.0 |
@@ -784,64 +771,19 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | docs/design/preferences/figures/view-shadow.dark.svg | SolidCraft contributors | original SolidCraft artwork drawn for the Preferences redesign (tracker #9863), extracted from the design board as a standalone SVG | MIT OR Apache-2.0 |
 | docs/design/preferences/figures/view-shadow.light.svg | SolidCraft contributors | original SolidCraft artwork drawn for the Preferences redesign (tracker #9863), extracted from the design board as a standalone SVG | MIT OR Apache-2.0 |
 | `assets/locales/pending/sketch-offset-instances.json` | SolidCraft contributors | Original offset instance-count label and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/settings_profile.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original analytic head and shoulder geometry for settings profiles | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/flat/settings_profile.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | tests/kernel-cases/import/4561-convert-box-mesh-with-a-zero-area-triangle/box-degenerate.stl | SolidCraft contributors | synthetic ASCII STL written by hand: a box with one zero-area triangle, for the kernel regression case of tangency-labs/solidcraft#4561 | MIT OR Apache-2.0 |
 | assets/locales/pending/theme-blur-ui.json | SolidCraft contributors | Original blur controls, notices and translations | MIT OR Apache-2.0 |
 | crates/ui-egui/tests/fixtures/theme-blur.json | SolidCraft contributors | Original theme for blur option scenarios and manager review | MIT OR Apache-2.0 |
 | assets/locales/ka.json | Davit Matchakhelidze (devius) | Original Georgian translation of SolidCraft's English catalog, written with Claude Code from the meaning of each English string; terminology and doubtful strings decided by a native Georgian speaker; no commercial CAD text used | MIT OR Apache-2.0 |
-| assets/branding/logo/solidcraft-mark.svg | SolidCraft contributors | static SolidCraft mark: the five faces and gradients of assets/icons/app/macos/source/SolidCraft.icon/Assets/03-solid-blue-cutout.svg (the final frame of the former web loading animation), cropped to the mark's bounds; original artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/branding/logo/solidcraft-mark-mono-black.svg | SolidCraft contributors | one-colour (black) version of assets/branding/logo/solidcraft-mark.svg, same paths; original artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/branding/logo/solidcraft-mark-mono-white.svg | SolidCraft contributors | one-colour (white) version of assets/branding/logo/solidcraft-mark.svg, same paths; original artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/branding/logo/solidcraft-mark-512.png | SolidCraft contributors | transparent 512 px render of assets/branding/logo/solidcraft-mark.svg (cairosvg); original artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/branding/logo/solidcraft-mark-1024.png | SolidCraft contributors | transparent 1024 px render of assets/branding/logo/solidcraft-mark.svg (cairosvg); original artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/branding/logo/solidcraft-mark-2048.png | SolidCraft contributors | transparent 2048 px render of assets/branding/logo/solidcraft-mark.svg (cairosvg); original artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/branding/logo/solidcraft-wordmark.svg | SolidCraft contributors | the name SolidCraft set like the loading logo's wordmark (bold, +0.02 em tracking, #15499e) in IBM Plex Sans Bold from crates/look/fonts/ibm-plex-sans (SIL OFL 1.1, IBM Corp.), outlined to paths; no font file is embedded | SolidCraft Brand Licence (LICENSE-BRAND) |
-| assets/branding/logo/solidcraft-lockup-horizontal.svg | SolidCraft contributors | assets/branding/logo/solidcraft-mark.svg beside assets/branding/logo/solidcraft-wordmark.svg, in the proportions of assets/branding/web/source/og.png; original artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
 | crates/look/themes/onyx.json | SolidCraft contributors | original Onyx stone-grey palette, option overlays and semantic icon-role mapping; existing SolidCraft artwork is unchanged | MIT OR Apache-2.0 |
-| docs/book/src/media/ui-tour/window.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (`solidcraft --sample`, default dark theme, software renderer, 1280x800) with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/ui-tour/navigate.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (`--sample`, default dark theme, software renderer) orbiting, panning and zooming, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
 | assets/locales/pending/sketch-tool-hints.json | carlymx | Original sketch tool hints and engine error translations | MIT OR Apache-2.0 |
 | assets/locales/pending/primitive-pick-field-tips.json | SolidCraft contributors | Original primitive pick-field tooltip translations | MIT OR Apache-2.0 |
 | assets/locales/pending/ribbon-panel-hover.json | SolidCraft contributors | Original ribbon panel menu preference labels and translations | MIT OR Apache-2.0 |
-| docs/screenshots/box-insert-designer.gif | Shawn Marx | original recording made with BoxInsertDesigner's own Motion export (its three.js viewer) of its example game `examples/ccg-example` (https://github.com/ShawnMarx/BoxInsertDesigner): a card game box insert whose trays were built by SolidCraft through `solidcraft-cli`; the published card, board and box art in it is pixelated beyond recognition, and no logos or game names are shown (2.5× playback, 800 px wide) | MIT OR Apache-2.0 |
-| docs/screenshots/box-insert-designer.mp4 | Shawn Marx | original recording made with BoxInsertDesigner's own Motion export (its three.js viewer) of its example game `examples/ccg-example` (https://github.com/ShawnMarx/BoxInsertDesigner): a card game box insert whose trays were built by SolidCraft through `solidcraft-cli`; the published card, board and box art in it is pixelated beyond recognition, and no logos or game names are shown (1280×720) | MIT OR Apache-2.0 |
 | assets/locales/pending/agent-http-consent.json | SolidCraft contributors | Original endpoint-specific HTTP consent messages and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/ground-shadow-placement.json | SolidCraft contributors | Original ground-shadow placement preference messages and translations | MIT OR Apache-2.0 |
-| docs/book/src/media/assemblies/components.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) making components from two original hinge-leaf bodies, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/assemblies/joint.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) creating a revolute joint between two hinge leaves, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/assemblies/drag.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) dragging a jointed hinge leaf, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/assemblies/drive.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) driving a revolute joint between two hinge leaves, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/features/extrude.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) extruding a sketch's profile, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/features/shell.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) shelling a block, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/features/fillet.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) filleting four edges, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/features/edit.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) editing a feature from the timeline, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/features/hole.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) placing a hole, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/features/pattern.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) patterning a hole around an axis, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/parameters/dialog.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (default dark theme, software renderer) showing the Parameters dialog, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/files/menu.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (`--sample`, default dark theme, software renderer) showing the File menu, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/getting-started/start.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (default dark theme, software renderer, 1280x800) showing the start page with its built-in sample thumbnails, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/getting-started/sample.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) opening the built-in Sample Plate from the start page, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sheet-metal/base.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) making a sheet metal base flange, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sheet-metal/flange.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) adding sheet metal edge flanges, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sheet-metal/flat.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) showing a sheet metal flat pattern, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sketching/create.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) starting a sketch on the Top plane, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sketching/draw.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) drawing a rectangle and a circle with typed values, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sketching/dimension.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) dimensioning a sketch until it is fully constrained, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sketching/parts.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (default dark theme, software renderer, 1280x800) showing a fully constrained sketch, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sketching/offset.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) offsetting a sketch outline, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
-| docs/book/src/media/sketching/trim.mp4 | SolidCraft contributors | original screen recording of the actual SolidCraft 0.29.0 English desktop UI (default dark theme, software renderer) trimming a notch in a sketch, with the original drawn pointer of examples/demo/overlay.py and labels set in DejaVu Sans Bold, captured with examples/demo/doc_shots.py | MIT OR Apache-2.0 |
 | assets/locales/ca.json | carlymx | Catalan translation of the English catalog, contributed upstream | MIT OR Apache-2.0 |
 | assets/locales/pending/sketch-mirror-auto-line.json | SolidCraft contributors | Original Mirror preference label and translations | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-01-extrude5-edge-frame.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-04-preview-outer-l11.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-05-preview-inner-l8.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-06-result-outer-120.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-07-preview-360.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-08-cancelled.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-13-colliding-id.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-14-surface-l1.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/demo-15-surface-result.png | SamD98 | screenshot of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
-| docs/screenshots/7452/revolve-selected-edge.mp4 | SamD98 | screen recording of the actual SolidCraft desktop UI showing the revolve axis pick on the Cat Post Topper repro design (docs/screenshots/7452/revolve-edge-frame.solidcraft), for #7452 | MIT OR Apache-2.0 |
 | assets/locales/bg.json | Yasen-55 | Original translation | MIT OR Apache-2.0 |
 | crates/sketch/assets/fonts/liberation-sans/LiberationSans-Regular.ttf | Red Hat, Inc. (Liberation Fonts 2.x; digitized data Google) | https://github.com/liberationfonts (Debian fonts-liberation), unmodified; licence text in crates/sketch/assets/fonts/liberation-sans/OFL.txt; used for sketch Text outlines | SIL OFL 1.1 |
 | crates/sketch/assets/fonts/liberation-sans/OFL.txt | Red Hat, Inc.; Liberation Fonts contributors | Unmodified accompanying font licence | SIL OFL 1.1 |
@@ -850,22 +792,17 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/pending/press-pull-dialog-title.json | SolidCraft contributors | Original Press Pull dialog title translations for SolidCraft's English catalog; no external text used | MIT OR Apache-2.0 |
 | docs/layers/layers.svg | SolidCraft contributors | original diagram of SolidCraft's crate layers for docs/layers.md, written as SVG in solidcore's docs/layers diagram style | MIT OR Apache-2.0 |
 | assets/locales/pending/agent-chat-select-all.json | SolidCraft contributors | Original assistant chat select-all strings and translations | MIT OR Apache-2.0 |
-| docs/book/src/media/ui-tour/window.light.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (`solidcraft --sample`, light theme, software renderer, 1280x800) with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py --light | MIT OR Apache-2.0 |
-| docs/book/src/media/sketching/parts.light.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (light theme, software renderer, 1280x800) showing a fully constrained sketch, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py --light | MIT OR Apache-2.0 |
-| docs/book/src/media/parameters/dialog.light.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (light theme, software renderer) showing the Parameters dialog, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py --light | MIT OR Apache-2.0 |
-| docs/book/src/media/getting-started/start.light.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (light theme, software renderer, 1280x800) showing the start page with its built-in sample thumbnails, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py --light | MIT OR Apache-2.0 |
-| docs/book/src/media/files/menu.light.png | SolidCraft contributors | screenshot of SolidCraft 0.29.0 itself (`--sample`, light theme, software renderer) showing the File menu, with original numbered callouts (digits set in DejaVu Sans Bold), captured with examples/demo/doc_shots.py --light | MIT OR Apache-2.0 |
 | assets/locales/pending/constraint-glyph-size.json | SolidCraft contributors | Original constraint glyph size preference label and help text | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/plane_auto.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/end_cap.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/end_cap_inward.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/end_cap_outward.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/plane_auto.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/end_cap.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/end_cap_inward.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/end_cap_outward.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/lv.json | SolidCraft contributors | Original Latvian translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/fonts/craft-ui-kr/CraftUI-KR.otf | Adobe / Google Inc. (Noto Sans KR); SolidCraft subset | https://github.com/notofonts/noto-cjk Sans/SubsetOTF/KR Regular, glyph-subset for the Hangul syllable block and renamed Craft UI KR (OFL reserved-name); licence text in assets/fonts/craft-ui-kr/OFL.txt; web UI Korean | SIL OFL 1.1 |
 | assets/fonts/craft-ui-kr/OFL.txt | Adobe / Google Inc. (Noto CJK); SolidCraft header | Accompanying OFL for CraftUI-KR.otf | SIL OFL 1.1 |
 | `assets/locales/pending/names-from-file.json` | SolidCraft contributors | Original label for the names-from-file preference | MIT OR Apache-2.0 |
 | `assets/locales/pending/snap-points.json` | SolidCraft contributors | Original snap point labels and messages | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/constrain.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/constrain.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/dxf-zero-point.json | SolidCraft contributors | Original DXF export zero-point dialog strings and translations | MIT OR Apache-2.0 |
 | crates/doc/src/frame_sizes.rs | SolidCraft contributors | Standard steel section dimensions and areas (facts from published standards: BS 4-1:1993 taper flange channels, BS 4-1:2005 parallel flange channels, BS EN 10056-1 equal angles, BS EN 10210-2 hot-finished SHS, RHS and CHS), typed from the openly published tables at https://www.roymech.org/Useful_Tables/Sections/chan_dim.html and https://www.roymech.org/Useful_Tables/Sections/chanA_dimprop.html (taper flange channels) and https://www.steelforlifebluebook.co.uk (the other families); no CAD product's library used | MIT OR Apache-2.0 |
 | assets/locales/pending/frame-standard-sizes.json | SolidCraft contributors | Original frame standard-size labels and translations | MIT OR Apache-2.0 |
@@ -873,11 +810,11 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | crates/io/src/native_cad/fixtures/knob.FCStd | SolidCraft contributors | original test part (a revolved sketch, a groove and a chamfer in a placed body) saved by FreeCAD 26.3 from conda-forge run as an external program (`make_knob_fcstd.py` beside it); no third-party geometry | MIT OR Apache-2.0 |
 | crates/io/src/native_cad/fixtures/plate.FCStd | SolidCraft contributors | original test part (a padded sketch with holes, a mirrored slot, polar and linear patterns, a binder and fillets) saved from FreeCAD 26.3's window (offscreen) from conda-forge run as an external program (`make_plate_fcstd.py` beside it); no third-party geometry | MIT OR Apache-2.0 |
 | crates/io/src/native_cad/fixtures/shelled.FCStd | SolidCraft contributors | original test part (a padded rectangle, a pocketed circle on a datum plane, an unused sketch and a Thickness shell) saved by FreeCAD from conda-forge run as an external program (`make_shelled_fcstd.py` beside it); no third-party geometry | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/panel_dock_bottom.svg | SolidCraft contributors | original flat panel menu icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/panel_dock_left.svg | SolidCraft contributors | original flat panel menu icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/panel_dock_right.svg | SolidCraft contributors | original flat panel menu icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/panel_float.svg | SolidCraft contributors | original flat panel menu icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/panel_popout.svg | SolidCraft contributors | original flat panel menu icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/flat/panel_dock_bottom.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/panel_dock_left.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/panel_dock_right.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/panel_float.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/panel_popout.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | `crates/craft-plugin-wasm/src/fixture.wat` | SolidCraft contributors | Original command-component test fixture adapted for an app-independent test host | MIT OR Apache-2.0 |
 | `crates/craft-plugin/wit/plugin.wit` | SolidCraft contributors; command-world proposal by SychPL | [PR #4980, revision 1054995](https://github.com/tangency-labs/solidcraft/pull/4980) (adapted command world; generic host additions by SolidCraft contributors) | MIT OR Apache-2.0 |
 | `crates/engine/src/plugin/fixture.wat` | SolidCraft contributors | Original command-component test fixture; encoded with wasm-tools | MIT OR Apache-2.0 |
@@ -888,49 +825,49 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | tests/step-regressions/cylinder_spline_rims.step | SolidCraft contributors | written entity by entity from formulas (a cylinder whose rims are splines of two half circles); import regression fixture | MIT OR Apache-2.0 |
 | tests/step-regressions/tiny_rounds_coarse_tolerance.step | SolidCraft contributors | written entity by entity from formulas (a 0.05 mm quarter round, corner ball and quarter torus in a file of 0.1 mm uncertainty); import regression fixture | MIT OR Apache-2.0 |
 | solidcore/crates/solidcore-step/tests/fixtures/closed-spline-cylinder.step | SolidCraft contributors | Original synthetic cylinder from issue #16118; exact rational quadratic circles, no third-party geometry | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/discord.svg | Discord Inc. | the Discord Symbol (white) from the official Discord brand assets, https://discord.com/branding (https://cdn.discordapp.com/assets/content/a736b95923ddbc155e828651c92471292e40727655d770a06cec89c48ba0b41f.zip, Discord_Symbol_White/Discord-Symbol-White.svg); the path is unaltered apart from re-expression in absolute coordinates on the 64 grid, and it is drawn in white on a Discord-blurple pill; used only to link to SolidCraft's Discord server, as Discord's branding page allows | Discord trademark and brand asset, used under Discord's brand guidelines (https://discord.com/branding); not covered by LICENSE-BRAND, MIT or Apache-2.0 |
-| crates/look/icons/design/svg/flat/kofi.svg | Ko-fi Labs Limited | the Ko-fi symbol (the cup) from the official Ko-fi brand asset kit, https://more.ko-fi.com/brand-assets (https://storage.ko-fi.com/cdn/brandasset/v2/kofi_brandasset.zip, kofi_brandasset/kofi_symbol.svg); the paths and their layering are unaltered apart from re-expression in absolute coordinates on the 64 grid, and the white, dark and orange layers are drawn as one white mark on a coral pill, with the dark and orange layers cut out; used only to link to the SolidCraft Ko-fi page, as Ko-fi's brand assets page invites | Ko-fi trademark and brand asset, used under Ko-fi's brand asset terms (https://more.ko-fi.com/brand-assets); not covered by LICENSE-BRAND, MIT or Apache-2.0 |
+| crates/look/icons/design/svg/flat/discord.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/kofi.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | tests/step-regressions/cylinder_rim_off_its_wall.step | SolidCraft contributors | written entity by entity from formulas (a cylinder whose upper rim lies 0.2 um outside its wall); import regression fixture | MIT OR Apache-2.0 |
 | assets/locales/pending/history-suppress-selected.json | SolidCraft contributors | Original History menu entries for suppressing several selected features | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/airfoil.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/panel_reset_height.svg | SolidCraft contributors | original flat panel menu icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/airfoil.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/panel_reset_height.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | `assets/locales/pending/pinned-constraints-in-grid.json` | SolidCraft contributors | Original label and note for the pinned-constraints-in-grid preference | MIT OR Apache-2.0 |
 | `assets/locales/pending/plugins-review-commands.json` | SolidCraft contributors | Original plugin removal command labels and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/plugins-review-ui.json` | SolidCraft contributors | Original plugin installation approval and manager messages and translations | MIT OR Apache-2.0 |
 | tests/step-regressions/thread_crest_band.step | SolidCraft contributors | written entity by entity from formulas (a cylinder face round a helical groove two turns long); import regression fixture | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/briefcase.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/refresh.svg | SolidCraft contributors | original monochrome reload icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/document_browser.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/insert_mesh.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/briefcase.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/refresh.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/document_browser.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/insert_mesh.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/io/tests/fixtures/pcb/treasure_hunt_pth.drl | Kikomali (SolidCraft contributor) | Plated drill file of the contributor's own "Treasure hunt" printed circuit board, exported unchanged as Excellon; Excellon import test fixture | MIT OR Apache-2.0 |
 | assets/locales/pending/extrude-cut-targets.json | SolidCraft contributors | Original Extrude Cut target tooltip and translations | MIT OR Apache-2.0 |
 | crates/io/tests/fixtures/pcb/treasure_hunt_outline.gko | Kikomali (SolidCraft contributor) | Board outline layer of the contributor's own "Treasure hunt" printed circuit board, exported unchanged as Gerber; Gerber import test fixture | MIT OR Apache-2.0 |
 | solidcore/crates/solidcore-ops/tests/data/issue_17595_imported_corner.smb | HuggingAI4Engineering | a 3 mm cube cut by the kernel from the part of CADGenBench task 248 (https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-data, revision f76f9655), written as a native body file; boolean regression fixture | ODC-By-1.0 |
 | solidcore/crates/solidcore-ops/tests/data/issue_17595_imported_edge_off_its_face.record.json | HuggingAI4Engineering | a second 3 mm cube cut by the kernel from the same part (CADGenBench task 248, revision f76f9655), as a body record with one edge at the tolerance the STEP import gave it; boolean regression fixture | ODC-By-1.0 |
-| crates/look/icons/design/svg/flat/find_kinds.svg | Nathan-Dane (SolidCraft contributor) | original icon master (64 grid), the Browser search's kind filter from the contributor's compact search design (#1634) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/drawing_auto_balloon.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_chamfer_note.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_dimension_chain.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_dimension_suggest.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_dimension_tidy.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_gdt.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_hatch.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_issue_revision.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_model_dimensions.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_note.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_parts_renumber.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_replace_model.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_revision_tag.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_sheet_sketch.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_surface_texture.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_view_auxiliary.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_view_break.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_view_copy_to_sheet.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_view_draft.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_view_flat_pattern.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_view_move_to_sheet.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_view_pictorial.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_weld.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/find_kinds.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_auto_balloon.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_chamfer_note.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_dimension_chain.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_dimension_suggest.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_dimension_tidy.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_gdt.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_hatch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_issue_revision.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_model_dimensions.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_note.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_parts_renumber.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_replace_model.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_revision_tag.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_sheet_sketch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_surface_texture.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_view_auxiliary.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_view_break.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_view_copy_to_sheet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_view_draft.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_view_flat_pattern.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_view_move_to_sheet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_view_pictorial.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_weld.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/fonts/noto-sans-arabic/NotoSansArabic-Regular.ttf | The Noto Project Authors (Noto Sans Arabic 2.013, hinted) | https://github.com/notofonts/notofonts.github.io (fonts/NotoSansArabic/hinted/ttf), unmodified; licence text in assets/fonts/noto-sans-arabic/OFL.txt; the web app's font for a drawing's Arabic text | SIL OFL 1.1 |
 | assets/fonts/noto-sans-arabic/OFL.txt | The Noto Project Authors | Unmodified accompanying font licence (https://github.com/notofonts/arabic) | SIL OFL 1.1 |
 | assets/fonts/noto-sans-kr/NotoSansKR-Regular.otf | Adobe (Noto Sans KR 2.004, Noto Sans CJK subset) | https://github.com/notofonts/noto-cjk (Sans/SubsetOTF/KR), unmodified; licence text in assets/fonts/noto-sans-kr/OFL.txt; the web app's font for a drawing's Korean text | SIL OFL 1.1 |
@@ -939,28 +876,28 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/fonts/noto-sans-sc/OFL.txt | Adobe | Unmodified accompanying font licence (https://github.com/notofonts/noto-cjk, Sans/LICENSE) | SIL OFL 1.1 |
 | assets/fonts/noto-sans-tc/NotoSansTC-Regular.otf | Adobe (Noto Sans TC 2.004, Noto Sans CJK subset) | https://github.com/notofonts/noto-cjk (Sans/SubsetOTF/TC), unmodified; licence text in assets/fonts/noto-sans-tc/OFL.txt; the web app's font for a drawing's traditional Chinese text | SIL OFL 1.1 |
 | assets/fonts/noto-sans-tc/OFL.txt | Adobe | Unmodified accompanying font licence (https://github.com/notofonts/noto-cjk, Sans/LICENSE) | SIL OFL 1.1 |
-| crates/look/icons/design/svg/model/drawing_base_view.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_projected_view.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_section_view.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_detail_view.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_align_views.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_image.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_dimension.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_hole_callout.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_leader.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_datum.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_centre_mark.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_align_annotations.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_space_annotations.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_parts_list.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_balloon.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_edit_table.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_revision_table.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_update.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_check.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_revision.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_print.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/drawing_resources.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_base_view.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_projected_view.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_section_view.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_detail_view.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_align_views.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_image.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_dimension.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_hole_callout.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_leader.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_datum.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_centre_mark.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_align_annotations.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_space_annotations.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_parts_list.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_balloon.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_edit_table.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_revision_table.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_update.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_check.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_revision.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_print.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/drawing_resources.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/ka-catch-up-2.json | Davit Matchakhelidze (devius) | Original Georgian translation of SolidCraft's English strings, written with Claude Code from the meaning of each English string; terminology and doubtful strings decided by a native Georgian speaker; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/pending/ka-catch-up-ui.json | Davit Matchakhelidze (devius) | Original Georgian translation of SolidCraft's English strings, written with Claude Code from the meaning of each English string; terminology and doubtful strings decided by a native Georgian speaker; no commercial CAD text used | MIT OR Apache-2.0 |
 | tests/step-regressions/block_edge_off_its_face.step | SolidCraft contributors | written entity by entity from formulas (a block whose edge curve lies 2 um off its face); import regression fixture | MIT OR Apache-2.0 |
@@ -977,12 +914,12 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | .agents/skills/solidcraft-takeover/SKILL.md | Theo Browne (tstack takeover), adapted for SolidCraft | https://github.com/t3dotgg/tstack | MIT (.agents/skills/LICENSE-tstack) |
 | assets/locales/eu.json | Ehuntabi | Original Basque (euskara) translation of SolidCraft's English command labels, written with Claude Code from the meaning of each English string; terms from Euskaltzaindia, Elhuyar, Itzuli and Euskalterm; not yet reviewed by a Basque speaker with CAD vocabulary; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/pending/plane-square-to-line.json | SolidCraft contributors | Original Construct plane command label, help text and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/plane_square_to_line.svg | SolidCraft contributors | original construction icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/rotate_member.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/plane_square_to_line.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/rotate_member.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | tests/step-regressions/net_steps_back_within_tolerance.step | SolidCraft contributors | written entity by entity from formulas (a tetrahedron whose spline face's control net steps back 0.5 um); import regression fixture | MIT OR Apache-2.0 |
 | `assets/locales/pending/linked-file-folders.json` | SolidCraft contributors | Original linked-files-from-other-folders question and preference translations | MIT OR Apache-2.0 |
 | assets/locales/pending/plugin-design-events.json | SolidCraft contributors | Original plugin design-change messages and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/rect_edge_center.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/rect_edge_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | docs/design/drawing-ui/add-sheet.png | SolidCraft contributors | original UI mockup of the Drawing workspace, rendered from an HTML mockup that uses the original SolidCraft drawing icons; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/drawing-ui/annotate.png | SolidCraft contributors | original UI mockup of the Drawing workspace, rendered from an HTML mockup that uses the original SolidCraft drawing icons; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/drawing-ui/base-view-first.png | SolidCraft contributors | original UI mockup of the Drawing workspace, rendered from an HTML mockup that uses the original SolidCraft drawing icons; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
@@ -1002,31 +939,31 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | docs/design/drawing-ui/view-selected.png | SolidCraft contributors | original UI mockup of the Drawing workspace, rendered from an HTML mockup that uses the original SolidCraft drawing icons; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/drawing-ui/views-by-part-type.png | SolidCraft contributors | original UI mockup of the Drawing workspace, rendered from an HTML mockup that uses the original SolidCraft drawing icons; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | `assets/locales/pending/note-alignment.json` | SolidCraft contributors | Original note alignment labels | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/reload.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/reset.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/window_here.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/window_other.svg | SolidCraft contributors | single-colour application/navigation icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/window_here.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/small/window_other.svg | SolidCraft contributors | small-slot icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/flat/reload.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/reset.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/window_here.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/window_other.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/window_here.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/small/window_other.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/basque-second-batch.json | Ehuntabi | Original Basque (euskara) translation of 145 more of SolidCraft's English command labels (sketch, solid, construct, surface, view, file, inspect, parameters and browser commands), written with Claude Code from the meaning of each English string; terms from the same glossary as the first batch (Euskaltzaindia, Elhuyar, Itzuli, Euskalterm); not yet reviewed by a Basque speaker with CAD vocabulary; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/pt-PT.json | acebear17 | Original European Portuguese (Portugal) translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | `assets/locales/pending/note-legacy-centre.json` | SolidCraft contributors | Original note alignment label | MIT OR Apache-2.0 |
 | assets/locales/pending/agent-chat-continue.json | SolidCraft contributors | Original agent chat interruption and task continuation strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/appearance-library-favorites.json | SolidCraft contributors | Original Appearance library Favorites and auto-load labels and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/constraint_angle.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constraint_concentric.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constraint_distance.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constraint_flush.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constraint_insert.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constraint_mate.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constraint_point_on_axis.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/constraint_tangent.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/constraint_angle.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constraint_concentric.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constraint_distance.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constraint_flush.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constraint_insert.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constraint_mate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constraint_point_on_axis.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/constraint_tangent.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/assistant-context-full.json | SolidCraft contributors | Original Assistant context-window trimming strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/assistant-current-stage.json | SolidCraft contributors | Original Assistant current-step strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/axes-turn-around.json | SolidCraft contributors | original UI messages and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/turn_around.svg | SolidCraft contributors | original monochrome half-turn navigation icon (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/link.svg | Nathan-Dane | chain badge for a component linked to another design file, drawn for #14236 and given in that PR's discussion; the master re-cuts that drawing to the icon rules (absolute path data, no transform) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/link_broken.svg | Nathan-Dane | broken-chain badge for a component whose linked file is missing, drawn for #14236 and given in that PR's discussion; the master re-cuts that drawing to the icon rules (absolute path data, no transform) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/flat/turn_around.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/link.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/link_broken.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/browser-tree-panel.json | SolidCraft contributors | Original Browser tree panel strings and their translations; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/pending/cadmpeg-step-iges-export.json | SolidCraft contributors | Original cadmpeg STEP/IGES export setting label and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/czech-translation-completion-2.json | SolidCraft contributors | Original Czech translations of existing UI messages | MIT OR Apache-2.0 |
@@ -1034,7 +971,7 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/pending/czech-translation-completion-4.json | SolidCraft contributors | Original Czech translations of existing UI messages | MIT OR Apache-2.0 |
 | assets/locales/pending/czech-translation-completion.json | SolidCraft contributors | Original Czech translations of existing UI messages | MIT OR Apache-2.0 |
 | assets/locales/pending/dimension-window-parameters.json | SolidCraft contributors | Original dimension window parameter row labels and note | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/dome.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/dome.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/drawing-auto-centre-marks.json | SolidCraft contributors | Original command labels and translations for automatic centre marks | MIT OR Apache-2.0 |
 | assets/locales/pending/drawing-balloon-delete.json | SolidCraft contributors | Original command label for Delete Balloon and its translations | MIT OR Apache-2.0 |
 | assets/locales/pending/drawing-centre-marks.json | SolidCraft contributors | Original command labels and translations for drawing centre marks and lines | MIT OR Apache-2.0 |
@@ -1042,16 +979,16 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/pending/drawing-dimension-reason.json | SolidCraft contributors | Original drawing Dimension tool refusal strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/drawing-picker.json | SolidCraft contributors | Original drawing picker strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/extrude-new-sketch.json | SolidCraft contributors | Original New Sketch button, hint and status messages and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/finger_joint.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/finger_joint.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | `assets/locales/pending/frame-continuous-paths.json` | SolidCraft contributors | Original continuous frame-member labels and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/frame-cope-templates.json` | SolidCraft contributors | Original round-tube cope command labels and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/frame_cope.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/gusset.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/gusset_side_center.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/gusset_side_negative.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/gusset_side_positive.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/frame_plate.svg | SolidCraft contributors | Original; canonical slab and analytic bolt holes | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/frame_trim.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/frame_cope.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/gusset.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/gusset_side_center.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/gusset_side_negative.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/gusset_side_positive.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/frame_plate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/frame_trim.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/icons/ui/design/svg/help/help_combine.svg | SolidCraft contributors | tooltip example illustration (64 grid, before/after of the tool), original SolidCraft artwork | MIT OR Apache-2.0 |
 | assets/icons/ui/design/svg/help/help_loft.svg | SolidCraft contributors | tooltip example illustration (64 grid, before/after of the tool), original SolidCraft artwork | MIT OR Apache-2.0 |
 | assets/icons/ui/design/svg/help/help_mirror.svg | SolidCraft contributors | tooltip example illustration (64 grid, before/after of the tool), original SolidCraft artwork | MIT OR Apache-2.0 |
@@ -1066,10 +1003,10 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/platforms/macos/PreviewExtension.Info.plist.in | SolidCraft contributors | Original Info.plist template of the Quick Look preview extension, laid out like the app's own Info.plist.in | MIT OR Apache-2.0 |
 | assets/platforms/macos/ThumbnailExtension.Info.plist.in | SolidCraft contributors | Original Info.plist template of the Quick Look thumbnail extension, laid out like the app's own Info.plist.in | MIT OR Apache-2.0 |
 | assets/locales/pending/measure-dual-units.json | SolidCraft contributors | Original dual measurement option translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/mesh_reduce.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/mesh_reduce.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/navigation-bar-unisolate.json | SolidCraft contributors | Original navigation bar Unisolate strings and their translations; no commercial CAD text used | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/unisolate.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/isolate.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/flat/unisolate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/isolate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/new-body-default.json | SolidCraft contributors | Original New Body default preference strings and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/openai-responses.json` | SolidCraft contributors | Original OpenAI Responses settings messages and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/part-finish.json` | SolidCraft contributors | Original material and finish labels | MIT OR Apache-2.0 |
@@ -1083,16 +1020,16 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/pending/pulley-insert.json | SolidCraft contributors | Original timing-pulley UI strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/rhino-export.json | SolidCraft contributors | Original Rhino export label and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/right-drag-orbit.json` | SolidCraft contributors | Original Right-drag orbit preset label and help text, with translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/shaft_spline.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/press_in_hardware.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sheet_tab.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_horizontal.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_pierce.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/c_vertical.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/merge_lines.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/shaft_spline.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/press_in_hardware.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sheet_tab.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_horizontal.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_pierce.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/c_vertical.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/merge_lines.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | `assets/locales/pending/sketch-open-view.json` | SolidCraft contributors | Original Sketch Palette open-view labels, help text and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/sketch-paste-in-place.json | SolidCraft contributors | Original Paste in Place string and its translations; no commercial CAD text used | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sketch3d.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/sketch3d.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | tests/step-regressions/rod_cross_hole_rim_off_curve_start.step | SolidCraft contributors | written entity by entity from formulas (a rod with a cross hole whose exit rim's vertex is off its closed curve's start); import regression fixture | MIT OR Apache-2.0 |
 | tests/step-regressions/rounded_disc_cut_vertices_off.step | SolidCraft contributors | written entity by entity from formulas (a rounded disc cut off at x = 8.5, the cut's oval edge with its vertices 1e-7 mm off it); import regression fixture | MIT OR Apache-2.0 |
 | assets/locales/pending/step-source-links.json | SolidCraft contributors | Original STEP source-link preference labels and help text | MIT OR Apache-2.0 |
@@ -1110,38 +1047,16 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | docs/book/src/generated/timeline-2d-resize-1row.png | SolidCraft contributors | copy of docs/screenshots/timeline-2d-resize-1row.png made by `cargo xtask book` (gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/timeline-2d-view-assembly-full.png | SolidCraft contributors | copy of docs/screenshots/timeline-2d-view-assembly-full.png made by `cargo xtask book` (gitignored) | MIT OR Apache-2.0 |
 | docs/book/src/generated/timeline-2d-view-modeling-full.png | SolidCraft contributors | copy of docs/screenshots/timeline-2d-view-modeling-full.png made by `cargo xtask book` (gitignored) | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-assembly.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline showing multi-component Precision Gantry Stage and split Assembly & Joints track featuring 5 kinematic joints, active selection, dependencies, and movable corridor | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-corridor-selection.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline showing multi-track component layout, multi-component combine connector, active selection, amber prerequisites, green movable corridor brackets, and suppressed actions with 50% opacity slashed eye overlay | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-corridor-smart-inset.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline showing Smart Inset behavior with rollback marker line coincident with closing movable corridor bracket | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-dock-closeup.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline showing folded virtual group cards with header caps, member-count badges, and inactive rollback steps | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-group.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline showing expanded open feature groups with Tier 2 banners spanning member step columns and multi-track layout | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-one-row-collapsed.png | SolidCraft contributors | screenshot of SolidCraft itself: a one-row 2D Timeline with the Assembly & Joints track collapsed; the strip shows its short title under the count badge | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-overview.png | SolidCraft contributors | screenshot of SolidCraft itself: full application window with 3D model and 2D Timeline multi-track component layout, folded group cap, and cascading suppression | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-place-collapsed-floating.png | SolidCraft contributors | screenshot of SolidCraft itself: the floating 2D Timeline collapsed to its header at its bottom edge | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-place-collapsed.png | SolidCraft contributors | screenshot of SolidCraft itself: the 2D Timeline collapsed to its header at the bottom | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-place-docked.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline docked at the bottom, the design Sample Plate and Cap | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-place-floating.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline floating just above where it was docked, at its docked size | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-place-menu.png | SolidCraft contributors | screenshot of SolidCraft itself: the 2D Timeline's panel menu offering Floating and Pop out to window, without Join tabs | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-place-popped-out.png | SolidCraft contributors | screenshot of SolidCraft itself: the 2D Timeline popped out to its own window below the main window | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-resize-1row.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline vertically resized to its compact 1-row minimum height with vertical scrollbar | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-view-assembly-full.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline with the Modeling track contracted into the left dock tab and the Assembly & Joints track fully expanded | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-view-modeling-full.png | SolidCraft contributors | screenshot of SolidCraft itself: 2D Timeline with the Assembly & Joints track contracted into the right dock tab and the Modeling track fully expanded | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/timeline_1d.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/timeline_2d.svg | SolidCraft contributors | original icon master (64 grid) | SolidCraft Brand Licence (LICENSE-BRAND) |
-| docs/screenshots/timeline-2d-settings.png | SolidCraft contributors | screenshot of SolidCraft itself: the 2D Timeline's settings menu (alignment dots, row activation, unsuppress modes) on the Sample Plate and Cap design | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-switch-1d.png | SolidCraft contributors | screenshot of SolidCraft itself: the 1D History bar with the 2D Timeline view switch at its right end | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/timeline_1d.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/timeline_2d.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | docs/book/src/generated/timeline-2d-settings.png | SolidCraft contributors | copy of docs/screenshots/timeline-2d-settings.png made by `cargo xtask book` (gitignored) | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-icon-in-2d-dark.png | SolidCraft contributors | screenshot of SolidCraft itself: the 2D Timeline's header in the dark theme: playback, settings, the 1D view switch (one row of white chips, one blue), the menu and collapse | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-icon-in-2d-light.png | SolidCraft contributors | screenshot of SolidCraft itself: the 2D Timeline's header in the light theme, with the 1D view switch | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-icon-in-1d-dark.png | SolidCraft contributors | screenshot of SolidCraft itself: the 1D History's right end in the dark theme: the 2D view switch (three component rows, one blue step) and the menu | MIT OR Apache-2.0 |
-| docs/screenshots/timeline-2d-icon-in-1d-light.png | SolidCraft contributors | screenshot of SolidCraft itself: the 1D History's right end in the light theme, with the 2D view switch | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/eraser.svg | SolidCraft contributors | Original SolidCraft eraser icon master | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/eraser.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/agent-chat-export.json | SolidCraft contributors | Original Assistant conversation export strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/agent-chat-service-tier.json | SolidCraft contributors | Original Assistant service tier labels and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/assistant-model-changes.json | SolidCraft contributors | Original Assistant model-change labels and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/component-export-filename.json | SolidCraft contributors | Original component filename template help and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/czech-translation-completion-5.json | SolidCraft contributors | Original Czech translations of existing UI messages | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/dogbone.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/dogbone.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/dogbone.json | SolidCraft contributors | Original Dogbone command strings and translations | MIT OR Apache-2.0 |
 | crates/sketch/assets/fonts/drawing-symbols/SolidCraftDrawingSymbols.ttf | The Adwaita Fonts and Iosevka authors, SolidCraft subset | https://github.com/GNOME/adwaita-fonts/blob/51.0/mono/AdwaitaMono-Regular.ttf, three-glyph subset U+21A7, U+2334 and U+2335, renamed for drawing text | SIL OFL 1.1 |
 | crates/sketch/assets/fonts/drawing-symbols/OFL.txt | The Adwaita Fonts authors | Unmodified accompanying licence from https://github.com/GNOME/adwaita-fonts/blob/51.0/LICENSE | SIL OFL 1.1 |
@@ -1174,108 +1089,108 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/pending/forms-transform-feedback.json | SolidCraft contributors | Original Forms transform feedback labels and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/forms-translation-snap.json | SolidCraft contributors | Original Forms translation snapping labels and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/importer-progress-stage.json | SolidCraft contributors | Original importer progress messages and translations | MIT OR Apache-2.0 |
-| assets/platforms/windows/solidcraft-registry.wxi | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft (split out of solidcraft.wxs) | Apache-2.0 |
+| assets/platforms/windows/forma-registry.wxi | PhotoCraft / SolidCraft contributors | PhotoCraft packaging templates (https://github.com/storytold/photocraft), adapted for SolidCraft (split out of solidcraft.wxs) | Apache-2.0 |
 | assets/locales/pending/plugin-optional-capability-review.json | SolidCraft contributors | Original optional capability review labels and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/plugin-permission-comparison.json | SolidCraft contributors | Original permission comparison labels and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/sketch-selected-constraint-glyphs.json` | SolidCraft contributors | Original Sketch Palette display label and translations | MIT OR Apache-2.0 |
 | tests/step-regressions/bent_strip_micrometre_cuts.step | SolidCraft contributors | written by SolidCraft from the commands of #22579 (a bent strip with two micrometre cuts, exported); import regression fixture | MIT OR Apache-2.0 |
 | tests/step-regressions/elliptic_segment.step | SolidCraft contributors | written entity by entity from formulas (the segment of the kernel case of tangency-labs/solidcraft#3208 with its ellipse 10 x 6 instead of 10 x 10); offset curve regression fixture | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/swap.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/corner_join.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sheet_corner_butt.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sheet_corner_overlap.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sheet_corner_overlap_flipped.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/swap.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/corner_join.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sheet_corner_butt.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sheet_corner_overlap.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/sheet_corner_overlap_flipped.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/surface-fillet.json | SolidCraft contributors | Original Surface Fillet and Surface Chamfer command labels, help text and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/surface-morph.json | SolidCraft contributors | Original Morph command, help and dialog labels and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/morph.svg | SolidCraft contributors | Original isometric Morph icon | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/morph.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/surface-offset-curve.json | SolidCraft contributors | Original Offset Curve command label, help text and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/svg-insert-simplify-auto.json | SolidCraft contributors | Original Insert SVG/DXF Simplify Auto tip strings and translations | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/tab_slot.svg | SolidCraft contributors | original icon master (64 grid) | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/tab_slot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/view-frame-set-as.json | SolidCraft contributors | View orientation (Set as Front / Top) strings and their translations; no commercial CAD text used | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/weld_both_sides.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_corner_mitre.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_corner_wrap.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_end_rounded.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_end_square.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_end_tapered.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_extent_chain.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_extent_staggered.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_face_blended.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_face_concave.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_face_convex.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_face_flat.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_flag_all_around.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_flag_field.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_flag_tack.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_flip_side.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_show_passes.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_show_penetration.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_show_section.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_tangent_chain.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/flat/weld_tint_concave.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_backing_run.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_convert.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_define.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_folder.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_folder_tack.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_bevel.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_hy.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_j.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_k.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_square.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_u.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_v.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_x.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_groove_y.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_new_bead.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_state_clash.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_state_lost_reference.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_state_no_mass.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_state_tight.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_symbol.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_bead_line.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_cold_pressure.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_diffusion.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_edge.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_explosion.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_fillet.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_flanged_butt.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_flanged_corner.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_friction.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_friction_stir.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_fusion_seam.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_fusion_spot.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_groove.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_groove_fillet.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_magnetic_pulse.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_overlay.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_plug_slot.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_projection.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_resistance_seam.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_root_gap.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_seam_only.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_sheet_rip.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_spot.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_stake.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_stud.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| crates/look/icons/design/svg/model/weld_type_ultrasonic.svg | Nathan-Dane | original icon master (64 grid) | SolidCraft Brand and Interface Licence (LICENSE-BRAND) |
-| assets/platforms/linux/io.tangencylabs.solidcraft.workshop-links.desktop | SolidCraft contributors | Written for SolidCraft | Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_both_sides.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_corner_mitre.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_corner_wrap.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_end_rounded.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_end_square.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_end_tapered.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_extent_chain.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_extent_staggered.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_face_blended.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_face_concave.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_face_convex.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_face_flat.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_flag_all_around.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_flag_field.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_flag_tack.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_flip_side.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_show_passes.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_show_penetration.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_show_section.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_tangent_chain.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/flat/weld_tint_concave.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_backing_run.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_convert.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_define.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_folder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_folder_tack.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_bevel.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_hy.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_j.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_k.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_square.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_u.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_v.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_x.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_groove_y.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_new_bead.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_state_clash.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_state_lost_reference.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_state_no_mass.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_state_tight.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_symbol.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_bead_line.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_cold_pressure.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_diffusion.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_edge.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_explosion.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_fillet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_flanged_butt.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_flanged_corner.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_friction.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_friction_stir.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_fusion_seam.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_fusion_spot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_groove.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_groove_fillet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_magnetic_pulse.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_overlay.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_plug_slot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_projection.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_resistance_seam.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_root_gap.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_seam_only.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_sheet_rip.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_spot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_stake.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_stud.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/weld_type_ultrasonic.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| assets/platforms/linux/ai.hermon.forma.workshop-links.desktop | SolidCraft contributors | Written for SolidCraft | Apache-2.0 |
 
 ## Code adapted from sibling projects
 
 | SolidCraft file | Adapted from | Licence |
 |---|---|---|
 | xtask/src/layers.rs | CADCraft `xtask/src/layers.rs` (dependency layering rules and tests) | MIT OR Apache-2.0 |
-| apps/solidcraft/src/control_server.rs | CADCraft `apps/cadcraft/src/control_server.rs` (loopback JSON-lines server) | MIT OR Apache-2.0 |
+| apps/forma-studio/src/control_server.rs | CADCraft `apps/cadcraft/src/control_server.rs` (loopback JSON-lines server) | MIT OR Apache-2.0 |
 | crates/ui-egui/src/lib.rs (screenshot queue, synthetic input) | CADCraft `crates/ui-egui/src/lib.rs` | MIT OR Apache-2.0 |
 | crates/ui-egui/src/control.rs (method dispatch and screenshot saving) | CADCraft `crates/ui-egui/src/control.rs` | MIT OR Apache-2.0 |
 | crates/ui-egui/src/gpu.rs (paint-callback structure) | CADCraft `crates/ui-egui/src/gpu.rs` | MIT OR Apache-2.0 |
 | crates/mcp/src/server.rs, crates/mcp/src/backend.rs (JSON-RPC framing, MCP lifecycle, control-port bridge) | CADCraft `crates/mcp/src/{server,backend}.rs` | MIT OR Apache-2.0 |
 | crates/mcp/src/tools.rs (tool schema helpers and argument checking) | CADCraft `crates/mcp/src/tools.rs`, GridCraft `crates/mcp/src/tools.rs` | MIT OR Apache-2.0 |
 | crates/io/src/threemf.rs (bounded zip part reading and writing) | GridCraft `crates/xlsx/src/package.rs` | MIT OR Apache-2.0 |
-| crates/ui-egui/src/titlebar.rs (title bar drag, caption buttons, resize zones, their tests) and the window setup in apps/solidcraft/src/main.rs | VectorCraft `crates/ui-egui/src/titlebar.rs`, `apps/vectorcraft/src/main.rs` | MIT OR Apache-2.0 |
-| apps/solidcraft/src/open_documents.rs (macOS: files opened from Finder and the Dock, its test) | VectorCraft `apps/vectorcraft/src/open_documents.rs` (https://github.com/storytold/vectorcraft) | MIT OR Apache-2.0 |
+| crates/ui-egui/src/titlebar.rs (title bar drag, caption buttons, resize zones, their tests) and the window setup in apps/forma-studio/src/main.rs | VectorCraft `crates/ui-egui/src/titlebar.rs`, `apps/vectorcraft/src/main.rs` | MIT OR Apache-2.0 |
+| apps/forma-studio/src/open_documents.rs (macOS: files opened from Finder and the Dock, its test) | VectorCraft `apps/vectorcraft/src/open_documents.rs` (https://github.com/storytold/vectorcraft) | MIT OR Apache-2.0 |
 | vendor/occt-capi/build.rs, vendor/occt-capi/capi/{CMakeLists.txt,build.cmake}, vendor/occt-capi/capi/src/{internal.hpp,base.cpp} (the Open CASCADE C ABI module and its build, for the opt-in `backend-occt` experiment) | text-to-cad-rs `crates/occt-capi-sys` | MIT OR Apache-2.0 (Open CASCADE itself, downloaded at build time and not in this repository: LGPL-2.1-only WITH OCCT-exception-1.0) |
 | LICENSE-MIT, LICENSE-APACHE (licence text) | CADCraft | — |
 | .github/workflows/release.yml, .github/workflows/packaging-lint.yml and packaging/ (release pipeline: Linux AppImage/deb/rpm/Flatpak/tar.gz, FreeBSD, macOS dmg, Windows MSI/portable zip, web zip; AppRun, nfpm, Flatpak, WiX and Info.plist templates) | PhotoCraft (https://github.com/storytold/photocraft) `.github/workflows/{release,packaging-lint}.yml`, `packaging/` | Apache-2.0 |

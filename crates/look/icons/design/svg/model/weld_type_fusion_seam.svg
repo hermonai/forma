@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld type: fusion seam</title>
-  <path d="M6 20L44 20L44 32L6 32Z" fill="#b8c3cf"/>
-  <path d="M6 20L44 20L44 32L6 32Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M6 32L58 32L58 44L6 44Z" fill="#b8c3cf"/>
-  <path d="M6 32L58 32L58 44L6 44Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M44 32L44 22L54 32Z" fill="#328bd3"/>
-  <path d="M44 32L44 22L54 32Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M18 32A6 5 0 1 0 30 32A6 5 0 1 0 18 32Z" fill="#328bd3"/>
-  <path d="M18 32A6 5 0 1 0 30 32A6 5 0 1 0 18 32Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Type Fusion Seam</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L10 50L15 40L20 50L20 30M36 30L26 30L26 40L36 40L36 50L26 50M52 30L42 30L42 50L52 50M42 40L47 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

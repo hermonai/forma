@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>More</title>
-  <circle cx="13" cy="32" r="5" fill="currentColor"/>
-  <circle cx="32" cy="32" r="5" fill="currentColor"/>
-  <circle cx="51" cy="32" r="5" fill="currentColor"/>
+  <title>Dots</title>
+  <path d="M6 20L32 6L58 20M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 50L10 30L15 30L20 40L20 50L10 50M26 30L36 30L36 50L26 50L26 30M42 30L52 30M47 30L47 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

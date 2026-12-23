@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Automatic balloons</title>
-  <path d="M15 18L33 33M48 18L33 33M32 49L32 34" fill="none" stroke="#236ead" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="14" cy="17" r="8" fill="#b9ddf8" stroke="#236ead" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="50" cy="17" r="8" fill="#b9ddf8" stroke="#236ead" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="32" cy="49" r="8" fill="#b9ddf8" stroke="#236ead" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+  <title>Drawing Auto Balloon</title>
+  <path d="M5 54L5 7L44 7L59 20L59 54M44 8L44 20L58 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 50L10 30L15 30L20 30L20 50M10 40L20 40M26 50L26 30L36 30L31 40L26 40L36 50L26 50M26 40L31 40M42 50L42 30L47 30L52 30L52 50M42 40L52 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

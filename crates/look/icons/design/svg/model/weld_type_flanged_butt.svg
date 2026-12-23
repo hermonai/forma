@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Weld type: flanged butt</title>
-  <path d="M6 34L24 34L24 18L30 18L30 42L6 42Z" fill="#b8c3cf"/>
-  <path d="M6 34L24 34L24 18L30 18L30 42L6 42Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M58 34L40 34L40 18L34 18L34 42L58 42Z" fill="#b8c3cf"/>
-  <path d="M58 34L40 34L40 18L34 18L34 42L58 42Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M30 18L34 18L34 42L30 42Z" fill="#328bd3"/>
-  <path d="M30 18L34 18L34 42L30 42Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M29 18Q32 11 35 18Z" fill="#328bd3"/>
-  <path d="M29 18Q32 11 35 18Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>Weld Type Flanged Butt</title>
+  <path d="M6 21L58 21M17 21L17 5L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L20 30M15 30L15 50M26 50L26 30L36 30M26 40L31 40M42 50L42 30L52 30L47 40L42 40L52 50L42 50M42 40L47 40" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

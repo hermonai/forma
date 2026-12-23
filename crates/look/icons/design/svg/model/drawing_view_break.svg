@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Break view</title>
-  <path d="M7 18L28 18L24 27L28 34L24 46L7 46ZM36 18L57 18L57 46L36 46L40 34L36 27Z" fill="#e2e8ef" stroke="#34465b" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M27 15L22 27L27 34L22 49M42 15L37 27L42 34L37 49" fill="none" stroke="#236ead" stroke-width="4.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <title>Drawing View Break</title>
+  <path d="M5 54L5 7L44 7L59 20L59 54M44 8L44 20L58 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L15 50L20 30M26 50L26 30L36 30L31 40L26 40L36 50L26 50M26 40L31 40M42 50L42 30L52 30L52 40L42 40M47 40L52 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

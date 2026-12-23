@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Intersect</title>
-  <path d="M4 32A19 19 0 1 0 42 32A19 19 0 1 0 4 32Z" fill="#e2e8ef"/>
-  <path d="M22 32A19 19 0 1 0 60 32A19 19 0 1 0 22 32Z" fill="#e2e8ef"/>
-  <path d="M32 15.27A19 19 0 0 1 32 48.73A19 19 0 0 1 32 15.27Z" fill="#328bd3"/>
-  <path d="M4 32A19 19 0 1 0 42 32A19 19 0 1 0 4 32Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M22 32A19 19 0 1 0 60 32A19 19 0 1 0 22 32Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M6 20L32 6L58 20M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L20 30M15 30L15 50M10 50L20 50M26 30L36 30M31 30L31 50M26 50L36 50M42 50L42 30L52 50L52 30" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

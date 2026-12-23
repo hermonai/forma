@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Wedge</title>
-  <path d="M8.62 18.5L32 59L8.62 45.5Z" fill="#328bd3"/>
-  <path d="M8.62 18.5L32 5L55.38 45.5L32 59Z" fill="#b9ddf8"/>
-  <path d="M8.62 18.5L32 5L55.38 45.5L32 59L8.62 45.5Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M8.62 18.5L32 59" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M6 20L32 6L58 20M6 57L58 57" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30L10 50L15 40L20 50L20 30M36 30L26 30L26 50L36 50M26 40L31 40M42 50L42 30L47 30L52 40L52 50L42 50" fill="none" stroke="#236ead" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
