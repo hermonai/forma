@@ -58,3 +58,9 @@ The Studio sample returned a passing minimum body count and a failing maximum on
 The [client tests](../development/TESTING.md) exercised real headless sessions. Python passed 57 tests and skipped one test that requires two archive names for a platform. TypeScript passed 13 tests and its type check. The interface kit and plugin authoring suites passed 823 tests. The build tools passed 409 tests. The packaging tests passed 44 cases on this Mac, including checks of Windows installer fixtures. Those fixtures do not exercise an installation on a Windows machine.
 
 The native rerun passed 60 CLI unit tests, 193 CLI integration tests, 315 MCP tests and 240 Studio tests. The CLI suite leaves the reference geometry run to a separate job. The comparison above includes that run. The workspace lint check passed with warnings treated as errors after the host and shared UI agreed on the usage statistics default. These were targeted test suites. The complete workspace test matrix was not replayed.
+
+## Desktop and browser previews
+
+The locally signed macOS app opened the sample plate. Its bundled CLI produced the same study results as the standalone CLI. The targeted interface run passed 162 tests covering links, agent activity names, chat, title bar actions and issue reports.
+
+The WebAssembly preview used the standard development optimization settings. A faster experimental build exceeded the packager's function limit. For local offline use, the preview omits the optional debug name section and carries updated integrity and cache metadata. Chrome opened the sample with nine history entries. Both browser API names measured one body at 34,793.840 mm³. Browser tests also exercised saving and reopening, drawing output, background computation and camera restoration. All 20 offline and update scenarios passed on the packaged preview.
