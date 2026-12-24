@@ -34,6 +34,7 @@ pub const MESSAGE_TOOLS: &[&str] = &[
     "cancel",
     "capture_views",
     "check_parameters",
+    "check_requirements",
     "compare_picture",
     "conjure_mode",
     "cross_section",

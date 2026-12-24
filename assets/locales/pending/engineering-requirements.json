@@ -1,0 +1,26 @@
+{
+  "en": {
+    "ui.agent_tool.check_requirements": "Check engineering requirements"
+  },
+  "ar": {
+    "ui.agent_tool.check_requirements": "التحقق من المتطلبات الهندسية"
+  },
+  "de": {
+    "ui.agent_tool.check_requirements": "Technische Anforderungen prüfen"
+  },
+  "he": {
+    "ui.agent_tool.check_requirements": "בדיקת דרישות הנדסיות"
+  },
+  "ja": {
+    "ui.agent_tool.check_requirements": "設計要件を確認"
+  },
+  "ko": {
+    "ui.agent_tool.check_requirements": "설계 요구사항 확인"
+  },
+  "vi": {
+    "ui.agent_tool.check_requirements": "Kiểm tra yêu cầu kỹ thuật"
+  },
+  "zh": {
+    "ui.agent_tool.check_requirements": "检查工程要求"
+  }
+}

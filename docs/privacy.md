@@ -128,15 +128,14 @@ starts a new ID without asking the server to delete anything.
 
 ## Builds without usage statistics
 
-Usage statistics are the `usage-stats` cargo feature of the `forma-studio` and `forma-web`
-packages, on in their default features. A build without it leaves all of it out: no counting, no
-notice, no network code for it and no endpoint in the binary, and Preferences › Privacy says
-**Usage statistics: not included in this build**. Distribution packagers, universities and
-anyone else who builds from source can build it so:
+Standard builds of FORMA Studio, the browser app and the shared UI omit the optional
+`usage-stats` feature. Those builds contain no counter, notice, reporting client or
+metrics endpoint. Preferences › Privacy shows **Usage statistics: not included in this build**.
 
 ```sh
-cargo build --release -p forma-studio --no-default-features --features raytrace-cpu,bundled-render-library,profile,mesh-convert,cadir,solidcore
+cargo build --locked --release -p forma-studio
 ```
 
-(the default features without `usage-stats`). CI builds the app without the feature on every
-change and checks that its binary holds no trace of the endpoint.
+Enabling `usage-stats` is a separate build decision. The host must also supply its
+reporting transport. Review the service operator and data policy before distributing
+such a build. The optional implementation described above uses an external endpoint.

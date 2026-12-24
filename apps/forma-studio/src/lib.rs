@@ -1419,14 +1419,7 @@ fn services(cc: &eframe::CreationContext<'_>, native_window: Option<&winit::wind
         reduce_transparency: None,
         http_get: Some(std::sync::Arc::new(http_get)),
         http_download: Some(std::sync::Arc::new(http_download)),
-        // Already an installed app: only the browser build offers to install.
-        install_app: None,
-        persist_design: None,
-        can_restore: None,
-        restore_file: None,
-        download_design: None,
         easyprint_upload: Some(std::sync::Arc::new(easyprint_upload)),
-        browser_files: None,
         agent_http: Some(std::sync::Arc::new(agent_http)),
         agent_http_stream: Some(std::sync::Arc::new(agent_http_stream)),
         secrets: Some(std::sync::Arc::new(Keychain("FORMA agent chat"))),
@@ -1461,8 +1454,10 @@ fn services(cc: &eframe::CreationContext<'_>, native_window: Option<&winit::wind
             }
         })),
         open_path: Some(Box::new(open_with::open_with_default_app)),
-        open_bytes: None,
         workshop_get: Some(std::sync::Arc::new(workshop_get)),
+        // Browser and optional services stay unbound unless this host registers them.
+        // A workspace build may enable UI features on behalf of another host.
+        ..Default::default()
     }
 }
 
