@@ -222,7 +222,7 @@ fn design(app: &mut SolveApp, draft: &mut Draft, ui: &mut Ui) {
 pub(super) fn design_file_stem(name: &str) -> String {
     let stem: String = name.trim().chars().map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '_' } else { c }).take(80).collect();
     let stem = stem.trim_matches(['.', ' ']);
-    if stem.is_empty() { "solidcraft-design".into() } else { stem.into() }
+    if stem.is_empty() { "forma-design".into() } else { stem.into() }
 }
 
 /// Returns whether to retake the screenshot and whether the user closed the form.

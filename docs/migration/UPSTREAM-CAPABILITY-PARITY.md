@@ -1,5 +1,7 @@
 # Upstream capability parity
 
+This inventory describes the original comparison. [Subsequent interface changes and engineering checks](AGENTIC-FORMA.md) include new advertised resource names, guide names and exchange options.
+
 The comparison uses SolidCraft commit `8e6f263d7b086595e72bc1db0c9b8f4efe366680` and the FORMA 0.69.0 development build on Apple silicon. [Method and measured results](REGRESSION-REPORT.md) · [Reproduce](../development/TESTING.md) · [Original inventory](INITIAL-REPOSITORY-ASSESSMENT.md)
 
 The live registry contains **1,220 commands**. All 1,004 IDs in the original feature guide were present. The remaining 216 are listed separately below. The registry's 42 planned markers take precedence over the older guide's 45 occurrences. Comparing both builds found no missing ID or changed input/output contract after excluding descriptive prose. The generated Python client covers 1,178 non-planned commands.

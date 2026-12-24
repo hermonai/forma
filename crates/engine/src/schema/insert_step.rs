@@ -219,7 +219,7 @@ pub struct InsertStepKeys {
     #[schemars(with = "Option<bool>")]
     pub flatten: Option<bool>,
     /// For a STEP (`.step`, `.stp`), IGES (`.igs`, `.iges`), FreeCAD or Rhino file (ignored for
-    /// other files): which reader reads it, `solidcraft` (the default) or `cadmpeg`.
+    /// other files): which reader reads it, `forma` (the default) or `cadmpeg`.
     #[serde(default)]
     pub reader: Option<ReaderParam>,
     /// For a STEP file (`.step`, `.stp`) read by FORMA's own reader: import only the body

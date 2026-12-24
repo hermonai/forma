@@ -101,8 +101,8 @@ Enabled: the value chosen here is the starting value. People can still change it
 Disabled or Not configured: FORMA's own default applies.
 
 The change applies the next time FORMA starts.</string>
-      <string id="ShowDiscordButton">Show the Discord button</string>
-      <string id="ShowDiscordButton_Explain">Whether the application bar shows the button that opens FORMA's Discord community (Preferences, General, Community). The Help menu keeps the link.
+      <string id="ShowDiscordButton">Show the GitHub button</string>
+      <string id="ShowDiscordButton_Explain">Whether the application bar shows the button that opens the FORMA GitHub repository (Preferences, General, Community). The Help menu keeps the link.
 
 Enabled: the button shows, and people cannot hide it.
 
@@ -111,15 +111,15 @@ Disabled: the button is hidden.
 Not configured: each person chooses in Preferences.
 
 In Preferences the setting shows as set by the organization. The person's own choice is kept and comes back when the policy is removed. The change applies the next time FORMA starts.</string>
-      <string id="RecommendedShowDiscordButton_Explain">Whether the application bar shows the button that opens FORMA's Discord community (Preferences, General, Community). The Help menu keeps the link.
+      <string id="RecommendedShowDiscordButton_Explain">Whether the application bar shows the button that opens the FORMA GitHub repository (Preferences, General, Community). The Help menu keeps the link.
 
 Enabled: the value chosen here is the starting value. People can still change it in Preferences, and a choice someone has saved comes before this recommendation.
 
 Disabled or Not configured: FORMA's own default applies.
 
 The change applies the next time FORMA starts.</string>
-      <string id="ShowDonateButton">Show the Donate button</string>
-      <string id="ShowDonateButton_Explain">Whether the application bar shows the button that opens FORMA's donation page (Preferences, General, Community). The Help menu keeps the link.
+      <string id="ShowDonateButton">Show the Guide button</string>
+      <string id="ShowDonateButton_Explain">Whether the application bar shows the button that opens the FORMA guide (Preferences, General, Community). The Help menu keeps the link.
 
 Enabled: the button shows, and people cannot hide it.
 
@@ -128,7 +128,7 @@ Disabled: the button is hidden.
 Not configured: each person chooses in Preferences.
 
 In Preferences the setting shows as set by the organization. The person's own choice is kept and comes back when the policy is removed. The change applies the next time FORMA starts.</string>
-      <string id="RecommendedShowDonateButton_Explain">Whether the application bar shows the button that opens FORMA's donation page (Preferences, General, Community). The Help menu keeps the link.
+      <string id="RecommendedShowDonateButton_Explain">Whether the application bar shows the button that opens the FORMA guide (Preferences, General, Community). The Help menu keeps the link.
 
 Enabled: the value chosen here is the starting value. People can still change it in Preferences, and a choice someone has saved comes before this recommendation.
 
@@ -236,7 +236,7 @@ Disabled: FORMA writes no crash report, so it keeps no copy of a design for one.
 
 The change applies the next time FORMA starts.</string>
       <string id="SettingsProfile">Settings profile</string>
-      <string id="SettingsProfile_Explain">A settings profile file (.json) that gives each new person your preferred settings, such as the toolbar buttons and the Donate and Discord buttons. Export it in FORMA with the settings.profile.export command.
+      <string id="SettingsProfile_Explain">A settings profile file (.json) that gives each new person your preferred settings, such as the toolbar buttons and the Guide and GitHub buttons. Export it in FORMA with the settings.profile.export command.
 
 Enabled: enter the full path of the file, for example C:\ProgramData\ACME\forma-profile.json or a file on a network share. FORMA applies it once, the first time a person starts it with no saved settings. It locks nothing: people can change every setting afterwards, and a change to the file is not applied again. A setting that another policy sets keeps that policy's value.
 
@@ -252,7 +252,7 @@ Disabled: FORMA offers no EasyPrint and sends no model to Printables, whether a 
 
 The change applies the next time FORMA starts.</string>
       <string id="AllowProblemReports">Allow problem reports</string>
-      <string id="AllowProblemReports_Explain">Report a problem sends a report to the upstream ticket server (tickets.solidcraft.io), or opens a draft issue on GitHub, with the details the person chooses: a description, a screenshot, system information and, when they tick them, the design and a crash report.
+      <string id="AllowProblemReports_Explain">Report a problem sends a report to a configured ticket server, or opens a draft issue on GitHub, with the details the person chooses: a description, a screenshot, system information and, when they tick them, the design and a crash report.
 
 Enabled or Not configured: people can send reports.
 

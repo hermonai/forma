@@ -91,7 +91,7 @@ so the kept result is tested again.
   in the `crashes` folder (see the table below) usually holds a `design.sc` with the
   design as it was. `forma crashes` lists the reports.
 - **Unsaved designs** are in the `recovery` folder, not next to the file.
-- **Report it.** GitHub doesn't accept `.sc` (or `.solidcraft`) attachments, so zip the file
+- **Report it.** GitHub doesn't accept `.sc` attachments, so zip the file
   (`design.sc.zip`) and attach it to an issue, with the crash report if there is one.
 
 ## After an update, a large design rebuilds its features
@@ -133,7 +133,7 @@ On Windows, paste `%APPDATA%` or `%LOCALAPPDATA%` into the Explorer address bar 
 folder.
 
 - The **`recovery`** folder holds autosaves of designs that were never saved. Rename the data
-  folder rather than deleting it, so you can still open those autosaves (`.sc` files, or `.solidcraft` from earlier releases)
+  folder rather than deleting it, so you can still open those autosaves (including older design files)
   with File > Open.
 - The **`crashes`** folder holds crash reports. Please attach the newest one to a bug report.
 

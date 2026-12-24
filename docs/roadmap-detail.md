@@ -23,7 +23,7 @@ FORMA can send selected bodies to a slicer today. For CNC machining, the plan is
 to add CamCraft as a workspace inside FORMA. The
 [Manufacturing / CAM milestone](https://github.com/hermonai/forma/milestone/9)
 tracks manufacturing work. The
-[earlier CAM decision](https://github.com/tangency-labs/solidcraft/pull/5751#issuecomment-6853354577)
+[earlier CAM decision](migration/DESIGN-HISTORY.md#roadmap-detail)
 and [draft Craft bridge RFC](rfcs/0001-craft-bridge.md) document the previous plan for
 separate applications.
 
@@ -136,7 +136,7 @@ hierarchies are shared; desktop meshing and occlusion use every core.
 Curves are approximated; drawing sheets,
 annotations and exact projected curves remain deferred. See [view DXF](view-dxf.md).
 
-Drawing foundations: [RFC #860](https://github.com/tangency-labs/solidcraft/issues/860)
+Drawing foundations: [RFC #860](migration/DESIGN-HISTORY.md#roadmap-detail)
 and the [foundation ledger](drawing-foundations.md) track the bounded implementation
 packages. The first geometry increment defines validated section records in a plane-local
 frame; the ledger separates that contract from section producers and the Drawing workspace.
@@ -265,7 +265,7 @@ completed drawings publish atomically. The browser still exports synchronously.
   command. It describes the current CPU raster snapshot path without evaluating the model.
   The legacy Design snapshot route remains unchanged. Later slices above provide the
   workspace/jobs and opaque PBR; HDRI and optional engines remain future work. See [the contract](render-backends.md)
-  and [the phased proposal (#620)](https://github.com/bherbruck/solidcraft/issues/620).
+  and [the phased proposal (#620)](migration/DESIGN-HISTORY.md#roadmap-detail).
 
 ## Dimensioning and error reporting
 

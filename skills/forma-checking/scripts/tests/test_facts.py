@@ -1,5 +1,5 @@
 """FORMA behaviour that SKILL.md states, and the facts behind the corrections in
-solidcraft-modeling. A failure here means the skill text is out of date."""
+forma-modeling. A failure here means the skill text is out of date."""
 
 import json
 import subprocess
@@ -312,7 +312,7 @@ def test_a_command_script_works_as_a_design(tmp_path):
     assert shot.stat().st_size > 0
 
 
-# Corrections to solidcraft-modeling
+# Corrections to forma-modeling
 
 def slot_along_y(last: dict) -> list:
     return [

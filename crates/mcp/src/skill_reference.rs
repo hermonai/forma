@@ -10,57 +10,55 @@ struct Skill {
 // Exact names only: these are embedded documents, never filesystem paths to open.
 const SKILLS: &[Skill] = &[
     Skill {
-        name: "solidcraft-checking",
+        name: "forma-checking",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/SKILL.md"))),
-            ("reference/check-loop.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/check-loop.md"))),
-            ("reference/porting.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/porting.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/SKILL.md"))),
+            ("reference/check-loop.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/reference/check-loop.md"))),
+            ("reference/porting.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/reference/porting.md"))),
+        ],
+    },
+    Skill { name: "forma-conjure", files: &[("SKILL.md", include_str!("conjure_skill.md")), ("reference.md", include_str!("conjure_reference.md"))] },
+    Skill { name: "forma-editing", files: &[("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-editing/SKILL.md")))] },
+    Skill {
+        name: "forma-mechanisms",
+        files: &[
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-mechanisms/SKILL.md"))),
+            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-mechanisms/reference.md"))),
         ],
     },
     Skill {
-        name: "solidcraft-conjure",
-        files: &[("SKILL.md", include_str!("conjure_skill.md")), ("reference.md", include_str!("conjure_reference.md"))],
-    },
-    Skill {
-        name: "solidcraft-editing",
-        files: &[("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-editing/SKILL.md")))],
-    },
-    Skill {
-        name: "solidcraft-mechanisms",
+        name: "forma-modeling",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/SKILL.md"))),
-            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/reference.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/SKILL.md"))),
+            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/reference.md"))),
+            ("code-mode.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/code-mode.md"))),
         ],
     },
     Skill {
-        name: "solidcraft-modeling",
+        name: "forma-reporting",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/SKILL.md"))),
-            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/reference.md"))),
-            ("code-mode.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/code-mode.md"))),
-        ],
-    },
-    Skill {
-        name: "solidcraft-reporting",
-        files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/SKILL.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/SKILL.md"))),
             (
                 "reference/report-template.md",
-                include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/reference/report-template.md")),
+                include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/reference/report-template.md")),
             ),
         ],
     },
     Skill {
-        name: "solidcraft-sheetmetal",
+        name: "forma-sheetmetal",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-sheetmetal/SKILL.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-sheetmetal/SKILL.md"))),
             ("reference.md", forma_engine::doc::develop::SHEETMETAL_REFERENCE),
         ],
     },
 ];
 
+fn matches_skill(candidate: &str, input: &str) -> bool {
+    candidate == input || input.strip_prefix("solidcraft-").is_some_and(|old| candidate.strip_prefix("forma-") == Some(old))
+}
+
 pub(crate) fn get(skill: &str, file: &str) -> Option<&'static str> {
-    let entry = SKILLS.iter().find(|s| s.name == skill)?;
+    let entry = SKILLS.iter().find(|s| matches_skill(s.name, skill))?;
     entry.files.iter().find(|(name, _)| *name == file).map(|(_, text)| *text)
 }
 
@@ -69,7 +67,7 @@ pub(crate) fn skill_names() -> Vec<String> {
 }
 
 pub(crate) fn skill_files(skill: &str) -> Vec<String> {
-    SKILLS.iter().find(|s| s.name == skill).map(|s| s.files.iter().map(|(name, _)| (*name).to_owned()).collect()).unwrap_or_default()
+    SKILLS.iter().find(|s| matches_skill(s.name, skill)).map(|s| s.files.iter().map(|(name, _)| (*name).to_owned()).collect()).unwrap_or_default()
 }
 
 pub(crate) fn all_skill_files() -> Vec<String> {
@@ -95,7 +93,7 @@ pub fn skill_file(skill: &str, file: &str) -> Result<&'static str, String> {
 fn find(name: &str) -> Result<&'static Skill, String> {
     SKILLS
         .iter()
-        .find(|s| s.name == name)
+        .find(|s| matches_skill(s.name, name))
         .ok_or_else(|| format!("Unknown skill. Available skills: {}", SKILLS.iter().map(|s| s.name).collect::<Vec<_>>().join(", ")))
 }
 

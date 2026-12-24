@@ -92,7 +92,7 @@ cd "$REPO_ROOT"
 
 # Prevent concurrent execution races using a non-blocking flock guard
 mkdir -p "$REPO_ROOT/target"
-exec 200>>"$REPO_ROOT/target/.solidcraft-update.lock"
+exec 200>>"$REPO_ROOT/target/.forma-update.lock"
 if ! flock -n 200; then
     fail "Another update script instance is already running."
 fi
@@ -185,7 +185,7 @@ git -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch "$FETCH_REMO
 SOURCE_COMMIT="$(git rev-parse "$SOURCE_REF^{commit}")" || fail "Unable to resolve selected remote branch '$SOURCE_REF'."
 SOURCE_LABEL="${SOURCE_REF#refs/remotes/}"
 STATE_KEY="$(printf '%s' "$SOURCE_REF|$PROFILE" | sha256sum | awk '{print $1}')"
-STATE_DIR="$REPO_ROOT/target/.solidcraft-build-state"
+STATE_DIR="$REPO_ROOT/target/.forma-build-state"
 STATE_FILE="$STATE_DIR/$STATE_KEY"
 mkdir -p "$STATE_DIR"
 BUILD_STATE="$SOURCE_REF|$SOURCE_COMMIT|$PROFILE|$BUILD_GUI|$BUILD_CLI|$BUILD_WEB|$SKIP_TESTS|$WEB_INSTALL_DIR"

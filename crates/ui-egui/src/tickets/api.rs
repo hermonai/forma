@@ -1,4 +1,4 @@
-//! The ticket server's HTTP API (tickets.solidcraft.io): every path, request and answer the app
+//! The configured ticket server's HTTP API: every path, request and answer the app
 //! uses, in this one module. The rest of the app speaks in [`Request`]s and parsed answers, so a
 //! change on the server's side is a change here only.
 
@@ -6,23 +6,24 @@ use serde_json::{Value, json};
 
 use crate::agent_chat::backend::HttpRequest as Request;
 
-/// Where reports go.
-pub const SERVER: &str = "https://tickets.solidcraft.io";
+/// Studio binds ticket services only for an explicitly configured host.
+/// A reserved domain keeps isolated UI tests and offline drafts off live servers.
+pub const SERVER: &str = "https://tickets.invalid";
 /// The client id the server knows the app by.
 const CLIENT_ID: &str = "forma";
 /// The app's slug on the server, preselected in the report.
 pub const DEFAULT_APP: &str = "forma";
 
-/// The server to talk to: [`SERVER`], or `FORMA_TICKETS_URL` on the desktop (a test server).
-pub fn server() -> String {
+pub fn configured_server() -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
-    if let Ok(url) = std::env::var("FORMA_TICKETS_URL").or_else(|_| std::env::var("SOLIDCRAFT_TICKETS_URL"))
-        && allowed_url(&url)
-        && origin(&url).is_some_and(|o| o.path.is_empty() || o.path == "/")
-    {
-        return url.trim_end_matches('/').to_string();
-    }
-    SERVER.to_string()
+    let url = std::env::var("FORMA_TICKETS_URL").ok()?;
+    #[cfg(target_arch = "wasm32")]
+    let url = option_env!("FORMA_TICKETS_URL")?;
+    (allowed_url(&url) && origin(&url).is_some_and(|o| o.path.is_empty() || o.path == "/")).then(|| url.trim_end_matches('/').to_owned())
+}
+
+pub fn server() -> String {
+    configured_server().unwrap_or_else(|| SERVER.to_owned())
 }
 
 /// A URL's parts the app checks: scheme, host (lower case), port and the path from its `/`.

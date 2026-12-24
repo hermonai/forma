@@ -1,0 +1,5 @@
+{
+  "low-profile": {"height": "24.5 mm"},
+  "deep": {"height": "27 mm"},
+  "thicker-walls": {"wall": "2.5 mm"}
+}

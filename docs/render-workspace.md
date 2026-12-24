@@ -336,7 +336,7 @@ capture; it does not reuse an earlier Check proof.
 Saved target A and prospective target B merge as stable assignments; checked file
 HDR capture preserves them on CPU and GPU without an ordinal-override detour.
 Unsupported combinations refuse and no implicit Save occurs. See
-[PR #11087](https://github.com/tangency-labs/solidcraft/pull/11087) for this
+[PR #11087](migration/DESIGN-HISTORY.md#render-workspace) for this
 follow-up's exact source and qualification. Historical CI7 and opaque native
 results remain separate.
 
@@ -538,7 +538,7 @@ Run the original procedural `examples/render-studio.json` through the engine/CLI
 open its saved design in the app. Select Render, adjust its background or camera and
 save a setup. The fixture uses original boxes/cylinders and simple colour/opacity
 assignments; no commercial CAD files, artwork or materials are used. Actual Windows
-Vulkan/MSAA evidence is attached to [#673](https://github.com/bherbruck/solidcraft/issues/673).
+Vulkan/MSAA evidence is attached to [#673](migration/DESIGN-HISTORY.md#render-workspace).
 
 ## Explicit Render camera and the Design view contract
 

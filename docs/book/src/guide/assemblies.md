@@ -32,20 +32,16 @@ A two-leaf hinge: each leaf is a plate with a barrel along one edge, modelled as
 **1. Make components.** Right-click the **Bodies** folder in the browser and choose **Create
 Components from Bodies**. Each body becomes a component of its own. The first is grounded (the pin
 beside it): it stays where it is while the others move.
-[Upstream demonstration · components](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/assemblies/components.mp4)
 
 **2. Join them.** On the **ASSEMBLE** tab, click **Joint**. Click the end of Leaf B's barrel, then
 the same end of Leaf A's: Leaf B moves so the two circles meet. Choose **Revolute** for a hinge. If
 the part lands the wrong way round, tick **Flip**. Click **OK**.
-[Upstream demonstration · joint](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/assemblies/joint.mp4)
 
 **3. Move it.** Drag Leaf B: it turns about the hinge and nothing else. Leaf A is grounded, so it
 doesn't move.
-[Upstream demonstration · drag](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/assemblies/drag.mp4)
 
 **4. Drive it.** **Drive Joints** turns a joint through its values: drag the slider, or type the
 angle. A ghost shows where the part started. **OK** keeps the new angle.
-[Upstream demonstration · drive](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/assemblies/drive.mp4)
 
 ## Components, placement and joints
 

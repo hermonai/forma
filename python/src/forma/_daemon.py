@@ -20,7 +20,7 @@ from contextlib import closing, suppress
 from pathlib import Path
 from typing import Any, Sequence
 
-from ._mcp import Client, SolidCraftError
+from ._mcp import Client, FormaError, SolidCraftError as SolidCraftError
 
 
 def session_file() -> Path:
@@ -56,7 +56,7 @@ def serve(mcp_args: Sequence[str], path: Path | None = None, cli: str | None = N
                     with lock:
                         result, notes, images = client.call_tool(str(req.get("tool")), req.get("args") or {})
                     self._reply({"result": result, "notes": notes, "images": images})
-                except SolidCraftError as e:
+                except FormaError as e:
                     self._reply({"error": str(e)})
 
         def _reply(self, msg: dict) -> None:
@@ -99,11 +99,11 @@ def _endpoint(path: Path | None) -> tuple[int, str]:
         if isinstance(port, str) and port.isascii() and port.isdecimal():
             port = int(port)
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise SolidCraftError(f"cannot read FORMA session file {path}") from exc
+        raise FormaError(f"cannot read FORMA session file {path}") from exc
     if type(port) is not int or not 1 <= port <= 65535:
-        raise SolidCraftError(f"invalid port in FORMA session file {path}")
+        raise FormaError(f"invalid port in FORMA session file {path}")
     if not isinstance(token, str) or not token or not token.isascii():
-        raise SolidCraftError(f"invalid token in FORMA session file {path}")
+        raise FormaError(f"invalid token in FORMA session file {path}")
     return port, token
 
 
@@ -128,10 +128,10 @@ class Remote:
         self._file.flush()
         line = self._file.readline()
         if not line:
-            raise SolidCraftError("the FORMA session daemon closed the connection")
+            raise FormaError("the FORMA session daemon closed the connection")
         reply = json.loads(line)
         if "error" in reply:
-            raise SolidCraftError(reply["error"])
+            raise FormaError(reply["error"])
         return reply
 
     def call_tool(self, name: str, arguments: dict) -> tuple[Any, list[str], list[dict]]:
@@ -141,7 +141,7 @@ class Remote:
     def stop(self) -> None:
         try:
             self._request({"op": "stop"})
-        except (SolidCraftError, OSError):
+        except (FormaError, OSError):
             pass
 
     def close(self) -> None:
@@ -157,5 +157,5 @@ def daemon_running(path: Path | None = None) -> bool:
         port, _ = _endpoint(path)
         with socket.create_connection(("127.0.0.1", port), timeout=1):
             return True
-    except (OSError, SolidCraftError):
+    except (OSError, FormaError):
         return False

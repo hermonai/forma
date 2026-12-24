@@ -47,7 +47,7 @@ Dev: `.agents/skills/` (`.claude/skills` symlink; Windows: Developer Mode, `git 
 | `.agents/skills/forma-ui/SKILL.md` | a dialog, panel, camera, icon, colour |
 | `.agents/skills/forma-shared-controls/SKILL.md` | selection, keys, tool options |
 | `.agents/skills/forma-repro-first/SKILL.md` | behaviour, OS, graphics, updater |
-| `skills/solidcraft-sheetmetal/SKILL.md` | sheet metal |
+| `skills/forma-sheetmetal/SKILL.md` | sheet metal |
 | `.agents/skills/forma-ui-text/SKILL.md` | labels, messages, translations |
 | `.agents/skills/forma-file-formats/SKILL.md` | design saving, import, export |
 | `.agents/skills/forma-preferences/SKILL.md` | a changed default, a new option |
@@ -55,9 +55,9 @@ Dev: `.agents/skills/` (`.claude/skills` symlink; Windows: Developer Mode, `git 
 | `.agents/skills/forma-performance/SKILL.md` | slow work, the window thread, wasm |
 | `.agents/skills/forma-packaging/SKILL.md` | releases, installers, packages |
 | `.agents/skills/forma-agent-tools/SKILL.md` | running the app, MCP |
-| `skills/solidcraft-modeling/SKILL.md` | building a part over MCP |
-| `skills/solidcraft-editing/SKILL.md` | changing an existing design |
-| `skills/solidcraft-plugins/SKILL.md` | plugins |
-| `skills/solidcraft-reporting/SKILL.md` | a bug report |
-| `skills/solidcraft-checking/SKILL.md` | checking, porting, designs in git |
-| `skills/solidcraft-mechanisms/SKILL.md` | assemblies, joints, motion |
+| `skills/forma-modeling/SKILL.md` | building a part over MCP |
+| `skills/forma-editing/SKILL.md` | changing an existing design |
+| `skills/forma-plugins/SKILL.md` | plugins |
+| `skills/forma-reporting/SKILL.md` | a bug report |
+| `skills/forma-checking/SKILL.md` | checking, porting, designs in git |
+| `skills/forma-mechanisms/SKILL.md` | assemblies, joints, motion |

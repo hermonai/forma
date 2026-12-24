@@ -61,7 +61,7 @@ try {
   process.exit(await main(process.argv.slice(2)));
 } catch (e) {
   // FORMA's and the compiler's messages name the element and its line: no stack needed
-  if (e instanceof Error && (e.name === "CompileError" || e.name === "SolidCraftError")) {
+  if (e instanceof Error && (e.name === "CompileError" || e.name === "FormaError")) {
     console.error(`error: ${e.message}`);
     process.exit(1);
   }

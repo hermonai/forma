@@ -1,0 +1,7 @@
+{
+  "body_count": {"min": 2, "max": 2},
+  "size_x_mm": {"max": 82},
+  "size_y_mm": {"max": 62},
+  "size_z_mm": {"min": 28, "max": 30},
+  "mass_g": {"max": 62}
+}

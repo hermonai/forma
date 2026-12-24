@@ -25,7 +25,7 @@ ui.perfetto.dev (at most 200,000 spans; later ones still count in the table).
 
 ```sh
 forma run part.step --profile --profile-out trace.json   # table on stderr
-forma run part.solidcraft --profile --quiet
+forma run part.sc --profile --quiet
 forma bench-open part.step --profile
 ```
 
@@ -800,8 +800,8 @@ analytic lines and 1,000 generated face segments, median time fell from **45.90 
 identity is compared. This measures certification only, not complete extrusion, file-open
 latency or Boolean operations; it does not establish an end-to-end loading speedup.
 Remaining cold geometry rebuild and import costs are tracked in
-[#255](https://github.com/bherbruck/solidcraft/issues/255); certification work is
-[#254](https://github.com/bherbruck/solidcraft/issues/254).
+[#255](migration/DESIGN-HISTORY.md#performance); certification work is
+[#254](migration/DESIGN-HISTORY.md#performance).
 
 ## Cold geometry rebuilds after 0.3.1
 

@@ -234,7 +234,7 @@ From the same table, the xtask also writes the kit crate's `plugin-ui/` folder (
 1. `forma-ui.v<N>.schema.json`, a JSON Schema per version, for editors and authors. It
    describes shapes and values; the rules a schema can't express (unique ids, caps, declared
    entries) are the validator's.
-2. `solidcraft_ui.rs`: Rust builders with the `panel!` macro (`Button::new("post").label("Post").tone("primary").on_press("post")`). A kit test
+2. `forma_ui.rs`: Rust builders with the `panel!` macro (`Button::new("post").label("Post").tone("primary").on_press("post")`). A kit test
    compiles the Rust file.
 3. `controls.md`, the reference page: each control with its summary, props, defaults, events, the
    version it arrived in, and its JSON and `panel!` forms.

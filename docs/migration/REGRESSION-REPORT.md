@@ -1,4 +1,6 @@
-# FORMA regression report
+# FORMA regression report at the initial fork
+
+For the current review tool, runtime names and browser coverage, see the [Agentic FORMA report](AGENTIC-FORMA.md).
 
 Compared the fork at `8e6f263d7b086595e72bc1db0c9b8f4efe366680` and FORMA on macOS arm64, using Rust 1.99.1, locked dependencies and local development builds. Both command-line programs operated on the same example inputs. No hosted model, uploaded design, store submission or published release was required.
 

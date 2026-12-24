@@ -376,7 +376,7 @@ test and delete the line. A test that fails every time belongs on `KNOWN_FAILING
 
 ## Changing the design file format
 
-A design file says which format it is in (`"format": "solidcraft/N"`). If your change saves
+A design file records its [format version](docs/compatibility.md) in `format`. If your change saves
 something new in a design (a field, a feature type, a new kind of name), or makes older designs
 mean something else, it needs a format change. **Add one file, and edit nothing shared:**
 
@@ -607,7 +607,7 @@ correct them freely and it won't put them back.
 
 ## Where help is wanted most
 
-**Kernel speed (slow fillets, booleans, STEP):** report slow cases with a file under the `kernel-perf` label, and put kernel effort into the vendored kernel, [solidcore](https://github.com/tangency-labs/solidcore) ([progress](https://tangency-labs.github.io/solidcore/)). See [#1597](https://github.com/tangency-labs/solidcraft/issues/1597).
+**Kernel speed (slow fillets, booleans, STEP):** report slow cases with a file under the `kernel-perf` label, and put kernel effort into the vendored kernel, [solidcore](https://github.com/tangency-labs/solidcore) ([progress](https://tangency-labs.github.io/solidcore/)).
 
 See the [`help wanted`](https://github.com/hermonai/forma/labels/help%20wanted) and
 [`good first issue`](https://github.com/hermonai/forma/labels/good%20first%20issue) labels.

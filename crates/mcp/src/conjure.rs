@@ -289,7 +289,7 @@ pub(crate) fn corrective_suggestion(command: &str, text: &str) -> (&'static str,
         return (
             "invalid_parameter",
             format!(
-                "Check exact parameter names and types for `{command}` via `find_commands` or `skill_reference {{\"skill\":\"solidcraft-conjure\"}}`."
+                "Check exact parameter names and types for `{command}` via `find_commands` or `skill_reference {{\"skill\":\"forma-conjure\"}}`."
             ),
         );
     }
@@ -1027,9 +1027,9 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
     let max_bytes = a.get("max_bytes").and_then(Value::as_u64).map_or(DEFAULT_MAX_STEP_BYTES, |n| (n as usize).clamp(1_024, 512 << 20));
     let explicit_writer = a.get("writer").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
     if let Some(w) = explicit_writer
-        && !matches!(w, "solidcraft" | "cadmpeg")
+        && !matches!(w, "forma" | "solidcraft" | "cadmpeg")
     {
-        return forma_mcp_server::text_result(format!("finalize_part: `writer` must be \"solidcraft\" or \"cadmpeg\", not `{w}`"), true);
+        return forma_mcp_server::text_result(format!("finalize_part: `writer` must be \"forma\" or \"cadmpeg\", not `{w}`"), true);
     }
     let body_filter = a.get("body").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
 
@@ -1159,9 +1159,9 @@ pub(crate) fn finalize_part(b: &mut dyn Backend, a: &Map<String, Value>, opts: O
     // if default writer fails round-trip and no explicit writer was forced).
     let writers: Vec<&str> = match explicit_writer {
         Some(w) => vec![w],
-        None => vec!["solidcraft", "cadmpeg"],
+        None => vec!["forma", "cadmpeg"],
     };
-    let mut used_writer = writers.first().copied().unwrap_or("solidcraft");
+    let mut used_writer = writers.first().copied().unwrap_or("forma");
     let mut roundtrip_ok: Option<Value> = None;
     let mut last_err = String::new();
     let mut last_reread: Option<Value> = None;

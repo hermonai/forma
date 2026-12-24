@@ -1,22 +1,17 @@
-# Community designs from the upstream project
+# FORMA examples
 
-The examples and recordings on this page are credited to their original authors. They demonstrate workflows in SolidCraft.
+![Sample plate and parametric history in FORMA Studio](screenshots/sample-plate.png)
 
+## Parts and requirements
 
+[Build the bracket](../examples/bracket.json) from a constrained profile, an extrusion, a fillet and a cut. The [engineering study](engineering-studies.md) compares alternate widths against a mass budget. Use the signed margins to explain why a lighter part may fail.
 
-[Original upstream demonstration](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/rover-build.gif)
+## Motion
 
-*SELENE, a scientific rover built entirely through SolidCraft's MCP server by
-[@0xlillith](https://github.com/0xlillith/solidcraft-rover): 3,323 editable timeline steps that
-rebuild with no errors, replayed here at 15× speed with the idle moments cut.
-[Full video](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/rover-build.mp4)
-· [download the editable model](https://github.com/0xlillith/solidcraft-rover/releases/tag/v1.0.0).*
+[Chebyshev mechanism](../examples/chebyshev-motion-trace.json) assembles a linkage and traces a point. Inspect the assembly and joint definitions before changing a link dimension.
 
-[Original upstream demonstration](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/box-insert-designer.gif)
+## Drawing and product design
 
-*[BoxInsertDesigner](https://github.com/ShawnMarx/BoxInsertDesigner) by
-[@ShawnMarx](https://github.com/ShawnMarx): an AI agent designs 3D-printed board game inserts,
-and SolidCraft builds every tray, headless from its CLI, with hand edits in its web app.
-Pinned to a release tag and moved along by a daily upkeep job. Shown here at 2.5× speed.
-[Full video](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/screenshots/box-insert-designer.mp4)
-· [download a printed insert](https://makerworld.com/en/models/3524093-lorcana-palace-heist-insert#profileId-4028643).*
+The [M2 drawing](../examples/acceptance/drawing_m2.json) and [sensor enclosure](../examples/acceptance/sensor_enclosure.json) demonstrate two outputs of the same command system. Run either recipe with `forma run` and save a native copy for inspection.
+
+[Studio guide](product/USER-EXPERIENCE.md) · [Historical projects and credits](migration/HISTORICAL-SHOWCASE.md) · [Recording index](migration/HISTORICAL-DEMONSTRATIONS.md)

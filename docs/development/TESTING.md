@@ -9,6 +9,7 @@ cargo xtask assets
 cargo xtask icons
 cargo xtask lists
 cargo xtask skills
+python3 scripts/check-forma-identity.py
 cargo test --locked -p xtask
 node --test scripts/*/*.test.js
 python3 -m unittest discover -s packaging/tests -p '*_test.py'
@@ -40,7 +41,7 @@ The script runs both programs against the same repository fixtures. It checks re
 In a separate Python environment with pytest and build123d, put the freshly built `forma` on PATH and run the following checks from the repository root. The STEP comparison tool uses build123d only in this external test environment. To cross-check the same expectations against the original CLI, point the name `forma` at that executable in an isolated temporary PATH directory.
 
 ```sh
-PATH="$PWD/target/debug:$PATH" python3 -m pytest -q skills/solidcraft-checking/scripts/tests
+PATH="$PWD/target/debug:$PATH" python3 -m pytest -q skills/forma-checking/scripts/tests
 ```
 
 The volume checks use independent analytic values or the recorded reference model where stated. The warnings test supplies distinct inspection records for the intermediate and final steps. The end-to-end tests also verify that changing a real parameter changes the volume and restoring it recovers the original measurement.

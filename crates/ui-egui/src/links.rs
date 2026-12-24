@@ -1,4 +1,4 @@
-//! Support and community links: the Donate and Discord pills in the title bar before Report a bug, the
+//! Support and community links: the Guide and GitHub pills in the title bar before Report a bug, the
 //! Help menu entries, the About window's buttons and the start page's links all come from [`LINKS`],
 //! so a URL or a label is written once. Clicking one opens its page in the system browser; nothing
 //! here opens a page by itself.
@@ -10,8 +10,9 @@
 use crate::SolveApp;
 use crate::prefs::Prefs;
 
-pub const KOFI_URL: &str = "https://ko-fi.com/bherbruck";
-pub const DISCORD_URL: &str = "https://discord.gg/FtU4NQNVDH";
+// Keep persisted preference and action IDs stable across the title bar migration.
+pub const GUIDE_URL: &str = "https://github.com/hermonai/forma/blob/main/docs/product/USER-EXPERIENCE.md";
+pub const REPOSITORY_URL: &str = "https://github.com/hermonai/forma";
 
 /// One link and every place that shows it.
 pub struct Link {
@@ -43,8 +44,8 @@ pub struct Link {
 pub const LINKS: &[Link] = &[
     Link {
         id: "kofi",
-        url: KOFI_URL,
-        icon: "kofi",
+        url: GUIDE_URL,
+        icon: "help",
         menu: "links.kofi_menu",
         button: "links.kofi_button",
         label: "links.kofi_label",
@@ -60,8 +61,8 @@ pub const LINKS: &[Link] = &[
     },
     Link {
         id: "discord",
-        url: DISCORD_URL,
-        icon: "discord",
+        url: REPOSITORY_URL,
+        icon: "document_browser",
         menu: "links.discord_menu",
         button: "links.discord_button",
         label: "links.discord_label",
@@ -123,7 +124,7 @@ mod tests {
         crate::i18n::install();
         let ctx = egui::Context::default();
         let urls: Vec<_> = LINKS.iter().map(|l| l.url).collect();
-        assert_eq!(urls, ["https://ko-fi.com/bherbruck", "https://discord.gg/FtU4NQNVDH"]);
+        assert_eq!(urls, ["https://github.com/hermonai/forma/blob/main/docs/product/USER-EXPERIENCE.md", "https://github.com/hermonai/forma"]);
         for link in LINKS {
             ctx.begin_pass(egui::RawInput::default());
             assert!(run(&ctx, link.id), "{}", link.id);

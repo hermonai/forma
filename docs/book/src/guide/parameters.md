@@ -19,8 +19,6 @@ and clicking `d1` gives `10 + d1`. The name goes in a moment after the click, on
 the click was not the first of a double-click. Add arithmetic such as `/ 2` to build a dependent
 dimension. Press **Enter** to apply the expression or **Escape** to cancel the edit.
 Add and edit user parameters through the existing **Change Parameters** command.
-[Upstream demonstration · dialog](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/parameters/dialog.png)
-
 
 **1** Apply each change as you leave its field · **2** User parameters, and **Add parameter** ·
 **3** Model parameters, grouped by the sketch or feature they belong to · **4** An expression ·

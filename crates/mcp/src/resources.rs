@@ -9,11 +9,19 @@ use serde_json::{Value, json};
 use crate::backend::Backend;
 use crate::skill_reference;
 
-pub(crate) const BODY_TEMPLATE: &str = "solidcraft://body/{name}";
-pub(crate) const SKETCH_TEMPLATE: &str = "solidcraft://sketch/{name}";
-pub(crate) const FEATURE_TEMPLATE: &str = "solidcraft://feature/{id}";
-pub(crate) const COMMAND_TEMPLATE: &str = "solidcraft://command/{id}";
-pub(crate) const SKILL_TEMPLATE: &str = "solidcraft://skill/{skill}/{file}";
+pub(crate) const BODY_TEMPLATE: &str = "forma://body/{name}";
+pub(crate) const SKETCH_TEMPLATE: &str = "forma://sketch/{name}";
+pub(crate) const FEATURE_TEMPLATE: &str = "forma://feature/{id}";
+pub(crate) const COMMAND_TEMPLATE: &str = "forma://command/{id}";
+pub(crate) const SKILL_TEMPLATE: &str = "forma://skill/{skill}/{file}";
+
+/// Accept historical bookmarks without advertising them in discovery.
+pub(super) fn canonical(uri: &str) -> std::borrow::Cow<'_, str> {
+    match uri.strip_prefix("solidcraft://") {
+        Some(path) => std::borrow::Cow::Owned(format!("forma://{path}")),
+        None => std::borrow::Cow::Borrowed(uri),
+    }
+}
 
 const COMMON_MATERIALS: &[&str] = &["6061 Aluminum", "304 Stainless Steel", "ABS", "PETG", "PLA", "Steel", "sheet metal"];
 
@@ -56,19 +64,19 @@ pub(crate) fn templates() -> Vec<Value> {
 /// Read a URI matching one of FORMA's resource templates.
 /// Returns `None` when the URI does not match a template or names a missing target (`-32002`).
 pub(crate) fn read_template(backend: &mut dyn Backend, uri: &str) -> Option<Result<Contents, String>> {
-    if let Some(raw_name) = uri.strip_prefix("solidcraft://body/") {
+    if let Some(raw_name) = uri.strip_prefix("forma://body/") {
         return read_body(backend, raw_name);
     }
-    if let Some(raw_name) = uri.strip_prefix("solidcraft://sketch/") {
+    if let Some(raw_name) = uri.strip_prefix("forma://sketch/") {
         return read_sketch(backend, raw_name);
     }
-    if let Some(raw_id) = uri.strip_prefix("solidcraft://feature/") {
+    if let Some(raw_id) = uri.strip_prefix("forma://feature/") {
         return read_feature(backend, raw_id);
     }
-    if let Some(raw_id) = uri.strip_prefix("solidcraft://command/") {
+    if let Some(raw_id) = uri.strip_prefix("forma://command/") {
         return read_command(backend, raw_id);
     }
-    if let Some(rest) = uri.strip_prefix("solidcraft://skill/") {
+    if let Some(rest) = uri.strip_prefix("forma://skill/") {
         return read_skill(rest);
     }
     None
@@ -77,13 +85,13 @@ pub(crate) fn read_template(backend: &mut dyn Backend, uri: &str) -> Option<Resu
 /// Suggest completions for a resource template parameter or prompt argument.
 pub(crate) fn complete(backend: &mut dyn Backend, reference: Reference<'_>, argument: &str, value: &str) -> Vec<String> {
     match reference {
-        Reference::Resource(uri) => match (uri, argument) {
+        Reference::Resource(uri) => match (canonical(uri).as_ref(), argument) {
             (BODY_TEMPLATE, "name") => filter_completions(design_body_names(backend), value),
             (SKETCH_TEMPLATE, "name") => filter_completions(design_sketch_names(backend), value),
             (FEATURE_TEMPLATE, "id") => filter_completions(design_feature_refs(backend), value),
             (COMMAND_TEMPLATE, "id") => filter_completions(command_ids(backend), value),
-            (u, "skill") if u.starts_with("solidcraft://skill/") => filter_completions(skill_reference::skill_names(), value),
-            (u, "file") if u.starts_with("solidcraft://skill/") => {
+            (u, "skill") if u.starts_with("forma://skill/") => filter_completions(skill_reference::skill_names(), value),
+            (u, "file") if u.starts_with("forma://skill/") => {
                 let files = skill_from_template_uri(u).map_or_else(skill_reference::all_skill_files, |skill| skill_reference::skill_files(&skill));
                 filter_completions(files, value)
             }
@@ -246,7 +254,7 @@ fn percent_decode(input: &str) -> String {
 }
 
 fn skill_from_template_uri(uri: &str) -> Option<String> {
-    let rest = uri.strip_prefix("solidcraft://skill/")?;
+    let rest = uri.strip_prefix("forma://skill/")?;
     let (raw_skill, _) = rest.split_once('/')?;
     let skill = percent_decode(raw_skill);
     (!skill.is_empty() && !skill.contains('{') && !skill.contains('}')).then_some(skill)

@@ -56,7 +56,7 @@ pub static COMMANDS: &[CommandSpec] = &[
          `path`, directly or through other designs, each once, nearest first), order (the same designs, children before parents, designs in or above a \
          cycle last), scanned, truncated, unreadable, unreadable_count, warnings. Only the link information of each design is read (no geometry is \
          opened or evaluated), inside the folders the caller may read; links are followed only to files the caller may reach, and symbolic links \
-         are not entered, nor are folders whose name starts with a dot. Only .sc (and legacy .solidcraft) designs are scanned, for their component \
+         are not entered, nor are folders whose name starts with a dot. Only .sc designs and their legacy equivalents are scanned, for their component \
          links: a drawing's sources, plain .json designs and .scdwg drawings are not. At most 10000 designs (unreadable ones count), 20000 folders, \
          32 folder levels, 10000 links a design and 100000 links in all are read (truncated says a cap was reached); a relative path is read from \
          the app's working folder",

@@ -1,9 +1,20 @@
-# Problem reports
+# Report a problem in FORMA
 
-Report a bug (the title bar's button), Help › Report an Issue, a dialog's Create Issue and the
-Crash Reports window open **Report a problem**: an in-app form for a ticket on
-[tickets.solidcraft.io](https://tickets.solidcraft.io). Only the reporter, triagers and admins
-can see a ticket unless the reporter makes it public.
+The standard build opens a draft in the [FORMA issue tracker](https://github.com/hermonai/forma/issues/new).
+Check the title and description before opening the browser. GitHub receives the draft text
+when the page opens. Submitting the issue makes it public. Remove confidential details and
+use a minimal example you can share.
+
+## Optional ticket service
+
+A deployment can enable the ticket form by setting `FORMA_TICKETS_URL` before starting
+Studio or when building the web app. Use the base origin of a compatible service. Confirm
+who operates it and who can read submitted files. Without a configured service, the agent
+ticket command is unavailable. An agent should give you the report text for review.
+
+When the service is configured, the title bar, Help › Report an Issue, Create Issue
+and the Crash Reports window can open **Report a problem**. The following details apply
+to that form.
 
 The form has the app (FORMA unless another is picked), the type (bug, feature or question),
 a title and a description. From a failed operation it arrives filled in: the title is
@@ -102,5 +113,4 @@ Every path the app uses is in `crates/ui-egui/src/tickets/api.rs`: report drafts
 draft's upload token (`POST /api/uploads` with the file's size and SHA-256, `PUT
 /api/uploads/:id/parts/:n` in the parts the server asks for, `GET /api/uploads/:id` to resume,
 `POST /api/uploads/:id/complete`). The draft and its page must be on the ticket server itself
-(host compared exactly). `FORMA_TICKETS_URL` points a desktop build at a test server
-(`https://`, or `http://` to 127.0.0.1 or localhost).
+(host compared exactly). Use HTTPS for the configured origin. Local testing can use HTTP on the loopback interface.

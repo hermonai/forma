@@ -139,3 +139,16 @@ def test_the_daemon_keeps_one_design_across_scripts(tmp_path: Path):
     finally:
         subprocess.run([sys.executable, "-m", "forma", "stop"], env=env, cwd=tmp_path, check=False)
         serve.wait(timeout=30)
+
+
+def test_engineering_limits_and_error_compatibility(d):
+    d.cmd.solid.box(length=10, width=20, height=30)
+    passed = d.check_requirements(requirements={"volume_mm3": {"min": 5999, "max": 6001}})
+    failed = d.check_requirements(requirements={"volume_mm3": {"max": 5900}})
+    assert passed["status"] == "pass"
+    assert failed["status"] == "fail"
+    assert failed["checks"][0]["margin"] == pytest.approx(-100)
+    assert (passed["document_id"], passed["revision"]) == (failed["document_id"], failed["revision"])
+    assert sc.FormaError is sc.SolidCraftError
+    with pytest.raises(sc.FormaError):
+        d.check_requirements(requirements={"mass_g": {"min": 3, "max": 1}})

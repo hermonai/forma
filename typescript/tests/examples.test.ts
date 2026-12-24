@@ -5,7 +5,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build, locateCli, reopen, type Module } from "../src/index.ts";
+import { build, locateCli, reopen, Session, FormaError, SolidCraftError, type Module } from "../src/index.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "forma-ts-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -108,3 +108,21 @@ for (const c of cases) {
     }
   });
 }
+
+test("a requirement check returns revision-bound evidence and leaves the command log alone", async () => {
+  const session = await Session.open();
+  try {
+    await session.run("solid.box", { length: 10, width: 20, height: 30 });
+    const pass = await session.checkRequirements({ volume_mm3: { min: 5999, max: 6001 } });
+    const fail = await session.checkRequirements({ volume_mm3: { max: 5900 } });
+    expect(pass.status).toBe("pass");
+    expect(fail.status).toBe("fail");
+    expect(fail.checks[0]?.margin).toBeCloseTo(-100);
+    expect([fail.document_id, fail.revision]).toEqual([pass.document_id, pass.revision]);
+    expect(session.log).toHaveLength(1);
+    expect(FormaError).toBe(SolidCraftError);
+    await expect(session.checkRequirements({ mass_g: { min: 3, max: 1 } })).rejects.toBeInstanceOf(FormaError);
+  } finally {
+    await session.close();
+  }
+});

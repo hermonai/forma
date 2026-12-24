@@ -1,5 +1,8 @@
 # Command-line reference
 
+Use `forma inspect part.sc --requirements limits.json` to [check a saved model against a brief](engineering-requirements.md). The CLI returns a nonzero status when any limit fails or the evidence needs review.
+
+
 `forma` runs the same commands as the app, without a window. [Getting started](getting-started.md#cli)
 shows the basics; this page covers the options of `snapshot`, `run` and `eval`.
 

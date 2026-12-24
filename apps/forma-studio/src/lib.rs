@@ -797,7 +797,7 @@ fn graphics_restart_program(
 
 /// Keep launch-scoped settings through a UI restart. Safe mode and the sample are one-shot;
 /// original file arguments are replaced by the current saved tabs at shutdown. A launch for a
-/// `solidcraft://` link ([`startup::open_url_argument`]) applied none of its other arguments, so
+/// `forma://` link ([`startup::open_url_argument`]) applied none of its other arguments, so
 /// its restart keeps none either.
 fn graphics_restart_args(args: impl IntoIterator<Item = String>) -> Vec<String> {
     let args: Vec<String> = args.into_iter().collect();
@@ -1430,10 +1430,14 @@ fn services(cc: &eframe::CreationContext<'_>, native_window: Option<&winit::wind
         agent_http: Some(std::sync::Arc::new(agent_http)),
         agent_http_stream: Some(std::sync::Arc::new(agent_http_stream)),
         secrets: Some(std::sync::Arc::new(Keychain("FORMA agent chat"))),
-        tickets_http: Some(std::sync::Arc::new(tickets_http)),
+        tickets_http: if forma_ui_egui::tickets::api::configured_server().is_some() { Some(std::sync::Arc::new(tickets_http)) } else { None },
         #[cfg(feature = "usage-stats")]
         usage_http: Some(std::sync::Arc::new(usage_http)),
-        ticket_secrets: Some(std::sync::Arc::new(Keychain("FORMA tickets"))),
+        ticket_secrets: if forma_ui_egui::tickets::api::configured_server().is_some() {
+            Some(std::sync::Arc::new(Keychain("FORMA tickets")))
+        } else {
+            None
+        },
         show_in_folder: Some(Box::new(|path| {
             let folder = std::path::Path::new(path).parent().unwrap_or_else(|| std::path::Path::new("."));
             let mut command = std::process::Command::new(if cfg!(target_os = "windows") {
@@ -2035,7 +2039,7 @@ pub fn run() -> eframe::Result {
     // An option that shapes the window this launch opens (`--theme-file`, `--view`, ...): such a
     // launch is not a bare launcher click, so it never asks a running window to come forward.
     let mut per_run = false;
-    // `--open-url solidcraft://workshop/…`: a Workshop page's Open in FORMA link, which the
+    // `--open-url forma://workshop/…`: a Workshop page's Open in FORMA link, which the
     // system hands over (docs/workshop-links.md). Looked up and asked about in the window.
     // The link is the one argument read then: whatever else the command line holds (text a
     // crafted link may have split into more arguments) is ignored, never taken as options or files.
@@ -2103,7 +2107,7 @@ pub fn run() -> eframe::Result {
             }
             "--help" | "-h" => {
                 println!(
-                    "usage: forma [--control PORT] [--sample] [--theme-file THEME.json] [--crash-log] [--safe-mode] [--new-instance] [--read-only] [--max-file-size SIZE] [--view model|sketch|sheet|render|animation] [--open-url solidcraft://workshop/...] [design.sc | part.step]"
+                    "usage: forma-studio [--control PORT] [--sample] [--theme-file THEME.json] [--crash-log] [--safe-mode] [--new-instance] [--read-only] [--max-file-size SIZE] [--view model|sketch|sheet|render|animation] [--open-url forma://workshop/...] [design.sc | part.step]"
                 );
                 return Ok(());
             }

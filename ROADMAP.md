@@ -1,12 +1,16 @@
 # FORMA roadmap
 
-## FORMA priorities
+## Agentic engineering
 
-1. Establish reproducible geometry and compatibility checks across native, browser and headless hosts. Track the inherited tapered fillet discrepancy and require human review of the new glyphs.
-2. Extend review evidence to compare two revisions against explicit tolerances and show which requirements remain unchecked. Preserve the user's choice of model and approval boundaries.
-3. Add reviewable multi-step plans, parameter studies and reports that retain the input file, operation arguments, versions and validation method. Keep high-impact actions subject to approval.
+| Stage | Capability | Acceptance test |
+| --- | --- | --- |
+| Available in source | [Revision-aware checks and parameter studies](docs/engineering-studies.md) | Reproduce the bracket study in a clean checkout. The narrowest candidate fails despite its lower mass. |
+| Next | Body-specific limits, keep-out regions and material requirements | Identify individual occurrences and detect missing or substituted material data. |
+| Next | A review screen in Studio | Show proposed expressions, baseline and candidate measurements, and what remains untested. Require explicit approval to apply a proposal. |
+| Research | Multi-objective trade studies | Return a reproducible set of alternatives and explain which objective each one sacrifices. |
+| Release work | Cross-platform consistency | Exercise file migration, signed installers, browser caches and device-specific rendering on supported platforms. |
 
-The inherited engineering backlog below provides context. Entries describe work to evaluate and carry no delivery dates.
+Geometry work includes the [tapered fillet discrepancy and legacy reference failures](docs/migration/REGRESSION-REPORT.md). Keep the independent reference values fixed while investigating the underlying operations.
 
 ## What FORMA is
 
@@ -30,17 +34,9 @@ command-line tool and MCP server share the same modelling commands. [Build the b
   slicer. The guide lists read and write support for each format and the handoff options.
   [Import and export](docs/book/src/guide/files.md)
 
-## In progress now
+## Engineering areas
 
-The milestones show the open issues and completed work for each area. Follow the issues for
-the tools you use, or a release's notes to see which changes shipped together.
-
-| Area | Live milestones |
-|---|---|
-| Part design | [Sketching](https://github.com/hermonai/forma/milestone/14), [Solid modeling](https://github.com/hermonai/forma/milestone/2), [Surfacing](https://github.com/hermonai/forma/milestone/16), [Sheet metal](https://github.com/hermonai/forma/milestone/15) |
-| Assemblies and documentation | [Assemblies & joints](https://github.com/hermonai/forma/milestone/3), [Drawings](https://github.com/hermonai/forma/milestone/8) |
-| Data and presentation | [Import & export](https://github.com/hermonai/forma/milestone/5), [Scan to CAD](https://github.com/hermonai/forma/milestone/20), [Rendering & materials](https://github.com/hermonai/forma/milestone/17) |
-| App and automation | [Interface, web app & plugins](https://github.com/hermonai/forma/milestone/4), [AI agents & MCP](https://github.com/hermonai/forma/milestone/18) |
+The [capability inventory](docs/migration/UPSTREAM-CAPABILITY-PARITY.md) separates tested workflows from registered operations. Expand coverage across drawings, surface models, assemblies, fabrication, simulation and exchanges with specialist tools. Add a repeatable example and a measurable criterion for each claim.
 
 ## Next
 
@@ -53,9 +49,7 @@ and the [issue tracker](https://github.com/hermonai/forma/issues).
 
 ## How releases work
 
-- The [latest stable release](https://github.com/hermonai/forma/releases/latest)
-  has downloads and release notes. The [release history](https://github.com/hermonai/forma/releases)
-  also lists pre-releases.
+- Check [release history](https://github.com/hermonai/forma/releases) for published downloads and notes. This source preview can be built locally.
 - FORMA offers an update when a newer stable release is available. You choose whether
   to install it. The available options depend on your platform and package.
   [Updates and privacy](docs/book/src/guide/updates.md)
@@ -73,4 +67,4 @@ at your option. Versions already released stay available under those licences pe
 
 - [Developer roadmap, known limitations and historical plans](docs/roadmap-detail.md)
 - [Contributing](CONTRIBUTING.md)
-- [Community Discord](https://github.com/hermonai/forma/issues)
+- [FORMA issues](https://github.com/hermonai/forma/issues)

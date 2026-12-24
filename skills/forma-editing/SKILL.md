@@ -1,14 +1,14 @@
 ---
-name: solidcraft-editing
-description: "Use when changing, fixing or extending an existing FORMA design through its MCP server - a .sc file (or an older .solidcraft one) or the design open in the app. Typical requests: resize it, move a cut, change a hole or standoff, add a fillet or chamfer, make a fixed value parametric, or a feature shows an error after a change or after the app crashed."
+name: forma-editing
+description: "Use when changing, fixing or extending an existing FORMA design through its MCP server - a .sc file or the design open in the app. Typical requests: resize it, move a cut, change a hole or standoff, add a fillet or chamfer, make a fixed value parametric, or a feature shows an error after a change or after the app crashed."
 ---
 
 # FORMA editing
 
 ## Overview
-Edit an existing design through its parameters instead of rebuilding it. Every sketch dimension and feature input is already a parameter (`d1`, `d2`, ...), so most edits are a `parameters.change` each, sent together in one batch. Map the design with a few compact calls rather than walking the timeline one feature at a time. For command shapes and traps, in FORMA's own chat or any MCP client, call `skill_reference {"skill":"solidcraft-modeling"}`. Elsewhere, use `reference.md` from the `solidcraft-modeling` skill.
+Edit an existing design through its parameters instead of rebuilding it. Every sketch dimension and feature input is already a parameter (`d1`, `d2`, ...), so most edits are a `parameters.change` each, sent together in one batch. Map the design with a few compact calls rather than walking the timeline one feature at a time. For command shapes and traps, in FORMA's own chat or any MCP client, call `skill_reference {"skill":"forma-modeling"}`. Elsewhere, use `reference.md` from the `forma-modeling` skill.
 
-**Build, check, fix.** Before the edit, write down what the design must still pass afterwards and what the edit must change, with numbers. Edit, run the checks, fix and repeat until they pass, and report the results. "The check loop" in `solidcraft-checking` has the loop and the command for each check.
+**Build, check, fix.** Before the edit, write down what the design must still pass afterwards and what the edit must change, with numbers. Edit, run the checks, fix and repeat until they pass, and report the results. "The check loop" in `forma-checking` has the loop and the command for each check.
 
 ## Map the design (3-4 calls)
 1. **Open:** if the design is not open yet, run `call_command doc.open {path}`. When the server is bridged to the app and the current design is `dirty`, ask before opening anything.

@@ -1,6 +1,6 @@
 # Build, check, fix: the checks and the commands that run them
 
-The loop is in `solidcraft-checking` (SKILL.md, "The check loop"). This file maps each kind of check to the command that answers it with a number, then works two designs through the loop. Every command here runs through `call_command` or as a `batch` step; `describe_command {"id":...}` (or `find_commands` in the core listing) gives its full parameters.
+The loop is in `forma-checking` (SKILL.md, "The check loop"). This file maps each kind of check to the command that answers it with a number, then works two designs through the loop. Every command here runs through `call_command` or as a `batch` step; `describe_command {"id":...}` (or `find_commands` in the core listing) gives its full parameters.
 
 ## Write the checks first
 

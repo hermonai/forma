@@ -90,10 +90,10 @@ impl ResourceSubscriptions {
 }
 
 /// Whether `uri` reflects the active design and should receive `notifications/resources/updated`
-/// when the design changes. The static command catalog (`solidcraft://commands`) is unaffected by
+/// when the design changes. The static command catalog (`forma://commands`) is unaffected by
 /// design edits.
 fn uri_affected_by_design_change(uri: &str) -> bool {
-    uri != "solidcraft://commands"
+    crate::resources::canonical(uri) != "forma://commands"
 }
 
 /// Whether calling `name` with `args` may mutate the active design or switch tabs, so post-call
@@ -102,8 +102,8 @@ fn uri_affected_by_design_change(uri: &str) -> bool {
 fn tool_may_change_design(name: &str, args: &Value) -> bool {
     match name {
         "running" | "quit_app" | "find_commands" | "skill_reference" | "list_commands" | "describe_command" | "version" | "crash_reports"
-        | "preferences" | "agent_cursor" | "assistant_list" | "assistant_read" | "inspect_design" | "measure" | "body_topology" | "capture_views"
-        | "cross_section" | "checkpoint" | "conjure_mode" => false,
+        | "preferences" | "agent_cursor" | "assistant_list" | "assistant_read" | "inspect_design" | "check_requirements" | "measure"
+        | "body_topology" | "capture_views" | "cross_section" | "checkpoint" | "conjure_mode" => false,
         "documents" => args.get("action").is_some_and(|a| !a.is_null() && a.as_str() != Some("list")),
         "execute" => args.get("command").and_then(Value::as_str).is_none_or(|cmd| !crate::tools::is_read_only_command(cmd)),
         "call_command" => args.get("id").and_then(Value::as_str).is_none_or(|cmd| !crate::tools::is_read_only_command(cmd)),
@@ -233,12 +233,13 @@ fn say_own_tab_gone(result: &mut Value, own_args: Option<&Value>) {
 
 /// What every MCP client is told at `initialize`: how to plan, build and verify a part. It stays
 /// version-neutral (no workaround for a quirk of the current kernel or solver: those belong in
-/// `skills/solidcraft-modeling/reference.md`, which `skill_reference` serves per release), and
+/// `skills/forma-modeling/reference.md`, which `skill_reference` serves per release), and
 /// `tests::instructions_name_only_real_tools` checks every tool and command id it names.
 const INSTRUCTIONS: &str = "FORMA is an independent parametric 3D CAD app, and these tools drive it: when its window is \
 open the user watches the model appear, otherwise a headless session builds it. When asked to design or build a part, do it \
 with these tools straight away. Units are millimetres and degrees in expressions, Z is up.\n\n\
-Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"solidcraft-modeling\"}` first (command shapes, \
+For quantitative limits use `check_requirements` before and after edits. Keep the checked revision and flag unknowns.\n\n\
+Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"forma-modeling\"}` first (command shapes, \
 ids, plane axes, worked examples and the known traps of this version; `file: \"SKILL.md\"` has the workflow); when asked for \
 Conjure mode, call `conjure_mode {}` first. Then \
 `inspect_design {\"measure\":false,\"sketches\":false}` to see what is already there.\n\n\
@@ -247,7 +248,7 @@ dimensions and fits (an M6 clearance hole 6.4 to 6.6 mm), hole count and positio
 and interference, joint travel and dof, mass only against a weight budget, capacity only for a container, manufacturability, \
 and that it still rebuilds after a parameter change. Build, run the checks with analysis commands (numbers, not screenshots), \
 fix and repeat until all pass. Report each result and say plainly what still fails; never say done without a passing check. \
-The command for each check: `skill_reference {\"skill\":\"solidcraft-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
+The command for each check: `skill_reference {\"skill\":\"forma-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
 Each step: before a command, say what it should change; read what it did (`delta: true` on a call, `report: true` on a \
 `batch`, or step mode) and compare. Then judge that step: a refusal, a failing feature, or a result that succeeded but is \
 wrong. Give the cause in one line and fix the cause.\n\n\
@@ -298,7 +299,8 @@ A call whose error starts `still running:` was not cancelled: don't send it agai
 const CORE_INSTRUCTIONS: &str = "FORMA is an independent parametric 3D CAD app, and these tools drive it: when its window is \
 open the user watches the model appear, otherwise a headless session builds it. When asked to design or build a part, do it \
 with these tools straight away. Units are millimetres and degrees in expressions, Z is up.\n\n\
-Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"solidcraft-modeling\"}` first (command shapes, \
+For quantitative limits use `check_requirements` before and after edits. Keep the checked revision and flag unknowns.\n\n\
+Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"forma-modeling\"}` first (command shapes, \
 ids, plane axes, worked examples and the known traps of this version; `file: \"SKILL.md\"` has the workflow); when asked for \
 Conjure mode, call `conjure_mode {}` first. Then \
 `inspect_design {\"measure\":false,\"sketches\":false}` to see what is already there.\n\n\
@@ -307,7 +309,7 @@ dimensions and fits (an M6 clearance hole 6.4 to 6.6 mm), hole count and positio
 and interference, joint travel and dof, mass only against a weight budget, capacity only for a container, manufacturability, \
 and that it still rebuilds after a parameter change. Build, run the checks with analysis commands (numbers, not screenshots), \
 fix and repeat until all pass. Report each result and say plainly what still fails; never say done without a passing check. \
-The command for each check: `skill_reference {\"skill\":\"solidcraft-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
+The command for each check: `skill_reference {\"skill\":\"forma-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
 Each step: before a command, say what it should change; read what it did (`delta: true` on a call, `report: true` on a \
 `batch`, or step mode) and compare. Then judge that step: a refusal, a failing feature, or a result that succeeded but is \
 wrong. Give the cause in one line and fix the cause.\n\n\
@@ -367,8 +369,9 @@ to overlay your model's orthographic silhouette onto a reference drawing in red/
 2. Numbers: every mutating call automatically returns a kernel `delta` (exact bbox, volume, face/edge counts, `closed`, \
 `valid`, `problems`, `warnings`). Use `measure {}`, `body_topology`, `inspect.holes`, `inspect.thickness` and \
 `inspect.interference` for exact geometry checks.\n\n\
-Start: call `skill_reference {\"skill\":\"solidcraft-conjure\"}` for the Conjure workflow and command shapes (or \
-`skill_reference {\"skill\":\"solidcraft-modeling\"}` for full traps). Before touching CAD on a drawing or brief, read every \
+For quantitative limits use `check_requirements` before and after edits. Keep the checked revision and flag unknowns.\n\n\
+Start: call `skill_reference {\"skill\":\"forma-conjure\"}` for the Conjure workflow and command shapes (or \
+`skill_reference {\"skill\":\"forma-modeling\"}` for full traps). Before touching CAD on a drawing or brief, read every \
 reference image and write down the views, overall envelope, and every feature with exact dimensions and positions.\n\n\
 Build & self-correct: build one logical feature or cohesive sketch+extrude stage at a time with `call_command` or `batch` \
 (`find_commands` finds any command's id and parameter signature). Check the returned screenshot for shape and `delta` for size \
@@ -432,7 +435,7 @@ pub(crate) fn side_call(line: &str) -> Option<(Value, String, Value)> {
     let allow = match tool {
         "running" => args.as_object().is_some_and(|m| m.is_empty()),
         "documents" => args.get("action").is_none_or(|a| a.is_null() || a.as_str() == Some("list")),
-        "measure" | "inspect_design" | "body_topology" | "find_commands" | "list_commands" | "describe_command" => true,
+        "measure" | "inspect_design" | "check_requirements" | "body_topology" | "find_commands" | "list_commands" | "describe_command" => true,
         "execute" => args.get("command").and_then(Value::as_str).is_some_and(crate::tools::is_read_only_command),
         "call_command" => args.get("id").and_then(Value::as_str).is_some_and(crate::tools::is_read_only_command),
         _ => false,
@@ -678,6 +681,8 @@ impl Agent {
 
     /// Whether `uri` names a resource currently served by this server.
     fn is_known_resource(&self, uri: &str) -> bool {
+        let canonical = crate::resources::canonical(uri);
+        let uri = canonical.as_ref();
         self.resources().iter().any(|r| r.get("uri").and_then(Value::as_str) == Some(uri))
     }
 
@@ -905,7 +910,7 @@ impl Tools for Agent {
             }
         } else if !cancelled
             && name == "skill_reference"
-            && args.get("skill").and_then(Value::as_str).is_some_and(|s| s == "solidcraft-conjure")
+            && args.get("skill").and_then(Value::as_str).is_some_and(|s| s == "forma-conjure")
             && !self.listed.conjure
             && args.as_object().is_some_and(|a| crate::skill_reference::read(a).is_ok())
         {
@@ -1004,9 +1009,9 @@ impl Tools for Agent {
     fn resources(&self) -> Vec<Value> {
         vec![
             json!({"uri": "forma://review", "name": "FORMA Agent review", "description": "Read-only measurements and selected objects with a checked document revision", "mimeType": "application/json"}),
-            json!({"uri": "solidcraft://design", "name": "Active design", "description": "document.inspect with measurements", "mimeType": "application/json"}),
-            json!({"uri": "solidcraft://selection", "name": "Active selection", "description": "Active selection and picked context", "mimeType": "application/json"}),
-            json!({"uri": "solidcraft://commands", "name": "Command catalog", "description": "every command with its parameter docs", "mimeType": "application/json"}),
+            json!({"uri": "forma://design", "name": "Active design", "description": "document.inspect with measurements", "mimeType": "application/json"}),
+            json!({"uri": "forma://selection", "name": "Active selection", "description": "Active selection and picked context", "mimeType": "application/json"}),
+            json!({"uri": "forma://commands", "name": "Command catalog", "description": "every command with its parameter docs", "mimeType": "application/json"}),
         ]
     }
 
@@ -1015,11 +1020,13 @@ impl Tools for Agent {
     }
 
     fn read_resource(&mut self, uri: &str) -> Option<Result<Contents, String>> {
+        let canonical = crate::resources::canonical(uri);
+        let uri = canonical.as_ref();
         match uri {
             "forma://review" => Some(crate::resources::review(self.backend.as_mut()).map(|v| Contents::json(&v))),
-            "solidcraft://design" => Some(self.backend.call("document.inspect", json!({"measure": true})).map(|v| Contents::json(&v))),
-            "solidcraft://selection" => Some(self.backend.call("document.selection", json!({})).map(|v| Contents::json(&v))),
-            "solidcraft://commands" => Some(self.backend.call("engine.commands", json!({})).map(|v| Contents::json(&v))),
+            "forma://design" => Some(self.backend.call("document.inspect", json!({"measure": true})).map(|v| Contents::json(&v))),
+            "forma://selection" => Some(self.backend.call("document.selection", json!({})).map(|v| Contents::json(&v))),
+            "forma://commands" => Some(self.backend.call("engine.commands", json!({})).map(|v| Contents::json(&v))),
             _ => crate::resources::read_template(self.backend.as_mut(), uri),
         }
     }

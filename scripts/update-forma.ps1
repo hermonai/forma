@@ -180,7 +180,7 @@ try {
     try { $HashBytes = $Sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes("$SourceRef|$Profile")) } finally { $Sha256.Dispose() }
     $StateKey = [BitConverter]::ToString($HashBytes).Replace('-', '').ToLowerInvariant()
     $TargetRoot = Join-Path $RepoRoot 'target'
-    $StateDir = Join-Path $TargetRoot '.solidcraft-build-state'
+    $StateDir = Join-Path $TargetRoot '.forma-build-state'
     New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
     $StateFile = Join-Path $StateDir $StateKey
     $WebInstallState = if ($env:WEB_INSTALL_DIR) { $env:WEB_INSTALL_DIR } else { 'C:\inetpub\wwwroot\forma' }

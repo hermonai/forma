@@ -926,8 +926,8 @@ closes or is saved (#21184):
 ```text
 {"id":1,"method":"control.subscribe","token":"…"}
 → {"id":1,"ok":true,"result":{"document_id":"18f3a0c2d4e5b6a7-1","revision":3}}
-{"event":"design.opened","params":{"document_id":"18f3a0c2d4e5b6a7-2","path":"/work/Bracket.solidcraft","read_only":false}}
-{"event":"design.saved","params":{"document_id":"18f3a0c2d4e5b6a7-2","path":"/work/Bracket.solidcraft","previous_path":null,"disk":{"len":5120,"modified_ns":"1763900000000000000"}}}
+{"event":"design.opened","params":{"document_id":"18f3a0c2d4e5b6a7-2","path":"/work/Bracket.sc","read_only":false}}
+{"event":"design.saved","params":{"document_id":"18f3a0c2d4e5b6a7-2","path":"/work/Bracket.sc","previous_path":null,"disk":{"len":5120,"modified_ns":"1763900000000000000"}}}
 {"event":"design.changed","params":{"document_id":"18f3a0c2d4e5b6a7-2","revision":4}}
 ```
 

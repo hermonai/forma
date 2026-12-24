@@ -13,9 +13,12 @@ export const REPO = "hermonai/forma";
 const EXE = platform() === "win32" ? "forma.exe" : "forma";
 export const HINT = "build forma-cli from https://github.com/hermonai/forma or set FORMA_CLI to the path of forma";
 
-export class SolidCraftError extends Error {
-  override name = "SolidCraftError";
+export class FormaError extends Error {
+  override name = "FormaError";
 }
+
+// Compatibility for callers that import the previous exception class.
+export { FormaError as SolidCraftError };
 
 /** The FORMA version the generated bindings came from (`0.52.0`), or "" without them. */
 export async function packageVersion(): Promise<string> {
@@ -88,30 +91,30 @@ export function checksums(text: string): Record<string, string> {
 
 async function download(version: string): Promise<string> {
   const names = assetNames(version);
-  if (!names.length) throw new SolidCraftError(`the FORMA ${version} release has no forma for ${platform()} ${arch()}`);
+  if (!names.length) throw new FormaError(`the FORMA ${version} release has no forma for ${platform()} ${arch()}`);
   const base = (process.env.FORMA_DOWNLOAD_URL || `https://github.com/${REPO}/releases/download/v${version}`).replace(/\/$/, "");
   const sumsRes = await fetch(`${base}/SHA256SUMS.txt`, { headers: { "User-Agent": "forma-typescript" } });
-  if (!sumsRes.ok) throw new SolidCraftError(`cannot download ${base}/SHA256SUMS.txt: HTTP ${sumsRes.status}`);
+  if (!sumsRes.ok) throw new FormaError(`cannot download ${base}/SHA256SUMS.txt: HTTP ${sumsRes.status}`);
   const sums = checksums(await sumsRes.text());
   const name = names.find((n) => n in sums);
-  if (!name) throw new SolidCraftError(`the FORMA ${version} release lists none of ${names.join(", ")} in SHA256SUMS.txt`);
+  if (!name) throw new FormaError(`the FORMA ${version} release lists none of ${names.join(", ")} in SHA256SUMS.txt`);
   const folder = cacheDir(version);
   mkdirSync(folder, { recursive: true });
   process.stderr.write(`forma: downloading forma ${version}, once; it is kept in ${folder}\n`);
   const res = await fetch(`${base}/${name}`, { headers: { "User-Agent": "forma-typescript" } });
-  if (!res.ok) throw new SolidCraftError(`cannot download ${base}/${name}: HTTP ${res.status}`);
+  if (!res.ok) throw new FormaError(`cannot download ${base}/${name}: HTTP ${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   const got = createHash("sha256").update(bytes).digest("hex");
-  if (got !== sums[name]) throw new SolidCraftError(`${name} does not match the release's SHA256SUMS.txt (expected ${sums[name]}, got ${got}); it was not run`);
+  if (got !== sums[name]) throw new FormaError(`${name} does not match the release's SHA256SUMS.txt (expected ${sums[name]}, got ${got}); it was not run`);
   const tmp = mkdtempSync(join(folder, ".download."));
   try {
     const archive = join(tmp, name);
     await Bun.write(archive, bytes);
     // bsdtar (macOS, Windows 10+) and GNU tar both read .tar.gz; bsdtar reads .zip too.
     const r = spawnSync("tar", ["-xf", archive, "-C", tmp], { stdio: "inherit" });
-    if (r.status !== 0) throw new SolidCraftError(`cannot unpack ${name} (tar exited with ${r.status})`);
+    if (r.status !== 0) throw new FormaError(`cannot unpack ${name} (tar exited with ${r.status})`);
     const found = findFile(tmp, EXE);
-    if (!found) throw new SolidCraftError(`${name} holds no ${EXE}`);
+    if (!found) throw new FormaError(`${name} holds no ${EXE}`);
     chmodSync(found, 0o755);
     renameSync(found, join(folder, EXE));
   } finally {
@@ -146,8 +149,8 @@ export async function locateCli(): Promise<{ path: string; from: string }> {
     if (got && (!want || got[0] > want[0] || (got[0] === want[0] && got[1] >= want[1]))) return { path: found, from: "found on PATH" };
     skipped = `${found} (found on PATH) is ${r.status === 0 ? r.stdout.trim() : "not runnable"}; `;
   }
-  if (!version) throw new SolidCraftError(`forma not found; ${skipped}${HINT}`);
+  if (!version) throw new FormaError(`forma not found; ${skipped}${HINT}`);
   if (["1", "true", "yes"].includes((process.env.FORMA_NO_DOWNLOAD ?? "").trim().toLowerCase()))
-    throw new SolidCraftError(`forma not found and FORMA_NO_DOWNLOAD is set; ${skipped}${HINT}`);
+    throw new FormaError(`forma not found and FORMA_NO_DOWNLOAD is set; ${skipped}${HINT}`);
   return { path: await download(version), from: "downloaded for this version" };
 }

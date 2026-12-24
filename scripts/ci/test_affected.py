@@ -222,12 +222,12 @@ class RealWorkspace(unittest.TestCase):
 
     def test_app_only_change_tests_the_app_with_its_lib(self):
         full, pk = affected.select(self.meta, ["apps/forma-studio/src/gpu_probe.rs"])
-        self.assertEqual((full, pk), (False, ["forma"]))
+        self.assertEqual((full, pk), (False, ["forma-studio"]))
         self.assertEqual(affected.test_target_flags(self.meta, pk), ["--lib", "--bins", "--tests"])
 
     def test_library_change_keeps_the_lib_flag(self):
         full, pk = affected.select(self.meta, ["crates/render/src/lib.rs"])
-        self.assertIn("forma", pk)
+        self.assertIn("forma-studio", pk)
         self.assertEqual(affected.test_target_flags(self.meta, pk), ["--lib", "--bins", "--tests"])
 
     def test_cargo_lock_selects_full(self):
@@ -246,14 +246,14 @@ class RealWorkspace(unittest.TestCase):
     def test_oracle_cases_select_the_cli_and_xtask_not_the_kernel(self):
         full, pk = affected.select(self.meta, ["tests/oracle/box/recipe.json"])
         self.assertFalse(full)
-        self.assertIn("forma", pk)
+        self.assertIn("forma-studio", pk)
         self.assertIn("xtask", pk)
         self.assertNotIn("forma-kernel", pk)
 
     def test_embedded_root_files_select_their_crate(self):
         for path, pkg in [("ATTRIBUTION.md", "forma-ui-egui"), ("LICENSE-MIT", "forma-engine"),
                           ("NOTICE", "forma-engine"), ("THIRD-PARTY-LICENSES.txt", "forma-engine"),
-                          ("skills/solidcraft-modeling/SKILL.md", "forma-mcp"),
+                          ("skills/forma-modeling/SKILL.md", "forma-mcp"),
                           (".agents/skills/forma-tests/SKILL.md", "xtask"), (".claude/skills", "xtask")]:
             full, pk = affected.select(self.meta, [path])
             self.assertFalse(full, path)
@@ -296,7 +296,7 @@ class RealWorkspace(unittest.TestCase):
         full, pk = affected.select(self.meta, ["vendor/egui/crates/egui-wgpu/src/winit.rs"])
         self.assertFalse(full)
         self.assertIn("forma-ui-egui", pk)
-        self.assertIn("forma", pk)
+        self.assertIn("forma-studio", pk)
         self.assertNotIn("forma-kernel", pk)
         self.assertNotIn("forma-engine", pk)
 

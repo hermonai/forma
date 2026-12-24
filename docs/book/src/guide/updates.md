@@ -57,8 +57,7 @@ fails with a message, and **Download** is the way to update it.
 Error 1603 is Windows Installer's general failure code, so it has several possible causes. One of
 them is an AI app that uses FORMA over [MCP](https://github.com/hermonai/forma/blob/main/docs/mcp.md):
 it keeps `forma.exe mcp` running, one for each open session. Windows Installer can't
-overwrite a program that is running, so the update fails and the old version stays installed
-([#30745](https://github.com/tangency-labs/solidcraft/issues/30745)).
+overwrite a program that is running, so the update fails and the old version stays installed.
 
 1. Save your designs, including any an AI app is working on without a FORMA window: ask it
    to save them. A headless MCP session loses its design when its process ends.

@@ -10,7 +10,7 @@ import sys
 from typing import Any, Sequence
 
 from ._encode import plain
-from ._mcp import Client, SolidCraftError
+from ._mcp import Client, FormaError, SolidCraftError as SolidCraftError
 
 try:
     from ._generated import VERSION
@@ -78,13 +78,13 @@ class Session(Tools):
     def _snapshot(self) -> dict[str, dict]:
         try:
             m = self.tool_call("measure", {"summary": True}, {})
-        except SolidCraftError:
+        except FormaError:
             return {}
         parts: dict[str, str] = {}
         try:
             comps = self._command("component.list", {"compact": True, "bodies": True}, {}).get("components", [])
             parts = {b: c["name"] for c in comps if c.get("parent") is not None for b in c.get("bodies", [])}
-        except (SolidCraftError, AttributeError):
+        except (FormaError, AttributeError):
             pass
         out = {}
         for b in (m or {}).get("bodies", []):
@@ -225,4 +225,4 @@ def session(report: bool | None = None) -> Session:
     return s
 
 
-__all__ = ["Session", "SolidCraftError", "headless", "connect", "session", "find"]
+__all__ = ["Session", "FormaError", "SolidCraftError", "headless", "connect", "session", "find"]

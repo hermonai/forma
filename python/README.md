@@ -1,6 +1,6 @@
 > **Source preview.** Build `forma-cli`, then run `cargo xtask python --cli "$PWD/target/debug/forma"` from the repository root. Set `PYTHONPATH="$PWD/python/src"` and `FORMA_CLI="$PWD/target/debug/forma"`. The distribution name is `hermon-forma`, the import name is `forma`, and the optional Python launcher is `forma-python`. Registry examples below apply only after publication.
 
-# forma (Python)
+# FORMA for Python
 
 Drive [FORMA](https://github.com/hermonai/forma) from Python. Every engine command
 and every MCP tool is a typed method, generated from the build, and NumPy, SciPy or pandas values
@@ -15,6 +15,8 @@ with sc.session() as d:
     a = np.linspace(0, 2 * np.pi, 6, endpoint=False)
     for p in np.column_stack([30 + 15 * np.cos(a), 20 + 15 * np.sin(a), np.full(6, 8.0)]):
         d.cmd.solid.hole(position=p, diameter=4)
+    report = d.check_requirements(requirements={"body_count": {"max": 1}, "size_z_mm": {"max": 8.01}})
+    print(report["status"], report["checks"])
     print(d.changes())
 ```
 
@@ -24,7 +26,7 @@ several scripts work on one design, and otherwise starts its own headless FORMA.
 
 ```sh
 pip install hermon-forma
-forma-python mcp     # the MCP server over stdio: command "uvx", args ["forma", "mcp"]
+forma-python mcp     # the MCP server over stdio: command "uvx", args ["--from", "hermon-forma", "forma-python", "mcp"]
 ```
 
 The `forma` command runs `forma` with the same arguments and exit code

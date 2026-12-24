@@ -23,7 +23,7 @@ const MAX_BODY: usize = 24_000;
 // context.
 const MAX_REPORT: usize = 3 * 4 * MAX_ANSWER + MAX_BODY + 1000;
 const MAX_IMAGE_PIXELS: usize = 16_000_000;
-const ISSUE_URL: &str = "https://github.com/tangency-labs/solidcraft/issues/new";
+const ISSUE_URL: &str = "https://github.com/hermonai/forma/issues/new";
 /// GitHub turns away a request whose link and headers together pass about 7,000 bytes: someone
 /// who isn't signed in gets "Whoops, something went wrong!" instead of the form (#20510).
 const GITHUB_REQUEST: usize = 7000;
@@ -2133,8 +2133,8 @@ mod tests {
     fn design_file_stems_are_safe_file_names() {
         assert_eq!(form::design_file_stem("Battery Caddy"), "Battery Caddy");
         assert_eq!(form::design_file_stem("a/b\\c:d*e?f\"g<h>i|j"), "a_b_c_d_e_f_g_h_i_j");
-        assert_eq!(form::design_file_stem("  ..  "), "solidcraft-design");
-        assert_eq!(form::design_file_stem(""), "solidcraft-design");
+        assert_eq!(form::design_file_stem("  ..  "), "forma-design");
+        assert_eq!(form::design_file_stem(""), "forma-design");
         assert_eq!(form::design_file_stem(&"x".repeat(200)).len(), 80);
     }
 

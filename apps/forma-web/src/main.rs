@@ -1859,8 +1859,8 @@ mod web {
                             download_design: Some(Box::new(files::download)),
                             open_bytes: Some(Box::new(files::open_in_tab)),
                             easyprint_upload: Some(std::sync::Arc::new(crate::easyprint::upload)),
-                            tickets_http: Some(std::sync::Arc::new(crate::tickets::http)),
-                            ticket_secrets: Some(std::sync::Arc::new(crate::tickets::BrowserSecrets)),
+                            tickets_http: if forma_ui_egui::tickets::api::configured_server().is_some() { Some(std::sync::Arc::new(crate::tickets::http)) } else { None },
+                            ticket_secrets: if forma_ui_egui::tickets::api::configured_server().is_some() { Some(std::sync::Arc::new(crate::tickets::BrowserSecrets)) } else { None },
                             browser_files: Some(Box::new(move || shown.panel.set(true))),
                             install_app: Some(crate::install::service(&cc.egui_ctx)),
                             #[cfg(feature = "usage-stats")]
@@ -2082,7 +2082,7 @@ mod tests {
         let launch = Launch::parse("?embed&open=/dutchman/jobs/abc/part.solidcraft%3Fx%3Da%2520b");
         assert!(launch.embed);
         assert!(!launch.persists());
-        let page = url::Url::parse("http://solidcraft.io/?embed#view").expect("synthetic page");
+        let page = url::Url::parse("http://forma.example/?embed#view").expect("synthetic page");
         let full = url::Url::parse(&launch.full_app_url(page)).expect("full app URL");
         let reopened = Launch::parse(full.query().unwrap_or_default());
         assert_eq!(reopened.open, launch.open);
@@ -2105,7 +2105,7 @@ mod tests {
 
     #[test]
     fn design_links_refuse_hostile_schemes_credentials_and_sizes() {
-        assert!(design_url("https://example.org/arm.solidcraft?download=1", "http://solidcraft.io").is_ok());
+        assert!(design_url("https://example.org/arm.solidcraft?download=1", "http://forma.example").is_ok());
         for value in [
             "http://example.org/a",
             "data:application/json,{}",
@@ -2126,17 +2126,17 @@ mod tests {
             "/a%3f/../x",
             "/a/..#view",
             "/a/..?download=1",
-            "https://solidcraft.io/a/../x",
-            "http://user:secret@solidcraft.io/x",
-            "http://solidcraft.io.evil.example/x",
-            "http://solidcraft.io:8080/x",
+            "https://forma.example/a/../x",
+            "http://user:secret@forma.example/x",
+            "http://forma.example.evil.example/x",
+            "http://forma.example:8080/x",
             "relative.solidcraft",
             "",
         ] {
-            assert!(design_url(value, "http://solidcraft.io").is_err(), "{value}");
+            assert!(design_url(value, "http://forma.example").is_err(), "{value}");
         }
-        assert!(design_url(&format!("https://example.org/{}", "x".repeat(16_384)), "http://solidcraft.io").is_err());
-        assert!(design_url("http://redirect.example.org/a", "http://solidcraft.io").is_err());
+        assert!(design_url(&format!("https://example.org/{}", "x".repeat(16_384)), "http://forma.example").is_err());
+        assert!(design_url("http://redirect.example.org/a", "http://forma.example").is_err());
 
         let cap = forma_engine::io::MAX_DESIGN_BYTES;
         assert!(check_download_size(0, cap as u64).is_ok());
@@ -2150,15 +2150,15 @@ mod tests {
 
     #[test]
     fn design_links_allow_same_origin_paths_and_redirects() {
-        for origin in ["http://solidcraft.io", "https://solidcraft.io", "http://solidcraft.io:8080"] {
+        for origin in ["http://forma.example", "https://forma.example", "http://forma.example:8080"] {
             assert_eq!(design_url("/a/b.solidcraft", origin).map(|url| url.to_string()), Ok(format!("{origin}/a/b.solidcraft")));
             assert!(design_url(&format!("{origin}/x"), origin).is_ok());
             // Final response URLs follow the same origin and scheme rules as the request.
             assert!(design_url("https://github.com/hermonai/forma/tree/main/docs/book/src/x", origin).is_ok());
             assert!(design_url("http://other/x", origin).is_err());
         }
-        assert!(design_url("http://solidcraft.io/x", "https://solidcraft.io").is_err());
-        assert!(design_url("http://FORMA.io:80/x", "http://solidcraft.io").is_ok());
+        assert!(design_url("http://forma.example/x", "https://forma.example").is_err());
+        assert!(design_url("http://FORMA.example:80/x", "http://forma.example").is_ok());
     }
 
     #[test]

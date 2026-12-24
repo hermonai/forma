@@ -1572,3 +1572,35 @@ fn eval_reports_line_contact_notice_for_cylinders_overlapping_by_one_tolerance()
     assert_eq!(row["notice"]["action"]["params"]["set"], json!({"touching": "one_body"}), "{row}");
     assert!(evaluated["timeline"][0].get("notice").is_none(), "{evaluated}");
 }
+
+#[test]
+fn inspect_checks_the_brief_before_running_and_persists_failed_evidence() {
+    let dir = Scratch::new();
+    let brief = dir.0.join("limits.json");
+    let (script, saved) = dir.saving_script();
+    std::fs::write(&brief, r#"{"body_count":{"min":2,"max":1}}"#).unwrap();
+    let rejected = cli().arg("inspect").arg(&script).arg("--requirements").arg(&brief).output().unwrap();
+    assert!(!rejected.status.success());
+    assert!(!saved.exists(), "a bad brief must stop before the recipe runs");
+    std::fs::write(&brief, r#"{"body_count":{"min":1,"max":1}}"#).unwrap();
+    let report = json_output(cli().arg("inspect").arg(dir.script()).arg("--requirements").arg(&brief).output().unwrap());
+    assert_eq!(report["requirements"]["status"], "pass");
+    assert_eq!(report["requirements"]["checks"][0]["margin"], 0.0);
+
+    let path = dir.0.join("evidence.json");
+    std::fs::write(&brief, r#"{"body_count":{"min":2}}"#).unwrap();
+    let failure = cli()
+        .arg("eval")
+        .arg(dir.script())
+        .arg("--requirements")
+        .arg(&brief)
+        .args(["--quiet", "--allow-errors", "--json-out"])
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert!(!failure.status.success());
+    assert!(failure.stdout.is_empty());
+    let recorded: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    assert_eq!(recorded["requirements"]["status"], "fail");
+    assert_eq!(recorded["requirements"]["checks"][0]["margin"], -1.0);
+}

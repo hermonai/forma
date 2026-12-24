@@ -58,7 +58,7 @@ Use `FORMA_*` variables for new automation. The engine looks for the previous pr
 
 ## 4. CLI and MCP
 
-`forma` and the compatibility executable `solidcraft-cli` share a command dispatcher. Existing `solidcraft://` resources and skill IDs are stable. `forma://review` is an additional read-only resource.
+`forma` and the compatibility executable `solidcraft-cli` share a command dispatcher. Discovery lists `forma://` resources and `forma-` guide IDs. Earlier names still resolve through compatibility aliases. `forma://review` checks the active revision. Use `check_requirements` for [measurable design limits](engineering-studies.md).
 
 ## Package IDs
 

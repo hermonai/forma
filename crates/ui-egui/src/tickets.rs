@@ -26,7 +26,7 @@ pub type Reply = Result<(u16, Vec<u8>), String>;
 pub type Http = Arc<dyn Fn(HttpRequest, Sender<Reply>) + Send + Sync>;
 
 /// The keyring entry test builds kept a sign-in in; the app removes it once (it keeps none).
-pub const SECRET_ID: &str = "tickets.solidcraft.io";
+pub const SECRET_ID: &str = "forma-tickets";
 
 /// A request on its way.
 pub struct Call(Receiver<Reply>);

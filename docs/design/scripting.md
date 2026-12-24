@@ -8,13 +8,13 @@ start") for Rhai only. WebAssembly stays the plugin runtime.
 
 Three pieces of work want an embedded script language, and each would bring its own engine:
 
-- **Part generators** ([#23175](https://github.com/tangency-labs/solidcraft/pull/23175)) read an
+- **Part generators** ([#23175](../migration/DESIGN-HISTORY.md#scripting)) read an
   ordering code such as `MGN15C2R600` and choose a configuration with a small Rhai script. Today
   that PR builds its own Rhai `Engine` with its own limits.
-- **scx**, script-first MCP ([#12522](https://github.com/tangency-labs/solidcraft/pull/12522)):
+- **scx**, script-first MCP ([#12522](../migration/DESIGN-HISTORY.md#scripting)):
   an agent sends one script that runs many commands and calculations, instead of one tool call
   each. The prototype cut tool calls by 58% and cost by 59% on a 23-task benchmark. Its built-in
-  form, [#12642](https://github.com/tangency-labs/solidcraft/pull/12642), embedded Python and was
+  form, [#12642](../migration/DESIGN-HISTORY.md#scripting), embedded Python and was
   closed.
 - **Plugin scripting**: a plugin written as a script, not compiled to WebAssembly.
 
@@ -111,7 +111,7 @@ by one.
 **Deterministic maths.** The transcendental functions a script sees (`sin`, `cos`, `exp`, `ln`,
 the `**` operator and the rest) are FORMA's own `math::det` versions, not the platform
 libm's. That way, a generator or an scx calculation gives the same bits on every machine, the
-same as the kernel ([#13866](https://github.com/tangency-labs/solidcraft/issues/13866)).
+same as the kernel ([#13866](../migration/DESIGN-HISTORY.md#scripting)).
 
 - The runtime doesn't load Rhai's basic maths package. It registers the det versions in every
   integer and float form.
@@ -321,7 +321,7 @@ close enough to Python that the cheat sheet can stay short.
 crate.
 
 The out-of-process Python client
-([#23024](https://github.com/tangency-labs/solidcraft/pull/23024)) stays the Python path. It
+([#23024](../migration/DESIGN-HISTORY.md#scripting)) stays the Python path. It
 runs in the agent's own Python, outside FORMA, so it can't crash the app. An agent that
 wants Python uses it. An agent that wants one round trip uses `script.run`.
 

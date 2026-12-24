@@ -109,15 +109,15 @@ check something, it says "we believe" or is left out.
 
 | Part | Where | Status |
 |---|---|---|
-| Stock eframe and egui-wgpu setup | `apps/forma-studio/src/lib.rs` (`wgpu_options`) | on main ([#23352](https://github.com/tangency-labs/solidcraft/pull/23352)) |
-| D3D12 alone on Windows in Automatic | `startup::window_backends` | in progress ([T-2962](https://tickets.solidcraft.io/t/2962)) |
+| Stock eframe and egui-wgpu setup | `apps/forma-studio/src/lib.rs` (`wgpu_options`) | on main ([#23352](../migration/DESIGN-HISTORY.md#graphics)) |
+| D3D12 alone on Windows in Automatic | `startup::window_backends` | in progress ([T-2962](../migration/DESIGN-HISTORY.md#graphics)) |
 | Start-up probe child process | `apps/forma-studio/src/gpu_probe.rs` | in progress |
 | Software after one failed start | `startup::SafeGraphics`, `startup::begin` | on main |
 | Crash recording before graphics | `forma_engine::crash`, `native_crash` | on main |
 | Our own window runner as the default | `apps/forma-studio/src/own_runner.rs`, `crates/window-gpu` | on main (R5; `FORMA_WINDOW_RUNNER=eframe` runs eframe's) |
 | Device recovery on our runner | `crates/window-gpu` | planned |
 | Watchdog restart after a hard crash | | in progress |
-| Targeted fixes behind detection | `crates/viewport-gpu` (`window_device_request`) | on main ([#23466](https://github.com/tangency-labs/solidcraft/pull/23466)) |
+| Targeted fixes behind detection | `crates/viewport-gpu` (`window_device_request`) | on main ([#23466](../migration/DESIGN-HISTORY.md#graphics)) |
 | vendor/egui freeze | `vendor/egui` | in force |
 
 ### 3.1 Stock eframe and egui-wgpu
@@ -128,12 +128,12 @@ choices change it: Preferences › Graphics › Graphics API (`graphics.json`'s 
 `WGPU_BACKEND`, and Preferences' adapter or `WGPU_ADAPTER_NAME`.
 
 The vendored egui-wgpu patches were removed one at a time
-([#23362](https://github.com/tangency-labs/solidcraft/pull/23362),
-[#23367](https://github.com/tangency-labs/solidcraft/pull/23367),
-[#23368](https://github.com/tangency-labs/solidcraft/pull/23368),
-[#23370](https://github.com/tangency-labs/solidcraft/pull/23370),
-[#23371](https://github.com/tangency-labs/solidcraft/pull/23371),
-[#23374](https://github.com/tangency-labs/solidcraft/pull/23374)). The lost-device flag and error
+([#23362](../migration/DESIGN-HISTORY.md#graphics),
+[#23367](../migration/DESIGN-HISTORY.md#graphics),
+[#23368](../migration/DESIGN-HISTORY.md#graphics),
+[#23370](../migration/DESIGN-HISTORY.md#graphics),
+[#23371](../migration/DESIGN-HISTORY.md#graphics),
+[#23374](../migration/DESIGN-HISTORY.md#graphics)). The lost-device flag and error
 capture now live in our own crates.
 
 ### 3.2 D3D12 alone on Windows
@@ -142,15 +142,15 @@ Automatic on Windows names D3D12 as the instance's only backend, as Firefox does
 initialises every backend in the instance and enumerates Vulkan adapters first, so a stock
 instance loaded Intel's Vulkan driver (`igvk64.dll`) even on machines where D3D12 works, and on
 some Intel iGPUs that driver crashed the process before any window
-([T-2962](https://tickets.solidcraft.io/t/2962)). Vulkan and OpenGL load only when the user picks
+([T-2962](../migration/DESIGN-HISTORY.md#graphics)). Vulkan and OpenGL load only when the user picks
 them. macOS and Linux keep eframe's own set.
 
 Known costs, to watch:
 - AMD Ryzen (Vega) iGPUs had device losses and freezes on D3D12 before we moved to Vulkan first
-  ([#17967](https://github.com/tangency-labs/solidcraft/pull/17967) lists them). Sections 3.3,
+  ([#17967](../migration/DESIGN-HISTORY.md#graphics) lists them). Sections 3.3,
   3.6 and 3.7 are what catch that now; Vulkan stays one click away in Preferences.
 - D3D12 shader compiles were slow on a Radeon 780M
-  ([#4860](https://github.com/tangency-labs/solidcraft/issues/4860)).
+  ([#4860](../migration/DESIGN-HISTORY.md#graphics)).
 - The GPU path tracer runs on Vulkan, so it opens a second device of its own on Windows.
 
 ### 3.3 Start-up probe child process
@@ -182,7 +182,7 @@ After `FAILED_STARTS_FOR_SAFE_MODE` (2) in a row, full safe mode also uses defau
 `native_crash_macos`) are installed before the window and device are made, and
 `crash::phase` names the start-up step. A driver crash at device creation is then a crash report at
 the next start, with the faulting module and offset on Windows and macOS, the failed run's GPU and
-its log ([#23386](https://github.com/tangency-labs/solidcraft/pull/23386),
+its log ([#23386](../migration/DESIGN-HISTORY.md#graphics),
 [crash reports](../crash-reports.md)).
 
 ### 3.6 In-process device recovery on our runner
@@ -219,7 +219,7 @@ own code, never as a patch to wgpu or egui. Examples on main:
 - 32-bit float reversed depth with stencil where the adapter has it (`DEPTH32FLOAT_STENCIL8`).
 - Pop-out windows present without waiting for vsync where the surface can (our painter).
 - The blur behind panels composes in our own painter, not in an egui-wgpu patch
-  ([#23469](https://github.com/tangency-labs/solidcraft/pull/23469)).
+  ([#23469](../migration/DESIGN-HISTORY.md#graphics)).
 
 ### 3.9 The vendor/egui freeze
 
@@ -247,17 +247,17 @@ The history behind them:
 
 - **D3D12 first broke AMD Vega iGPUs.** From 0.12.0, almost every device-lost or freeze-on-open
   report was an AMD Ryzen iGPU on D3D12, so
-  [#17967](https://github.com/tangency-labs/solidcraft/pull/17967) (2026-11-16) moved Windows to
+  [#17967](../migration/DESIGN-HISTORY.md#graphics) (2026-11-16) moved Windows to
   Vulkan first.
 - **Vulkan first broke Intel.** Intel's Vulkan driver crashed at device creation, before any
   window: about 72 reports from 0.44.1 to 0.50.0, on HD 520 to Iris Xe. When the old API ladder went
-  away in [#21833](https://github.com/tangency-labs/solidcraft/pull/21833), those users landed on
+  away in [#21833](../migration/DESIGN-HISTORY.md#graphics), those users landed on
   the software renderer instead of hardware D3D12, which
-  [#22943](https://github.com/tangency-labs/solidcraft/pull/22943) fixed.
+  [#22943](../migration/DESIGN-HISTORY.md#graphics) fixed.
 - **An RX 6800 lost its device while idle** on 0.51.1. The render audit found no long submissions
   or unbounded dispatches; the likeliest cause is wgpu marking a device lost whenever a Vulkan call
   returns a code it doesn't expect (section 5.3).
-- **[T-2962](https://tickets.solidcraft.io/t/2962):** an Intel Iris Xe crashed at start on 0.51.2,
+- **[T-2962](../migration/DESIGN-HISTORY.md#graphics):** an Intel Iris Xe crashed at start on 0.51.2,
   before the window opened, because the stock backend set still loaded the Intel Vulkan driver. That
   is what moved Windows to D3D12 alone.
 
@@ -302,8 +302,8 @@ renderer's retry after a failed window runs eframe's too.
   `Callback::downcast_ref`) and eframe patches go once eframe's runner is no longer needed.
 - **Checked before:** startup on Windows, macOS and Linux on both runners
   (`tools/windows-startup-smoke.ps1`, `tools/startup-smoke.py`), the window-handle uses
-  ([#23748](https://github.com/tangency-labs/solidcraft/pull/23748)), the first window size
-  ([#23766](https://github.com/tangency-labs/solidcraft/pull/23766)), and first-frame and UI
+  ([#23748](../migration/DESIGN-HISTORY.md#graphics)), the first window size
+  ([#23766](../migration/DESIGN-HISTORY.md#graphics)), and first-frame and UI
   frame times: within eframe's on Linux, macOS, an AMD integrated GPU and Windows' software
   renderer.
 - It reaches everyone through a prerelease first, so testers see it before the release does.
@@ -335,7 +335,7 @@ Each one we land upstream is one less thing in our code.
   supersampling); discrete GPUs unchanged.
 - Thumbnails submit on the window's queue from worker threads; give GPU work one owner so they
   don't race the frame.
-- A device loss and a failed start are now reportable ([#23386](https://github.com/tangency-labs/solidcraft/pull/23386));
+- A device loss and a failed start are now reportable ([#23386](../migration/DESIGN-HISTORY.md#graphics));
   keep the failed run's log when several starts fail in a row.
 
 ## 6. How to contribute a graphics fix

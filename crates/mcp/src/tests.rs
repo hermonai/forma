@@ -772,7 +772,7 @@ fn handshake_and_tools_list() {
     let resources = res["result"]["resources"].as_array().unwrap();
     assert_eq!(resources.len(), 4, "{res}");
     let uris: Vec<&str> = resources.iter().filter_map(|r| r["uri"].as_str()).collect();
-    assert!(uris.contains(&"solidcraft://selection"), "{uris:?}");
+    assert!(uris.contains(&"forma://selection"), "{uris:?}");
     assert!(uris.contains(&"forma://review"));
     let read = call(&mut s, 51, "resources/read", json!({"uri":"forma://review"}));
     let evidence: Value = serde_json::from_str(read["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
@@ -780,7 +780,7 @@ fn handshake_and_tools_list() {
     assert!(evidence["revision"].is_u64());
     assert_eq!(evidence["validation"]["revision_unchanged"], true);
     assert!(evidence["inspection"]["timeline"].is_array());
-    let d = call(&mut s, 6, "resources/read", json!({"uri": "solidcraft://design"}));
+    let d = call(&mut s, 6, "resources/read", json!({"uri": "forma://design"}));
     assert!(d["result"]["contents"][0]["text"].as_str().unwrap().contains("timeline"));
     assert_eq!(call(&mut s, 7, "resources/read", json!({"uri": "solidcraft://nope"}))["error"]["code"], -32002);
     assert_eq!(call(&mut s, 8, "nope/nope", json!({}))["error"]["code"], -32601);
@@ -790,34 +790,30 @@ fn handshake_and_tools_list() {
 fn skill_reference_returns_bundled_text_without_backend_calls() {
     let mut b = Recorder { calls: Vec::new(), batch: Err("unused".into()) };
     let docs = [
-        ("solidcraft-modeling", "reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/reference.md"))),
+        ("forma-modeling", "reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/reference.md"))),
+        ("forma-mechanisms", "reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-mechanisms/reference.md"))),
         (
-            "solidcraft-mechanisms",
-            "reference.md",
-            include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/reference.md")),
-        ),
-        (
-            "solidcraft-checking",
+            "forma-checking",
             "reference/check-loop.md",
-            include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/check-loop.md")),
+            include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/reference/check-loop.md")),
         ),
         (
-            "solidcraft-checking",
+            "forma-checking",
             "reference/porting.md",
-            include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/porting.md")),
+            include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/reference/porting.md")),
         ),
-        ("solidcraft-modeling", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/SKILL.md"))),
-        ("solidcraft-mechanisms", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/SKILL.md"))),
-        ("solidcraft-checking", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/SKILL.md"))),
-        ("solidcraft-editing", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-editing/SKILL.md"))),
-        ("solidcraft-reporting", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/SKILL.md"))),
+        ("forma-modeling", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/SKILL.md"))),
+        ("forma-mechanisms", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-mechanisms/SKILL.md"))),
+        ("forma-checking", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/SKILL.md"))),
+        ("forma-editing", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-editing/SKILL.md"))),
+        ("forma-reporting", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/SKILL.md"))),
         (
-            "solidcraft-reporting",
+            "forma-reporting",
             "reference/report-template.md",
-            include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/reference/report-template.md")),
+            include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/reference/report-template.md")),
         ),
-        ("solidcraft-sheetmetal", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-sheetmetal/SKILL.md"))),
-        ("solidcraft-sheetmetal", "reference.md", forma_engine::doc::develop::SHEETMETAL_REFERENCE),
+        ("forma-sheetmetal", "SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-sheetmetal/SKILL.md"))),
+        ("forma-sheetmetal", "reference.md", forma_engine::doc::develop::SHEETMETAL_REFERENCE),
     ];
     for (skill, file, expected) in docs {
         let args = json!({"skill": skill, "file": file});
@@ -835,9 +831,9 @@ fn skill_reference_returns_bundled_text_without_backend_calls() {
 fn skill_reference_falls_back_to_skill_md_when_reference_md_is_absent() {
     let mut s = server();
     for (skill, expected) in [
-        ("solidcraft-editing", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-editing/SKILL.md"))),
-        ("solidcraft-checking", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/SKILL.md"))),
-        ("solidcraft-reporting", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/SKILL.md"))),
+        ("forma-editing", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-editing/SKILL.md"))),
+        ("forma-checking", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/SKILL.md"))),
+        ("forma-reporting", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/SKILL.md"))),
     ] {
         let r = raw_tool(&mut s, "skill_reference", json!({"skill": skill}));
         assert!(r.get("error").is_none(), "{skill}: {r}");
@@ -845,35 +841,28 @@ fn skill_reference_falls_back_to_skill_md_when_reference_md_is_absent() {
         assert_eq!(r["result"]["content"][0]["text"], expected);
     }
     // Skills with `reference.md` keep defaulting to it when `file` is omitted.
-    let modeling = raw_tool(&mut s, "skill_reference", json!({"skill": "solidcraft-modeling"}));
+    let modeling = raw_tool(&mut s, "skill_reference", json!({"skill": "forma-modeling"}));
     assert!(modeling.get("error").is_none(), "{modeling}");
     assert_ne!(modeling["result"]["isError"], json!(true), "{modeling}");
     assert_eq!(
         modeling["result"]["content"][0]["text"],
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/reference.md"))
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/reference.md"))
     );
-    // Explicit lookup for `solidcraft-reporting`'s template works as well.
-    let template = raw_tool(&mut s, "skill_reference", json!({"skill": "solidcraft-reporting", "file": "reference/report-template.md"}));
+    // Explicit lookup for `forma-reporting`'s template works as well.
+    let template = raw_tool(&mut s, "skill_reference", json!({"skill": "forma-reporting", "file": "reference/report-template.md"}));
     assert!(template.get("error").is_none(), "{template}");
     assert_ne!(template["result"]["isError"], json!(true), "{template}");
     assert_eq!(
         template["result"]["content"][0]["text"],
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/reference/report-template.md"))
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/reference/report-template.md"))
     );
 }
 
 #[test]
 fn skill_reference_refuses_unknown_names_and_paths_with_available_choices() {
     let mut s = server();
-    let skills = [
-        "solidcraft-checking",
-        "solidcraft-editing",
-        "solidcraft-mechanisms",
-        "solidcraft-modeling",
-        "solidcraft-reporting",
-        "solidcraft-sheetmetal",
-    ];
-    for skill in ["unknown", "../solidcraft-modeling", "/tmp/solidcraft-modeling"] {
+    let skills = ["forma-checking", "forma-editing", "forma-mechanisms", "forma-modeling", "forma-reporting", "forma-sheetmetal"];
+    for skill in ["unknown", "../forma-modeling", "/tmp/forma-modeling"] {
         let r = raw_tool(&mut s, "skill_reference", json!({"skill": skill}));
         assert_eq!(r["result"]["isError"], true, "{r}");
         let text = r["result"]["content"][0]["text"].as_str().unwrap();
@@ -882,15 +871,15 @@ fn skill_reference_refuses_unknown_names_and_paths_with_available_choices() {
         }
     }
     for file in ["missing.md", "../reference.md", "/etc/passwd", "reference/../reference.md"] {
-        let r = raw_tool(&mut s, "skill_reference", json!({"skill": "solidcraft-modeling", "file": file}));
+        let r = raw_tool(&mut s, "skill_reference", json!({"skill": "forma-modeling", "file": file}));
         assert_eq!(r["result"]["isError"], true, "{r}");
         let text = r["result"]["content"][0]["text"].as_str().unwrap();
         assert!(text.contains("Available files: SKILL.md, reference.md"), "{text}");
     }
     for (skill, files) in [
-        ("solidcraft-checking", "SKILL.md, reference/check-loop.md, reference/porting.md"),
-        ("solidcraft-editing", "SKILL.md"),
-        ("solidcraft-reporting", "SKILL.md, reference/report-template.md"),
+        ("forma-checking", "SKILL.md, reference/check-loop.md, reference/porting.md"),
+        ("forma-editing", "SKILL.md"),
+        ("forma-reporting", "SKILL.md, reference/report-template.md"),
     ] {
         let r = raw_tool(&mut s, "skill_reference", json!({"skill": skill, "file": "reference.md"}));
         assert_eq!(r["result"]["isError"], true, "{r}");
@@ -3271,7 +3260,7 @@ fn legacy_design_files_open_by_contents() {
     std::fs::write(&path, legacy).unwrap();
     tool(&mut s, "open", json!({"path": path.to_string_lossy()}));
     let _ = std::fs::remove_file(&path);
-    let d = call(&mut s, 1, "resources/read", json!({"uri": "solidcraft://design"}));
+    let d = call(&mut s, 1, "resources/read", json!({"uri": "forma://design"}));
     assert!(d["result"]["contents"][0]["text"].as_str().unwrap().contains("timeline"));
 
     // `.sc` is what new designs are saved as; a `.solidcraft` file opens and `save {}` writes it
@@ -4552,11 +4541,11 @@ fn compact_execute_uses_one_backend_call_and_keeps_removed_bodies() {
     assert_eq!(v, json!({"feature": 7, "name": "Combine1", "created_bodies": [], "changed_bodies": ["Base"], "removed_bodies": ["Tool"]}));
 }
 
-/// The worked example in `skills/solidcraft-modeling/reference.md` is what agents copy, so it has
+/// The worked example in `skills/forma-modeling/reference.md` is what agents copy, so it has
 /// to keep building with the volume the file documents, and follow a parameter change.
 #[test]
 fn skill_reference_example_builds_as_documented() {
-    let doc = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/reference.md"));
+    let doc = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/reference.md"));
     let start = doc.find("{\"commands\":[").expect("the reference has a worked example");
     let end = start + doc[start..].find("```").expect("the example's code block ends");
     let example: Value = serde_json::from_str(&doc[start..end]).expect("the example is JSON");
@@ -4690,7 +4679,7 @@ fn instructions_recipe_builds_a_parametric_shelled_box() {
     axes(&mut s, 30.0, 20.0);
 }
 
-/// The worked example in `skills/solidcraft-sheetmetal/reference.md` is what agents copy: one
+/// The worked example in `skills/forma-sheetmetal/reference.md` is what agents copy: one
 /// request in words, one flange feature with segments, and the numbers the file states.
 #[test]
 fn sheetmetal_skill_example_builds_as_documented() {
@@ -4782,12 +4771,12 @@ fn sketch_plane_axes_match_the_skill_reference() {
     }
 }
 
-/// The worked example in `skills/solidcraft-mechanisms/reference.md` is what agents copy: the
+/// The worked example in `skills/forma-mechanisms/reference.md` is what agents copy: the
 /// actuator has to follow the hinge with the stroke the file computes, the mirrored panel its link,
 /// and the drive has to stop where the rod reaches its limit.
 #[test]
 fn mechanisms_skill_example_moves_as_documented() {
-    let doc = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/reference.md"));
+    let doc = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-mechanisms/reference.md"));
     let start = doc.find("{\"commands\":[").expect("the reference has a worked example");
     let end = start + doc[start..].find("```").expect("the example's code block ends");
     let example: Value = serde_json::from_str(&doc[start..end]).expect("the example is JSON");
@@ -4834,12 +4823,12 @@ fn mechanisms_skill_example_moves_as_documented() {
     assert!(value(&list, "Stroke") <= 10.0 + 1e-6 && (value(&list, "Stroke") - stroke(hinge)).abs() < 1e-6, "{list}");
 }
 
-/// The second worked example in `skills/solidcraft-mechanisms/reference.md`: a hinge design
+/// The second worked example in `skills/forma-mechanisms/reference.md`: a hinge design
 /// placed twice in a machine comes in as two rigid occurrences whose components the bill of
 /// materials counts; each made flexible, it has the hinge's joint for itself and its own pose.
 #[test]
 fn mechanisms_skill_linked_subassembly_example_moves_as_documented() {
-    let doc = include_str!("../../../skills/solidcraft-mechanisms/reference.md");
+    let doc = include_str!("../../../skills/forma-mechanisms/reference.md");
     let section = doc.find("## Worked example: a hinge as a linked subassembly").expect("the reference has the linked subassembly example");
     let start = section + doc[section..].find("{\"commands\":[").expect("the example's commands");
     let end = start + doc[start..].find("```").expect("the example's code block ends");
@@ -4918,19 +4907,19 @@ fn every_tool_has_a_name_for_the_person_watching() {
 #[test]
 fn skills_name_only_real_tools_and_commands() {
     let docs = [
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/SKILL.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/reference.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/SKILL.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/reference.md")),
         include_str!("conjure_skill.md"),
         include_str!("conjure_reference.md"),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-editing/SKILL.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/SKILL.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/porting.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/check-loop.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/SKILL.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/reference.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/SKILL.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/reference/report-template.md")),
-        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-sheetmetal/SKILL.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-editing/SKILL.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/SKILL.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/reference/porting.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/reference/check-loop.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-mechanisms/SKILL.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-mechanisms/reference.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/SKILL.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-reporting/reference/report-template.md")),
+        include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-sheetmetal/SKILL.md")),
         forma_engine::doc::develop::SHEETMETAL_REFERENCE,
     ];
     let mut s = server();
@@ -7546,18 +7535,18 @@ fn every_reply_carries_the_selection_and_none_when_nothing_is_selected() {
     assert_eq!(r["result"]["content"].as_array().unwrap().len(), 1, "{r}");
 }
 
-/// `solidcraft://selection` reads `document.selection`, and bridged tool replies automatically
+/// `forma://selection` reads `document.selection`, and bridged tool replies automatically
 /// carry picked Assistant composer context returned by `document.selection`.
 #[test]
 fn selection_resource_and_bridged_tool_calls_expose_picked_composer_context() {
     let mut s = server();
-    let empty_res = call(&mut s, 1, "resources/read", json!({"uri": "solidcraft://selection"}));
+    let empty_res = call(&mut s, 1, "resources/read", json!({"uri": "forma://selection"}));
     let empty_json: Value = serde_json::from_str(empty_res["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(empty_json, json!({"selection": null}), "{empty_json}");
 
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10, "body_name": "Box1"}}));
     tool(&mut s, "execute", json!({"command": "select.set", "params": {"items": [{"type": "body", "name": "Box1"}]}}));
-    let body_res = call(&mut s, 2, "resources/read", json!({"uri": "solidcraft://selection"}));
+    let body_res = call(&mut s, 2, "resources/read", json!({"uri": "forma://selection"}));
     let body_json: Value = serde_json::from_str(body_res["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert!(body_json["selection"].as_str().is_some_and(|t| t.contains("Bodies:\n- Box1")), "{body_json}");
 
@@ -7591,7 +7580,7 @@ fn selection_resource_and_bridged_tool_calls_expose_picked_composer_context() {
     assert_eq!(content.len(), 2, "{reply}");
     assert_eq!(content[1]["text"], picked_block, "{reply}");
 
-    let res = call(&mut bridged, 3, "resources/read", json!({"uri": "solidcraft://selection"}));
+    let res = call(&mut bridged, 3, "resources/read", json!({"uri": "forma://selection"}));
     let parsed: Value = serde_json::from_str(res["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(parsed["selection"], picked_block, "{parsed}");
     assert_eq!(parsed["picked_context"], picked_json, "{parsed}");
@@ -7705,11 +7694,11 @@ fn resource_templates_list_and_read_body_sketch_feature_command_and_skill() {
     assert_eq!(
         pairs,
         [
-            ("solidcraft://body/{name}", "application/json"),
-            ("solidcraft://sketch/{name}", "application/json"),
-            ("solidcraft://feature/{id}", "application/json"),
-            ("solidcraft://command/{id}", "application/json"),
-            ("solidcraft://skill/{skill}/{file}", "text/markdown"),
+            ("forma://body/{name}", "application/json"),
+            ("forma://sketch/{name}", "application/json"),
+            ("forma://feature/{id}", "application/json"),
+            ("forma://command/{id}", "application/json"),
+            ("forma://skill/{skill}/{file}", "text/markdown"),
         ],
         "{listed}"
     );
@@ -7736,8 +7725,8 @@ fn resource_templates_list_and_read_body_sketch_feature_command_and_skill() {
         serde_json::from_str(block["text"].as_str().unwrap()).unwrap()
     };
 
-    // solidcraft://body/{name} (plain name and percent-encoded occurrence name)
-    let body = read_json(&mut s, 2, "solidcraft://body/MainBox");
+    // forma://body/{name} (plain name and percent-encoded occurrence name)
+    let body = read_json(&mut s, 2, "forma://body/MainBox");
     assert_eq!(body["name"], "MainBox", "{body}");
     assert_eq!(body["faces"], 6, "{body}");
     assert_eq!(body["edges"], 12, "{body}");
@@ -7747,64 +7736,64 @@ fn resource_templates_list_and_read_body_sketch_feature_command_and_skill() {
     assert_eq!(body["bbox"]["max"], json!([10.0, 20.0, 30.0]), "{body}");
     assert_eq!(body["component"], "Housing", "{body}");
 
-    let copy = read_json(&mut s, 3, "solidcraft://body/MainBox%20(Housing%3A2)");
+    let copy = read_json(&mut s, 3, "forma://body/MainBox%20(Housing%3A2)");
     assert_eq!(copy["name"], "MainBox (Housing:2)", "{copy}");
     assert_eq!(copy["definition"], "MainBox", "{copy}");
     assert_eq!(copy["component"], "Housing", "{copy}");
     assert_eq!(copy["bbox"]["min"], json!([40.0, 0.0, 0.0]), "{copy}");
 
-    // solidcraft://sketch/{name}
-    let sketch = read_json(&mut s, 4, "solidcraft://sketch/BaseSketch");
+    // forma://sketch/{name}
+    let sketch = read_json(&mut s, 4, "forma://sketch/BaseSketch");
     assert_eq!(sketch["name"], "BaseSketch", "{sketch}");
     assert_eq!(sketch["curves"].as_array().unwrap().len(), 4, "{sketch}");
     assert_eq!(sketch["profiles"].as_array().unwrap().len(), 1, "{sketch}");
 
-    // solidcraft://feature/{id} by numeric id and by name
-    let feat_by_id = read_json(&mut s, 5, &format!("solidcraft://feature/{box_feature_id}"));
+    // forma://feature/{id} by numeric id and by name
+    let feat_by_id = read_json(&mut s, 5, &format!("forma://feature/{box_feature_id}"));
     assert_eq!(feat_by_id["id"], box_feature_id, "{feat_by_id}");
     assert_eq!(feat_by_id["name"], "BaseBox", "{feat_by_id}");
     assert!(feat_by_id["definition"].is_object(), "{feat_by_id}");
     assert!(feat_by_id["inputs"].is_array(), "{feat_by_id}");
 
-    let feat_by_name = read_json(&mut s, 6, "solidcraft://feature/BaseBox");
+    let feat_by_name = read_json(&mut s, 6, "forma://feature/BaseBox");
     assert_eq!(feat_by_name["id"], box_feature_id, "{feat_by_name}");
     assert_eq!(feat_by_name["name"], "BaseBox", "{feat_by_name}");
 
-    // solidcraft://command/{id}
-    let cmd = read_json(&mut s, 7, "solidcraft://command/solid.box");
+    // forma://command/{id}
+    let cmd = read_json(&mut s, 7, "forma://command/solid.box");
     assert_eq!(cmd["id"], "solid.box", "{cmd}");
     assert!(cmd["label"].as_str().is_some_and(|l| !l.is_empty()), "{cmd}");
     assert!(cmd["input"].is_object(), "{cmd}");
 
-    // solidcraft://skill/{skill}/{file} (top-level and nested file path)
-    let skill_reply = call(&mut s, 8, "resources/read", json!({"uri": "solidcraft://skill/solidcraft-modeling/SKILL.md"}));
+    // forma://skill/{skill}/{file} (top-level and nested file path)
+    let skill_reply = call(&mut s, 8, "resources/read", json!({"uri": "forma://skill/forma-modeling/SKILL.md"}));
     let skill_block = &skill_reply["result"]["contents"][0];
     assert_eq!(skill_block["mimeType"], "text/markdown");
-    assert_eq!(skill_block["text"], include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/SKILL.md")));
+    assert_eq!(skill_block["text"], include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/SKILL.md")));
 
-    let nested_reply = call(&mut s, 9, "resources/read", json!({"uri": "solidcraft://skill/solidcraft-checking/reference/porting.md"}));
+    let nested_reply = call(&mut s, 9, "resources/read", json!({"uri": "forma://skill/forma-checking/reference/porting.md"}));
     let nested_block = &nested_reply["result"]["contents"][0];
     assert_eq!(nested_block["mimeType"], "text/markdown");
-    assert_eq!(nested_block["text"], include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/porting.md")));
+    assert_eq!(nested_block["text"], include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-checking/reference/porting.md")));
 
     // Existing static resources remain intact.
-    let static_design = read_json(&mut s, 10, "solidcraft://design");
+    let static_design = read_json(&mut s, 10, "forma://design");
     assert!(static_design["timeline"].is_array(), "{static_design}");
-    let static_commands = read_json(&mut s, 11, "solidcraft://commands");
+    let static_commands = read_json(&mut s, 11, "forma://commands");
     assert!(static_commands.as_array().is_some_and(|c| !c.is_empty()), "{static_commands}");
 
     // Unknown targets across every template return RESOURCE_NOT_FOUND (-32002).
     for uri in [
-        "solidcraft://body/DoesNotExist",
-        "solidcraft://body/",
-        "solidcraft://sketch/DoesNotExist",
-        "solidcraft://sketch/BaseBox",
-        "solidcraft://feature/999999",
-        "solidcraft://feature/DoesNotExist",
-        "solidcraft://command/no.such.command",
-        "solidcraft://skill/unknown-skill/SKILL.md",
-        "solidcraft://skill/solidcraft-modeling/missing.md",
-        "solidcraft://skill/solidcraft-modeling",
+        "forma://body/DoesNotExist",
+        "forma://body/",
+        "forma://sketch/DoesNotExist",
+        "forma://sketch/BaseBox",
+        "forma://feature/999999",
+        "forma://feature/DoesNotExist",
+        "forma://command/no.such.command",
+        "forma://skill/unknown-skill/SKILL.md",
+        "forma://skill/forma-modeling/missing.md",
+        "forma://skill/forma-modeling",
     ] {
         let err = call(&mut s, 12, "resources/read", json!({"uri": uri}));
         assert_eq!(err["error"]["code"], -32002, "{uri}: {err}");
@@ -7836,7 +7825,7 @@ fn prompts_list_and_get_cover_cad_workflows_and_validate_arguments() {
     let model = call(&mut s, 3, "prompts/get", json!({"name": "model-part", "arguments": {"part": "L-bracket 60x40x5", "material": "sheet metal"}}));
     let model_text = model["result"]["messages"][0]["content"]["text"].as_str().unwrap();
     assert!(model_text.contains("L-bracket 60x40x5"), "{model_text}");
-    assert!(model_text.contains("solidcraft-sheetmetal"), "{model_text}");
+    assert!(model_text.contains("forma-sheetmetal"), "{model_text}");
 
     let edit = call(&mut s, 4, "prompts/get", json!({"name": "edit-design", "arguments": {"goal": "widen slot by 2 mm", "target": "MainBox"}}));
     let edit_text = edit["result"]["messages"][0]["content"]["text"].as_str().unwrap();
@@ -7882,30 +7871,30 @@ fn completion_suggests_bodies_sketches_features_commands_skills_and_prompt_args(
     };
 
     // ref/resource completions for bodies, sketches, features, commands and skills
-    assert_eq!(complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://body/{name}"}), "name", ""), ["Boss", "Bracket"]);
-    assert_eq!(complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://body/{name}"}), "name", "br"), ["Bracket"]);
-    assert_eq!(complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://sketch/{name}"}), "name", "Base"), ["BaseSketch"]);
+    assert_eq!(complete(&mut s, json!({"type": "ref/resource", "uri": "forma://body/{name}"}), "name", ""), ["Boss", "Bracket"]);
+    assert_eq!(complete(&mut s, json!({"type": "ref/resource", "uri": "forma://body/{name}"}), "name", "br"), ["Bracket"]);
+    assert_eq!(complete(&mut s, json!({"type": "ref/resource", "uri": "forma://sketch/{name}"}), "name", "Base"), ["BaseSketch"]);
 
-    let feat_matches = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://feature/{id}"}), "id", "Main");
+    let feat_matches = complete(&mut s, json!({"type": "ref/resource", "uri": "forma://feature/{id}"}), "id", "Main");
     assert_eq!(feat_matches, ["MainBox"]);
-    let all_feats = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://feature/{id}"}), "id", "");
+    let all_feats = complete(&mut s, json!({"type": "ref/resource", "uri": "forma://feature/{id}"}), "id", "");
     assert!(all_feats.iter().any(|f| f == "MainBox") && all_feats.iter().any(|f| f == "TopBoss"), "{all_feats:?}");
     assert!(all_feats.iter().any(|f| f.chars().all(|c| c.is_ascii_digit())), "numeric feature ids included: {all_feats:?}");
 
-    let cmd_prefix = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://command/{id}"}), "id", "solid.b");
+    let cmd_prefix = complete(&mut s, json!({"type": "ref/resource", "uri": "forma://command/{id}"}), "id", "solid.b");
     assert!(cmd_prefix.iter().any(|c| c == "solid.box"), "{cmd_prefix:?}");
     assert!(cmd_prefix.iter().all(|c| c.starts_with("solid.b")), "{cmd_prefix:?}");
-    let cmd_sub = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://command/{id}"}), "id", "fillet");
+    let cmd_sub = complete(&mut s, json!({"type": "ref/resource", "uri": "forma://command/{id}"}), "id", "fillet");
     assert!(cmd_sub.iter().any(|c| c == "solid.fillet"), "{cmd_sub:?}");
 
-    let skills = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "skill", "solidcraft-m");
-    assert_eq!(skills, ["solidcraft-mechanisms", "solidcraft-modeling"]);
-    let all_files = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/{skill}/{file}"}), "file", "");
+    let skills = complete(&mut s, json!({"type": "ref/resource", "uri": "forma://skill/{skill}/{file}"}), "skill", "forma-m");
+    assert_eq!(skills, ["forma-mechanisms", "forma-modeling"]);
+    let all_files = complete(&mut s, json!({"type": "ref/resource", "uri": "forma://skill/{skill}/{file}"}), "file", "");
     assert_eq!(
         all_files,
         ["SKILL.md", "code-mode.md", "reference.md", "reference/check-loop.md", "reference/porting.md", "reference/report-template.md"]
     );
-    let scoped_files = complete(&mut s, json!({"type": "ref/resource", "uri": "solidcraft://skill/solidcraft-checking/{file}"}), "file", "ref");
+    let scoped_files = complete(&mut s, json!({"type": "ref/resource", "uri": "forma://skill/forma-checking/{file}"}), "file", "ref");
     assert_eq!(scoped_files, ["reference/check-loop.md", "reference/porting.md"]);
 
     // ref/prompt argument completions
@@ -9021,21 +9010,21 @@ fn resource_subscribe_and_unsubscribe_validate_uris_and_enforce_limit() {
     }
 
     // Valid subscribe succeeds and is idempotent even at capacity.
-    assert_eq!(call(&mut s, 3, "resources/subscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
-    assert_eq!(call(&mut s, 4, "resources/subscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
-    assert_eq!(s.subscribed_resources(), ["solidcraft://design"]);
+    assert_eq!(call(&mut s, 3, "resources/subscribe", json!({"uri": "forma://design"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 4, "resources/subscribe", json!({"uri": "forma://design"}))["result"], json!({}));
+    assert_eq!(s.subscribed_resources(), ["forma://design"]);
 
     // Exceeding the session limit refuses the second URI.
-    let over = call(&mut s, 5, "resources/subscribe", json!({"uri": "solidcraft://commands"}));
+    let over = call(&mut s, 5, "resources/subscribe", json!({"uri": "forma://commands"}));
     assert_eq!(over["error"]["code"], -32602, "{over}");
     assert!(over["error"]["message"].as_str().unwrap().contains("limit"), "{over}");
 
     // Unsubscribing frees the slot; repeated unsubscribe on a known URI is idempotent.
-    assert_eq!(call(&mut s, 6, "resources/unsubscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
-    assert_eq!(call(&mut s, 7, "resources/unsubscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 6, "resources/unsubscribe", json!({"uri": "forma://design"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 7, "resources/unsubscribe", json!({"uri": "forma://design"}))["result"], json!({}));
     assert!(s.subscribed_resources().is_empty());
-    assert_eq!(call(&mut s, 8, "resources/subscribe", json!({"uri": "solidcraft://commands"}))["result"], json!({}));
-    assert_eq!(s.subscribed_resources(), ["solidcraft://commands"]);
+    assert_eq!(call(&mut s, 8, "resources/subscribe", json!({"uri": "forma://commands"}))["result"], json!({}));
+    assert_eq!(s.subscribed_resources(), ["forma://commands"]);
 }
 
 #[test]
@@ -9049,24 +9038,24 @@ fn mutating_tools_emit_resource_list_changed_and_updated_notifications() {
     let take = |seen: &Rc<RefCell<Vec<Value>>>| std::mem::take(&mut *seen.borrow_mut());
 
     // Subscribe to both design and static command catalog.
-    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
-    assert_eq!(call(&mut s, 2, "resources/subscribe", json!({"uri": "solidcraft://commands"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "forma://design"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 2, "resources/subscribe", json!({"uri": "forma://commands"}))["result"], json!({}));
     assert!(take(&seen).is_empty(), "subscribing must not emit notifications");
 
-    // Creating a body changes the resource list and updates solidcraft://design (not commands).
+    // Creating a body changes the resource list and updates forma://design (not commands).
     tool(&mut s, "execute", json!({"command": "solid.box", "params": {"length": 10, "width": 10, "height": 10}}));
     assert_eq!(
         take(&seen),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
 
     // Parameter edit changes design revision without changing the set of bodies/sketches/features:
-    // emits `updated` for solidcraft://design only (no unnecessary `list_changed`).
+    // emits `updated` for forma://design only (no unnecessary `list_changed`).
     tool(&mut s, "set_parameter", json!({"name": "width", "value": 20}));
-    assert_eq!(take(&seen), vec![json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}})]);
+    assert_eq!(take(&seen), vec![json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}})]);
 
     // Batch adding a sketch and extruded body changes both list and design.
     tool(
@@ -9083,7 +9072,7 @@ fn mutating_tools_emit_resource_list_changed_and_updated_notifications() {
         take(&seen),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
 
@@ -9093,7 +9082,7 @@ fn mutating_tools_emit_resource_list_changed_and_updated_notifications() {
         take(&seen),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
     tool(&mut s, "redo", json!({}));
@@ -9101,7 +9090,7 @@ fn mutating_tools_emit_resource_list_changed_and_updated_notifications() {
         take(&seen),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
 
@@ -9118,7 +9107,7 @@ fn mutating_tools_emit_resource_list_changed_and_updated_notifications() {
         take(&seen),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
 
@@ -9127,12 +9116,12 @@ fn mutating_tools_emit_resource_list_changed_and_updated_notifications() {
         take(&seen),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
 
-    // Unsubscribing solidcraft://design stops `updated`, while `list_changed` still fires on structural edits.
-    assert_eq!(call(&mut s, 3, "resources/unsubscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
+    // Unsubscribing forma://design stops `updated`, while `list_changed` still fires on structural edits.
+    assert_eq!(call(&mut s, 3, "resources/unsubscribe", json!({"uri": "forma://design"}))["result"], json!({}));
     tool(&mut s, "execute", json!({"command": "solid.cylinder", "params": {"diameter": 8, "height": 12}}));
     assert_eq!(take(&seen), vec![json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"})]);
 }
@@ -9147,7 +9136,7 @@ fn read_only_and_rolled_back_calls_emit_zero_spurious_notifications() {
     let mut s = Server::new(Box::new(Headless::new(forma_engine_app::session()))).with_notification_sink(move |note| sink.borrow_mut().push(note));
 
     assert!(s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
-    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "forma://design"}))["result"], json!({}));
 
     // Seed one parametric box so measure / body_topology / check_parameters have geometry to inspect.
     tool(&mut s, "set_parameter", json!({"name": "L", "value": 20}));
@@ -9162,14 +9151,14 @@ fn read_only_and_rolled_back_calls_emit_zero_spurious_notifications() {
     tool(&mut s, "inspect_design", json!({}));
     tool(&mut s, "measure", json!({}));
     tool(&mut s, "body_topology", json!({"body": "Box1"}));
-    tool(&mut s, "skill_reference", json!({"skill": "solidcraft-modeling"}));
+    tool(&mut s, "skill_reference", json!({"skill": "forma-modeling"}));
     tool(&mut s, "crash_reports", json!({"limit": 1}));
     tool(&mut s, "running", json!({}));
     tool(&mut s, "pending", json!({}));
     tool(&mut s, "execute", json!({"command": "document.inspect", "params": {"measure": false}}));
     tool(&mut s, "execute", json!({"command": "document.revision", "params": {}}));
     let _ = call(&mut s, 2, "resources/list", json!({}));
-    let _ = call(&mut s, 3, "resources/read", json!({"uri": "solidcraft://design"}));
+    let _ = call(&mut s, 3, "resources/read", json!({"uri": "forma://design"}));
     let _ = call(&mut s, 4, "ping", json!({}));
 
     // Failed edit, rolled-back batch, and check_parameters (which restores its checkpoint) also emit zero notifications.
@@ -9210,7 +9199,7 @@ fn remote_external_changes_emit_resource_notifications_via_poll_and_serve() {
     let sink = captured.clone();
     let remote = crate::Remote::connect_with_token(&addr, Some("0123456789abcdef0123456789abcdef")).unwrap();
     let mut s = Server::new(Box::new(remote)).with_notification_sink(move |note| sink.lock().unwrap().push(note));
-    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "forma://design"}))["result"], json!({}));
     assert_eq!(s.poll_changes(), 0, "unchanged revision emits nothing");
 
     // Simulate the user or built-in Assistant editing the design directly in the desktop app.
@@ -9220,7 +9209,7 @@ fn remote_external_changes_emit_resource_notifications_via_poll_and_serve() {
         std::mem::take(&mut *captured.lock().unwrap()),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
     assert_eq!(s.poll_changes(), 0, "subsequent poll without new edits emits nothing");
@@ -9236,7 +9225,7 @@ fn remote_external_changes_emit_resource_notifications_via_poll_and_serve() {
 
     writeln!(to_server, r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"{PROTOCOL_VERSION}"}}}}"#).unwrap();
     writeln!(to_server, r#"{{"jsonrpc":"2.0","method":"notifications/initialized"}}"#).unwrap();
-    writeln!(to_server, r#"{{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{{"uri":"solidcraft://design"}}}}"#).unwrap();
+    writeln!(to_server, r#"{{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{{"uri":"forma://design"}}}}"#).unwrap();
 
     let mut replies = std::io::BufReader::new(from_server);
     let mut read_msg = || {
@@ -9255,7 +9244,7 @@ fn remote_external_changes_emit_resource_notifications_via_poll_and_serve() {
     let note1 = read_msg();
     let note2 = read_msg();
     assert_eq!(note1, json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}));
-    assert_eq!(note2, json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}));
+    assert_eq!(note2, json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}));
 
     drop(to_server);
     handle.join().unwrap();
@@ -9951,7 +9940,7 @@ fn remote_control_subscribe_pushes_changes_without_idle_revision_polling() {
 
     writeln!(to_server, r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"{PROTOCOL_VERSION}"}}}}"#).unwrap();
     writeln!(to_server, r#"{{"jsonrpc":"2.0","method":"notifications/initialized"}}"#).unwrap();
-    writeln!(to_server, r#"{{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{{"uri":"solidcraft://design"}}}}"#).unwrap();
+    writeln!(to_server, r#"{{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{{"uri":"forma://design"}}}}"#).unwrap();
     to_server.flush().unwrap();
 
     let mut replies = std::io::BufReader::new(from_server);
@@ -9983,19 +9972,19 @@ fn remote_control_subscribe_pushes_changes_without_idle_revision_polling() {
     // Push external change to revision 2, then a duplicate revision 2 (no extra notifications), then revision 3.
     push(json!({"event": "design.changed", "params": {"document_id": "sub-doc-1", "revision": 2}}));
     assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}));
-    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}));
+    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}));
 
     push(json!({"event": "design.changed", "params": {"document_id": "sub-doc-1", "revision": 2}}));
     push(json!({"event": "design.changed", "params": {"document_id": "sub-doc-1", "revision": 3}}));
     assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}));
-    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}));
+    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}));
     assert_eq!(rev_calls.load(Ordering::SeqCst), 0, "pushed design.changed events must avoid document.revision calls");
 
     // events.dropped triggers one document.revision resync.
     app_rev.store(4, Ordering::SeqCst);
     push(json!({"event": "events.dropped", "params": {"count": 5}}));
     assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}));
-    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}));
+    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}));
     assert_eq!(rev_calls.load(Ordering::SeqCst), 1, "events.dropped must trigger one resync poll");
 
     drop(to_server);
@@ -10048,7 +10037,7 @@ fn local_and_read_only_tools_skip_document_revision_polling() {
     let remote = crate::Remote::connect_with_token(&addr, Some("0123456789abcdef0123456789abcdef")).unwrap();
     let mut s = Server::new(Box::new(remote));
     assert!(s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
-    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "solidcraft://design"}))["result"], json!({}));
+    assert_eq!(call(&mut s, 1, "resources/subscribe", json!({"uri": "forma://design"}))["result"], json!({}));
     let _ = s.take_notifications();
 
     let count_revisions = |calls: &Arc<Mutex<Vec<String>>>| calls.lock().unwrap().iter().filter(|m| *m == "document.revision").count();
@@ -10056,7 +10045,7 @@ fn local_and_read_only_tools_skip_document_revision_polling() {
 
     // Purely local tools and read-only calls must emit zero extra `document.revision` calls.
     tool(&mut s, "find_commands", json!({"query": "box"}));
-    tool(&mut s, "skill_reference", json!({"skill": "solidcraft-modeling"}));
+    tool(&mut s, "skill_reference", json!({"skill": "forma-modeling"}));
     tool(&mut s, "list_commands", json!({"filter": "fillet", "compact": true}));
     tool(&mut s, "describe_command", json!({"id": "solid.box"}));
     tool(&mut s, "version", json!({}));
@@ -10074,7 +10063,7 @@ fn local_and_read_only_tools_skip_document_revision_polling() {
         s.take_notifications(),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
 
@@ -10086,7 +10075,7 @@ fn local_and_read_only_tools_skip_document_revision_polling() {
         s.take_notifications(),
         vec![
             json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}),
-            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}),
         ]
     );
 }
@@ -10165,7 +10154,7 @@ fn custom_backend_subscribe_changes_and_closed_fallback_work_in_serve() {
 
     writeln!(to_server, r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"{PROTOCOL_VERSION}"}}}}"#).unwrap();
     writeln!(to_server, r#"{{"jsonrpc":"2.0","method":"notifications/initialized"}}"#).unwrap();
-    writeln!(to_server, r#"{{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{{"uri":"solidcraft://design"}}}}"#).unwrap();
+    writeln!(to_server, r#"{{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{{"uri":"forma://design"}}}}"#).unwrap();
     to_server.flush().unwrap();
 
     let mut replies = std::io::BufReader::new(from_server);
@@ -10198,13 +10187,13 @@ fn custom_backend_subscribe_changes_and_closed_fallback_work_in_serve() {
     to_server.flush().unwrap();
     assert_eq!(read_msg()["id"], 4);
     assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}));
-    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}));
+    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}));
     assert_eq!(design_state_calls.load(Ordering::SeqCst), 0, "piggybacked revision from document.selection avoids design_state()");
 
     // Pushed ChangeEvent::Changed wakes serve() immediately without polling.
     on_event(crate::ChangeEvent::Changed(crate::DesignState { document_id: "custom-1".into(), revision: 3, structure: None }));
     assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}));
-    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}));
+    assert_eq!(read_msg(), json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}));
     assert_eq!(design_state_calls.load(Ordering::SeqCst), 0);
 
     // Closing the subscription falls back (after backoff) to polling design_state().
@@ -10215,7 +10204,7 @@ fn custom_backend_subscribe_changes_and_closed_fallback_work_in_serve() {
     let note2 = read_msg();
     assert!(Instant::now() < deadline);
     assert_eq!(note1, json!({"jsonrpc": "2.0", "method": "notifications/resources/list_changed"}));
-    assert_eq!(note2, json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "solidcraft://design"}}));
+    assert_eq!(note2, json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "forma://design"}}));
     assert!(design_state_calls.load(Ordering::SeqCst) >= 1);
 
     drop(to_server);
@@ -10291,10 +10280,10 @@ fn conjure_listing_instructions_prompts_and_skill() {
     let cp = call(&mut s, 4, "prompts/get", json!({"name": "conjure-part", "arguments": {"part": "flange", "output_path": "out.step"}}));
     assert!(cp["result"]["messages"][0]["content"]["text"].as_str().unwrap().contains("finalize_part"));
 
-    let skill_ref = raw_tool(&mut s, "skill_reference", json!({"skill": "solidcraft-conjure"}));
+    let skill_ref = raw_tool(&mut s, "skill_reference", json!({"skill": "forma-conjure"}));
     assert_ne!(skill_ref["result"]["isError"], true, "{skill_ref}");
     assert!(skill_ref["result"]["content"][0]["text"].as_str().unwrap().contains("capture_views"), "{skill_ref}");
-    let skill_md = raw_tool(&mut s, "skill_reference", json!({"skill": "solidcraft-conjure", "file": "SKILL.md"}));
+    let skill_md = raw_tool(&mut s, "skill_reference", json!({"skill": "forma-conjure", "file": "SKILL.md"}));
     assert_ne!(skill_md["result"]["isError"], true, "{skill_md}");
     assert!(skill_md["result"]["content"][0]["text"].as_str().unwrap().contains("finalize_part"), "{skill_md}");
 }
@@ -10454,7 +10443,7 @@ fn conjure_capture_views_cross_section_and_checkpoints() {
 #[test]
 fn conjure_finalize_part_validates_poses_and_roundtrips_step() {
     let has_gpu = renders();
-    let dir = std::env::temp_dir().join(format!("solidcraft-conjure-fin-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("forma-conjure-fin-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     let step_path = dir.join("part.step");
     let step_str = step_path.to_string_lossy().to_string();
@@ -11172,11 +11161,11 @@ fn run_script_dry_run_refuses_every_command_that_writes_a_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The examples in `skills/solidcraft-modeling/code-mode.md` are what agents copy: each runs through
+/// The examples in `skills/forma-modeling/code-mode.md` are what agents copy: each runs through
 /// `run_script` and gives what the guide says it gives.
 #[test]
 fn run_script_guide_examples_run_as_documented() {
-    let doc = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/code-mode.md"));
+    let doc = include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/forma-modeling/code-mode.md"));
     let blocks: Vec<&str> = doc.split("```ts\n").skip(1).filter_map(|b| b.split("\n```").next()).collect();
     assert_eq!(blocks.len(), 3, "the guide's TypeScript examples");
     let mut s = server();
@@ -11310,4 +11299,81 @@ fn strict_mcp_suggestions_guide_common_agent_mistakes_without_fuzzing() {
     // Degree-valued FOV on screenshot is rejected with a radians hint.
     let e = err_text(&mut s, "screenshot", json!({"camera": {"target": [0, 0, 0], "yaw": 0.5, "pitch": 0.5, "distance": 50, "fov": 32}}));
     assert!(e.contains("radians") && e.contains("0.56"), "{e}");
+}
+
+#[test]
+fn engineering_briefs_evaluate_a_revision_without_editing_it() {
+    let mut s = server();
+    tool(&mut s, "execute", json!({"command":"solid.box","params":{"length":10,"width":20,"height":30}}));
+    let args = json!({"requirements":{"volume_mm3":{"min":5999,"max":6001},"body_count":{"max":1}}});
+    let pass = tool(&mut s, "check_requirements", args);
+    assert_eq!(pass["status"], "pass", "{pass}");
+    let fail = tool(&mut s, "check_requirements", json!({"requirements":{"volume_mm3":{"max":5900}}}));
+    assert_eq!(fail["status"], "fail");
+    assert!((fail["checks"][0]["margin"].as_f64().unwrap() + 100.0).abs() < 1e-6);
+    assert!(pass["revision"].is_u64());
+    assert_eq!(pass["revision"], fail["revision"]);
+    assert_eq!(pass["document_id"], fail["document_id"]);
+    let legacy = call(&mut s, 100, "resources/read", json!({"uri":"solidcraft://design"}));
+    assert!(legacy["result"]["contents"][0]["text"].is_string());
+    assert_eq!(crate::skill_file("solidcraft-modeling", "reference.md"), crate::skill_file("forma-modeling", "reference.md"));
+}
+
+#[test]
+fn engineering_limits_never_accept_incomplete_evidence_or_ambiguous_ranges() {
+    for invalid in [
+        json!({}),
+        json!({"mass":{ "min":1 }}),
+        json!({"mass_g":{}}),
+        json!({"body_count":{"max":1.5}}),
+        json!({"mass_g":{"max":"10"}}),
+        json!({"mass_g":{"max":-1}}),
+        json!({"area_mm2":{"min":2,"max":1}}),
+        json!({"mass_g":{"max":5,"units":"kg"}}),
+    ] {
+        assert!(crate::validate_requirements(&invalid).is_err(), "{invalid}");
+    }
+    let mut model =
+        json!({"body_count":2,"bodies":[{"bbox":{"min":[-10,0,0],"max":[1,3,4]}},{"bbox":{"min":[3,0,0],"max":[9,3,4]}}],"total":{"mass_g":0}});
+    let design = json!({"params":[],"timeline":[]});
+    let limits = json!({"size_x_mm":{"min":19,"max":19}});
+    assert_eq!(crate::check_requirements(&limits, &model, &design).unwrap()["status"], "pass");
+    let mass = crate::check_requirements(&json!({"mass_g":{"max":10}}), &model, &design).unwrap();
+    assert_eq!(mass["status"], "review");
+    assert_eq!(mass["checks"][0]["status"], "unknown");
+    let broken = json!({"params":[],"timeline":[{"error":"lost reference"}]});
+    assert_eq!(crate::check_requirements(&limits, &model, &broken).unwrap()["status"], "review");
+    model["truncated"] = json!(true);
+    assert_eq!(crate::check_requirements(&limits, &model, &design).unwrap()["status"], "review");
+}
+
+#[test]
+fn engineering_check_discards_mixed_revisions_and_document_switches() {
+    struct ChangingBackend {
+        snapshots: std::vec::IntoIter<Value>,
+    }
+    impl crate::Backend for ChangingBackend {
+        fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+            match method {
+                "document.revision" => self.snapshots.next().ok_or_else(|| "Unexpected revision read".to_owned()),
+                "engine.execute" if params["command"] == "inspect.measure" => Ok(json!({"body_count":1, "bodies":[{}]})),
+                "document.inspect" => Ok(json!({"timeline":[],"params":[]})),
+                _ => Err(format!("Unexpected call to {method}")),
+            }
+        }
+
+        fn has_ui(&self) -> bool {
+            true
+        }
+        fn describe(&self) -> String {
+            "changing document".into()
+        }
+    }
+    let start = json!({"document_id":"plate","revision":1});
+    let args = json!({"requirements":{"body_count":{"max":1}}});
+    for end in [json!({"document_id":"plate","revision":2}), json!({"document_id":"case","revision":1})] {
+        let mut backend = ChangingBackend { snapshots: vec![start.clone(), end].into_iter() };
+        let err = crate::requirements::run(&mut backend, args.as_object().unwrap()).unwrap_err();
+        assert!(err.contains("changed during the check"), "{err}");
+    }
 }

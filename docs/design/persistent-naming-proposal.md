@@ -190,7 +190,7 @@ Assigning slots by lineage keeps the id on the main piece:
 - On evaluation, each slot takes the lump whose signature overlaps its own the most.
 
 The details are in the
-[#5308 discussion](https://github.com/tangency-labs/solidcraft/issues/5308#issuecomment-6470264793).
+[#5308 discussion](../migration/DESIGN-HISTORY.md#persistent-naming-proposal).
 
 ## Measuring it
 

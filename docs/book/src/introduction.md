@@ -7,6 +7,8 @@ Sketch on a plane, constrain and dimension the sketch, turn profiles
 into solids with features on a timeline, and change a parameter to watch the whole timeline
 rebuild.
 
+[Test a design against an engineering brief](guide/engineering-requirements.md) · [Tour FORMA Studio](guide/ui-tour.md)
+
 ![The sample plate in FORMA](generated/sample-plate.png)
 
 It runs as:

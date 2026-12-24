@@ -16,7 +16,13 @@ FORMA recognizes both `SolidCraft` and `FORMA` as Z-up producers. The original b
 
 The numbered object conversion, reconstructed mesh roles and paper text source runs keep their original versioned identifiers. Changing one of these strings can detach a feature from its target even if the original file still opens. The sheet-rule pack, DXF profile, weld QA and panel-layout format tags remain stable, as do built-in library and panel IDs. The plugin approval record retains its original versioned input. Settings and saved approvals are still isolated by installation.
 
-## Automation
+## Current FORMA names
+
+Use the `forma://` prefix for resource reads, subscriptions and templates, and `forma-` for bundled guide names. Discovery lists the FORMA spellings. The server also accepts earlier resource and guide names. For STEP and IGES, select `forma` or `cadmpeg`. The native parser still accepts the earlier selector. Clients that validate against the current advertised enum should send `forma`.
+
+The shipped title-bar actions open the guide and repository. Their persisted visibility keys remain `show_donate_button` and `show_discord_button` so existing policy and preferences keep their effect.
+
+## Automation at the original comparison point
 
 - `forma`, `forma-cli` and the source-build compatibility executable `solidcraft-cli` returned version 0.69.0. Migrate installed scripts to `forma`. A system package may install only the primary launcher.
 - The MCP implementation announces `forma` with title FORMA Agent. All previous tool names, templates, prompt names and fixed resource URIs were retained. The same session also exposes [revision-aware review](../architecture/AGENT-ARCHITECTURE.md).

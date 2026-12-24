@@ -17,24 +17,19 @@ as OK.
 
 **1. Extrude.** Click **Extrude**, then the sketch's profile: a preview appears with an arrow.
 Drag the arrow, or type the distance (12) and press Enter.
-[Upstream demonstration · extrude](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/extrude.mp4)
 
 **2. Shell.** Click **Shell**, then the face to leave open (the top). Keep the 2 mm wall and press
 Enter.
-[Upstream demonstration · shell](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/shell.mp4)
 
 **3. Fillet.** Click **Fillet**, then the four outer top edges, type the radius (1.5) and press
 Enter. Rounding after the shell keeps it simple: Shell doesn't have to follow the rounds.
-[Upstream demonstration · fillet](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/fillet.mp4)
 
 **4. Hole.** Click **Hole**, then the box's floor beside the tube: the hole goes where you
 click. Set **Diameter** to 4 and click **OK**. Its distance from two edges can be set too (below).
-[Upstream demonstration · hole](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/hole.mp4)
 
 **5. Pattern.** Open the **Arrange** panel and choose **Circular Pattern**. Set **Object Type** to
 Features and click **Hole1** on the timeline; for **Axis**, click the tube's rim. Type 4 for the
 quantity and press Enter: four holes, evenly round the tube.
-[Upstream demonstration · pattern](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/pattern.mp4)
 
 **6. Change it.** Double-click **Extrude1** on the timeline: the model rolls back to it and its
 dialog opens. Type 20 and press Enter. Everything after it (shell, fillet, hole and pattern)
@@ -45,7 +40,6 @@ refused). Left blank it keeps the default name. The Fillet, Chamfer, Shell, Offs
 Mirror windows have a **Name** row while you make the feature too: leave it empty for the
 default. Editing, every feature window has one, and Right-click › Rename (F2) on the timeline
 does the same.
-[Upstream demonstration · edit](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/features/edit.mp4)
 
 ## The features
 

@@ -187,17 +187,9 @@ change release infrastructure does not itself request publication of the applica
 
 5. Confirm that the release is public and its tag resolves to the recorded SHA. Report the
    release URL, version, checks performed, and any remaining limitations.
-6. When a release becomes Latest (published as one, or a pre-release flipped to a release), update
-   solidcraft.io's download links. The website builds its pages from a checked-in snapshot of the
-   latest release; its Release sync workflow refreshes it on a schedule, but start it right away:
-
-   ```sh
-   gh workflow run release-sync.yml -R tangency-labs/website
-   ```
-
-   When the run has pushed and Cloudflare Pages has deployed, `curl -s https://github.com/hermonai/forma/blob/main/docs/downloads.md/`
-   (no JavaScript) shows the new version in its links. A failed run leaves the site on the older
-   release, so check it rather than assume.
+6. For a release marked Latest, verify the [release links](https://github.com/hermonai/forma/releases/latest)
+   against the packages and checksums. Update [the download guide](downloads.md)
+   when supported targets or installation instructions change.
 
 ## Dry runs and retries
 

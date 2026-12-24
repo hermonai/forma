@@ -1,11 +1,11 @@
 ---
-name: solidcraft-conjure
+name: forma-conjure
 description: Use in FORMA Conjure mode (--conjure) for visual+numeric closed-loop parametric CAD generation from drawings and exact B-rep editing of existing STEP parts.
 ---
 
 # FORMA Conjure Mode
 
-Enter Conjure mode at any time by calling `conjure_mode {}` (or starting with `--conjure`). Load `reference.md` via `skill_reference {"skill": "solidcraft-conjure"}` for command shapes, sketch-plane axes, and parameter tables.
+Enter Conjure mode at any time by calling `conjure_mode {}` (or starting with `--conjure`). Load `reference.md` via `skill_reference {"skill": "forma-conjure"}` for command shapes, sketch-plane axes, and parameter tables.
 
 ## Two Eyes on Every Step
 

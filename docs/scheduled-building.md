@@ -63,8 +63,8 @@ The WebAssembly target uses a separate installation directory configured through
 
 The scripts maintain build-state information in:
 
-- Linux: `target/.solidcraft-build-state`
-- Windows: `target\.solidcraft-build-state`
+- Linux: `target/.forma-build-state`
+- Windows: `target\.forma-build-state`
 
 The state records the selected revision and relevant build configuration. If the selected commit and configuration have already been built successfully, the script skips the build.
 
@@ -83,7 +83,7 @@ The script resolves the repository root automatically using Git. It uses the Car
 The WebAssembly deployment directory can be configured using:
 
 ```bash
-export WEB_INSTALL_DIR="/var/www/html/solidcraft/"
+export WEB_INSTALL_DIR="/var/www/html/forma/"
 ```
 
 The default is:

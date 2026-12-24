@@ -1,5 +1,8 @@
 # Plugins
 
+FORMA preserves the extension keys in existing plugin manifests. The literal keys in the schema examples are part of that file format. Keep them intact when updating a plugin. [Runtime and permissions](plugin-runtime.md) · [Compatibility](compatibility.md)
+
+
 [RFC 0002: Plugins](rfcs/0002-plugins.md) defines the plugin API and phases.
 Phase 1 splits the host into two app-agnostic crates:
 
@@ -1275,8 +1278,8 @@ lists them, each with the title the dropdown shows:
 A field can take geometry picked in the viewport, with the same pick control as Extrude's
 Profiles and Chamfer's Edges. Mark an array property with `x-solidcraft-selection`; the property's
 key is the argument the plugin receives. The design follows the
-[native selection proposal](https://github.com/tangency-labs/solidcraft/pull/16281)
-([#16274](https://github.com/tangency-labs/solidcraft/issues/16274)).
+[native selection proposal](migration/DESIGN-HISTORY.md#plugins)
+([#16274](migration/DESIGN-HISTORY.md#plugins)).
 
 ```json
 "edges": {"type": "array", "title": "Edges", "description": "The rims to seat", "minItems": 1,
@@ -1757,7 +1760,7 @@ text or `{"bind": "/path"}` into the panel's data. `on_press` and `on_change` na
 `runtime.entries` (entry names use dashes, like `set-coolant`); the event's `path` is the node's id, and a change carries the new value. A tree
 naming a control or prop the app doesn't have draws the "needs a newer FORMA" placeholder.
 Rust plugins can build the tree with the generated `panel!` macro in
-[crates/ui-kit/plugin-ui/solidcraft_ui.rs](../crates/ui-kit/plugin-ui/solidcraft_ui.rs). Up to 512 nodes and
+[crates/ui-kit/plugin-ui/forma_ui.rs](../crates/ui-kit/plugin-ui/forma_ui.rs). Up to 512 nodes and
 16 levels.
 
 ## Live screens on a face

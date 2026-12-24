@@ -4,6 +4,6 @@
   "UpdateCheckInterval": 24,
   "OrganizationName": "Example Corp",
   "UpdateMaxVersion": "0.56.0",
-  "UpdateFeedUrl": "https://updates.example.org/solidcraft/latest.json",
+  "UpdateFeedUrl": "https://updates.example.org/forma/latest.json",
   "SettingsProfile": "/etc/forma/profile.json"
 }

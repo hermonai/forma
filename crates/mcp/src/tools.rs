@@ -93,6 +93,7 @@ pub const CORE_TOOLS: &[&str] = &[
     "batch",
     "run_script",
     "inspect_design",
+    "check_requirements",
     "measure",
     "body_topology",
     "screenshot",
@@ -109,6 +110,7 @@ pub const CONJURE_TOOLS: &[&str] = &[
     "call_command",
     "batch",
     "inspect_design",
+    "check_requirements",
     "measure",
     "body_topology",
     "screenshot",
@@ -339,6 +341,13 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
             Effect::Files,
         ),
         inspect_design_tool(opts),
+        tool(
+            "check_requirements",
+            "Check engineering limits",
+            "Compare a measured design with a brief. Inclusive min and max per metric, signed margins, pass/fail/review and the checked revision. Read-only. A pass covers only the supplied limits.",
+            object(json!({"requirements": crate::requirements::schema()}), &["requirements"]),
+            Effect::ReadOnly,
+        ),
         tool(
             "measure",
             "Measure bodies",
@@ -604,7 +613,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                     "path": string("Output file"),
                     "format": {"type": "string", "enum": ["step", "stp", "iges", "igs", "3mf", "3mf-tagged", "stl", "stla", "obj", "glb", "usd", "usda", "usdc", "usdz", "3dm", "urdf", "mjcf", "sdf"]},
                     "bodies": {"type": "array", "items": {"type": "string"}, "description": "Body names (default: all; not with urdf or mjcf)"},
-                    "writer": {"type": "string", "enum": ["solidcraft", "cadmpeg"], "description": "STEP and IGES only: FORMA's own writer (default), or cadmpeg's, which writes STEP AP242 with the components and colours but no solid names, and IGES 5.3 with each body where the design shows it; refused for other formats"},
+                    "writer": {"type": "string", "enum": ["forma", "cadmpeg"], "description": "STEP and IGES only: FORMA's own writer (default), or cadmpeg's, which writes STEP AP242 with the components and colours but no solid names, and IGES 5.3 with each body where the design shows it; refused for other formats"},
                     "quality": {"type": "string", "enum": ["standard", "fine", "finest"], "description": "stl, stla, obj, 3mf, glb, usd, 3dm, urdf and sdf: how closely the mesh follows curved faces, a chord tolerance of 2e-4, 5e-5 or 1e-5 of each body's size (default standard)"},
                     "chord": {"type": "number", "minimum": 0.001, "maximum": 1000, "description": "Instead of quality, for the same formats: one chord tolerance for every body, in mm; coarser gives fewer triangles (a simulator's limit on triangles per mesh file). Refused with quality"},
                     "lay_on_print_faces": {"type": "boolean", "description": "stl, stla and 3mf: write each body that has a print face (body.print_face) laid on it, as a slicer export lays it; the reply's print_faces names the bodies laid (default false: as they lie in the design)"},
@@ -648,7 +657,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                     "body": string("Optional body name to export (default: all bodies; strict single-solid check unless allow_multiple: true)"),
                     "canonical_pose": {"type": "boolean", "description": "Center bbox at origin and align Lx >= Ly >= Lz with a proper rotation (det=+1) for export without mutating the live model (default false)"},
                     "flip_z": {"type": "boolean", "description": "With canonical_pose: true, also rotate 180 deg about X so a mounting face sits on the bottom (default false)"},
-                    "writer": {"type": "string", "enum": ["solidcraft", "cadmpeg"], "description": "Force a specific STEP writer (default: forma with automatic cadmpeg fallback on round-trip failure)"},
+                    "writer": {"type": "string", "enum": ["forma", "cadmpeg"], "description": "Force a specific STEP writer (default: forma with automatic cadmpeg fallback on round-trip failure)"},
                     "allow_multiple": {"type": "boolean", "description": "Allow exporting more than one solid body (default false: requires strictly 1 closed solid)"},
                     "verify_views": {"type": "boolean", "description": "Attach a final isometric verification screenshot of the exported orientation (default true)"},
                     "max_bytes": {"type": "integer", "description": "Maximum allowed STEP file size in bytes (default 50000000 / 50 MB)"},
@@ -985,7 +994,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "open",
             "Open a design",
-            "Open a .sc design file (or a .solidcraft one from an earlier release), a STEP file (.step/.stp: a new design whose bodies come from the file, as an \
+            "Open a .sc design file, a STEP file (.step/.stp: a new design whose bodies come from the file, as an \
              Import base feature in a component named after the file; an assembly's parts become nested components) or a \
              mesh (.3mf/.stl/.obj/.glb/.gltf: mesh bodies in such a component; a glTF file's nodes become nested components and its \
              materials appearances) or a KiCad board (.kicad_pcb, or the project's .kicad_pro: a new design with the board as a solid, its copper, \
@@ -1005,7 +1014,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
              folders is refused with the folder named, and the user allows it with `--allow-path`.",
             object(
                 open_properties(json!({
-                    "path": string("Path to a .sc (or .solidcraft), .step/.stp, .3mf, .stl, .obj, .glb, .gltf, OpenUSD (.usd, .usda, .usdc, .usdz) or KiCad board (.kicad_pcb, or the project's .kicad_pro) file"),
+                    "path": string("Path to a .sc, .step/.stp, .3mf, .stl, .obj, .glb, .gltf, OpenUSD (.usd, .usda, .usdc, .usdz) or KiCad board (.kicad_pcb, or the project's .kicad_pro) file"),
                     "up": {"type": "string", "enum": ["z", "y"], "description": "STEP, glTF and OpenUSD only. z keeps the file's axes; y: the file has Y up, so its bodies are turned to stand Z up. Default: z for STEP, y for glTF, the stage's own up axis for OpenUSD"},
                     "geometry": {"type": "string", "enum": ["meshes", "exact"], "description": "OpenUSD only. meshes (default): its meshes as mesh bodies; exact: its exact B-rep where it has one as B-rep bodies of an Import feature, and only its meshes with no B-rep as mesh bodies"},
                     "new_tab": {"type": "boolean", "description": "Open the file in a tab of its own, after the active one, and show it, even when the active design is empty, so the design that was open stays open. Desktop app only. Default: false: a design that is not empty is kept in its tab and the file gets one, an empty one is replaced"},
@@ -1019,7 +1028,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "save",
             "Save the design",
-            "Save the design to `path` or its current file (a design opened as .solidcraft keeps that name). New designs are .sc files. The default is a design container; a .json path selects plain JSON. Set format to container or json to override the path. \
+            "Save the design to `path` or its current file. New designs are .sc files. The default is a design container; a .json path selects plain JSON. Set format to container or json to override the path. \
              For `cache_level`, `compression`, `linked_bodies` and `preview`, call `execute` with `file.save`. \
              By default the path must lie in one of the agent's folders: the folder of a design opened or saved in this session (not its hidden files), \
              FORMA's recovery folder, or a folder this server was started with `--allow-path DIR`. For a folder outside them, ask the user \
@@ -1039,13 +1048,13 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "skill_reference",
             "Skill reference",
-            "Read a document of FORMA's bundled agent skills (solidcraft-conjure, solidcraft-modeling, solidcraft-mechanisms, \
-             solidcraft-editing, solidcraft-checking, solidcraft-reporting, solidcraft-sheetmetal) from the copy built into FORMA. \
+            "Read a document of FORMA's bundled agent skills (forma-conjure, forma-modeling, forma-mechanisms, \
+             forma-editing, forma-checking, forma-reporting, forma-sheetmetal) from the copy built into FORMA. \
              `file` defaults to reference.md, or SKILL.md for skills without reference.md; each skill also has SKILL.md. \
              Unknown skills or files are refused with the available ones.",
             object(
                 json!({
-                    "skill": string("Skill name, such as solidcraft-modeling or solidcraft-conjure"),
+                    "skill": string("Skill name, such as forma-modeling or forma-conjure"),
                     "file": {"type": "string", "description": "Document of that skill (defaults to reference.md, or SKILL.md when the skill has none)", "default": "reference.md"},
                 }),
                 &["skill"],
@@ -1072,6 +1081,7 @@ pub(crate) fn is_document_targeted_tool(name: &str) -> bool {
             | "batch"
             | "run_script"
             | "inspect_design"
+            | "check_requirements"
             | "measure"
             | "body_topology"
             | "set_parameter"
@@ -2535,6 +2545,7 @@ fn dispatch(b: &mut dyn Backend, name: &str, a: &Map<String, Value>) -> Result<V
             Some(_) => exec(b, "diagnostics.crash_report", pick(a, &["id"])),
             None => exec(b, "diagnostics.crash_reports", pick(a, &["limit"])),
         },
+        "check_requirements" => crate::requirements::run(b, a),
         "skill_reference" => crate::skill_reference::read(a),
         "running" => b.call("control.running", json!({})),
         "cancel" => b.call("control.cancel", pick(a, &["connection", "id"])),
@@ -2969,6 +2980,7 @@ fn batch_step(step: &Value) -> Result<(String, Value, Option<Narrow>), String> {
         "check_parameters" => Err("`check_parameters` is a tool, not a command: call it on its own (it puts the design back itself)".into()),
         "pending" => Err("`pending` is a tool, not a command: call it on its own".into()),
         "running" => Err("`running` is a tool, not a command: call it on its own".into()),
+        "check_requirements" => Err("Call check_requirements separately after a batch".into()),
         "skill_reference" => Err("`skill_reference` is a tool, not a command: call it on its own".into()),
         "cancel" => Err("`cancel` is a tool, not a command: call it on its own".into()),
         "documents" => Err("`documents` is a tool, not a command: call it on its own".into()),
@@ -3031,6 +3043,7 @@ const TOOL_STEPS: &[&str] = &[
     "call_command",
     "cancel",
     "check_parameters",
+    "check_requirements",
     "compare_picture",
     "crash_reports",
     "describe_command",

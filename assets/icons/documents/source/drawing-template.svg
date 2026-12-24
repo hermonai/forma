@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>SolidCraft Drawing Template</title>
-  <path d="M17 4L40 4L52 16L52 55.5Q52 60 47.5 60L16.5 60Q12 60 12 55.5L12 8.5Q12 4 16.5 4Z" fill="#e2e8ef" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M40 4L40 13Q40 16 43 16L52 16Z" fill="#9567e2" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M17.5 20.5L46.5 20.5L46.5 54L17.5 54Z" fill="none" stroke="#7349cd" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M29 44L46.5 44L46.5 54L29 54Z" fill="#decff8" stroke="#7349cd" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M29 49L46.5 49" fill="none" stroke="#7349cd" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>FORMA Drawing Template</title>
+  <path d="M9 13L24 4L49 4Q55 4 55 10L55 54Q55 60 49 60L15 60Q9 60 9 54Z" fill="#f2f7fa" stroke="#20374b" stroke-width="2.55" stroke-linejoin="round"/>
+  <path d="M10.275 13.7L24.4 5.275L49 5.275Q53.725 5.275 53.725 10L53.725 20L10.275 20Z" fill="#57689d"/>
+  <path fill="#f2f7fa" d="M20 12L26 8.5L40 8.5L34 12ZM20 13.5L34 13.5L34 16L23 16L23 20L20 20Z"/>
+  <path fill="#85efda" d="M25 17.5L32 17.5L32 20L25 20Z"/>
+  <path d="M17 34L17 27L25 27M39 27L47 27L47 34M47 45L47 52L39 52M25 52L17 52L17 45" fill="none" stroke="#57689d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26 39.5L38 39.5M32 33.5L32 45.5" fill="none" stroke="#218974" stroke-width="4" stroke-linecap="round"/>
 </svg>

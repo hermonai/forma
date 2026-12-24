@@ -31,8 +31,8 @@ can run it. People without administrator rights can install it just for themselv
 | Interface font | `InterfaceFont` | `REG_SZ` | the name of a font family installed on the computer, such as `Segoe UI`: the interface font, which people cannot change or replace with a font file; a family the computer does not have leaves the built-in font showing, and a file path counts as not configured. FORMA 0.51 or later. |
 | Interface language | `Language` | `REG_SZ` | `system` to follow the operating system, or the code of a language FORMA has, such as `en`, `de`, `fr`, `pt-BR` or `zh-TW` (Preferences, General, Language lists them). FORMA 0.46 or later. |
 | Reopen designs at start | `ReopenDesigns` | `REG_DWORD` | `1`: reopens the designs that were open when FORMA closed. `0`: does not, for example on shared computers. FORMA 0.46 or later. |
-| Show the Discord button | `ShowDiscordButton` | `REG_DWORD` | `1`: the application bar shows it and people cannot hide it. `0`: hidden. The Help menu keeps the link. FORMA 0.46 or later. |
-| Show the Donate button | `ShowDonateButton` | `REG_DWORD` | `1`: the application bar shows it and people cannot hide it. `0`: hidden. The Help menu keeps the link. FORMA 0.46 or later. |
+| Show the GitHub button | `ShowDiscordButton` | `REG_DWORD` | `1`: the application bar shows it and people cannot hide it. `0`: hidden. The Help menu keeps the link. FORMA 0.46 or later. |
+| Show the Guide button | `ShowDonateButton` | `REG_DWORD` | `1`: the application bar shows it and people cannot hide it. `0`: hidden. The Help menu keeps the link. FORMA 0.46 or later. |
 | Show AI features | `AiFeatures` | `REG_DWORD` | `1`: the Assistant button, shortcut, menu entry and chat panel show. `0`: no AI features, and FORMA looks for or starts no AI agent. FORMA 0.46 or later. |
 | Show the Assistant button | `AiToolbarButton` | `REG_DWORD` | `1`: the application bar shows it and people cannot hide it. `0`: hidden; the shortcut and View menu stay. FORMA 0.46 or later. |
 | AI agent permissions | `AiPermissions` | `REG_SZ` | `ask` (every change asks first), `edits` (modelling runs, files and destructive actions ask) or `all` (nothing asks). An agent's own permissions and the **Always allowed** answers don't apply while it is set. FORMA 0.46 or later. |
@@ -147,7 +147,7 @@ organization, and the policy that turns each off:
 | What leaves the computer | Where it goes | Policy |
 |---|---|---|
 | Update checks | GitHub's `api.github.com`, or your own update feed | `CheckForUpdates` = `0`, or `UpdateFeedUrl` to ask your own server |
-| Anonymous usage statistics | FORMA's metrics server (`metrics.solidcraft.io`, [Privacy](https://github.com/hermonai/forma/blob/main/docs/privacy.md)) | `UsageStatistics` = `0` |
+| Anonymous usage statistics | External collector in optional builds ([Privacy](https://github.com/hermonai/forma/blob/main/docs/privacy.md)) | `UsageStatistics` = `0` |
 | What a person asks an AI agent, and what the agent sees | The AI provider the agent uses | `AiFeatures` = `0`, `AgentControl` = `0`, `ConnectAiApps` = `0` |
 | Problem reports, with what the person ticks | FORMA's ticket server, or GitHub | `AllowProblemReports` = `0` |
 | A model sent to Open with EasyPrint | Printables | `AllowEasyPrint` = `0` |
@@ -170,7 +170,7 @@ says **Set by your organization**: Updates, Language, Saving and Community on th
 Units of new designs on the Design page, and the AI settings above on the Assistant page. With
 `AiPermissions` set, the Assistant page also says that each agent's own permissions and the
 **Always allowed** answers don't apply. With `CheckForUpdates` set to `0`, **Check now** is
-unavailable too. A Donate or Discord button the policy shows has no way to hide it: its × says
+unavailable too. A Guide or GitHub button the policy shows has no way to hide it: its × says
 **Set by your organization** instead.
 
 An agent or a script sees the same through the control channel: the reply of `ui.prefs` has a
@@ -194,8 +194,8 @@ The address must answer a plain `GET` over https with JSON in the shape of GitHu
   "prerelease": false,
   "draft": false,
   "assets": [
-    { "name": "SHA256SUMS.txt", "browser_download_url": "https://updates.example.org/solidcraft/0.54.1/SHA256SUMS.txt" },
-    { "name": "forma-linux-x86_64.AppImage", "browser_download_url": "https://updates.example.org/solidcraft/0.54.1/forma-linux-x86_64.AppImage", "size": 41234567 }
+    { "name": "SHA256SUMS.txt", "browser_download_url": "https://updates.example.org/forma/0.54.1/SHA256SUMS.txt" },
+    { "name": "forma-linux-x86_64.AppImage", "browser_download_url": "https://updates.example.org/forma/0.54.1/forma-linux-x86_64.AppImage", "size": 41234567 }
   ]
 }
 ```
@@ -230,7 +230,7 @@ with a plain message and nothing changes; GitHub is never asked.
 `ThemeFile` gives everyone your organization's colours. Make the theme in FORMA
 (Preferences, Interface, Theme: change a theme's colours and export it), then put the file where
 every computer can read it and people cannot change it, for example
-`C:\ProgramData\ACME\solidcraft-theme.json`, `/etc/forma/acme-theme.json` or a read-only
+`C:\ProgramData\ACME\forma-theme.json`, `/etc/forma/acme-theme.json` or a read-only
 network share, and set `ThemeFile` to its full path.
 
 FORMA then follows that file, as **Follow a theme file** in Preferences does: its colours
@@ -247,10 +247,10 @@ The browser version of FORMA reads no policy.
 ## A settings profile for new people
 
 `SettingsProfile` deploys personal preferences that have no policy of their own, such as the
-toolbar buttons, the Donate and Discord buttons, shortcuts and the theme. Set them up in
+toolbar buttons, the Guide and GitHub buttons, shortcuts and the theme. Set them up in
 FORMA, save them as a settings profile (Preferences, General, Settings profiles) and export
 it with `settings.profile.export` (or its Export button). Put the file where every computer can
-read it, for example `C:\ProgramData\ACME\solidcraft-profile.json`,
+read it, for example `C:\ProgramData\ACME\forma-profile.json`,
 `/etc/forma/profile.json` or a network share, and set `SettingsProfile` to its full path.
 
 - **It applies once.** FORMA applies the profile the first time a person starts it with no
@@ -263,7 +263,7 @@ read it, for example `C:\ProgramData\ACME\solidcraft-profile.json`,
   a line break, a file that is missing or cannot be read, and a file that is not a settings
   profile each count as not set. FORMA writes one line to its log and starts with the usual
   defaults.
-- A profile carries the Donate and Discord buttons as ordinary preferences, but not the usage
+- A profile carries the Guide and GitHub buttons as ordinary preferences, but not the usage
   statistics choice: use the `UsageStatistics` policy for that.
 
 ## A policy is not a launcher

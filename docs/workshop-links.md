@@ -59,5 +59,5 @@ checked (same size, time and inode). A `block` revocation matches the version as
 (`v1.2.0` and `1.2.0+build` are `1.2.0`).
 
 The portable Windows zip and the plain `.exe` register nothing; links need the MSI. From a
-terminal, `forma-studio --open-url 'solidcraft://workshop/plugin/maker/gears'` does the same as
+terminal, `forma-studio --open-url 'forma://workshop/plugin/maker/gears'` does the same as
 clicking the button.

@@ -1,5 +1,5 @@
 ---
-name: solidcraft-plugins
+name: forma-plugins
 description: Use when authoring, packaging or testing a FORMA command plugin or importer, including its manifest, permissions and execution budgets.
 ---
 

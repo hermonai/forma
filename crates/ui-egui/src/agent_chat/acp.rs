@@ -376,11 +376,11 @@ The open design is reachable through the `forma-app` MCP server. Call each of it
 gives it: in Claude Code that is the full name (`mcp__forma-app__inspect_design`, `mcp__forma-app__batch` and so on), \
 not the short name this note and the server's instructions use; where your list gives the short name, use that. Its tools (find_commands, call_command, batch, inspect_design, measure, \
 body_topology, screenshot, pending, skill_reference) read and change the design the user is looking at; verify with \
-measure or inspect_design. Before building anything beyond one primitive, read `skill_reference` for `solidcraft-modeling` (its \
+measure or inspect_design. Before building anything beyond one primitive, read `skill_reference` for `forma-modeling` (its \
 SKILL.md has the workflow, its reference.md the command shapes and this version's traps). Work like tests for CAD: before \
 building, write down the checks the result must pass with the numbers you expect (critical dimensions and fits, hole positions, \
 walls, clearance, joint travel, manufacturability), then build, run them, fix and repeat until all pass (`skill_reference` for \
-`solidcraft-checking`, file `reference/check-loop.md`, maps each check to a command). Before each command say what it should \
+`forma-checking`, file `reference/check-loop.md`, maps each check to a command). Before each command say what it should \
 change and compare with what it did; after each step judge it (a refusal, a failing feature, or a wrong result that succeeded), \
 name the cause in one line and fix that. Report the results, say plainly what still fails, and never say done without a \
 passing check. Prefer one `batch` over many small calls. Saving, opening or exporting files waits for the user's approval in \

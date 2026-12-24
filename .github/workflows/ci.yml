@@ -823,6 +823,8 @@ jobs:
           cargo test -p xtask ui_containers --locked
           cargo xtask ui-modules
           cargo test -p xtask ui_modules --locked
+      - name: FORMA identity in product docs, artwork and translations
+        run: python3 scripts/check-forma-identity.py
       - name: Sorted lists
         run: cargo xtask lists
       # New UI text must reach every complete catalog; report it here, before review (#8542).

@@ -3,9 +3,9 @@ name = "forma-look"
 description = "FORMA's look, ready to install into the UI kit: its icon masters and colour roles, code-drawn glyphs, IBM Plex interface faces and built-in themes"
 version.workspace = true
 edition.workspace = true
-# The code is MIT OR Apache-2.0; the crate also ships the interface icon artwork (icons/design/svg,
-# LICENSE-BRAND) and the IBM Plex faces (fonts/, SIL OFL 1.1). See README.md and ATTRIBUTION.md.
-license = "(MIT OR Apache-2.0) AND LicenseRef-FORMA-Brand AND OFL-1.1"
+# The code is MIT OR Apache-2.0; the crate also ships the FORMA interface artwork under the same terms
+# (icons/design/svg) and the IBM Plex faces (fonts/, SIL OFL 1.1). See README.md and ATTRIBUTION.md.
+license = "(MIT OR Apache-2.0) AND OFL-1.1"
 
 [lints]
 workspace = true

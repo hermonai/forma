@@ -266,7 +266,7 @@ mod tests {
             }
             // Donate's label follows the width allocated by the uniform layout, not a
             // window-width breakpoint: the same item can be placed in either stack.
-            let named = texts(&out).iter().any(|(t, r)| t == "Donate" && donate.contains_rect(*r));
+            let named = texts(&out).iter().any(|(t, r)| t == "Guide" && donate.contains_rect(*r));
             assert_eq!(named, donate.width() > forma_ui_kit::app_bar_layout::application::PILL_MIN, "{width}");
         }
     }

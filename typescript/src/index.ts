@@ -4,6 +4,6 @@ export { defineParams, link, Lin, type ParamSchema, type ParamSpec, type ParamVa
 export { edges, Sel, resolveEdges, type ModelEdge } from "./select.ts";
 export { build, reopen, type BuildOptions, type BuildResult, type BodyMeasure } from "./build.ts";
 export { Compiler, CompileError, type CompileReport } from "./compile.ts";
-export { Session, type SessionOptions } from "./session.ts";
-export { locateCli, SolidCraftError, SolidCraftError as FormaError } from "./cli.ts";
+export { Session, type SessionOptions, type EngineeringBrief, type RequirementMetric, type RequirementReport } from "./session.ts";
+export { locateCli, FormaError, SolidCraftError } from "./cli.ts";
 export { render, Fragment, type Element, type Node, type Component } from "./element.ts";

@@ -2,13 +2,15 @@
 
 # FORMA
 
-**AI-Native Engineering Design Environment**
+**Parametric design and engineering review for people and agents**
 
 A Hephaestus Product · Powered by Hermon AI
 
-Design a parametric part in FORMA Studio, change a dimension from a script, then ask an agent to inspect the same design. The desktop, browser, CLI and Model Context Protocol (MCP) server use a shared command registry. The feature history stays editable.
+Build a bracket in FORMA Studio. Give an agent its width tolerance and mass budget. Compare alternative dimensions, see why a lighter part was rejected and decide which version to keep.
 
-[Start building](docs/building.md) · [Command catalog](docs/features.md) · [Agent integration](docs/mcp.md) · [Migration report](docs/migration/UPSTREAM-CAPABILITY-PARITY.md) · [Git change summary](docs/migration/CHANGE-SUMMARY.md)
+The desktop, browser, command line and Model Context Protocol (MCP) server use the same modelling commands. The feature history stays editable. The engineering checks run locally, with or without an AI model.
+
+[Start building](docs/building.md) · [Command catalog](docs/features.md) · [Agent integration](docs/mcp.md) · [Architecture](ARCHITECTURE.md) · [Engineering studies](docs/engineering-studies.md) · [Verification](docs/migration/AGENTIC-FORMA.md)
 
 ## Make a bracket
 
@@ -24,7 +26,17 @@ forma snapshot bracket.sc --out bracket.png
 forma-studio bracket.sc
 ```
 
-Open [the recipe](examples/bracket.json) and change the width expression. Run it again with a different output path. Compare the resulting dimensions and volume before approving the change.
+## Test a design brief
+
+Use the [saved bracket recipe](examples/bracket.json) above. The brief calls for one body, a width of 60 ± 0.1 mm, a mass at or below 30 g and limits on the remaining dimensions and volume. The comparison uses Python 3.11 or newer.
+
+```sh
+forma inspect bracket.sc --requirements examples/engineering/bracket-limits.json
+python3 scripts/forma-study.py bracket.sc examples/engineering/bracket-limits.json \
+  examples/engineering/bracket-variants.json --minimize mass_g
+```
+
+The 58 mm candidate reduces mass but misses the width limit. The study compares every alternative with the unchanged file and ranks only passing designs. Use [the worked example](docs/engineering-studies.md) to interpret the margins and review the assumptions.
 
 ![The sample in FORMA Studio](docs/screenshots/sample-plate.png)
 
@@ -47,7 +59,7 @@ Configure a stdio server with the absolute path to the built `forma` binary as i
 
 1. Read `forma://review` for the active document, revision, measurements and selection.
 2. Ask the agent to propose commands and state the quantities it expects to change. Review the plan before allowing edits.
-3. Run the approved commands through the existing tools. Read the resource again and compare the reported values. Keep the input file, command parameters and results with your review.
+3. Use `check_requirements` to measure the baseline. Run the approved commands and repeat the check. Read the resource again and compare the reported values. Keep the input file, command parameters and results with your review.
 
 The resource checks document identity and revision during each read. It does not certify structural performance or manufacturing suitability. [Review protocol and limits](docs/architecture/AGENT-ARCHITECTURE.md)
 
@@ -56,7 +68,7 @@ The resource checks document identity and revision during each read. It does not
 - Draw constrained sketches and build extrusions, revolves, sweeps, lofts, holes, fillets, shells and patterns. Inspect the timeline and rebuild with changed parameters.
 - Work with surfaces, sheet metal, plastic features, frame members and welds. Assemble components with joints, study motion, inspect interference and produce a bill of materials.
 - Prepare drawings and render views with materials and lighting. Export drawing views to PDF, SVG, PNG or DXF. Inspect manufacturing features against the [capability notes](docs/capabilities.md) before relying on them.
-- Save native `.sc` projects and open legacy `.solidcraft` files. Exchange geometry using STEP, IGES, STL, OBJ, 3MF, glTF and OpenUSD. See the [format notes](docs/capabilities.md) for import limitations, FreeCAD and Rhino readers, and URDF export.
+- Save native `.sc` projects and open [earlier designs](docs/compatibility.md). Exchange geometry using STEP, IGES, STL, OBJ, 3MF, glTF and OpenUSD. See the [format notes](docs/capabilities.md) for import limitations, FreeCAD and Rhino readers, and URDF export.
 
 ## Under the hood
 
@@ -66,6 +78,6 @@ Studio and the browser reuse the egui workspace. CLI and MCP call the engine thr
 
 ## Origin and licensing
 
-FORMA is an independent fork of [SolidCraft](https://github.com/tangency-labs/solidcraft/tree/8e6f263d7b086595e72bc1db0c9b8f4efe366680). Credit for inherited code belongs to the upstream contributors. Upstream maintainers do not sponsor or endorse FORMA.
+FORMA is an independent fork. The [project history](docs/migration/INITIAL-REPOSITORY-ASSESSMENT.md) records its origin and the [attribution review](docs/migration/LICENSING-AUDIT.md) identifies inherited contributions.
 
 The code is available under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE). The upstream [brand licence](LICENSE-BRAND) remains with its historical material. FORMA artwork has [separate provenance](docs/brand/BRAND-GUIDELINES.md). See [NOTICE](NOTICE), [asset credits](ATTRIBUTION.md), [third-party licences](THIRD-PARTY-LICENSES.txt) and [disclaimer](DISCLAIMER.md).

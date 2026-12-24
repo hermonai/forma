@@ -16,23 +16,18 @@ A first sketch: a 60 × 40 mm outline with a 12 mm hole in it, on the Top plane.
 
 **1. Start the sketch.** Click **New Sketch**. Each origin plane lights up as the pointer passes
 over it; click the flat one (Top, XY). The sketch opens with the view facing it.
-[Upstream demonstration · create](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/create.mp4)
 
 **2. Draw.** Pick **Rectangle**, click the origin for the first corner and type the sides: 60,
 Tab, 40. Click (or press Enter) to place it. Then pick **Circle**, click a centre inside the
 rectangle, type 12 for the diameter and click. Each value you type becomes a dimension.
-[Upstream demonstration · draw](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/draw.mp4)
 
 **3. Dimension.** The rectangle is pinned by the origin and its two sides, but the circle can
 still move. Pick **Dimension**, click the circle's centre, then the left side, click where the
 dimension goes and type 20. Do the same from the bottom side. With nothing left free, the sketch
 is fully constrained and its curves turn white.
-[Upstream demonstration · dimension](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/dimension.mp4)
 
 **4. Finish.** Click **Finish Sketch** to go back to the model; the shaded region is a profile
 that Extrude can use ([Solid features](features.md)).
-[Upstream demonstration · parts](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/parts.png)
-
 
 **1** Sketch tools · **2** A constraint (this side is vertical) · **3** A dimension ·
 **4** The sketch's state · **5** Finish Sketch
@@ -40,7 +35,6 @@ that Extrude can use ([Solid features](features.md)).
 **Two more tools.** **Offset** (O) draws a copy of curves at a distance: click one side of the
 rectangle and the whole outline comes along (**Chain**), type 4 and press Enter for a wall 4 mm
 inside it. The distance is a dimension like any other.
-[Upstream demonstration · offset](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/offset.mp4)
 
 **Trim** (T) removes the piece you click. **Break** splits off the same piece and keeps it.
 On a line, arc, circle or spline, each tool looks along the curve for the nearest crossing
@@ -49,7 +43,6 @@ curve with the point-on-curve snap.
 
 To trim a notch, draw a circle across the rectangle's top side. Click the piece of the side
 inside the circle, then click the half of the circle outside the rectangle.
-[Upstream demonstration · trim](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sketching/trim.mp4)
 
 ## Working in a sketch
 
@@ -301,7 +294,6 @@ Enter **Distance X**, **Distance Y** and an optional **Angle** about the text's 
 lengths accept document units or explicit units such as `1 in`. Enable **Create Copy** to
 leave the original in place and create a separately editable text. **Cancel** leaves the
 design unchanged. Projected geometry remains protected from ordinary dragging.
-
 
 **Project** (P) and **Intersect** bring model edges into the sketch as linked geometry that
 follows later changes. Sketching on a face projects its edges automatically.

@@ -3,7 +3,7 @@
 // nothing here parses text. The same protocol the Python client speaks (python/src/forma/_mcp.py).
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
-import { SolidCraftError } from "./cli.ts";
+import { FormaError } from "./cli.ts";
 
 const PROTOCOL = "2025-06-18";
 
@@ -29,12 +29,12 @@ export class McpClient {
       const w = this.waiting.get(msg.id);
       if (!w) return;
       this.waiting.delete(msg.id);
-      if (msg.error) w.reject(new SolidCraftError(msg.error.message ?? JSON.stringify(msg.error)));
+      if (msg.error) w.reject(new FormaError(msg.error.message ?? JSON.stringify(msg.error)));
       else w.resolve(msg.result ?? {});
     });
     this.p.on("exit", () => {
       this.exited = true;
-      for (const w of this.waiting.values()) w.reject(new SolidCraftError("the FORMA MCP server exited"));
+      for (const w of this.waiting.values()) w.reject(new FormaError("the FORMA MCP server exited"));
       this.waiting.clear();
     });
   }
@@ -52,7 +52,7 @@ export class McpClient {
   }
 
   private send(msg: object): void {
-    if (this.exited) throw new SolidCraftError("the FORMA MCP server exited");
+    if (this.exited) throw new FormaError("the FORMA MCP server exited");
     this.p.stdin.write(JSON.stringify(msg) + "\n");
   }
 
@@ -74,16 +74,16 @@ export class McpClient {
     return r;
   }
 
-  /** A tool's result; throws SolidCraftError with FORMA's message on an error result. */
+  /** A tool's result; throws FormaError with FORMA's message on an error result. */
   async callTool(name: string, args: object): Promise<unknown> {
     const r = (await this.rpc("tools/call", { name, arguments: args })) as {
       structuredContent?: { result?: unknown };
       isError?: boolean;
     };
     if (!r.structuredContent && !r.isError)
-      throw new SolidCraftError(`forma ${this.serverVersion} sends no structured results; set FORMA_CLI to a newer forma`);
+      throw new FormaError(`forma ${this.serverVersion} sends no structured results; set FORMA_CLI to a newer forma`);
     const result = r.structuredContent?.result;
-    if (r.isError) throw new SolidCraftError(`${name}: ${typeof result === "string" ? result : JSON.stringify(result)}`);
+    if (r.isError) throw new FormaError(`${name}: ${typeof result === "string" ? result : JSON.stringify(result)}`);
     return result;
   }
 

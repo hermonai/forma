@@ -20,8 +20,11 @@ from . import _download
 PROTOCOL = "2025-06-18"
 
 
-class SolidCraftError(RuntimeError):
+class FormaError(RuntimeError):
     """A tool or command that FORMA refused or that failed; the message is FORMA's."""
+
+
+SolidCraftError = FormaError  # Older clients may import this directly.
 
 
 def _version_tuple(text: str) -> tuple[int, int] | None:
@@ -96,15 +99,15 @@ def locate_cli() -> tuple[str, str]:
                 return app, "the installed FORMA app"
             skipped = f"{skipped}; {why}" if skipped else why
     if not version:
-        raise SolidCraftError(f"forma not found; {skipped + '; ' if skipped else ''}{_download.HINT}")
+        raise FormaError(f"forma not found; {skipped + '; ' if skipped else ''}{_download.HINT}")
     if _download.disabled():
-        raise SolidCraftError(
+        raise FormaError(
             f"forma not found and FORMA_NO_DOWNLOAD is set; {skipped + '; ' if skipped else ''}{_download.HINT}"
         )
     try:
         return _download.download(version), "downloaded for this version"
     except _download.DownloadError as e:
-        raise SolidCraftError(f"{e}; {skipped + '; ' if skipped else ''}{_download.HINT}") from e
+        raise FormaError(f"{e}; {skipped + '; ' if skipped else ''}{_download.HINT}") from e
 
 
 def find_cli() -> str:
@@ -141,7 +144,7 @@ class Client:
 
     def _send(self, msg: dict) -> None:
         if self._p.stdin is None:
-            raise SolidCraftError("the FORMA MCP server has no input")
+            raise FormaError("the FORMA MCP server has no input")
         self._p.stdin.write(json.dumps(msg) + "\n")
         self._p.stdin.flush()
 
@@ -153,20 +156,20 @@ class Client:
             while True:
                 line = self._p.stdout.readline() if self._p.stdout else ""
                 if not line:
-                    raise SolidCraftError("the FORMA MCP server exited")
+                    raise FormaError("the FORMA MCP server exited")
                 msg = json.loads(line)
                 if msg.get("id") != n:
                     continue
                 if "error" in msg:
                     err = msg["error"]
-                    raise SolidCraftError(err.get("message", str(err)) if isinstance(err, dict) else str(err))
+                    raise FormaError(err.get("message", str(err)) if isinstance(err, dict) else str(err))
                 return msg.get("result", {})
 
     def call_tool(self, name: str, arguments: dict) -> tuple[Any, list[str], list[dict]]:
-        """``(result, notes, images)`` of a tool; raises :class:`SolidCraftError` on an error result."""
+        """``(result, notes, images)`` of a tool; raises :class:`FormaError` on an error result."""
         r = self._rpc("tools/call", {"name": name, "arguments": arguments})
         if "structuredContent" not in r and not r.get("isError"):
-            raise SolidCraftError(
+            raise FormaError(
                 f"forma {self.server_version} sends no structured results (`mcp --structured` needs a newer FORMA); "
                 "set FORMA_CLI to a newer forma"
             )
@@ -176,7 +179,7 @@ class Client:
         images = [c for c in r.get("content", []) if c.get("type") == "image"]
         if r.get("isError"):
             msg = result if isinstance(result, str) else json.dumps(result)
-            raise SolidCraftError(f"{name}: {msg}")
+            raise FormaError(f"{name}: {msg}")
         return result, notes, images
 
     def list_tools(self) -> list[dict]:

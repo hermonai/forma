@@ -6,7 +6,7 @@ and selected when the active body is a sheet), and builds parts from a sheet of 
 
 - [**Flange**](../reference/commands.md#command-sheet.flange): a base flange from a sketch profile, a contour flange from an open
   sketch of lines and circular arcs, or an edge flange from a part edge. A contour flange along an ellipse, a conic or a
-  spline is not supported yet ([#15743](https://github.com/tangency-labs/solidcraft/issues/15743)): the free-form panel it
+  spline is not supported yet: the free-form panel it
   would make has no closed-form flat, so the flange is refused, naming the curve.
 - **Tab** (`sheet.tab`) adds a flat piece of material to a sheet from a closed sketch on one of
   its flat faces.
@@ -34,9 +34,8 @@ and selected when the active body is a sheet), and builds parts from a sheet of 
   every face a bend joins to them. A surface body has no thickness of its own: its faces are the
   sheet's surface, with the rule's thickness on the side `direction` says. Panels whose material
   would overlap (a thin block's two sides, each the rule's thickness in) are refused, naming them.
-  A free-form (B-spline) face is not supported yet
-  ([#15743](https://github.com/tangency-labs/solidcraft/issues/15743)): its flat has no closed
-  form, so it is refused, naming where it is. Skip it to leave it out.
+  FORMA identifies and refuses a free-form (B-spline) face because its flat pattern has
+  no closed form. Skip the face to leave it out.
 - **Recognize Sheet Metal** (`sheet.recognize`) takes a body that is sheet metal already (a
   shelled part, a plate, a part from another system, of one even thickness) as one sheet, read
   from one of its sides (see **Recognize Sheet Metal** below).
@@ -122,15 +121,13 @@ A tray: a plate with a flange up each long side, and its flat pattern.
 **1. Base flange.** Sketch an 80 × 50 mm rectangle on the Top plane and finish the sketch. On the
 **SHEET METAL** tab, click **Flange**, then the profile, then **OK**: a plate at the rule's
 thickness.
-[Upstream demonstration · base](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sheet-metal/base.mp4)
 
 **2. Edge flanges.** Click **Flange** again, then the plate's two long top edges. Type the height
 (20) and press Enter. Each flange bends up at the rule's radius.
-[Upstream demonstration · flange](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sheet-metal/flange.mp4)
+![Sheet metal with folded flanges](../generated/sheet-metal.png)
 
 **3. Flat pattern.** **Flat Pattern** shows the part laid flat, with a dashed line for each bend,
 its flat size and a table of bends to export as DXF or CSV.
-[Upstream demonstration · flat](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/sheet-metal/flat.mp4)
 
 ## Rules and tools
 

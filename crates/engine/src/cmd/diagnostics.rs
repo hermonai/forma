@@ -28,8 +28,8 @@ pub static COMMANDS: &[CommandSpec] = &[
         .output(output_schema_for::<ReportIssueReply>)
         .params(
             "title: string; description?: string; type?: bug | feature | question; app?: slug (default forma); system?, repro?, \
-             log?, screenshot?: bool (default true); design?, crash?: bool (default false). Files a problem report on \
-             tickets.solidcraft.io for the person: the app gathers what the report dialog would, sends it as a draft and opens it \
+             log?, screenshot?: bool (default true); design?, crash?: bool (default false). Requires a configured ticket server. On \
+             request the app gathers the chosen report details, sends a draft to that server and opens it \
              in their browser to review and file. Ask the person first. design and crash are never sent on an agent's word: \
              the design goes when the person left the report dialog's model box ticked (their saved choice; design omitted \
              follows it, design: false leaves it out); otherwise asking for it, or for crash, shows the report dialog for the \

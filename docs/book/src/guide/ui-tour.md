@@ -5,8 +5,7 @@ first part, a plate with a hole and rounded edges, and introduces each part of t
 need it. It takes about five minutes.
 
 ## The window at a glance
-[Upstream demonstration · window](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/window.png)
-
+![FORMA Studio with the sample plate](../generated/sample-plate.png)
 
 1. **Title bar**: the File menu, undo and redo, and a tab for each open design.
 2. **Toolbar**: the commands, grouped into tabs such as Model and Sketch.
@@ -22,7 +21,6 @@ need it. It takes about five minutes.
 Drag with the right mouse button to orbit (turn the model), drag with the middle button to pan
 (slide it), and turn the wheel to zoom in or out at the pointer. The house above the axis view
 takes you back to the Home view.
-[Upstream demonstration · navigate](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/navigate.mp4)
 
 If you are used to another CAD application, you can switch to mouse buttons that work like it in
 **Preferences › Navigation › Mouse mapping**.
@@ -42,8 +40,6 @@ for the first corner. Type **60**, press **Tab**, type **40**, and click to plac
 **4. Draw the hole.** Click **Circle**, click a centre inside the rectangle, type **12** for the
 diameter and click. Press **Esc** to put the tool away. Each value you typed is now a dimension
 on the sketch.
-[Upstream demonstration · walk draw](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-draw.png)
-
 
 **5. Finish the sketch.** Click **Finish Sketch**, at the right end of the toolbar or in the panel
 on the right. Two things appear: **Sketch1** in the **browser** on the left, and its icon in the
@@ -54,24 +50,16 @@ angle.
 the circle. The **dialog** for Extrude opens on the right, and the **viewport** shows a preview of
 the result. Type **12** for the distance and press **Enter**. The circle becomes a hole through
 the plate.
-[Upstream demonstration · walk extrude](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-extrude.png)
-
 
 **7. Round the edges.** Click **Fillet**, then click the four edges around the top of the plate.
 Each one lights up as you pick it. Type **3** for the radius and press **Enter**.
-[Upstream demonstration · walk fillet](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-fillet.png)
-
 
 That's the part. The browser now lists **Body1**, and the timeline shows the three steps that made
 it: Sketch1, Extrude1 and Fillet1.
-[Upstream demonstration · walk done](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-done.png)
-
 
 **8. Change it.** In the timeline, double-click the second icon (Extrude1). Its dialog opens again
 with the values you gave it. Type **20** and click **OK**. The plate gets thicker, and the fillet
 is built again on the new shape. Every step in the timeline stays editable like this.
-[Upstream demonstration · walk edit](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/ui-tour/walk-edit.png)
-
 
 **9. Save.** Choose **File › Save** and give the design a name. Designs are saved as `.sc`
 files.

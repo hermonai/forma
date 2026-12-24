@@ -2,7 +2,12 @@
 
 ## Unreleased source preview
 
-This branch starts from the 0.69.0 SolidCraft workspace. That version identifies inherited engineering interfaces. No FORMA release has been published by this work.
+- Adds `check_requirements` and `forma inspect --requirements` for measurable design limits.
+- Compares candidate parameters with a saved baseline using the [study runner](docs/engineering-studies.md).
+- Publishes FORMA resource URIs and guide names. Earlier bookmarks and skill names still resolve.
+- Points Studio to the FORMA guide and repository. Private ticket reporting requires an explicitly configured server.
+
+The source preview retains version 0.69.0. That version identifies inherited engineering interfaces. No FORMA release has been published by this work.
 
 - Adds an independent FORMA mark, wordmark, Studio colours, interface glyphs, platform icons and web loading screen.
 - Introduces `forma`, `forma-studio`, the `forma-*` workspace packages and `FORMA_*` configuration. Existing designs keep their original extensions and readers.

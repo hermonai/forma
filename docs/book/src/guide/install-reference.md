@@ -252,7 +252,7 @@ Setting it back to `true` undoes it.
 ## Name and compatibility
 
 The desktop executable is `forma`, the CLI is `forma`, and designs are saved as
-`.sc` (`.solidcraft` designs from earlier releases still open, and Save keeps their name). Designs, settings and setups from builds released under the previous product name keep
+`.sc` (Save preserves the names of earlier designs). Designs, settings and setups from builds released under the previous product name keep
 working (see the [compatibility notes](https://github.com/hermonai/forma/blob/main/docs/compatibility.md)).
 
 FORMA was renamed from an earlier working name, and that name is gone: the `forma`

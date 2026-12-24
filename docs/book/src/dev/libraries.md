@@ -5,11 +5,8 @@ colour/opacity and density/look definitions. Its separate v1 catalog is not the 
 resource-pack/provenance/update system proposed below. Texture/environment descriptors
 remain coordinated with the maintainer's renderer work.
 
-Proposal for [#785](https://github.com/bherbruck/solidcraft/issues/785),
-[#786](https://github.com/bherbruck/solidcraft/issues/786) and
-[#787](https://github.com/bherbruck/solidcraft/issues/787). This page describes planned
-contracts and acceptance gates, not an implemented pack format or new commands. It does
-not bring the deferred Simulation or Render workspaces into scope.
+This proposal describes the contracts and acceptance checks for future library
+packs. For the formats FORMA reads today, see [local libraries](local-libraries.md).
 
 ## Reuse the existing paths
 
@@ -100,7 +97,7 @@ Non-finite or degenerate frames refuse; automatic choice remains a suggestion.
 
 Visual grain does not rotate the body, its geometric bounding box or a manufacturing
 stock frame. Structural grain direction and grain-aware nesting/cut lists are distinct
-features, coordinated with [#137](https://github.com/bherbruck/solidcraft/issues/137).
+features.
 An anisotropic shading effect also does not imply mechanical anisotropy.
 
 After basic wood mapping, add sheet-specific top/bottom/edge looks: MDF, chipboard,

@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>SolidCraft Part</title>
-  <path d="M17 4L40 4L52 16L52 55.5Q52 60 47.5 60L16.5 60Q12 60 12 55.5L12 8.5Q12 4 16.5 4Z" fill="#e2e8ef" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M40 4L40 13Q40 16 43 16L52 16Z" fill="#328bd3" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M19.53 31.8L32 39L32 53.4L19.53 46.2Z" fill="#328bd3"/>
-  <path d="M44.47 31.8L32 39L32 53.4L44.47 46.2Z" fill="#236ead"/>
-  <path d="M32 24.6L44.47 31.8L32 39L19.53 31.8Z" fill="#b9ddf8"/>
-  <path d="M32 24.6L44.47 31.8L44.47 46.2L32 53.4L19.53 46.2L19.53 31.8Z" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M19.53 31.8L32 39L44.47 31.8" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M32 39L32 53.4" fill="none" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <title>FORMA Part</title>
+  <path d="M9 13L24 4L49 4Q55 4 55 10L55 54Q55 60 49 60L15 60Q9 60 9 54Z" fill="#f2f7fa" stroke="#20374b" stroke-width="2.55" stroke-linejoin="round"/>
+  <path d="M10.275 13.7L24.4 5.275L49 5.275Q53.725 5.275 53.725 10L53.725 20L10.275 20Z" fill="#398fc3"/>
+  <path fill="#f2f7fa" d="M20 12L26 8.5L40 8.5L34 12ZM20 13.5L34 13.5L34 16L23 16L23 20L20 20Z"/>
+  <path fill="#85efda" d="M25 17.5L32 17.5L32 20L25 20Z"/>
+  <path fill="#398fc3" d="M16 32L38 32L38 41L25 41L25 54L16 54Z"/>
+  <path fill="#a9b9c4" d="M16 32L28 25L50 25L38 32Z"/>
+  <path fill="#205378" d="M38 32L50 25L50 34L38 41ZM25 41L37 41L37 47L25 54Z"/>
 </svg>

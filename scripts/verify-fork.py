@@ -3,6 +3,7 @@
 import argparse
 import concurrent.futures
 import json
+import math
 from pathlib import Path
 import subprocess
 
@@ -49,10 +50,13 @@ def mcp(exe, review, *options):
         tools = rpc(2, "tools/list")["tools"]
         resources = rpc(3, "resources/list")["resources"]
         prompts = rpc(4, "prompts/list")["prompts"]
-        rpc(5, "resources/read", uri="solidcraft://design")
+        rpc(5, "resources/read", uri="forma://design" if review else "solidcraft://design")
         templates = rpc(8, "resources/templates/list")["resourceTemplates"]
         if review:
             require(hello["serverInfo"]["name"] == "forma", "Unexpected server identity")
+            rpc(9, "resources/read", uri="solidcraft://design")
+            require(all(row["uri"].startswith("forma://") for row in resources), "Unexpected resource scheme")
+            require(all(row["uriTemplate"].startswith("forma://") for row in templates), "Unexpected template")
             records = []
             for number in (6, 7):
                 item = rpc(number, "resources/read", uri="forma://review")["contents"][0]
@@ -173,7 +177,7 @@ def check_exchange_axes(original, exe, before, after):
         iges = after / f"bracket-{producer.lower()}.igs"
         command(writer, "run", ROOT / "examples/bracket.json", "--out", iges)
         for model in (capture_dir / "bracket.step", iges):
-            for reader in ("solidcraft", "cadmpeg"):
+            for reader in ("forma", "solidcraft", "cadmpeg"):
                 params = json.dumps({"path": str(model), "reader": reader})
                 for action in ("file.insert_step", "doc.open"):
                     report = query(exe, "exec", action, params)
@@ -181,6 +185,25 @@ def check_exchange_axes(original, exe, before, after):
                     require(actual == (producer, producer, "z"),
                             f"{model} {reader} {action} expected {producer} Z-up, got {actual}")
         print(producer, "STEP and IGES producer and Z-up verified for both readers on open and insert")
+
+
+def check_exchange_names(exe, out):
+    """Round trip the current selectors and the older native alias on an editable bracket."""
+    expected = json.loads((out / "sc.json").read_text())["total"]["volume_mm3"]
+    source = out / "bracket.sc"
+    for suffix in ("step", "igs"):
+        for name in ("forma", "solidcraft", "cadmpeg"):
+            target = out / f"writer-{name}.{suffix}"
+            recipe = out / f"export-{name}-{suffix}.json"
+            recipe.write_text(json.dumps({"commands": [
+                {"command": "file.export", "params": {"path": str(target), "writer": name}}
+            ]}))
+            command(exe, "run", recipe, "--in", source)
+            report = query(exe, "inspect", target)
+            require(report["body_count"] == 1, f"Unexpected body count for {target}")
+            require(math.isclose(report["total"]["volume_mm3"], expected, rel_tol=1e-7),
+                    f"Volume changed during {suffix} export with {name}")
+    print("STEP and IGES writer options and native alias preserved the bracket volume")
 
 
 def compare(before, after, exe, original=None):
@@ -193,8 +216,16 @@ def compare(before, after, exe, original=None):
     require(len(a) == len(old) and len(b) == len(new), "Duplicate command ID")
     require(a.keys() == b.keys(), sorted(a.keys() ^ b.keys()))
     print(len(a), "command IDs match")
+    readers = b["doc.open"]["input"]["$defs"]["ReaderParam"]["enum"]
+    writers = [item["const"] for item in b["file.export"]["input"]["$defs"]["ExportWriter"]["oneOf"]]
+    require(readers == writers == ["forma", "cadmpeg"], "Unexpected native exchange selector")
+    check_exchange_names(exe, after)
     def contract(value):
-        """Ignore display prose. Retain JSON names, types, defaults, enums and constraints."""
+        """Ignore prose and translate only the historical exchange selector."""
+        if isinstance(value, dict) and value.get("const") == "solidcraft" and value.get("type") == "string":
+            value = {**value, "const": "forma"}
+        if value == ["solidcraft", "cadmpeg"]:
+            return ["forma", "cadmpeg"]
         if isinstance(value, list):
             return [contract(item) for item in value]
         if isinstance(value, dict):
@@ -206,10 +237,10 @@ def compare(before, after, exe, original=None):
     for key in a:
         for field in ("planned", "input", "output"):
             require(contract(a[key].get(field)) == contract(b[key].get(field)), f"{key} {field} changed")
-    print("Command input and output contracts match")
+    print("Command contracts match after the native exchange selector rename")
     old, new = pair("mcp")
     for kind, key in (("tools", "name"), ("prompts", "name"), ("resources", "uri"), ("templates", "uriTemplate")):
-        names = {x[key] for x in old[kind]}
+        names = {x[key].replace("solidcraft://", "forma://", 1) for x in old[kind]}
         require(names <= {x[key] for x in new[kind]}, f"Missing {kind}")
         print(len(names), kind, "retained")
     for mode in ("mcp", "all-tools", "conjure"):
@@ -217,6 +248,8 @@ def compare(before, after, exe, original=None):
         previous = {x["name"]: x for x in old["tools"]}
         current = {x["name"]: x for x in new["tools"]}
         require(previous.keys() <= current.keys(), f"Missing tools in {mode}")
+        require(current["check_requirements"]["annotations"]["readOnlyHint"] is True,
+                f"Missing read-only requirements tool in {mode}")
         for name, tool in previous.items():
             for field in ("inputSchema", "outputSchema", "annotations"):
                 require(contract(tool.get(field)) == contract(current[name].get(field)), f"{name} {field} changed")

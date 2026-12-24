@@ -12,6 +12,10 @@ For implementation details, see [the in-app agent chat design](design/in-app-age
 
 Desktop app only.
 
+## Reviewing engineering limits
+
+Give the agent a quantitative brief. For example, “Check the current part against a 30 g mass budget. Report the material, density and remaining margin. Do not edit the model.” The [engineering study](engineering-studies.md) shows how to repeat the check from the CLI and over MCP. Review unresolved measurements and approve changes separately.
+
 ## Choosing an AI workflow
 
 FORMA supports three ways to work with AI agents and models. Pick the one that fits how you work:
@@ -753,7 +757,7 @@ or "ask" to see the agent ask its own permission.
 ## Benchmarking the Assistant
 
 `forma bench-assistant` runs the eleven tasks of the
-[standard model test (v1, #4851)](https://github.com/tangency-labs/solidcraft/issues/4851) against a
+standard model test (v1) against a
 desktop app that is already running with a control port, and checks each result on the design
 itself. Use it to see how well a local model drives FORMA before you post its results.
 

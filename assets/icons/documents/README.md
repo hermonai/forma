@@ -3,14 +3,17 @@
 The icons a file manager shows for the linked design files: FORMA Part (`.scprt`), Assembly
 (`.scasm`), Drawing (`.scdwg`) and Drawing Template (`.scdwgt`). `.sc` designs keep the app icon.
 
-All four share one document shape, a page with its corner folded, and differ in colour and in what
-the page shows, so they stay apart at 16 px: a blue cube (Part), a grey and an orange cube
-(Assembly), green views with a title block (Drawing), and an empty purple sheet border with its
-title block (Drawing Template). The colours are the light values of the icon palette's accent
-ramps (`crates/color/inputs/palette.toml`): base blue, surface orange, sketch green, form purple.
-They are fixed colours, not theme roles: the system draws these icons, not FORMA.
+A clipped upper edge and a coloured band carry the FORMA mark. The lower
+symbol distinguishes each file even when colour is hard to see.
 
-- `source/*.svg`: the masters (64 unit grid, the UI icons' outline weight).
+| Part | Assembly | Drawing | Drawing template |
+| --- | --- | --- | --- |
+| ![Profile](source/part.svg) | ![Joint](source/assembly.svg) | ![Dimension](source/drawing.svg) | ![Layout](source/drawing-template.svg) |
+| Extruded angle | Two members with a shared pin | Dimensioned section | Empty frame with a placement cross |
+
+The operating system displays the same artwork against light and dark backgrounds.
+
+- `source/*.svg`: the masters (64 unit grid).
 - `linux/exports/hicolor/<size>/mimetypes/ai.hermon.forma.<kind>.png`: Linux, FreeBSD,
   Nix, the Flatpak and the Snap, named in `assets/platforms/linux/ai.hermon.forma.mime.xml`.
 - `windows/exports/<kind>.ico`: the MSI installs them in `icons\` and the file types' ProgIds show them.
@@ -24,5 +27,5 @@ cargo xtask document-icons
 
 ## Licence
 
-Part of FORMA's branding, under the SolidCraft Brand Licence
-([LICENSE-BRAND](../../../LICENSE-BRAND)), as the app icon. ATTRIBUTION.md lists every file.
+The FORMA contributors offer the masters and exports under MIT OR Apache-2.0.
+See the [per-file inventory](../../../attribution/pending/split-file-type-icons.md).

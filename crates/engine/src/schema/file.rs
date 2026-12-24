@@ -71,6 +71,7 @@ pub enum ObjectsParam {
 #[serde(rename_all = "lowercase")]
 pub enum ExportWriter {
     /// FORMA's own STEP and IGES writers (the default).
+    #[serde(rename = "forma", alias = "solidcraft")]
     Solidcraft,
     /// cadmpeg's, from the design written into its neutral model.
     Cadmpeg,
@@ -108,11 +109,11 @@ pub(crate) fn export_writer(value: Option<&Value>, format: Format) -> Result<Opt
     let writer = match value {
         None | Some(Value::Null) => return Ok(None),
         Some(Value::String(w)) => match w.trim().to_ascii_lowercase().as_str() {
-            "solidcraft" => ExportWriter::Solidcraft,
+            "forma" | "solidcraft" => ExportWriter::Solidcraft,
             "cadmpeg" => ExportWriter::Cadmpeg,
-            _ => return Err(format!("`writer` must be solidcraft or cadmpeg, not {w}")),
+            _ => return Err(format!("`writer` must be forma or cadmpeg, not {w}")),
         },
-        Some(v) => return Err(format!("`writer` must be solidcraft or cadmpeg, not {v}")),
+        Some(v) => return Err(format!("`writer` must be forma or cadmpeg, not {v}")),
     };
     if !matches!(format, Format::Step | Format::Iges) {
         return Err(format!("`writer` is for STEP and IGES only: {format:?} has one writer"));
@@ -1427,9 +1428,9 @@ impl JsonSchema for ReaderParam {
     }
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         json_schema!({
-            "description": "solidcraft (the default) is FORMA's own STEP or IGES reader, which keeps the STEP text (an IGES file is restated as STEP; a FreeCAD or Rhino file is restated as STEP by cadmpeg's STEP writer first); cadmpeg reads cadmpeg's model straight into B-rep records, with no STEP text in between (a STEP or IGES file decoded by cadmpeg's STEP or IGES decoder), to compare the two. Matching ignores case and surrounding spaces.",
+            "description": "forma (the default) is FORMA's own STEP or IGES reader, which keeps the STEP text (an IGES file is restated as STEP; a FreeCAD or Rhino file is restated as STEP by cadmpeg's STEP writer first); cadmpeg reads cadmpeg's model straight into B-rep records, with no STEP text in between (a STEP or IGES file decoded by cadmpeg's STEP or IGES decoder), to compare the two. Matching ignores case and surrounding spaces.",
             "type": "string",
-            "enum": ["solidcraft", "cadmpeg"]
+            "enum": ["forma", "cadmpeg"]
         })
     }
 }

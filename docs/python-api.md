@@ -116,6 +116,8 @@ for p in np.column_stack([30 + 15 * np.cos(a), 20 + 15 * np.sin(a), np.full(6, 8
 print(d.changes())     # + Plate: vol 18596.8142  bbox [0, 0, 0]..[60, 40, 8]  faces 12
 print(sc.find("fillet"))                            # command ids with their parameters
 d.measure(summary=True)                             # every MCP tool is a method too
+evidence = d.check_requirements(requirements={"body_count": {"min": 1}})
+print(evidence["status"], evidence["checks"])
 d.call("myplugin.entry", width=3)                   # any command by its id
 ```
 

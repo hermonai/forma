@@ -456,4 +456,4 @@ height: 8})`; a failure throws (`e.error.message`). Checked steps: `solid.extrud
 `expect({...})` anywhere, `check(ok, \"what\")`. The run stops at the first wrong step (uncaught error, failed expectation, a step \
 that leaves a feature failing), names its line in `error` and `failed_step`, and rolls the design back. The reply lists each step's \
 line and delta, `value` (last expression) and `output` (console.log). `dry_run: true` measures, then puts the design back. Guide and \
-examples: skill_reference {skill: \"solidcraft-modeling\", file: \"code-mode.md\"}; typed signatures: engine.script_types.";
+examples: skill_reference {skill: \"forma-modeling\", file: \"code-mode.md\"}; typed signatures: engine.script_types.";

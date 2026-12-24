@@ -37,7 +37,7 @@ forma-studio --sample
 On Linux, this installs the FORMA desktop entry, MIME definition and generated icon
 sizes alongside the commands. On macOS the package contains the binaries only; for a bundled
 `FORMA.app`, use the release `.dmg`. NixOS/Home Manager can instead put the flake's
-`packages.${system}.solidcraft` in `environment.systemPackages`/`home.packages`.
+`packages.${system}.forma` in `environment.systemPackages`/`home.packages`.
 If a non-NixOS desktop does not discover profile-installed launchers, ensure that
 its session includes `~/.nix-profile/share` in `XDG_DATA_DIRS`, then log out and
 back in. The desktop/application ID is unchanged (see

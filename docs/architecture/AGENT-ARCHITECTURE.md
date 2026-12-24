@@ -2,6 +2,20 @@
 
 FORMA Agent uses the existing [in-app chat](../agent-chat.md) and [MCP server](../mcp.md). A configured model or human supplies the plan. The engine executes the commands, and the reviewer decides whether the result meets the design intent. No bundled model or cloud account is required for the deterministic tools.
 
+## Agentic FORMA
+
+An agent proposes changes against an explicit set of requirements. A deterministic evaluator compares the model with those limits. The same evaluator serves the CLI and MCP. The optional study runner starts one CLI session per alternative, checks the input digest and ranks passing candidates without saving edits.
+
+| Evidence | Producer | Decision |
+| --- | --- | --- |
+| `forma.review/1` | `forma://review` | Identify the model and revision to discuss. |
+| `forma.requirements/1` | `check_requirements` or `forma inspect --requirements` | Report measured values, signed margins and missing evidence. |
+| `forma.study/1` | [Study runner](../../scripts/forma-study.py) | Rank eligible alternatives against a single objective. |
+
+The MCP tool reads the revision, measures all bodies, inspects the timeline and parameters, then reads the revision again. A changed revision invalidates the read. The tool never sends a command to edit or save the model. A file study has a different identity boundary. Its digest covers the input design alone. Freeze the versions of linked designs, materials and the CLI before relying on comparisons.
+
+[Run a bracket study](../engineering-studies.md) · [Evaluator](../../crates/mcp/src/requirements.rs)
+
 ## Review a change
 
 1. Write the intended change and acceptance criteria, including units and tolerances. Identify the features that must stay fixed.

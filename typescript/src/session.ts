@@ -5,6 +5,27 @@ import { locateCli } from "./cli.ts";
 import { McpClient } from "./mcp.ts";
 import type { CommandId, CommandParams } from "./generated/commands.ts";
 
+export type RequirementMetric = "area_mm2" | "body_count" | "mass_g" | "size_x_mm" | "size_y_mm" | "size_z_mm" | "volume_mm3";
+export type EngineeringBrief = Partial<Record<RequirementMetric, { min: number; max?: number } | { min?: number; max: number }>>;
+
+export interface RequirementReport {
+  schema: "forma.requirements/1";
+  document_id: string;
+  revision: number;
+  status: "pass" | "fail" | "review";
+  blockers: string[];
+  warning_count: number;
+  checks: {
+    metric: RequirementMetric;
+    min: number | null;
+    max: number | null;
+    observed: number | null;
+    margin: number | null;
+    status: "pass" | "fail" | "unknown";
+  }[];
+  next: string;
+}
+
 export interface SessionOptions {
   /** A design (.sc) or script to start from. */
   design?: string;
@@ -37,6 +58,11 @@ export class Session {
     const clean = JSON.parse(JSON.stringify(params ?? {}));
     this.log.push({ command, params: clean });
     return this.client.callTool("execute", { command, params: clean });
+  }
+
+  /** Read the model once per evaluation. Failed limits return evidence, malformed briefs throw. */
+  checkRequirements(requirements: EngineeringBrief): Promise<RequirementReport> {
+    return this.tool("check_requirements", { requirements });
   }
 
   /** Calls an MCP tool by name (`measure`, `inspect_design`, ...). */

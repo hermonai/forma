@@ -9,6 +9,7 @@ A dimension changed in Studio and a dimension changed through MCP reach the same
 | Registry, validation and dispatch | [engine](../../crates/engine) |
 | Editable state, solving and geometry | [doc](../../crates/doc), [sketch](../../crates/sketch), [kernel](../../crates/kernel) |
 | Files, exchange, rendering | [io](../../crates/io), [exchange](../../crates/exchange), [render](../../crates/render) |
+| Requirements and alternatives | [Evaluator](../../crates/mcp/src/requirements.rs) · [Study runner](../../scripts/forma-study.py) · [Example](../engineering-studies.md) |
 | External agents | [mcp](../../crates/mcp), [Python](../../python), [TypeScript](../../typescript) |
 
 Use `cargo xtask layers` to check dependency boundaries. Keep platform details in the hosts and avoid introducing a second geometry implementation for a client.

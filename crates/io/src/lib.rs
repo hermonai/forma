@@ -754,7 +754,7 @@ impl StepReader {
     /// `forma` or `cadmpeg` (any case); `None` for anything else.
     pub fn parse(s: &str) -> Option<StepReader> {
         match s.trim().to_ascii_lowercase().as_str() {
-            "solidcraft" => Some(StepReader::SolidCraft),
+            "forma" | "solidcraft" => Some(StepReader::SolidCraft),
             "cadmpeg" => Some(StepReader::Cadmpeg),
             _ => None,
         }

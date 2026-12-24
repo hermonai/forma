@@ -45,7 +45,7 @@ development dependencies only; they are not application runtime dependencies.
 
 The preview command writes its fixed-exposure, Reinhard-mapped contact sheet
 only under ignored `target/render-starter-review/environments/`. It is a view of
-the authored radiance fields, not a screenshot or render from SolidCraft.
+the authored radiance fields, not a screenshot or render from FORMA.
 
 ## Interpretation contract
 

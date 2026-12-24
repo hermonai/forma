@@ -1,5 +1,7 @@
 # From sketch to measured body
 
+[Review engineering limits](../engineering-studies.md) on the measured bodies after rebuilding. World-axis spans use the outermost limits of every placement. Volume and mass totals count each placement.
+
 1. Resolve a command and its input schema from `forma commands --schemas`. The enabled state depends on the active document and workspace.
 2. Constrain sketch entities on a plane. Check remaining degrees of freedom and conflicting dimensions before using the profile.
 3. Apply a feature through the engine. The document stores editable inputs and references. Rebuilding may change topology, so inspect dependent selections and errors after edits.

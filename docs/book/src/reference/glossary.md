@@ -390,9 +390,9 @@ A design is saved as a *design file*.
 
 ### design file
 
-A file in which FORMA saves one design, with the `.sc` extension (`.solidcraft` in earlier releases; those files still open).
+A file in which FORMA saves one design, with the `.sc` extension.
 
-- **In FORMA:** `file.save`, `file.save_as`, `doc.open`; the `solidcraft/N` format tag.
+- **In FORMA:** `file.save`, `file.save_as`, `doc.open`.
 - **Don't use:** document, project file.
 - **Elsewhere:** design file, model file.
 - **For translators:** "file" is only for what is on disk: opening, saving, importing and

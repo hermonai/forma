@@ -1,11 +1,11 @@
 ---
-name: solidcraft-reporting
+name: forma-reporting
 description: Use when a FORMA user says something went wrong - the app crashed or closed, a command failed or gave the wrong shape, a number is off, a design no longer rebuilds, something hangs - and wants it reported or fixed upstream. Turns the problem into a minimal, reproducible bug report with exact steps, a command script, expected and actual results and a screenshot.
 ---
 
 # FORMA reporting
 
-A report the maintainers can act on reproduces in a fresh design, in as few steps as possible, with the exact message and numbers. Build that here, so nobody has to rebuild the problem from a description. Use `reference.md` from `solidcraft-modeling` for command shapes, and `reference/report-template.md` (next to this file) for the report.
+A report the maintainers can act on reproduces in a fresh design, in as few steps as possible, with the exact message and numbers. Build that here, so nobody has to rebuild the problem from a description. Use `reference.md` from `forma-modeling` for command shapes, and `reference/report-template.md` (next to this file) for the report.
 
 Report what you observed, never a guessed cause: "the fillet fails with `…`", not "the kernel can't handle tangent edges".
 
@@ -50,14 +50,14 @@ Shrink while the same failure, with the same message, still happens. Re-run afte
 - Write the report with `reference/report-template.md`. Title `<Area>: <what fails>`, such as `Fillet: a radius above half the edge's face fails with "…"`.
 - Show the user the finished report. File it only after they approve, in one of these ways:
   - **From the app**, when you drive it (the control channel, or MCP through `forma mcp --connect`): `diagnostics.report_issue`, below.
-  - **By the user**, with **Report a bug** in the app's title bar: a form for a ticket on tickets.solidcraft.io, where they paste your report and choose the attachments. If they turned on **Report a bug opens a public GitHub draft instead** in Preferences, it opens a public GitHub issue draft, not the form.
+  - **By the user**, with **Report a bug** in the app's title bar: review the public GitHub draft. A deployment with an explicitly configured ticket server can offer private reports instead.
   - **As a GitHub issue**, headless or when the user prefers it: `gh issue create -R hermonai/forma --label bug --title "…" --body-file report.md`.
 
 ## 7. Filing from the app
 `call_command {"id":"diagnostics.report_issue","params":{"title":"…","description":"…","design":false}}`
 
 - `title` is required (at most 200 characters). Put your report in `description` (Markdown). `type` is `bug` (default), `feature` or `question`. `app` is the app the ticket is for (default `forma`).
-- **Ask before you call it:** the call uploads the report and the attachments to tickets.solidcraft.io as a draft. Tell the user what goes with it.
+- **Ask before you call it:** the call uploads the report and the attachments to the configured ticket server as a draft. Tell the user what goes with it.
 - **Sent unless you pass `false`:** `screenshot` (a picture of the 3D view), `log` (the end of the app's log: commands and messages), `system` (version, commit, graphics card, window size, language) and `repro` (recent commands and the failed one with its parameters and error).
 - `repro` sends the failed command's parameters unredacted, even without the design. If they may hold a private file path or name, pass `"repro": false`.
 - **`design`** is the user's `.sc` file. When you leave it out, it follows their saved choice for **Include your model (.sc file)**: if they last left that box ticked, even in a dialog they cancelled, the design is sent. Pass `"design": false` unless they agreed to send it now. `"design": true` without that saved choice sends nothing yet: the report dialog opens for the user to decide.

@@ -1,6 +1,6 @@
 # Privacy
 
-**Source preview.** Usage reporting is excluded from the default Studio and web builds. The inherited optional feature, third-party Workshop and ticket servers below remain external integrations. They are not Hermon AI services.
+**Source preview.** Usage reporting is excluded from the default Studio and web builds. The standard reporting action opens a GitHub draft for review. Private reporting requires a configured ticket service. The optional metrics collector and external Workshop remain separate integrations.
 
 FORMA keeps your designs on your computer. This page lists everything the app sends over
 the network by itself, and how to turn each one off.
@@ -94,7 +94,7 @@ of the next report.
 
 The service stores reports without IP addresses or anything else about the sender. It keeps
 reports for 90 days, and after that only daily totals (installations, active installations,
-minutes, per-command counts, failures and time buckets). Only the SolidCraft maintainers see them.
+minutes, per-command counts, failures and time buckets). The operator of that external service receives them.
 
 We store no IP addresses. To limit floods of fake reports, the server keeps, in memory only, a
 keyed hash of the sender's address that changes every day, and forgets it at the end of the day.

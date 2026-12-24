@@ -39,7 +39,7 @@ modules:
       - install -Dm755 bin/forma-studio /app/bin/forma-studio
       - install -Dm755 bin/forma /app/bin/forma
       - install -Dm644 share/applications/ai.hermon.forma.desktop /app/share/applications/ai.hermon.forma.desktop
-      # solidcraft:// links (hidden entry; Flatpak exports it with the app id prefix it already has).
+      # forma:// links (hidden entry; Flatpak exports it with the app id prefix it already has).
       - install -Dm644 share/applications/ai.hermon.forma.workshop-links.desktop /app/share/applications/ai.hermon.forma.workshop-links.desktop
       - install -Dm644 share/mime/packages/ai.hermon.forma.xml /app/share/mime/packages/ai.hermon.forma.xml
       # Already has the release's version and date substituted by package.sh.

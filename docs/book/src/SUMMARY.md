@@ -7,6 +7,7 @@
 - [Getting started](guide/getting-started.md)
   - [Installing and hosting reference](guide/install-reference.md)
   - [Command-line reference](guide/cli-reference.md)
+- [Engineering requirements](guide/engineering-requirements.md)
 - [A tour of the window](guide/ui-tour.md)
   - [Window and layout reference](guide/window-reference.md)
 - [How a design is built](guide/design-approach.md)

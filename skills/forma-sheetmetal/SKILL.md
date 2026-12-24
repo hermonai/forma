@@ -1,5 +1,5 @@
 ---
-name: solidcraft-sheetmetal
+name: forma-sheetmetal
 description: Use when building or changing a sheet metal part in FORMA through its MCP server (flange, segments, hem, fold, unfold, flat pattern, DXF, bend table), or when a request describes bends in words.
 ---
 
@@ -11,7 +11,7 @@ A sheet metal part is a flat sheet plus bends: base first, then flanges. Work th
 `segments` needs `feat/sheet-flange-segments`.
 
 ## Before the first call
-1. `skill_reference {"skill":"solidcraft-sheetmetal"}`; elsewhere read `reference.md`.
+1. `skill_reference {"skill":"forma-sheetmetal"}`; elsewhere read `reference.md`.
 2. `inspect_design {"measure":false,"sketches":false}`; with timeline features, ask before `file.new`/`doc.open`.
 3. `sheet.rules` gives thickness, K-factor, radius, reliefs, gap. A flange takes none of them; `sheet.manage_rules` first if none fits.
 4. Plan flat size, bend fractions, volume (flat area × thickness), stock.

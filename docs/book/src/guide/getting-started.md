@@ -10,15 +10,13 @@ Build the [source preview](https://github.com/hermonai/forma/blob/main/docs/buil
 ### The start page
 
 FORMA opens on the start page; the house at the top left brings it back.
-[Upstream demonstration · start](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/getting-started/start.png)
-
 
 **1** A new design in millimetres (or inches, beside it) · **2** Open a saved design ·
 **3** Import a STEP, IGES or mesh file as a new design · **4** Designs you opened recently ·
 **5** Samples to explore · **6** The File menu: save, export, preferences, shortcuts
 
 A sample opens as an ordinary design you can change; a click on its tile is enough.
-[Upstream demonstration · sample](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/getting-started/sample.mp4)
+![The sample plate in FORMA Studio](../generated/sample-plate.png)
 
 From there, [A tour of the window](ui-tour.md) shows what's where, and
 [Sketching step by step](sketching.md#step-by-step) starts a part of your own.

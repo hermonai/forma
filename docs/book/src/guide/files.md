@@ -1,8 +1,6 @@
 # Import and export
 
 Everything here starts from the **File** menu at the top left.
-[Upstream demonstration · menu](https://github.com/tangency-labs/solidcraft/blob/8e6f263d7b086595e72bc1db0c9b8f4efe366680/docs/book/src/media/files/menu.png)
-
 
 **1** Open a design (or a STEP, IGES or mesh file as a new one) · **2** Insert a file into the open
 design · **3** Save · **4** Export: meshes, STEP, a DXF of the view, URDF, JSON ·
@@ -10,7 +8,7 @@ design · **3** Save · **4** Export: meshes, STEP, a DXF of the view, URDF, JSO
 
 | Format | Read | Write |
 |---|---|---|
-| `.sc` (versioned container or JSON design; `.solidcraft` files from earlier releases still open) | yes | yes |
+| `.sc` (versioned container or JSON design) | yes | yes |
 | `.scprt` part and `.scasm` assembly (the same design file as `.sc`, under another name) | yes | yes |
 | `.scdwg` drawing file (a drawing beside the design it draws) | yes | yes |
 | `.json` (self-contained plain JSON design) | yes | yes |
@@ -238,8 +236,7 @@ request to save a mesh or send it to a slicer asks first and names the slicer.
 
 **The Linux Flatpak can't open slicers installed on your computer.** It runs in a sandbox, and a
 program added with **Custom…** is started inside that sandbox too. An AppImage slicer doesn't open
-there, because the sandbox has no FUSE, even though FORMA says the file was sent
-([#30786](https://github.com/tangency-labs/solidcraft/issues/30786)). Save the file with
+there, because the sandbox has no FUSE, even though FORMA says the file was sent. Save the file with
 **File → Export 3MF…** instead, and open it from your slicer. Export 3MF saves each body as it
 lies, not turned onto its print face (below), so orient those bodies in the slicer.
 
@@ -457,8 +454,7 @@ turns animations off, it stays still. A missing picture is drawn again, and savi
 `cache: false` omits it.
 The repository's `docs/design-container.md` describes limits and encoding details.
 
-Designs are saved in the newest format this version of FORMA knows (`"format": "solidcraft/N"`
-in the file). It opens designs of every older format and upgrades them as they open. A design
+Designs are saved in the newest format this version of FORMA knows. It opens designs of every older format and upgrades them as they open. A design
 from a newer version opens too, with a notice saying so: what this version can read is read, and
 a feature it can't read stays on the timeline with an error saying so, so you can see what is
 missing. Saving such a design keeps what this version can't read and the file's format number, so
@@ -787,7 +783,6 @@ them.
 *.sc diff=forma
 *.scprt diff=forma
 *.scasm diff=forma
-*.solidcraft diff=forma
 *.scdwg diff=forma
 *.scdwgt diff=forma
 ```
@@ -795,7 +790,7 @@ them.
 Then run this once on each computer.
 
 ```text
-git config --global diff.solidcraft.textconv "forma textconv"
+git config --global diff.forma.textconv "forma textconv"
 ```
 
 Git never runs a program that a repository names, which is why the second step is needed on each

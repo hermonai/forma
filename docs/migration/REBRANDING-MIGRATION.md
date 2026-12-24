@@ -16,6 +16,14 @@ This fork uses the [pinned upstream tree](INITIAL-REPOSITORY-ASSESSMENT.md) as i
 | Old platform package IDs | `ai.hermon.forma` | Independent settings, app registration and update destinations. |
 | `.sc`, `.solidcraft` | Same readers | `.sc` remains the default. No file extension rewrite or bulk conversion. |
 
+## Plugin authors
+
+Refresh third-party authoring projects that copy files from `crates/ui-kit/plugin-ui/`. The Rust include is now `forma_ui.rs` and the editor schema is `forma-ui.v2.schema.json`. These files are generated from the same controls as Studio. The panel vocabulary and wire annotations stay compatible. See the [authoring guide](../plugins.md).
+
+## Updating clients
+
+Discover resources with `resources/list` and templates with `resources/templates/list`. Read `forma://design` and `forma://review` for the current design and revision. Refresh any cached tool schemas. Use the `forma-` prefix when requesting a guide with `skill_reference`, and update filesystem paths under `skills/`. The server accepts the earlier URI scheme and guide prefix for direct reads. Use `forma` for the native STEP and IGES reader or writer. Existing scripts may keep the earlier selector.
+
 ## A safe first run
 
 1. Leave the original installation, settings and recovery directory in place. Save a native copy of each open browser design to disk in the old app first.
