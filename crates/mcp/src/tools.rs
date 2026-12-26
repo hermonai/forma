@@ -344,7 +344,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "check_requirements",
             "Check engineering limits",
-            "Compare a measured design with a brief. Inclusive min and max per metric, signed margins, pass/fail/review and the checked revision. Read-only. A pass covers only the supplied limits.",
+            "Check whole-model limits, named bodies, materials and keep-out boxes. Use measure for exact body names. Returns signed margins, pass/fail/review and the checked revision. Overlapping bounds require review. Read-only.",
             object(json!({"requirements": crate::requirements::schema()}), &["requirements"]),
             Effect::ReadOnly,
         ),

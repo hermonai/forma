@@ -11377,3 +11377,74 @@ fn engineering_check_discards_mixed_revisions_and_document_switches() {
         assert!(err.contains("changed during the check"), "{err}");
     }
 }
+
+#[test]
+fn engineering_body_scope_measures_individual_placements_material_and_world_keep_outs() {
+    let mut s = server();
+    for (name, x, material) in [("Plate", 0, "Steel"), ("Plate (2)", 50, "Aluminum")] {
+        tool(&mut s, "execute", json!({"command":"solid.box","params":{"length":10,"width":20,"height":30,"corner":[x,0,0],"body_name":name}}));
+        tool(&mut s, "execute", json!({"command":"material.assign","params":{"bodies":[name],"material":material}}));
+    }
+    let mut args = json!({"requirements":{
+        "size_x_mm":{"min":59.99,"max":60.01},
+        "bodies":[{"name":"Plate (2)","material":"Aluminum","density_g_cm3":{"min":2.6,"max":2.8},"mass_g":{"max":17}},
+                  {"name":"Plate","material":"Steel","size_x_mm":{"max":10.01},"volume_mm3":{"min":5999}}],
+        "keep_out":[{"name":"cable","min_mm":[11,0,-1],"max_mm":[49,10,5]}]
+    }});
+    let pass = tool(&mut s, "check_requirements", args.clone());
+    assert_eq!(pass["status"], "pass", "{pass}");
+    assert_eq!(pass["bodies"][0]["matches"], 1);
+    assert_eq!(pass["bodies"][0]["material"]["observed"], "Aluminum");
+    assert_eq!(pass["keep_out"][0]["overlap_count"], 0);
+    args["requirements"]["keep_out"][0]["max_mm"][0] = json!(50);
+    let touch = tool(&mut s, "check_requirements", args.clone());
+    assert_eq!(touch["status"], "review", "{touch}");
+    assert_eq!(touch["keep_out"][0]["overlapping_bounds"], json!(["Plate (2)"]));
+    args["requirements"]["bodies"][0]["material"] = json!("Steel");
+    let fail = tool(&mut s, "check_requirements", args);
+    assert_eq!(fail["status"], "fail", "{fail}");
+    assert_eq!(fail["bodies"][0]["material"]["status"], "fail");
+    assert_eq!(pass["revision"], fail["revision"]);
+}
+
+#[test]
+fn engineering_body_scope_requires_unique_and_complete_evidence() {
+    let brief = json!({"bodies":[{"name":"Cap","material":"Copper","mass_g":{"max":5}}]});
+    let cap = json!({"name":"Cap","closed":true,"material":"Copper","mass_g":6});
+    let design = json!({"params":[],"timeline":[]});
+    let check = |rows: Vec<Value>| crate::check_requirements(&brief, &json!({"body_count":rows.len(),"bodies":rows}), &design).unwrap();
+    for rows in [vec![json!({"name":"Other"})], vec![cap.clone(), cap.clone()], vec![json!({"name":"Cap","closed":false,"mass_g":0})]] {
+        let report = check(rows);
+        assert_eq!(report["status"], "review", "{report}");
+        assert_eq!(report["bodies"][0]["checks"][0]["status"], "unknown");
+        assert!(report["bodies"][0]["material"]["observed"].is_null());
+    }
+    let failed = check(vec![cap]);
+    assert_eq!(failed["status"], "fail");
+    assert_eq!(failed["bodies"][0]["checks"][0]["margin"], -1.0);
+    let region = json!({"keep_out":[{"name":"port","min_mm":[-5,-1,0],"max_mm":[0,1,2]}]});
+    let model = json!({"body_count":1,"bodies":[{"bbox":{"min":[0,0,1],"max":[1,2]}}]});
+    let review = crate::check_requirements(&region, &model, &design).unwrap();
+    assert_eq!(review["status"], "review");
+    assert_eq!(review["keep_out"][0]["missing_bounds"], 1);
+}
+
+#[test]
+fn engineering_body_and_region_rules_refuse_malformed_input_before_measurement() {
+    for invalid in [
+        json!({"density_g_cm3":{"min":1}}),
+        json!({"bodies":[]}),
+        json!({"bodies":[{"name":"Cap"}]}),
+        json!({"bodies":[{"name":"Cap","body_count":{"min":1}}]}),
+        json!({"bodies":[{"name":"Cap","material":" " }]}),
+        json!({"bodies":[{"name":"Cap","material":"Steel"},{"name":"Cap","mass_g":{"min":5}}]}),
+        json!({"bodies":[{"name":"Cap","density_g_cm3":{"max":-1}}]}),
+        json!({"bodies":vec![json!({"name":"Cap","material":"Copper"});33]}),
+        json!({"keep_out":null}),
+        json!({"keep_out":[{"name":"wire","min_mm":[0,0,0],"max_mm":[0,1,1]}]}),
+        json!({"keep_out":[{"name":"wire","min_mm":[0,0,0,0],"max_mm":[1,1,1]}]}),
+        json!({"keep_out":[{"name":"wire","min_mm":[0,0,0],"max_mm":[1,1,1],"unit":"cm"}]}),
+    ] {
+        assert!(crate::validate_requirements(&invalid).is_err(), "{invalid}");
+    }
+}

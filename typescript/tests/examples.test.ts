@@ -112,13 +112,21 @@ for (const c of cases) {
 test("a requirement check returns revision-bound evidence and leaves the command log alone", async () => {
   const session = await Session.open();
   try {
-    await session.run("solid.box", { length: 10, width: 20, height: 30 });
+    await session.run("solid.box", { length: 10, width: 20, height: 30, body_name: "Plate" });
     const pass = await session.checkRequirements({ volume_mm3: { min: 5999, max: 6001 } });
     const fail = await session.checkRequirements({ volume_mm3: { max: 5900 } });
     expect(pass.status).toBe("pass");
     expect(fail.status).toBe("fail");
     expect(fail.checks[0]?.margin).toBeCloseTo(-100);
     expect([fail.document_id, fail.revision]).toEqual([pass.document_id, pass.revision]);
+    const scoped = await session.checkRequirements({
+      bodies: [{ name: "Plate", material: "Default", density_g_cm3: { min: 1 } }],
+      keep_out: [{ name: "cable", min_mm: [-1, -1, -1], max_mm: [2, 2, 2] }],
+    });
+    expect(scoped.bodies?.[0]?.status).toBe("pass");
+    expect(scoped.keep_out?.[0]?.overlapping_bounds).toEqual(["Plate"]);
+    expect(scoped.status).toBe("review");
+    expect(scoped.revision).toBe(pass.revision);
     expect(session.log).toHaveLength(1);
     expect(FormaError).toBe(SolidCraftError);
     await expect(session.checkRequirements({ mass_g: { min: 3, max: 1 } })).rejects.toBeInstanceOf(FormaError);

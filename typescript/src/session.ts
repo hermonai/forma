@@ -6,23 +6,48 @@ import { McpClient } from "./mcp.ts";
 import type { CommandId, CommandParams } from "./generated/commands.ts";
 
 export type RequirementMetric = "area_mm2" | "body_count" | "mass_g" | "size_x_mm" | "size_y_mm" | "size_z_mm" | "volume_mm3";
-export type EngineeringBrief = Partial<Record<RequirementMetric, { min: number; max?: number } | { min?: number; max: number }>>;
+type Limits = { min: number; max?: number } | { min?: number; max: number };
+type Point = [number, number, number];
+type BodyMetric = Exclude<RequirementMetric, "body_count"> | "density_g_cm3";
+type Status = "pass" | "fail" | "review";
+
+export type BodyRequirements = { name: string; material?: string } & Partial<Record<BodyMetric, Limits>>;
+export type KeepOut = { name: string; min_mm: Point; max_mm: Point };
+export type EngineeringBrief = Partial<Record<RequirementMetric, Limits>> & {
+  bodies?: BodyRequirements[];
+  keep_out?: KeepOut[];
+};
+
+interface Check<Metric> {
+  metric: Metric;
+  min: number | null;
+  max: number | null;
+  observed: number | null;
+  margin: number | null;
+  status: "pass" | "fail" | "unknown";
+}
 
 export interface RequirementReport {
   schema: "forma.requirements/1";
   document_id: string;
   revision: number;
-  status: "pass" | "fail" | "review";
+  status: Status;
   blockers: string[];
   warning_count: number;
-  checks: {
-    metric: RequirementMetric;
-    min: number | null;
-    max: number | null;
-    observed: number | null;
-    margin: number | null;
-    status: "pass" | "fail" | "unknown";
+  checks: Check<RequirementMetric>[];
+  bodies?: {
+    name: string;
+    matches: number;
+    status: Status;
+    checks: Check<BodyMetric>[];
+    material: { expected: string; observed: string | null; status: Status } | null;
   }[];
+  keep_out?: (KeepOut & {
+    status: "pass" | "review";
+    overlap_count: number;
+    overlapping_bounds: (string | null)[];
+    missing_bounds: number;
+  })[];
   next: string;
 }
 

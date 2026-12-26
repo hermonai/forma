@@ -1604,3 +1604,21 @@ fn inspect_checks_the_brief_before_running_and_persists_failed_evidence() {
     assert_eq!(recorded["requirements"]["status"], "fail");
     assert_eq!(recorded["requirements"]["checks"][0]["margin"], -1.0);
 }
+
+#[test]
+fn component_requirements_keep_review_evidence_and_never_run_with_malformed_regions() {
+    let dir = Scratch::new();
+    let brief = dir.0.join("requirements.json");
+    let (script, saved) = dir.saving_script();
+    std::fs::write(&brief, r#"{"keep_out":[{"name":"Bay","min_mm":[0,0,0],"max_mm":[1,1,-1]}]}"#).unwrap();
+    assert!(!cli().arg("inspect").arg(script).arg("--requirements").arg(&brief).output().unwrap().status.success());
+    assert!(!saved.exists());
+    std::fs::write(&brief, r#"{"bodies":[{"name":"Missing","mass_g":{"max":50}}],"keep_out":[{"name":"Bay","min_mm":[-1,-1,-1],"max_mm":[1,1,1]}]}"#)
+        .unwrap();
+    let run = cli().arg("inspect").arg(dir.script()).arg("--requirements").arg(&brief).arg("--allow-errors").output().unwrap();
+    assert!(!run.status.success());
+    let report: Value = serde_json::from_slice(&run.stdout).unwrap();
+    assert_eq!(report["requirements"]["status"], "review");
+    assert_eq!(report["requirements"]["bodies"][0]["matches"], 0);
+    assert_eq!(report["requirements"]["keep_out"][0]["overlap_count"], 1);
+}

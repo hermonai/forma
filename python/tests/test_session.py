@@ -152,3 +152,20 @@ def test_engineering_limits_and_error_compatibility(d):
     assert sc.FormaError is sc.SolidCraftError
     with pytest.raises(sc.FormaError):
         d.check_requirements(requirements={"mass_g": {"min": 3, "max": 1}})
+
+
+def test_body_and_material_evidence_with_a_keep_out(d):
+    d.cmd.solid.box(length=10, width=20, height=30, body_name="Plate")
+    d.cmd.material.assign(bodies=["Plate"], material="Aluminum")
+    limits = {
+        "bodies": [{"name": "Plate", "material": "Aluminum", "mass_g": {"max": 17}}],
+        "keep_out": [{"name": "cable", "min_mm": [12, 0, 0], "max_mm": [15, 1, 1]}],
+    }
+    passed = d.check_requirements(requirements=limits)
+    assert passed["status"] == "pass"
+    assert passed["bodies"][0]["checks"][0]["margin"] > 0
+    limits["bodies"][0]["material"] = "Steel"
+    failed = d.check_requirements(requirements=limits)
+    assert failed["status"] == "fail"
+    assert failed["bodies"][0]["material"]["observed"] == "Aluminum"
+    assert failed["revision"] == passed["revision"]
