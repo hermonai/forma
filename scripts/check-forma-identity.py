@@ -15,7 +15,7 @@ SURFACES = (
     "crates/ui-kit/plugin-ui/*", "docs/architecture/**/*.md", "docs/product/**/*.md",
     "docs/brand/**/*.md", "docs/layers.md", "docs/layers/*.svg", "docs/building.md",
     "docs/book/src/guide/**/*.md", "docs/mcp.md", "docs/engineering-studies.md",
-    "docs/agent-chat.md", "docs/problem-reports.md", "docs/releasing.md", "docs/features.md", "docs/python-api.md", "assets/branding/**/*.svg",
+    "scripts/forma-study.html", "docs/agent-chat.md", "docs/problem-reports.md", "docs/releasing.md", "docs/features.md", "docs/python-api.md", "assets/branding/**/*.svg",
     "assets/icons/documents/source/*.svg", "assets/icons/documents/README.md",
     "assets/locales/*.json", "assets/locales/pending/*.json", "crates/ui-text/locales/**/*.json",
 )

@@ -1,0 +1,7 @@
+{
+  "parameter": "width",
+  "lower_mm": 58,
+  "upper_mm": 60,
+  "resolution_mm": 0.01,
+  "max_trials": 12
+}
