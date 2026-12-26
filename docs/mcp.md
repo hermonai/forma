@@ -22,6 +22,19 @@ Read `forma://review` to collect measured inspection and the current selection. 
 
 Call `check_requirements` with `{"requirements":{"mass_g":{"max":30},"size_y_mm":{"min":59.9,"max":60.1}}}`. The read-only result includes a revision, observed quantities and signed margins. A negative margin misses a limit. Treat `review` as unresolved. The [engineering guide](engineering-studies.md) covers units, checks and a study that compares alternatives.
 
+For the [sensor enclosure](engineering-studies.md#5-check-the-case-and-lid-separately), call `measure` to find the exact world body names, then pass these arguments to `check_requirements`.
+
+```json
+{
+  "requirements": {
+    "bodies": [{"name": "Lid", "material": "Default", "density_g_cm3": {"min": 1.28, "max": 1.30}, "mass_g": {"max": 26}}],
+    "keep_out": [{"name": "Harness", "min_mm": [-20, -5, 29.95], "max_mm": [20, 5, 36]}]
+  }
+}
+```
+
+Read `bodies[].matches`, `bodies[].checks`, `bodies[].material` and `keep_out[]` in the result. Missing or ambiguous names need review. A material substitution fails. Bounding boxes that touch or overlap the reserved box need further analysis. The example uses a placeholder material. Confirm the real material and whether each body contributes mass.
+
 ## Choosing a mode
 
 If you only want an interactive chat docked inside the desktop window—with viewport selection pills,

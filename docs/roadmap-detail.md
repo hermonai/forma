@@ -3,6 +3,10 @@
 The [user roadmap](../ROADMAP.md) covers available workflows. Use the references below
 to check the status of an area, its tested limits or the version in which a change shipped.
 
+## Agentic engineering
+
+[Component checks and design exploration](engineering-studies.md#5-check-the-case-and-lid-separately) are available in source. The CLI and MCP share the evaluator. The local study runner generates trials and compares their measured outcomes. Next steps include exact clearance checks for flagged bounds and review of proposed changes inside Studio.
+
 ## At a glance
 
 | Question | Where to look |

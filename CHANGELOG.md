@@ -2,6 +2,8 @@
 
 ## Unreleased source preview
 
+- Checks individual bodies, materials, density and reserved spaces during engineering review.
+- Explores parameter grids and refines a passing boundary from measurements. A [local report](docs/engineering-studies.md#6-compare-competing-objectives) compares eligible choices across several objectives.
 - Adds `check_requirements` and `forma inspect --requirements` for measurable design limits.
 - Compares candidate parameters with a saved baseline using the [study runner](docs/engineering-studies.md).
 - Publishes FORMA resource URIs and guide names. Earlier bookmarks and skill names still resolve.

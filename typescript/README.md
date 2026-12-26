@@ -82,8 +82,15 @@ import { Session } from "@hermonai/forma";
 
 const s = await Session.open();
 await s.run("solid.box", { length: 60, width: 40, height: 8, body_name: "Plate" });
-const evidence = await s.checkRequirements({ size_z_mm: { min: 7.99, max: 8.01 }, body_count: { max: 1 } });
+const evidence = await s.checkRequirements({
+  size_z_mm: { min: 7.99, max: 8.01 },
+  body_count: { max: 1 },
+  bodies: [{ name: "Plate", mass_g: { max: 26 } }],
+  keep_out: [{ name: "Harness", min_mm: [0, 0, 9], max_mm: [10, 10, 12] }],
+});
 console.table(evidence.checks);
+console.table(evidence.bodies);
+console.table(evidence.keep_out);
 if (evidence.status === "pass") await s.run("file.save", { path: "plate.sc" });
 await s.close();
 ```

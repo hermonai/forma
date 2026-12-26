@@ -11,6 +11,10 @@ description: Use alongside forma-modeling and forma-editing whenever you build, 
 
 Before changing a part, ask which limits matter. Call `check_requirements` separately from a batch, for example `{"requirements":{"size_y_mm":{"min":59.9,"max":60.1},"mass_g":{"max":30}}}`. These are whole-model dimensions along world axes. Verify material density before relying on mass. Keep the document ID and revision with the margins. A negative margin fails. Missing evidence or a warning needs review. Compare independent trials from the same starting design and propose only passing candidates. Get approval before applying a change and repeat all checks on the saved copy. The brief cannot establish loads, clearances or manufacturability.
 
+Use the full `measure` result for body names. In a brief, `"bodies":[{"name":"Lid","mass_g":{"max":26}}]` measures one world placement. Confirm the material name and `density_g_cm3` against the design intent. Read every row, even on failure. A `keep_out` overlap flags bounding boxes only. Investigate exact clearance before calling it a collision.
+
+For file studies, compare passing alternatives in their original units. Report the trade-offs on the Pareto frontier. If the search stopped early, say why and distinguish tested choices from untested intervals. Preserve the source digest and seek approval for any edit.
+
 ## The check loop
 
 Work like coding with tests, but for CAD. One build that reports `ok` proves nothing.

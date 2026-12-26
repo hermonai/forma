@@ -15,7 +15,13 @@ with sc.session() as d:
     a = np.linspace(0, 2 * np.pi, 6, endpoint=False)
     for p in np.column_stack([30 + 15 * np.cos(a), 20 + 15 * np.sin(a), np.full(6, 8.0)]):
         d.cmd.solid.hole(position=p, diameter=4)
-    report = d.check_requirements(requirements={"body_count": {"max": 1}, "size_z_mm": {"max": 8.01}})
+    report = d.check_requirements(requirements={
+        "body_count": {"max": 1},
+        "size_z_mm": {"max": 8.01},
+        "bodies": [{"name": "Plate", "mass_g": {"max": 26}}],
+        "keep_out": [{"name": "Harness", "min_mm": [0, 0, 9], "max_mm": [10, 10, 12]}],
+    })
+    print(report["bodies"], report["keep_out"])
     print(report["status"], report["checks"])
     print(d.changes())
 ```

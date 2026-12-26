@@ -5,9 +5,10 @@
 | Stage | Capability | Acceptance test |
 | --- | --- | --- |
 | Available in source | [Revision-aware checks and parameter studies](docs/engineering-studies.md) | Reproduce the bracket study in a clean checkout. The narrowest candidate fails despite its lower mass. |
-| Next | Body-specific limits, keep-out regions and material requirements | Identify individual occurrences and detect missing or substituted material data. |
+| Available in source | [Body limits, material checks and keep-out screening](docs/engineering-studies.md#5-check-the-case-and-lid-separately) | Detect a material substitution and flag a possible harness overlap. |
+| Available in source | [Multiple objectives and adaptive trials](docs/engineering-studies.md#6-compare-competing-objectives) | Show the four enclosure trade-offs and locate a bracket width transition within 0.01 mm. |
+| Next | Detailed clearance analysis | Resolve possible bounding-box overlaps against actual part geometry. |
 | Next | A review screen in Studio | Show proposed expressions, baseline and candidate measurements, and what remains untested. Require explicit approval to apply a proposal. |
-| Research | Multi-objective trade studies | Return a reproducible set of alternatives and explain which objective each one sacrifices. |
 | Release work | Cross-platform consistency | Exercise file migration, signed installers, browser caches and device-specific rendering on supported platforms. |
 
 Geometry work includes the [tapered fillet discrepancy and legacy reference failures](docs/migration/REGRESSION-REPORT.md). Keep the independent reference values fixed while investigating the underlying operations.

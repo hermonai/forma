@@ -38,6 +38,18 @@ python3 scripts/forma-study.py bracket.sc examples/engineering/bracket-limits.js
 
 The 58 mm candidate reduces mass but misses the width limit. The study compares every alternative with the unchanged file and ranks only passing designs. Use [the worked example](docs/engineering-studies.md) to interpret the margins and review the assumptions.
 
+### Explore the design space
+
+Ask an agent to find a lighter bracket and show how much tolerance it gives up. Each trial starts with the original file. Measurements guide the next width to test.
+
+```sh
+python3 scripts/forma-study.py bracket.sc examples/engineering/bracket-limits.json \
+  examples/engineering/bracket-search.json --refine --minimize mass_g \
+  --maximize-margin size_y_mm --review-html bracket-review.html > bracket-study.json
+```
+
+Open `bracket-review.html` locally to compare measured alternatives. Select a design to see its margins. With competing objectives, FORMA keeps the trade-offs visible for human review. The [enclosure study](docs/engineering-studies.md#6-compare-competing-objectives) also checks individual components, material names, densities and a reserved space for a cable.
+
 ![The sample in FORMA Studio](docs/screenshots/sample-plate.png)
 
 ## Choose an interface

@@ -64,3 +64,22 @@ The native rerun passed 60 CLI unit tests, 193 CLI integration tests, 315 MCP te
 The locally signed macOS app opened the sample plate. Its bundled CLI produced the same study results as the standalone CLI. The targeted interface run passed 162 tests covering links, agent activity names, chat, title bar actions and issue reports.
 
 The WebAssembly preview used the standard development optimization settings. A faster experimental build exceeded the packager's function limit. For local offline use, the preview omits the optional debug name section and carries updated integrity and cache metadata. Chrome opened the sample with nine history entries. Both browser API names measured one body at 34,793.840 mm³. Browser tests also exercised saving and reopening, drawing output, background computation and camera restoration. All 20 offline and update scenarios passed on the packaged preview.
+
+## Component checks and adaptive studies
+
+The [enclosure grid](../engineering-studies.md#6-compare-competing-objectives) evaluated the original enclosure and ten combinations of wall thickness and case height. Six passed. Of those, the following four gave the best trade-offs for lower total mass and greater external case height.
+
+| Choice | Measured case height | Assembly mass | Mass change from baseline |
+| --- | ---: | ---: | ---: |
+| trial-01 | 24.0 mm | 57.229 g | −0.862 g |
+| trial-03 | 24.5 mm | 57.660 g | −0.431 g |
+| baseline | 25.0 mm | 58.091 g | 0 |
+| trial-05 | 25.5 mm | 58.522 g | +0.431 g |
+
+Trial `trial-07` reached a case height of 26 mm and passed the numeric limits. Its lid bounds reached the reserved harness box, which sent it to review. The screen makes no claim about an exact collision. The model used its default material, so the mass results depend on that assumed density.
+
+The [bracket search](../engineering-studies.md#7-let-measurements-choose-the-next-trial) tested ten widths, including the original 60 mm as one endpoint. The final failing width was 59.8984375 mm. The 59.90625 mm trial passed at 28.831 g with 0.00625 mm remaining to the lower width limit. A lighter candidate gives up width allowance. Both studies kept the source file digests unchanged.
+
+The [study tests](../../python/tests/test_study.py) exercise conflicting objectives, ties, a search budget, unresolved evidence, malformed input, report output and both examples. Chrome opened the reports at desktop and phone widths with no network requests. Selecting a trial updated the evidence. An impossible brief produced no recommendation. The connected macOS preview returned pass, review and fail on one plate without changing its document ID or revision. The CLI bundled in that preview also checked both enclosure bodies.
+
+The focused native rerun passed 60 CLI unit tests, 194 CLI integration tests, 318 MCP tests and 240 Studio tests. The separate geometry oracle was skipped. The Python suite passed 69 tests with one platform-specific skip. All 13 TypeScript tests and the type check passed. Workspace lint passed with warnings treated as errors. The full workspace test build was stopped before the workspace and WebAssembly test stage completed. The 20 offline checks used the existing packaged browser preview.
