@@ -3162,6 +3162,7 @@ impl SolveApp {
                 "view.fit" | "view.home" => self.frame_view(id == "view.home"),
                 "view.level" => crate::navigation::level(self),
                 "sketch.snap.next" | "sketch.snap.previous" => crate::snap_cycle::step(self, if id == "sketch.snap.next" { 1 } else { -1 }),
+                crate::snap_cycle::HOLD => crate::snap_cycle::hold(self),
                 "view.tool" => {
                     self.viewport.nav = match v.get("tool").and_then(Value::as_str) {
                         Some("orbit") => Some(viewport::NavMode::Orbit),
@@ -4271,6 +4272,7 @@ impl SolveApp {
                 | "sketch.line.segment_kind"
                 | "sketch.snap.next"
                 | "sketch.snap.previous"
+                | crate::snap_cycle::HOLD
                 | "tab.view.open"
                 | "tab.view.preview_selection"
                 | "tab.view.reopen"

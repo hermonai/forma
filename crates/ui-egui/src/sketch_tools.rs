@@ -1170,6 +1170,9 @@ pub fn refine_snap(
     let held = crate::snap_cycle::held(app, sk, lp);
     let lp = held.as_ref().map_or(lp, crate::snap_cycle::Snap::at);
     let free = held.is_none();
+    // Held to a direction, the point takes no snap that would take it off that line.
+    let along = matches!(held, Some(crate::snap_cycle::Snap::Along { .. }));
+    let stays = |p: Vec2| !along || p.dist(lp) <= 1e-9;
     let mid_only = free && crate::tool_modifiers::target_midpoint();
     // Shift midpoint mode: widen the midpoint capture a little and skip other inferences.
     let mid_tol = if mid_only { tol * 1.5 } else { tol };
@@ -1230,9 +1233,9 @@ pub fn refine_snap(
             break;
         }
     }
-    if let Some(crate::snap_cycle::Snap::At { at, label, arg, curves }) = &held {
-        locked =
-            Some((*at, *label, Some(arg.clone()), curves.iter().cloned().map(SnapTarget::Curve).chain([SnapTarget::Point(*at)]).collect(), None));
+    if let Some(crate::snap_cycle::Snap::At { at, label, arg, curves, inferred }) = &held {
+        let targets = curves.iter().cloned().map(SnapTarget::Curve).chain([SnapTarget::Point(*at)]).collect();
+        locked = Some((*at, *label, arg.clone(), targets, inferred.first().cloned()));
     }
     if locked.is_none()
         && free
@@ -1364,6 +1367,12 @@ pub fn refine_snap(
             }
             crate::inference::set_pending(inf);
         }
+        if let Some(crate::snap_cycle::Snap::At { inferred, .. }) = &held {
+            for other in inferred.iter().skip(1) {
+                state.push_label(other.label());
+                crate::inference::add_pending(other.clone());
+            }
+        }
         // Where two guides meet, the point lines up with the two references the guides come from:
         // level with one and plumb with the other (#20859), never with another point that happens
         // to share a coordinate.
@@ -1414,7 +1423,7 @@ pub fn refine_snap(
     let mut best_on: Option<(f64, usize, String, Vec2)> = None;
     if let Some(crate::snap_cycle::Snap::On { at, index, id }) = &held {
         best_on = Some((0.0, *index, id.clone(), *at));
-    } else if !mid_only {
+    } else if !mid_only && !along {
         for (i, c) in sk.curves.iter().enumerate() {
             let (d, q) = match sk.shape(i) {
                 Some(sh) => (sh.dist(lp), sh.project(lp)),
@@ -1432,9 +1441,9 @@ pub fn refine_snap(
 
     let axis_from_prev = (!mid_only && line_tool).then_some(prev).flatten().and_then(|pr| {
         let (dx, dy) = ((lp.x - pr.x).abs(), (lp.y - pr.y).abs());
-        if dy < tol && dx > tol {
+        if dy < tol && dx > tol && stays(Vec2::new(lp.x, pr.y)) {
             Some(("H", pr, Vec2::X))
-        } else if dx < tol && dy > tol {
+        } else if dx < tol && dy > tol && stays(Vec2::new(pr.x, lp.y)) {
             Some(("V", pr, Vec2::Y))
         } else {
             None
@@ -1446,9 +1455,10 @@ pub fn refine_snap(
         && let Some(pr) = prev
     {
         let d = crate::inference::tangent(sk, pr, lp, tol)
-            .or_else(|| crate::inference::through_center(sk, pr, lp, tol))
-            .or_else(|| crate::inference::lines_directions(sk, pr, lp, tol));
-        let e = crate::inference::extension(sk, pr, lp, tol);
+            .filter(|i| stays(i.at))
+            .or_else(|| crate::inference::through_center(sk, pr, lp, tol).filter(|i| stays(i.at)))
+            .or_else(|| crate::inference::lines_directions(sk, pr, lp, tol).filter(|i| stays(i.at)));
+        let e = crate::inference::extension(sk, pr, lp, tol).filter(|i| stays(i.at));
         crate::inference::clear();
         (d, e)
     } else {
@@ -1637,7 +1647,10 @@ pub fn refine_snap(
         return finish(state, lined, arg);
     }
 
-    if level.is_some() || plumb.is_some() {
+    if (level.is_some() || plumb.is_some())
+        && level.iter().all(|l| stays(Vec2::new(lp.x, l.at.y)))
+        && plumb.iter().all(|pl| stays(Vec2::new(pl.at.x, lp.y)))
+    {
         let at = Vec2::new(
             plumb.as_ref().map_or_else(|| g(lp.x, level.as_ref().map_or(lp.y, |l| l.at.y)), |pl| pl.at.x),
             level.as_ref().map_or_else(|| g(lp.y, plumb.as_ref().map_or(lp.x, |pl| pl.at.x)), |l| l.at.y),
@@ -1654,6 +1667,10 @@ pub fn refine_snap(
             lined.push(pl);
         }
         return finish(state, lined, None);
+    }
+
+    if along {
+        return finish(SnapState::new(lp), lined, None);
     }
 
     // 3. A single horizontal or vertical guide that shows takes the cursor onto it (#25163); the
@@ -4087,8 +4104,7 @@ fn glyph_anchors(sk: &forma_engine::sketch::Sketch, k: &forma_engine::sketch::Co
     }
 }
 
-/// Active snap/constraint labels at the cursor (in display order), for tests.
-#[cfg(test)]
+/// Active snap/constraint labels at the cursor (in display order).
 pub(crate) fn current_snap_labels() -> Vec<&'static str> {
     SNAP.with(|s| s.borrow().as_ref().map(|snap| snap.labels.clone()).unwrap_or_default())
 }
