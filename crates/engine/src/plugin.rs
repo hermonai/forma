@@ -1437,7 +1437,7 @@ impl PluginHost for SolidCraftHost {
                 let own = forma_io::vfs::PathScope::of_agent([], written).and_read_only(read).without_hidden();
                 let scope = match forma_io::vfs::current_scope() {
                     Some(caller) => own.intersect(&caller),
-                    None => own,
+                    None => own.for_plugin(),
                 };
                 (scope, Some(resolved))
             }
