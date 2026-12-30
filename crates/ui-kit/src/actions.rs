@@ -617,7 +617,7 @@ fn action_button(ui: &mut Ui, label: &str, kind: Action, look: &ActionLook, padd
     };
     forma_ui_registry::publish_target(key, response.rect);
     // OK keeps its script handle when a window with Apply calls it Done.
-    let handle = if kind == Action::Ok && label == forma_ui_text::tr("ui.dialog_done") { "OK" } else { label };
+    let handle = if kind == Action::Ok && label == forma_ui_text::tr_by_id("ui.dialog_done") { "OK" } else { label };
     forma_ui_registry::publish_handle(&format!("dialog:{handle}"), response.rect.center());
     response
 }

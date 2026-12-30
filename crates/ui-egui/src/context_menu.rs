@@ -1264,7 +1264,7 @@ pub fn items(app: &SolveApp, target: &Target) -> Vec<Item> {
     // Anything of the model selected: it can be kept as a named selection (#18716).
     if crate::browser::selection_savable(app, target) {
         v.push(Item::sep());
-        v.push(cmd(app, "named_selection.save", forma_ui_text::tr("cmd.named_selection_save")).with(json!({})));
+        v.push(cmd(app, "named_selection.save", tr!("cmd.named_selection_save")).with(json!({})));
     }
     each_item(&mut v, &mut |item: &mut Item| {
         if item.id != "ui.appearance" {

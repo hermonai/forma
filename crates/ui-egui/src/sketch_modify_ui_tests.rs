@@ -2746,7 +2746,7 @@ fn a_closed_group_hides_its_constraints_and_dimensions_until_shown() {
     // Group Properties's checkbox.
     assert!(crate::sketch_modify_ui::edit_group(&mut h.app, &group));
     h.frames(3);
-    let label = forma_ui_text::tr("ui.group_show_constraints");
+    let label = tr!("ui.group_show_constraints");
     h.step(&json!({"click":{"handle":format!("dialog:{label}")}})).unwrap();
     let d = h.app.dialog.clone().expect("Group Properties is open");
     assert!(matches!(&d.kind, Kind::SketchModify(Mod::Group { show: true, editing: true, .. })), "the checkbox ticks: {:?}", d.kind);

@@ -2311,7 +2311,7 @@ fn compute(
             return Ok(Made { session, result: Value::Null, thumbnail: false, configurations: Some(rows) });
         }
         if command == "component.relink" {
-            return Err(forma_ui_text::tr("insert_design.no_saved_configurations").to_string().into());
+            return Err(tr!("insert_design.no_saved_configurations").to_string().into());
         }
         // There is no choice to make. The ordinary insert now owns the progress display.
         phase.store(0, Ordering::Relaxed);

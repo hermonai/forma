@@ -2755,8 +2755,8 @@ fn socket_reach(app: &SolveApp, inputs: &[SelInput], diameter: &str, length: &st
     let (scale, _) = crate::prefs::unit_scale(&app.session.doc.units);
     let size = |text: &str| crate::prefs::parse_length_mm(text, scale).filter(|v| *v > 0.0);
     let reply = match (edge, size(diameter), size(length)) {
-        (None, ..) => (json!({ "error": forma_ui_text::tr("dialog.socket_reach_pick") }), Vec::new()),
-        (Some(_), None, _) | (Some(_), _, None) => (json!({ "error": forma_ui_text::tr("dialog.socket_reach_sizes") }), Vec::new()),
+        (None, ..) => (json!({ "error": tr!("dialog.socket_reach_pick") }), Vec::new()),
+        (Some(_), None, _) | (Some(_), _, None) => (json!({ "error": tr!("dialog.socket_reach_sizes") }), Vec::new()),
         (Some(at), Some(d), Some(l)) => {
             let p = json!({ "edge": pt(at), "diameter": d, "length": l, "flip": flip, "ignore": ignore });
             #[cfg(not(target_arch = "wasm32"))]

@@ -972,7 +972,7 @@ pub(crate) fn shared_body(app: &mut SolveApp, ui: &mut egui::Ui) {
             }
             if key == "show_dimensions" {
                 toggle_hide_design_unit =
-                    crate::ui_kit::checkbox_row(ui, "dimension_hide_design_unit", forma_ui_text::tr("ui.palette_hide_design_unit"), hide_design_unit);
+                    crate::ui_kit::checkbox_row(ui, "dimension_hide_design_unit", tr!("ui.palette_hide_design_unit"), hide_design_unit);
             }
         }
         // The Dimension tool's orientation (#26398), after the Line Type and display rows rather

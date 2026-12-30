@@ -245,10 +245,10 @@ fn diameters(host: &mut impl ToolBody, g: &Gear) {
     host.separator();
     let text = d.map(|v| format!("{v:.3} mm"));
     host.show([
-        Field::value("gear_pitch_diameter", forma_ui_text::tr("gear.pitch_diameter"), &text[0]).target("dialog:gear:pitch_diameter"),
-        Field::value("gear_base_diameter", forma_ui_text::tr("gear.base_diameter"), &text[1]).target("dialog:gear:base_diameter"),
-        Field::value("gear_tip_diameter", forma_ui_text::tr("gear.tip_diameter"), &text[2]).target("dialog:gear:tip_diameter"),
-        Field::value("gear_root_diameter", forma_ui_text::tr("gear.root_diameter"), &text[3]).target("dialog:gear:root_diameter"),
+        Field::value("gear_pitch_diameter", tr!("gear.pitch_diameter"), &text[0]).target("dialog:gear:pitch_diameter"),
+        Field::value("gear_base_diameter", tr!("gear.base_diameter"), &text[1]).target("dialog:gear:base_diameter"),
+        Field::value("gear_tip_diameter", tr!("gear.tip_diameter"), &text[2]).target("dialog:gear:tip_diameter"),
+        Field::value("gear_root_diameter", tr!("gear.root_diameter"), &text[3]).target("dialog:gear:root_diameter"),
     ]);
 }
 

@@ -4022,7 +4022,7 @@ fn named_selection_rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, a
     let r = node_row(
         rows,
         Spec { key, ..Default::default() },
-        Row { depth, fold: Some(open), icon: "folder", label: forma_ui_text::tr("ui.named_selections"), ..Default::default() },
+        Row { depth, fold: Some(open), icon: "folder", label: tr!("ui.named_selections"), ..Default::default() },
     );
     if r.fold || r.clicked {
         toggle(app, key, true);
@@ -4030,8 +4030,8 @@ fn named_selection_rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, a
     if !open {
         return;
     }
-    let select = forma_ui_text::tr("ui.named_selection_select");
-    let update = forma_ui_text::tr("ui.named_selection_update");
+    let select = tr!("ui.named_selection_select");
+    let update = tr!("ui.named_selection_update");
     let names: Vec<String> = app.session.doc.named_selections.iter().map(|x| x.name.clone()).collect();
     for (i, name) in names.into_iter().enumerate() {
         let row_key = format!("namedselection:{i}");
@@ -4219,10 +4219,8 @@ pub fn selection_savable(app: &SolveApp, target: &Target) -> bool {
 pub fn named_selection_items(app: &SolveApp, name: &str) -> Vec<Item> {
     let something = selection_savable(app, &Target::Viewport);
     vec![
-        Item::action("named_selection.apply", forma_ui_text::tr("ui.named_selection_select"), "select").with(json!({ "selection": name })),
-        Item::action("named_selection.update", forma_ui_text::tr("ui.named_selection_update"), "refresh")
-            .with(json!({ "selection": name }))
-            .on_if(something),
+        Item::action("named_selection.apply", tr!("ui.named_selection_select"), "select").with(json!({ "selection": name })),
+        Item::action("named_selection.update", tr!("ui.named_selection_update"), "refresh").with(json!({ "selection": name })).on_if(something),
         Item::sep(),
         Item::action("ui.rename", "Rename", "rename").key("F2").with(json!({ "selection": name })),
         Item::action("named_selection.delete", "Delete", "delete").with(json!({ "selection": name })),

@@ -54,7 +54,7 @@ pub(super) fn show(app: &mut SolveApp, ctx: &egui::Context) {
     if !super::active(app) {
         return;
     }
-    let title = forma_ui_text::tr("ui.drawing_panel.revision_table");
+    let title = tr!("ui.drawing_panel.revision_table");
     let icon = forma_engine::find_command("drawing.revision_table").map_or("", |c| c.icon);
     // A table an undo took away keeps the window, which says so; its close button closes it.
     let here = is_revision_table(app, open.table);
@@ -65,7 +65,7 @@ pub(super) fn show(app: &mut SolveApp, ctx: &egui::Context) {
             if here {
                 overflow = super::revision_table::editor(app, ui, open.table);
             } else {
-                ui_kit::text(ui, forma_ui_text::tr("ui.drawing_table_window.gone"), ui_kit::Text::Note("drawing_table_window_gone"));
+                ui_kit::text(ui, tr!("ui.drawing_table_window.gone"), ui_kit::Text::Note("drawing_table_window_gone"));
             }
         });
     // Esc the grid left (no cell edit or range to cancel) closes the window, as a footer's Cancel

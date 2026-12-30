@@ -31,7 +31,7 @@ struct Entry {
 pub(crate) fn label(group: &forma_engine::sketch::SketchGroup) -> String {
     match &group.name {
         Some(name) => name.clone(),
-        None => format!("{} {}", forma_ui_text::tr("ui.group"), group.id.strip_prefix("grp").unwrap_or(&group.id)),
+        None => format!("{} {}", tr!("ui.group"), group.id.strip_prefix("grp").unwrap_or(&group.id)),
     }
 }
 

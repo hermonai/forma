@@ -559,8 +559,8 @@ pub(crate) fn on_words(app: &SolveApp, row: &Row) -> String {
         ("body", _) => body,
         ("feature", f) => fmt("review.on_feature", &[("name", &f.unwrap_or_else(|| row.text_of("name")))]),
         ("occurrence", _) => fmt("review.on_component", &[("name", &row.text_of("name"))]),
-        ("point", _) => forma_ui_text::tr("review.on_point").to_owned(),
-        _ => forma_ui_text::tr("review.on_view").to_owned(),
+        ("point", _) => tr!("review.on_point").to_owned(),
+        _ => tr!("review.on_view").to_owned(),
     }
 }
 
@@ -574,7 +574,7 @@ fn ago(at: u64) -> String {
     let s = now.saturating_sub(at);
     let n = |v: u64| v.to_string();
     if s < 60 {
-        forma_ui_text::tr("review.ago_now").to_owned()
+        tr!("review.ago_now").to_owned()
     } else if s < 3600 {
         fmt("review.ago_minutes", &[("n", &n(s / 60))])
     } else if s < 86_400 {
@@ -589,19 +589,19 @@ fn row_line(app: &SolveApp, row: &Row) -> (String, bool) {
     match (row.look(), &row.outcome) {
         (Look::Done, Some(o)) => (fmt("review.done_by", &[("by", &o.by), ("reason", &o.reason)]), false),
         (Look::Rejected, Some(o)) => (fmt("review.rejected_why", &[("reason", &o.reason)]), false),
-        (Look::Gone, _) => (forma_ui_text::tr("review.gone_line").to_owned(), true),
-        (Look::Hidden, _) => (forma_ui_text::tr("review.hidden_line").to_owned(), false),
+        (Look::Gone, _) => (tr!("review.gone_line").to_owned(), true),
+        (Look::Hidden, _) => (tr!("review.hidden_line").to_owned(), false),
         _ => {
             let mut words = vec![on_words(app, row)];
             let replies = row.thread.len().saturating_sub(1);
             if replies == 1 {
-                words.push(forma_ui_text::tr("review.one_reply").to_owned());
+                words.push(tr!("review.one_reply").to_owned());
             } else if replies > 1 {
                 words.push(fmt("review.replies", &[("count", &replies.to_string())]));
             }
             match row.images.len() {
                 0 => {}
-                1 => words.push(forma_ui_text::tr("review.one_picture").to_owned()),
+                1 => words.push(tr!("review.one_picture").to_owned()),
                 n => words.push(fmt("review.pictures", &[("count", &n.to_string())])),
             }
             (words.join(" · "), false)
@@ -1103,7 +1103,7 @@ fn card_head(ui: &mut egui::Ui, status: &str, tone: Color32, title: &str, out: &
         pill(ui, status, tone);
         ui.label(RichText::new(title).strong().size(t.font_body).color(t.text));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let x = small_icon(ui, "close", forma_ui_text::tr("ui.close"));
+            let x = small_icon(ui, "close", tr!("ui.close"));
             forma_ui_registry::publish_handle("review:card:close", x.rect.center());
             if x.clicked() {
                 *out = Some(Do::Close);

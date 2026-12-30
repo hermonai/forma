@@ -427,7 +427,7 @@ fn orbit(s: &mut NavigationSettings, host: &mut impl PrefsHost, ui: &mut Ui, t: 
         let width = crate::ContentWidth::label(ui, label) + t.space_16 + t.space_4;
         crate::settings_form(ui, width, |ui| {
             crate::settings_row_help(ui, label, help, |ui| {
-                let options = [forma_ui_text::tr("prefs.navigation.turntable"), forma_ui_text::tr("prefs.navigation.free")];
+                let options = [forma_ui_text::tr_by_id("prefs.navigation.turntable"), forma_ui_text::tr_by_id("prefs.navigation.free")];
                 settings_search::note_choices(ui, &options);
                 let mut selected = usize::from(s.free_orbit);
                 let response = ui.scope(|ui| {

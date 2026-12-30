@@ -1620,10 +1620,10 @@ fn hole_review_model_view(app: &SolveApp) -> bool {
 pub(crate) fn hole_review_state(app: &SolveApp, commands: &[(String, Value)]) -> Result<bool, String> {
     let preview = &app.preview;
     if !hole_review_model_view(app) {
-        return Err(forma_ui_text::tr("ui.agent_hole_review_model_view").to_owned());
+        return Err(tr!("ui.agent_hole_review_model_view").to_owned());
     }
     if app.dialog.is_some() || app.tool.is_some() {
-        return Err(forma_ui_text::tr("ui.agent_hole_review_busy").to_owned());
+        return Err(tr!("ui.agent_hole_review_busy").to_owned());
     }
     if preview.source != Some(crate::agent_chat::HOLE_REVIEW_COMMAND)
         || preview.shown_key != Some(job_key(commands, app.session.revision, colors(app)))
@@ -1634,7 +1634,7 @@ pub(crate) fn hole_review_state(app: &SolveApp, commands: &[(String, Value)]) ->
         return Err(error.clone());
     }
     if preview.replaced.is_empty() {
-        return Err(forma_ui_text::tr("ui.agent_hole_review_no_cut").to_owned());
+        return Err(tr!("ui.agent_hole_review_no_cut").to_owned());
     }
     Ok(preview.active)
 }

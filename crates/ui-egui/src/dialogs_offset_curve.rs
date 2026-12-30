@@ -55,7 +55,7 @@ pub fn inputs() -> Vec<SelInput> {
 
 /// The rows after the picks: Distance, Tolerance and Flip. True when Enter was pressed in a field.
 pub(crate) fn rows(host: &mut impl ToolBody, o: &mut OffsetCurveOpts) -> bool {
-    let hint = forma_ui_text::tr("ui.offset_curve_tolerance_hint");
+    let hint = tr!("ui.offset_curve_tolerance_hint");
     let mut enter = render(host, [Field::expr("distance", "Distance", &mut o.distance, "")]);
     enter |= render(host, [Field::expr("tolerance", "Tolerance", &mut o.tolerance, hint)]);
     render(host, [Field::section("offset_curve_options", "Options", true, vec![Field::toggle("flip", "Flip", &mut o.flip)])]);
@@ -72,7 +72,7 @@ fn length(app: &SolveApp, label: &str, text: &str) -> Result<f64, String> {
 /// offset from, the distance, and the tolerance, Flip and the edited link when they are set.
 pub fn command(app: &SolveApp, o: &OffsetCurveOpts, inputs: &[SelInput]) -> Result<(&'static str, Value), String> {
     let Some(Sel::Face { body, point, .. }) = items(inputs, 0).first() else {
-        return Err(forma_ui_text::tr("ui.offset_curve_pick_face").to_string());
+        return Err(tr!("ui.offset_curve_pick_face").to_string());
     };
     let from = match items(inputs, 1).first() {
         Some(Sel::Edge { body, point, .. }) => json!({"edge": [point.x, point.y, point.z], "body": body}),
@@ -80,11 +80,11 @@ pub fn command(app: &SolveApp, o: &OffsetCurveOpts, inputs: &[SelInput]) -> Resu
         Some(Sel::ExternalSketchCurve { sketch, .. } | Sel::SketchCurve { sketch: Some(sketch), .. })
             if Some(*sketch) == app.session.active_sketch =>
         {
-            return Err(forma_ui_text::tr("ui.offset_curve_other_sketch").to_string());
+            return Err(tr!("ui.offset_curve_other_sketch").to_string());
         }
         Some(Sel::ExternalSketchCurve { sketch, id } | Sel::SketchCurve { sketch: Some(sketch), id }) => json!({"sketch": sketch, "curve": id}),
-        Some(Sel::SketchCurve { sketch: None, .. }) => return Err(forma_ui_text::tr("ui.offset_curve_other_sketch").to_string()),
-        _ => return Err(forma_ui_text::tr("ui.offset_curve_pick_from").to_string()),
+        Some(Sel::SketchCurve { sketch: None, .. }) => return Err(tr!("ui.offset_curve_other_sketch").to_string()),
+        _ => return Err(tr!("ui.offset_curve_pick_from").to_string()),
     };
     let distance = length(app, "Distance", &o.distance)?;
     let mut p = json!({"face": [point.x, point.y, point.z], "body": body, "from": from, "distance": distance});
