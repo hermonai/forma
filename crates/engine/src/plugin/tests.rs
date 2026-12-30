@@ -1195,7 +1195,7 @@ fn an_importer_checks_its_own_design_apart_from_the_open_one() {
     host.evaluate_close();
     assert!(host.evaluate_run("inspect.measure", &json!({})).is_err(), "nothing stays open");
     // A later design shares the evaluation cache and measures as it would on its own.
-    let measure = |host: &mut FORMAHost, s: &Session| {
+    let measure = |host: &mut SolidCraftHost, s: &Session| {
         host.evaluate_open(&forma_io::write_design(&s.doc).unwrap()).unwrap();
         let measured = host.evaluate_run("inspect.measure", &json!({})).unwrap();
         host.evaluate_close();
