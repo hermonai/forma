@@ -188,7 +188,7 @@ class EarlyTests(unittest.TestCase):
         new = [*BUILT, ("both 1", "bin", "both", True, "/t/bin-2"), ("both 1", "rlib", "both", True, "/t/lib-2"), ("both 1", "bin", "both", False, "/t/ci/both")]
         code, log, reports = self.go(data("/t/lib-1", "/t/bin-1"), wait=True, built=new, real=data("/t/lib-2", "/t/bin-2"), paths=True)
         self.assertEqual((code, log[0], log[-1], reports), (
-            0, "paths early /t/bin-2 /t/lib-2 /t/forma-cli::integration-1 /t/forma-doc-1", self.LATE, sorted([*ALL, "both", "both::bin/both"])))
+            0, "paths early /t/bin-2 /t/forma-cli::integration-1 /t/forma-doc-1 /t/lib-2", self.LATE, sorted([*ALL, "both", "both::bin/both"])))
         for order in (new, [new[-1], *new[:-1]]):
             for lost in ("/t/bin-2", "/t/lib-2"):
                 code, log, _ = self.go(data("/t/lib-1", "/t/bin-1"), built=[b for b in order if b[4] != lost], real=data("/t/lib-2", "/t/bin-2"))
