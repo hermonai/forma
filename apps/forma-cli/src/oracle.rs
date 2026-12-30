@@ -225,7 +225,7 @@ fn sweep_check(recipe: &Value, entry: &Value, c: &mut Checks) {
 /// Export the session's bodies as STEP, validate the file and import it again.
 fn step_export_check(s: &forma_engine::Session, volume: f64) -> (bool, String) {
     let st = s.model.state();
-    let bytes = match forma_engine::io::export(&st, &[], forma_engine::io::Format::Step, "oracle") {
+    let bytes = match forma_engine::io::export(&st, &[], forma_engine::io::Format::STEP, "oracle") {
         Ok(b) => b,
         Err(e) => return (false, format!("export: {e}")),
     };

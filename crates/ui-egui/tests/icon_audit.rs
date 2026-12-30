@@ -432,7 +432,7 @@ fn sample_harness() -> Harness {
     h.app.home.open = false;
     h.app.services.install_app =
         Some(forma_ui_egui::install::InstallApp { offer: Box::new(|| Some(forma_ui_egui::install::Offer::Prompt)), prompt: Box::new(|| {}) });
-    h.app.preferences.radial_context_menu = true;
+    h.app.preferences.navigation.radial_context_menu = true;
     assert_eq!(h.call("ui.icon_audit", json!({"reset":true}))["ok"], true);
     h.app.session.run_script(&forma_engine::sample::script()).unwrap();
     h.frames(3);
@@ -537,6 +537,11 @@ fn main_design_part() -> BTreeMap<String, bool> {
         click(&mut h, handle);
         h.frames(3);
         collect(&mut h, surface, &mut requested);
+        if handle == "nav:slot:visual_style" {
+            click(&mut h, "nav:style:tangent_edges");
+            h.frames(3);
+            collect(&mut h, "navigation tangent edges", &mut requested);
+        }
         click(&mut h, handle);
     }
 
@@ -694,6 +699,29 @@ fn menus_part() -> BTreeMap<String, bool> {
         collect(&mut h, "Select Other", &mut requested);
         h.call("ui.selectOther", json!({"close":true}));
     }
+    // Joint Limits opens a chooser only when more than one joint is available.
+    let mut assembly = harness();
+    assembly.app.home.open = false;
+    for (name, x) in [("A", 0), ("B", 30), ("C", 60)] {
+        assembly.app.run("component.activate", json!({"component":"root"})).unwrap();
+        assembly.app.run("component.create", json!({"name":name})).unwrap();
+        assembly.app.run("solid.box", json!({"length":20,"width":20,"height":10,"corner":[x,0,0]})).unwrap();
+    }
+    assembly.app.run("component.activate", json!({"component":"root"})).unwrap();
+    assembly.app.run("occurrence.ground", json!({"occurrence":"A:1","grounded":true})).unwrap();
+    for (part, x) in [("B:1", 40), ("C:1", 70)] {
+        let a = json!({"occurrence":"A:1","face":[10,10,10]});
+        let b = json!({"occurrence":part,"face":[x,10,0]});
+        assembly.app.run("joint.create", json!({"type":"revolute","name":format!("Hinge {x}"),"a":a,"b":b})).unwrap();
+    }
+    assembly.frames(3);
+    assembly.app.start("joint.limits");
+    assembly.frames(3);
+    let menu = assembly.call("ui.menu", json!({}));
+    let rows = menu["result"]["items"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|row| row["icon"] == "joint" && row["placeholder"] == false));
+    collect(&mut assembly, "Joint Limits chooser", &mut requested);
     requested
 }
 
@@ -968,6 +996,7 @@ fn scenarios_part() -> BTreeMap<String, bool> {
         ("sketch palette", include_str!("scenarios/sketch_palette_linetype_icons.json")),
         ("sketch Select Other", include_str!("scenarios/select_other_coincident_lines.json")),
         ("canvas calibration", include_str!("scenarios/s19_canvas_calibrate.json")),
+        ("T-spline cage menu", include_str!("scenarios/surface_tspline_split_from_menu.json")),
     ] {
         let mut scenario = harness();
         scenario.run(&serde_json::from_str(source).unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));

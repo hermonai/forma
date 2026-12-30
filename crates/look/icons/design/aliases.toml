@@ -3,6 +3,26 @@
 #   alias = { master = "m", accent = "surface" }  same artwork in another accent (palette.toml)
 # Icons that mean the same operation in another workspace belong here, so they stay identical.
 [alias]
+body = "box"
+disclosure_closed = "chevron_right"
+disclosure_open = "chevron"
+finish_edit = "finish"
+measure = "dimension"
+open = "folder"
+prefs_assistant = "assistant"
+prefs_general = "nav_settings"
+reload = "refresh"
+settings = "nav_settings"
+sketch = "edit"
+sketch_chamfer = "chamfer"
+sketch_fillet = "fillet"
+sketch_mirror = "mirror"
+timeline_play = "play"
+ws_animate = "play"
+ws_design = "box"
+ws_render = "camera"
+zoom = "find_kinds"
+
 sketch_rect_pattern = { master = "pattern_rect", accent = "sketch" }
 sketch_circ_pattern = { master = "pattern_circ", accent = "sketch" }
 surface_extrude = { master = "extrude", accent = "surface" }
@@ -23,6 +43,8 @@ surface_ruled = { master = "ruled", accent = "surface" }
 surface_boundary = { master = "boundary", accent = "surface" }
 surface_tspline = { master = "tspline", accent = "surface" }
 surface_tspline_split = { master = "tspline_split", accent = "surface" }
+surface_tspline_split_crosswise = { master = "tspline_split_crosswise", accent = "surface" }
+surface_tspline_split_lengthwise = { master = "tspline_split_lengthwise", accent = "surface" }
 surface_tspline_merge = { master = "tspline_merge", accent = "surface" }
 surface_blend = { master = "blend_surface", accent = "surface" }
 surface_reverse_normal = { master = "reverse_normal", accent = "surface" }
@@ -56,7 +78,7 @@ insert_step = "import"
 split = "split_body"
 
 # Sketch dialog choices share the corresponding finished tool artwork.
-sketch_chamfer_equal = { master = "sketch_chamfer", accent = "sketch" }
+sketch_chamfer_equal = { master = "chamfer", accent = "sketch" }
 sketch_chamfer_two = { master = "sketch_chamfer_two_distances", accent = "sketch" }
 offset_one_side = { master = "offset", accent = "sketch" }
 bom = "list"

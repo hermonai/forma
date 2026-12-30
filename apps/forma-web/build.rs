@@ -5,11 +5,15 @@
 
 #[path = "../forma-cli/build_stamp.rs"]
 mod build_stamp;
+#[path = "../forma-cli/evaluation_source.rs"]
+mod evaluation_source;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=../forma-cli/build_stamp.rs");
+    println!("cargo:rerun-if-changed=../forma-cli/evaluation_source.rs");
     build_stamp::stamp();
+    evaluation_source::stamp();
     if std::env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|a| a == "wasm32") {
         println!("cargo:rustc-link-arg=-zstack-size=8388608");
     }

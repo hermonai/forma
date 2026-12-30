@@ -11,14 +11,13 @@ workspace = true
 [dependencies]
 forma-viewport-gpu = { workspace = true }
 forma-viewport = { workspace = true }
-robust = "1.2"
+robust = { workspace = true }
 forma-color = { workspace = true }
 forma-geom = { workspace = true }
 forma-kernel-api = { workspace = true }
 forma-render = { workspace = true }
 wgpu = { workspace = true }
 log = { workspace = true }
-thiserror = { workspace = true }
 serde = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

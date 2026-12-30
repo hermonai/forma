@@ -13,7 +13,6 @@ workspace = true
 [dependencies]
 thiserror = { workspace = true }
 forma-kernel = { workspace = true }
-forma-kernel-api = { workspace = true }
 forma-math = { workspace = true }
 cad-geom = { workspace = true }
 cad-values = { workspace = true }

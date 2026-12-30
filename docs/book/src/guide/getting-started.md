@@ -23,6 +23,19 @@ From there, [A tour of the window](ui-tour.md) shows what's where, and
 
 ### Building it yourself
 
+To build FORMA from source, install
+[rustup](https://rustup.rs/), which installs the Rust version the repository pins
+(`rust-toolchain.toml`, 1.100.1) the first time you run `cargo` in it:
+
+```sh
+git clone https://github.com/hermonai/forma && cd forma
+cargo run --release -p forma-studio -- --sample   # opens with a sample part
+```
+
+`forma-studio part.step` opens a STEP, IGES, 3MF, STL or OBJ file as a new design, and
+`forma-studio design.sc` opens a saved design. Windows builds cross-compile from Linux with
+`cargo xwin build --release --target x86_64-pc-windows-msvc -p forma-studio`.
+
 From the repository root run `cargo build --locked -p forma-studio -p forma-cli`. The binaries land in `target/debug`. See [Installing and hosting](install-reference.md) for platform notes.
 
 ## Web

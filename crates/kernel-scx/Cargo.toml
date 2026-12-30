@@ -1,0 +1,15 @@
+[package]
+name = "forma-kernel-scx"
+description = "scx's adapter to FORMA's kernel interface (work in progress: it answers no operation yet)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The kernel interface, and no other FORMA crate. scx's own crates join with the first
+# operation that calls them, pinned to one exact version.
+forma-kernel-api = { workspace = true }

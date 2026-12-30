@@ -377,7 +377,8 @@ other asset. Wheel versions follow PEP 440: `0.52.0`, `0.52.0rc1`, and
 `0.52.0.dev<date><run><attempt>` for a nightly.
 
 `pypi.yml` uploads the release's wheel with PyPI trusted publishing, so no token is stored.
-Publishing a pre-release sends its wheels to TestPyPI only. The release reaches PyPI when it becomes
+Publishing a pre-release sends its wheels to TestPyPI only, once the repository variable
+`TESTPYPI_PUBLISH` is `true` (step 4 below). The release reaches PyPI when it becomes
 a full release: flipping the pre-release to a release (or publishing one as a release) uploads its
 wheels to PyPI with no manual run, and the flip doesn't upload to TestPyPI again. A pre-release
 never goes to PyPI. Like `winget.yml`, an event made with `GITHUB_TOKEN` (every nightly) doesn't
@@ -402,6 +403,7 @@ The workflow does nothing until the owner turns it on, once:
    from its tag, so releases are unaffected. Requiring a reviewer on `pypi` adds a manual approval
    before each upload.
 3. Set the repository variable: `gh variable set PYTHON_PUBLISH -R hermonai/forma --body true`.
+4. For TestPyPI, once its trusted publisher exists: `gh variable set TESTPYPI_PUBLISH -R hermonai/forma --body true`.
 
 A platform wheel holds the whole `forma`. PyPI's default limit is 100 MB per file, and the
 macOS binary may come close to it: the `python` job's log lists every wheel's size. If one

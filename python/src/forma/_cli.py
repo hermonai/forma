@@ -5,9 +5,10 @@
     forma-python run replay.json --in part.sc
     forma-python install-cli [--from FILE] [--force]   # put forma in a user bin folder
 
-The binary is the one the client uses (``locate_cli``): ``$FORMA_CLI``, the one downloaded for
-this version, a ``PATH`` one of the same minor version or newer, else this version's own, downloaded
-once (``_download``). With no arguments it prints the CLI's help.
+The binary is the one the client uses (``locate_cli``): ``$FORMA_CLI`` (set to ``package``
+or ``pinned`` to require this package's own version), the one downloaded for this version, a
+``PATH`` one of the same minor version or newer, else this version's own, downloaded once
+(``_download``). With no arguments it prints the CLI's help.
 """
 
 from __future__ import annotations

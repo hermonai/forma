@@ -790,26 +790,42 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadmpeg-codec-freecad"
-version = "0.7.3"
+name = "cadmpeg-codec-creo"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab03ad359bebf49719f5574630a6638f213b0e9bf9870ed17d3c7e77d3f5aceb"
+checksum = "0a24b14ba4d85c84714d255d91a626cb050d9237a14d1d0652ca43fb16cb4edd"
+dependencies = [
+ "cadmpeg-core",
+ "cadmpeg-ir",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "cadmpeg-codec-freecad"
+version = "0.7.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d382d245344d1d5d0ce2e16100a43472a49608ad52557e8c729f0e931485ca1"
 dependencies = [
  "cadmpeg-container",
  "cadmpeg-core",
  "cadmpeg-derive",
  "cadmpeg-ir",
+ "crc32fast",
+ "flate2",
  "roxmltree",
  "serde",
  "serde_json",
+ "sha2 0.11.1",
  "zip",
 ]
 
 [[package]]
 name = "cadmpeg-codec-iges"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c202a26588fe32eb1b75b37c8b53ce103845c191a6aa30b6eb0e102941de6ad6"
+checksum = "27a92a1b6bff0edf6fe1ee15977ad5a74c8105748d5623ba1c89f168db4be5d2"
 dependencies = [
  "cadmpeg-core",
  "cadmpeg-ir",
@@ -822,9 +838,9 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-codec-rhino"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32e52712e7f4a3dac1bfa50c8741d94e0c88b872887069208554b1739e0b6c1d"
+checksum = "afd6a8d4d5a02e7688c80b14cfa77761a91eeab8edec515d118d1bc98234be93"
 dependencies = [
  "cadmpeg-container",
  "cadmpeg-core",
@@ -840,15 +856,17 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-codec-step"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f1bebe755170ba478c1088f2e6d480735fdba932e5848e8343cda60831b7e93"
+checksum = "6e6dedb3e3f7ed4591f717a644cde13a8259e234601a40875b361ed4d86d9ade"
 dependencies = [
  "base64 0.23.1",
  "cadmpeg-container",
  "cadmpeg-core",
  "cadmpeg-ir",
  "encoding_rs",
+ "hashbrown 0.17.1",
+ "itoa",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -856,9 +874,9 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-codec-usd"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb8129180db4b892d8066ebefed079b43cf2d921e9d6232d9e2d8896e4e78eb4"
+checksum = "7a3533b00a140641431e80e8e97545aabdb0918fea4768121f3a9445ad143c7a"
 dependencies = [
  "cadmpeg-container",
  "cadmpeg-core",
@@ -870,9 +888,9 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-container"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06ff8f26eada70490f4c84ca7c5922e09eb22ef5851289800842b29158f8eb84"
+checksum = "beb449d9b82a0e083e29f69a10fc02448291d15a173b1bc20d6900f0dc5f113f"
 dependencies = [
  "cadmpeg-core",
  "crc32fast",
@@ -882,13 +900,14 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-core"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6480d5baa4fe2dc7a4260c8f4fc1f7ff40e2a5b80dda3553e320e8cd6289ae18"
+checksum = "7e1abd219da2234fe318ac64a6f6e54630c9eba4f45f08df4b3f5f7c53e69cf4"
 dependencies = [
  "cadmpeg-derive",
  "flate2",
  "memchr",
+ "rayon-core",
  "roxmltree",
  "ruzstd",
  "self_cell",
@@ -901,15 +920,15 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-derive"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eecc62ce97137aee3b4435f3b8000d50f0085be8d9b79b51db339899047e847a"
+checksum = "95cef9094270b6306204699d7429d724c796ffbd57c62dafb881bacd5baa4ccb"
 
 [[package]]
 name = "cadmpeg-ir"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f40f2953a817fe56ec2a6bf2fcba43343bbd8d8f83db18ce4412182def1706a0"
+checksum = "89b0ba66d295a4f4bf61adb700480a554a9399f31790672b323dc69d35d42b93"
 dependencies = [
  "base64 0.23.1",
  "cadmpeg-core",
@@ -924,9 +943,9 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-measure"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e07d6c9b10ed062ce241d799e7a576aefaa66a4d650648f77e2c2a05de02ce42"
+checksum = "c2eff2ae113fd49ac750a55efe606ebfa61336ce9ab45776c2358be5c07ab4d9"
 dependencies = [
  "cadmpeg-core",
  "cadmpeg-ir",
@@ -936,10 +955,11 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-registry"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f55c1e041681790a62c83ae97116d628592324a3a552f1827db9bf22c39d974"
+checksum = "a89c2e55cc8873645eb3637cb70663c552e1ac8ed99785cbbae937890daddd95"
 dependencies = [
+ "cadmpeg-codec-creo",
  "cadmpeg-codec-freecad",
  "cadmpeg-codec-iges",
  "cadmpeg-codec-rhino",
@@ -957,9 +977,9 @@ dependencies = [
 
 [[package]]
 name = "cadmpeg-tessellate"
-version = "0.7.3"
+version = "0.7.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18f331c7fd91965edf0d16312216d46d54b0a69febb4725a7bb18d304845f035"
+checksum = "1ff25eda047276c7b9dd66893088e54889f50382d79be99646ae3ee16b7ea8fe"
 dependencies = [
  "cadmpeg-core",
  "cadmpeg-ir",
@@ -1436,7 +1456,7 @@ dependencies = [
 
 [[package]]
 name = "craft-plugin"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "image",
  "naga",
@@ -1450,19 +1470,20 @@ dependencies = [
 
 [[package]]
 name = "craft-plugin-wasm"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cap-std",
  "craft-plugin",
  "log",
  "serde_json",
+ "sha2 0.10.9",
  "wasmtime",
  "wat",
 ]
 
 [[package]]
 name = "craft-script"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "oxc_allocator",
  "oxc_ast",
@@ -2584,11 +2605,11 @@ dependencies = [
 
 [[package]]
 name = "forma-3dx-client"
-version = "0.69.0"
+version = "0.78.0"
 
 [[package]]
 name = "forma-bookmarks"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
@@ -2597,14 +2618,13 @@ dependencies = [
 
 [[package]]
 name = "forma-cadmpeg"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
  "cadmpeg-core",
  "cadmpeg-ir",
  "cadmpeg-registry",
- "forma-color",
  "forma-doc",
  "forma-geom",
  "forma-kernel",
@@ -2617,23 +2637,27 @@ dependencies = [
 
 [[package]]
 name = "forma-cli"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
+ "forma-design-preview",
  "forma-engine",
  "forma-engine-app",
  "forma-exchange",
  "forma-gpu",
  "forma-kernel",
  "forma-kernel-probe",
+ "forma-kernel-scx",
  "forma-mcp",
  "forma-viewport",
  "forma-viewport-gpu",
  "image",
  "log",
+ "png",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "signal-hook",
  "wat",
  "zip",
@@ -2641,11 +2665,11 @@ dependencies = [
 
 [[package]]
 name = "forma-color"
-version = "0.69.0"
+version = "0.78.0"
 
 [[package]]
 name = "forma-control"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "getrandom 0.3.4",
  "serde",
@@ -2654,7 +2678,7 @@ dependencies = [
 
 [[package]]
 name = "forma-control-egui"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "egui",
  "forma-control",
@@ -2664,7 +2688,7 @@ dependencies = [
 
 [[package]]
 name = "forma-derive"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2673,8 +2697,9 @@ dependencies = [
 
 [[package]]
 name = "forma-design-preview"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
+ "forma-format",
  "serde",
  "serde_json",
  "zip",
@@ -2682,18 +2707,17 @@ dependencies = [
 
 [[package]]
 name = "forma-display-units"
-version = "0.69.0"
+version = "0.78.0"
 
 [[package]]
 name = "forma-doc"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
  "dhat",
  "forma-color",
  "forma-derive",
- "forma-feature-cam",
  "forma-feature-cell-grid",
  "forma-feature-drawing",
  "forma-feature-fabrication",
@@ -2710,6 +2734,7 @@ dependencies = [
  "forma-geom",
  "forma-image-orientation",
  "forma-kernel",
+ "forma-kernel-probe",
  "forma-profile",
  "forma-render",
  "forma-sketch",
@@ -2726,7 +2751,7 @@ dependencies = [
 
 [[package]]
 name = "forma-dynamics"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "forma-geom",
@@ -2738,7 +2763,7 @@ dependencies = [
 
 [[package]]
 name = "forma-engine"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "backtrace",
  "cad-geom",
@@ -2765,13 +2790,13 @@ dependencies = [
  "forma-feature-mesh-fit",
  "forma-feature-plastic",
  "forma-feature-route",
- "forma-feature-shaft-spline",
  "forma-feature-sheet-metal",
  "forma-feature-weld",
  "forma-geom",
  "forma-icon-svg",
  "forma-io",
  "forma-kernel",
+ "forma-kernel-probe",
  "forma-panel-layout",
  "forma-profile",
  "forma-render",
@@ -2807,15 +2832,16 @@ dependencies = [
 
 [[package]]
 name = "forma-engine-app"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "forma-engine",
  "forma-engine-cam",
+ "serde_json",
 ]
 
 [[package]]
 name = "forma-engine-cam"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "forma-engine",
  "forma-feature-cam",
@@ -2826,7 +2852,7 @@ dependencies = [
 
 [[package]]
 name = "forma-exchange"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2842,7 +2868,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-cam"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "thiserror 2.0.21",
@@ -2850,13 +2876,11 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-cell-grid"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
- "forma-geom",
  "forma-kernel",
- "forma-kernel-api",
  "forma-math",
  "serde",
  "serde_json",
@@ -2865,7 +2889,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-contact"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2875,7 +2899,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-drawing"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2887,7 +2911,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-fabrication"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2895,13 +2919,12 @@ dependencies = [
  "forma-kernel",
  "forma-kernel-api",
  "forma-math",
- "serde",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "forma-feature-forms"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2915,7 +2938,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-frames"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2929,7 +2952,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-holes"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2943,21 +2966,19 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-mesh-fit"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
  "forma-kernel",
- "forma-kernel-api",
  "forma-math",
  "rayon",
- "serde",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "forma-feature-plastic"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2965,12 +2986,11 @@ dependencies = [
  "forma-geom",
  "forma-kernel",
  "forma-math",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "forma-feature-route"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -2979,12 +2999,11 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-shaft-spline"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
  "forma-kernel",
- "forma-kernel-api",
  "forma-math",
  "serde",
  "serde_json",
@@ -2993,7 +3012,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-sheet-metal"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -3006,7 +3025,7 @@ dependencies = [
 
 [[package]]
 name = "forma-feature-weld"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -3024,17 +3043,17 @@ dependencies = [
 
 [[package]]
 name = "forma-format"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "crc32fast",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.1",
  "zip",
 ]
 
 [[package]]
 name = "forma-geom"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
@@ -3051,7 +3070,7 @@ dependencies = [
 
 [[package]]
 name = "forma-gpu"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "forma-color",
@@ -3073,20 +3092,19 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "thiserror 2.0.21",
  "wgpu",
 ]
 
 [[package]]
 name = "forma-icon-svg"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "tiny-skia",
 ]
 
 [[package]]
 name = "forma-image-orientation"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "image",
  "png",
@@ -3094,7 +3112,7 @@ dependencies = [
 
 [[package]]
 name = "forma-io"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -3140,12 +3158,14 @@ dependencies = [
  "trash",
  "unicode-normalization",
  "unicode-properties",
+ "web-time",
+ "winapi-util",
  "zip",
 ]
 
 [[package]]
 name = "forma-kernel"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -3160,12 +3180,13 @@ dependencies = [
 
 [[package]]
 name = "forma-kernel-api"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
  "cad-refusals",
  "cad-values",
+ "scx-cadir-model",
  "serde",
  "serde_json",
  "solidcore-failure",
@@ -3177,14 +3198,21 @@ dependencies = [
 
 [[package]]
 name = "forma-kernel-probe"
-version = "0.69.0"
+version = "0.78.0"
+dependencies = [
+ "forma-kernel-api",
+]
+
+[[package]]
+name = "forma-kernel-scx"
+version = "0.78.0"
 dependencies = [
  "forma-kernel-api",
 ]
 
 [[package]]
 name = "forma-kernel-services"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
@@ -3199,7 +3227,7 @@ dependencies = [
 
 [[package]]
 name = "forma-kernel-solidcore"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "dhat",
@@ -3219,34 +3247,32 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "solidcore",
  "solidcore-nurbs",
  "solidcore-ops",
  "solidcore-par",
  "solidcore-record",
  "solidcore-step",
  "solidcore-tess",
- "spade",
  "sysinfo",
- "thiserror 2.0.21",
  "web-time",
 ]
 
 [[package]]
 name = "forma-look"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "egui",
  "forma-color",
  "forma-theme",
  "forma-ui-kit",
- "log",
  "tiny-skia",
  "toml 1.1.8+spec-1.1.0",
 ]
 
 [[package]]
 name = "forma-math"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -3261,7 +3287,7 @@ dependencies = [
 
 [[package]]
 name = "forma-mcp"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "craft-script",
@@ -3280,14 +3306,14 @@ dependencies = [
 
 [[package]]
 name = "forma-mcp-server"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "forma-panel-layout"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "schemars",
  "serde",
@@ -3297,7 +3323,7 @@ dependencies = [
 
 [[package]]
 name = "forma-profile"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "serde_json",
  "web-time",
@@ -3305,7 +3331,7 @@ dependencies = [
 
 [[package]]
 name = "forma-quicklook"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "block2 0.6.2",
  "forma-design-preview",
@@ -3322,14 +3348,13 @@ dependencies = [
 
 [[package]]
 name = "forma-render"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-values",
  "flate2",
  "forma-color",
  "forma-geom",
  "forma-image-orientation",
- "forma-kernel-api",
  "forma-viewport",
  "image",
  "moxcms",
@@ -3346,7 +3371,7 @@ dependencies = [
 
 [[package]]
 name = "forma-sketch"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -3365,7 +3390,7 @@ dependencies = [
 
 [[package]]
 name = "forma-smlib"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "flate2",
@@ -3381,14 +3406,14 @@ dependencies = [
 
 [[package]]
 name = "forma-space-mouse"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "forma-studio"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "block2 0.6.2",
  "eframe",
@@ -3440,14 +3465,14 @@ dependencies = [
 
 [[package]]
 name = "forma-testkit"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "rustix 1.1.6",
 ]
 
 [[package]]
 name = "forma-theme"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "egui",
  "forma-color",
@@ -3457,7 +3482,7 @@ dependencies = [
 
 [[package]]
 name = "forma-ui-egui"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "arboard",
  "cad-geom",
@@ -3485,6 +3510,7 @@ dependencies = [
  "forma-gpu",
  "forma-io",
  "forma-kernel",
+ "forma-kernel-probe",
  "forma-look",
  "forma-space-mouse",
  "forma-theme",
@@ -3499,6 +3525,7 @@ dependencies = [
  "forma-views",
  "forma-window-gpu",
  "getrandom 0.2.17",
+ "harfrust 0.12.0",
  "image",
  "log",
  "minisign-verify",
@@ -3506,6 +3533,7 @@ dependencies = [
  "pollster 0.4.0",
  "proc-macro2",
  "quote",
+ "same-file",
  "semver",
  "serde",
  "serde_json",
@@ -3521,7 +3549,7 @@ dependencies = [
 
 [[package]]
 name = "forma-ui-intent"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "schemars",
  "serde",
@@ -3531,7 +3559,7 @@ dependencies = [
 
 [[package]]
 name = "forma-ui-kit"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "arboard",
  "egui",
@@ -3542,31 +3570,42 @@ dependencies = [
  "forma-space-mouse",
  "forma-theme",
  "forma-ui-intent",
+ "forma-ui-kit-macros",
  "forma-ui-registry",
  "forma-ui-text",
+ "forma-viewport",
  "forma-viewport-egui",
  "forma-viewport-gpu",
  "forma-window-gpu",
  "image",
  "log",
  "muda",
+ "schemars",
  "serde",
  "serde_json",
  "syn 2.0.119",
  "tiny-skia",
- "web-time",
+]
+
+[[package]]
+name = "forma-ui-kit-macros"
+version = "0.78.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
 name = "forma-ui-registry"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "egui",
 ]
 
 [[package]]
 name = "forma-ui-text"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "flate2",
  "log",
@@ -3577,7 +3616,7 @@ dependencies = [
 
 [[package]]
 name = "forma-ui-text-macros"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3587,7 +3626,7 @@ dependencies = [
 
 [[package]]
 name = "forma-viewport"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
@@ -3600,7 +3639,7 @@ dependencies = [
 
 [[package]]
 name = "forma-viewport-egui"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "egui",
  "egui-wgpu",
@@ -3611,7 +3650,7 @@ dependencies = [
 
 [[package]]
 name = "forma-viewport-gpu"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-mesh",
  "cad-values",
@@ -3628,7 +3667,7 @@ dependencies = [
 
 [[package]]
 name = "forma-views"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "forma-viewport",
  "schemars",
@@ -3638,7 +3677,7 @@ dependencies = [
 
 [[package]]
 name = "forma-web"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "eframe",
  "egui",
@@ -3663,7 +3702,7 @@ dependencies = [
 
 [[package]]
 name = "forma-weld-curved"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "cad-geom",
  "forma-geom",
@@ -3673,7 +3712,7 @@ dependencies = [
 
 [[package]]
 name = "forma-window-gpu"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "egui",
  "egui-wgpu",
@@ -4938,8 +4977,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 [[package]]
 name = "naga"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd0dd362bf26c0ffdd143df6da66a25d287e196eff482f117771010b207ad163"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -4964,8 +5002,7 @@ dependencies = [
 [[package]]
 name = "naga-types"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14474170feb673cfb18b3565111a9869797cc1d290fb9ec969c53f5e1e231c6d"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "hashbrown 0.17.1",
  "indexmap",
@@ -7044,6 +7081,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
+name = "scx-cadir-model"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f204292b2f1be672a24a233a7bb56354439fa5708b7b8b12d5db3cf2692d4db"
+
+[[package]]
 name = "sec1"
 version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7618,6 +7661,8 @@ name = "solidcore-faceted"
 version = "1.0.1"
 dependencies = [
  "cad-geom",
+ "cad-mesh",
+ "cad-values",
  "solidcore-kernel",
  "thiserror 2.0.21",
 ]
@@ -8312,7 +8357,7 @@ dependencies = [
 
 [[package]]
 name = "ui-kit-gallery"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "eframe",
  "egui",
@@ -9133,8 +9178,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "146fc3d654250e6207921a66c87534c621bc886c70df83dcf466c1d66813810e"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -9163,8 +9207,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad661da2ee99f208c30090b585284b2ab5b8bf2358ddf2d2215592808ec62f1a"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -9198,8 +9241,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-apple"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d3f2f24aee039ffe9ef527300daf6b7428c58edeefdaa1700f4fa0fd754df16"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "wgpu-hal",
 ]
@@ -9207,8 +9249,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-emscripten"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55ccf093bd215ae9dc4f96df293e675513ac1f2569f8293a2911cc34ca3505d1"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "wgpu-hal",
 ]
@@ -9216,8 +9257,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-wasm"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b20f43aeb9962d05e61e3ccb717e2e27ba1b04e979d4ca7e361384f8ee03db56"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "wgpu-hal",
 ]
@@ -9225,8 +9265,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-windows-linux-android"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1331b08fa2362c5d454eccc4448e6e4f01eccfea569a00e310adbfc4415f2bdc"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "wgpu-hal",
 ]
@@ -9234,8 +9273,7 @@ dependencies = [
 [[package]]
 name = "wgpu-hal"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a57452fe453658e141aafdb09de1028afa498805fab518238ddf372a518813ff"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "android_system_properties",
  "arrayvec",
@@ -9290,8 +9328,7 @@ dependencies = [
 [[package]]
 name = "wgpu-naga-bridge"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "44a62ead68aad7cd40ac9e2cd2b8ec64f32dfbad2765f429b9fb74b8b735869f"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "naga",
  "wgpu-types",
@@ -9300,8 +9337,7 @@ dependencies = [
 [[package]]
 name = "wgpu-types"
 version = "30.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a9f6ee0bd50f5ab79fb8c25e3f33afb27126f034af4ba5909c7a0967058659e6"
+source = "git+https://github.com/gfx-rs/wgpu?rev=b658cd09d1bbf66c65bd7cdcbd74647982ed9930#b658cd09d1bbf66c65bd7cdcbd74647982ed9930"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
@@ -9898,7 +9934,7 @@ checksum = "66fee0b777b0f5ac1c69bb06d361268faafa61cd4682ae064a171c16c433e9e4"
 
 [[package]]
 name = "xtask"
-version = "0.69.0"
+version = "0.78.0"
 dependencies = [
  "flate2",
  "object 0.40.0",

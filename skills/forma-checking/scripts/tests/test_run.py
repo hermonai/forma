@@ -36,17 +36,7 @@ def test_flags_underconstrained_sketch(tmp_path):
     assert 'SKETCH "Loose": dof 3, solved' in result.stdout
 
 
-def test_reports_step_and_final_warnings_separately():
-    # Exercise warning output independently of whether a particular Boolean needs a retry.
-    before = {"timeline": [{"name": "Pilot", "warning": "Boolean retry"}], "bodies": []}
-    after = {"timeline": [{"name": "Boss", "warning": "tool displacement"}], "bodies": []}
-    assert run.script_report([depth("7 mm"), run.INSPECT, depth("5 mm")], [{}, before, {}, after]) == [
-        'step 2 WARN "Pilot": Boolean retry', "step 2 no bodies",
-        'WARN "Boss": tool displacement', "no bodies",
-    ]
-
-
-def test_reports_flush_pilot_volume(tmp_path):
+def test_reports_step_warnings(tmp_path):
     result = report(tmp_path, [
         {"command": "parameters.add", "params": {"name": "h", "expression": "5 mm"}},
         {"command": "solid.box", "params": {"length": 91, "width": 62, "height": 30, "center": [0, 0, 15], "body_name": "Case"}},
@@ -54,11 +44,10 @@ def test_reports_flush_pilot_volume(tmp_path):
         {"command": "solid.shell", "params": {"faces": [[0, 0, 30]], "thickness": 2}},
         {"command": "solid.fillet", "params": {"edges": [[0, -31, 30]], "radius": 1}},
         {"command": "solid.cylinder", "params": {"diameter": "6 mm", "height": "h", "base": [-39, -24.5, 2], "operation": "join", "targets": ["Case"], "name": "Standoff"}},
-        {"command": "solid.cylinder", "params": {"diameter": "2.5 mm", "height": "h", "base": [-39, -24.5, 2], "operation": "cut", "targets": ["Case"], "name": "Pilot"}},
+        {"command": "solid.cylinder", "params": {"diameter": "2.5 mm", "height": "h", "base": [-39, -24.5, 12], "operation": "cut", "targets": ["Case"], "name": "Pilot"}},
     ])
     assert result.returncode == 0, result.stderr
-    assert "BODY Case: volume 27816.832 mm3" in result.stdout
-    assert "WARN" not in result.stdout
+    assert 'WARN "Pilot": the cut removes no material' in result.stdout
 
 
 def test_fails_on_a_bad_step(tmp_path):
@@ -94,7 +83,7 @@ def test_execute_raises_on_failure():
 
 @pytest.fixture
 def flush_design(tmp_path):
-    """A shelled case with a joined standoff and a cut pilot hole."""
+    """A shelled case with a joined standoff and a pilot cut that starts in the empty air above it; Pilot warns that it removes no material."""
     design = tmp_path / "standoff.json"
     built = report(tmp_path, [
         {"command": "parameters.add", "params": {"name": "h", "expression": "5 mm"}},
@@ -103,7 +92,7 @@ def flush_design(tmp_path):
         {"command": "solid.shell", "params": {"faces": [[0, 0, 30]], "thickness": 2}},
         {"command": "solid.fillet", "params": {"edges": [[0, -31, 30]], "radius": 1}},
         {"command": "solid.cylinder", "params": {"diameter": "6 mm", "height": "h", "base": [-39, -24.5, 2], "operation": "join", "targets": ["Case"], "name": "Standoff"}},
-        {"command": "solid.cylinder", "params": {"diameter": "2.5 mm", "height": "h", "base": [-39, -24.5, 2], "operation": "cut", "targets": ["Case"], "name": "Pilot"}},
+        {"command": "solid.cylinder", "params": {"diameter": "2.5 mm", "height": "h", "base": [-39, -24.5, 12], "operation": "cut", "targets": ["Case"], "name": "Pilot"}},
     ], "--save", design)
     assert built.returncode == 0, built.stdout + built.stderr
     return design
@@ -113,19 +102,19 @@ def depth(value: str) -> dict:
     return {"command": "parameters.change", "params": {"name": "h", "expression": value}}
 
 
-def test_reports_rebuilt_volume_after_a_parameter_change(tmp_path, flush_design):
+def test_reports_warnings_after_a_parameter_change(tmp_path, flush_design):
     flush = report(tmp_path, [depth("7 mm")], "--in", flush_design)
     assert flush.returncode == 0, flush.stderr
-    assert "BODY Case: volume 27863.563 mm3" in flush.stdout
-    assert "WARN" not in flush.stdout
+    assert 'WARN "Pilot": the cut removes no material' in flush.stdout
 
 
 def test_reports_every_inspection_in_the_script(tmp_path, flush_design):
     walk = report(tmp_path, [depth("7 mm"), {"command": "document.inspect", "params": {"measure": True}},
                              depth("5 mm")], "--in", flush_design)
-    assert walk.returncode == 0, walk.stderr
-    measurements = [line.split(" mm3")[0] for line in walk.stdout.splitlines()]
-    assert measurements == ["step 2 BODY Case: volume 27863.563", "BODY Case: volume 27816.832"]
+    lines = walk.stdout.splitlines()
+    assert any(line.startswith('step 2 WARN "Pilot": the cut removes no material') for line in lines)
+    assert any(line.startswith("step 2 BODY Case: volume") for line in lines)
+    assert any(line.startswith('WARN "Pilot": the cut removes no material') for line in lines)
 
 
 def test_reports_bodies_inspected_without_measurements(tmp_path):

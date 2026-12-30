@@ -11,7 +11,7 @@ Design notes: docs/python-api.md in the FORMA repository.
 """
 
 from ._encode import EncodeError
-from ._mcp import FormaError
+from ._mcp import FormaError, find_cli
 from ._session import Session, connect, find, headless, session
 
 try:
@@ -19,7 +19,7 @@ try:
 except ImportError:  # pragma: no cover
     __version__ = "0"
 
-__all__ = ["EncodeError", "Session", "FormaError", "connect", "find", "headless", "session", "__version__"]
+__all__ = ["EncodeError", "Session", "FormaError", "connect", "find", "find_cli", "headless", "session", "__version__"]
 
 # Retain the previous public exception type for existing catch clauses.
 SolidCraftError = FormaError

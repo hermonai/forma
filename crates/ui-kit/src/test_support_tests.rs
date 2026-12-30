@@ -11,7 +11,12 @@ use std::collections::HashMap;
 /// tests never rely on FORMA's.
 static ENGLISH: forma_ui_text::Catalog = forma_ui_text::Catalog::new("en", "English", include_str!("test_support/catalog.json"));
 static GERMAN: forma_ui_text::Catalog = forma_ui_text::Catalog::new("de", "Deutsch", include_str!("test_support/catalog.de.json"));
-static CATALOGS: [&forma_ui_text::Catalog; 2] = [&ENGLISH, &GERMAN];
+static PERSIAN: forma_ui_text::Catalog = forma_ui_text::Catalog::new("fa", "فارسی", "{}");
+static JAPANESE: forma_ui_text::Catalog = forma_ui_text::Catalog::new("ja", "日本語", "{}");
+static KOREAN: forma_ui_text::Catalog = forma_ui_text::Catalog::new("ko", "한국어", "{}");
+static CHINESE: forma_ui_text::Catalog = forma_ui_text::Catalog::new("zh", "中文", "{}");
+static TRADITIONAL_CHINESE: forma_ui_text::Catalog = forma_ui_text::Catalog::new("zh-TW", "繁體中文", "{}");
+static CATALOGS: [&forma_ui_text::Catalog; 7] = [&ENGLISH, &GERMAN, &PERSIAN, &JAPANESE, &KOREAN, &CHINESE, &TRADITIONAL_CHINESE];
 
 /// Install the kit's test catalog (once per process) and read the system language as English.
 pub fn install_catalog() {

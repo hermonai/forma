@@ -219,8 +219,6 @@ Editable drawing code, native projects and shipped exports are collected under `
 | crates/look/icons/design/svg/flat/chevron.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/chevron_right.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/close.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/disclosure_closed.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/disclosure_open.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/fit.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/folder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/help.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -233,9 +231,7 @@ Editable drawing code, native projects and shipped exports are collected under `
 | crates/look/icons/design/svg/flat/pan.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/perspective.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/prefs_appearance.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/prefs_assistant.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/prefs_design.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/prefs_general.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/prefs_graphics.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/prefs_layout.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/prefs_mouse3d.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -246,7 +242,6 @@ Editable drawing code, native projects and shipped exports are collected under `
 | crates/look/icons/design/svg/flat/prefs_tools.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/redo.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/save.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/settings.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/settings_keyboard.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/settings_monitor.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/settings_mouse.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -255,7 +250,6 @@ Editable drawing code, native projects and shipped exports are collected under `
 | crates/look/icons/design/svg/flat/spin.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/style.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/undo.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/zoom.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/accessibility.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/activate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/align.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -270,7 +264,6 @@ Editable drawing code, native projects and shipped exports are collected under `
 | crates/look/icons/design/svg/model/bendtable.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/blend.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/blend_surface.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/body.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/boss.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/boundary.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/boundary_fill.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -411,7 +404,6 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | crates/look/icons/design/svg/model/list.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/loft.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/material.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/measure.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/min_radius.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/mirror.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/motion_link.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -420,7 +412,6 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | crates/look/icons/design/svg/model/offset.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/offset_face.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/offset_surface.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/open.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/origin.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/params.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/paste.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -459,7 +450,6 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | crates/look/icons/design/svg/flat/ground_shadow.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/ambient_occlusion.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/collision_auto.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sheet_corner_miter.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/placeholder.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/plane.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/plane_angle.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -495,10 +485,6 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | crates/look/icons/design/svg/model/sheet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/sheet_rules.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/shell.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sketch.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sketch_chamfer.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sketch_fillet.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/sketch_mirror.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/slot.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/snap.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/sphere.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -525,15 +511,6 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | crates/look/icons/design/svg/model/untrim.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/update.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/zebra.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/as_built.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/component.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/curvature_comb.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/interference.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/iso_analysis.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/joint.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/pattern.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/small/section.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/workspace/ws_animate.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/polygon_circumscribed.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/polygon_edge.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/slot_overall.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -580,9 +557,14 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | crates/look/icons/design/svg/model/plane_tangent.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/plane_along_path.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/plane_perpendicular.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/workspace/ws_design.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/workspace/ws_drawing.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/workspace/ws_render.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
+| crates/look/icons/design/svg/model/view_back.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/view_bottom.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/view_front.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/view_iso.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/view_left.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/view_right.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
+| crates/look/icons/design/svg/model/view_top.svg | SolidCraft contributors | two-tone modelling icon master (64 grid), original SolidCraft artwork | SolidCraft Brand Licence (LICENSE-BRAND) |
 | crates/look/icons/design/references.toml | SolidCraft contributors | original icon authoring or review tool resource | MIT OR Apache-2.0 |
 | crates/look/icons/design/tools/author/bases.py | SolidCraft contributors | original icon authoring or review tool resource | MIT OR Apache-2.0 |
 | crates/look/icons/design/tools/author/new_icon.py | SolidCraft contributors | original icon authoring or review tool resource | MIT OR Apache-2.0 |
@@ -617,14 +599,12 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/bs.json | Tarik Sijercic (tsijercic1) | Original Bosnian translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/hr.json | Tarik Sijercic (tsijercic1) | Original Croatian translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
 | assets/locales/sr.json | Tarik Sijercic (tsijercic1) | Original Serbian (ekavian, Cyrillic) translation of SolidCraft's English catalog; no commercial CAD text used | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/finish_edit.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | `assets/locales/pending/sketch-tracking-guides.json` | SolidCraft contributors | Original alignment-guide preference labels and help text | MIT OR Apache-2.0 |
 | assets/locales/pending/point-clouds.json | SolidCraft contributors | Original point-cloud UI strings and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/plane-at-angle-through-axis.json | SolidCraft contributors | Original Plane at Angle through-axis preference messages and translations | MIT OR Apache-2.0 |
 | `assets/locales/pending/viewport-background-gradient.json` | SolidCraft contributors | Original viewport background gradient preference messages and translations | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/feature_group.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/mesh_body.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/model/timeline_play.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/timeline_stop.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/status_pin.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/render-wear.json | SolidCraft contributors | Original UI labels and translations | MIT OR Apache-2.0 |
@@ -804,7 +784,7 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | `assets/locales/pending/snap-points.json` | SolidCraft contributors | Original snap point labels and messages | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/constrain.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/dxf-zero-point.json | SolidCraft contributors | Original DXF export zero-point dialog strings and translations | MIT OR Apache-2.0 |
-| crates/doc/src/frame_sizes.rs | SolidCraft contributors | Standard steel section dimensions and areas (facts from published standards: BS 4-1:1993 taper flange channels, BS 4-1:2005 parallel flange channels, BS EN 10056-1 equal angles, BS EN 10210-2 hot-finished SHS, RHS and CHS), typed from the openly published tables at https://www.roymech.org/Useful_Tables/Sections/chan_dim.html and https://www.roymech.org/Useful_Tables/Sections/chanA_dimprop.html (taper flange channels) and https://www.steelforlifebluebook.co.uk (the other families); no CAD product's library used | MIT OR Apache-2.0 |
+| crates/doc/src/frame_sizes.rs | SolidCraft contributors | Standard steel section dimensions and areas (facts from published standards: BS 4-1:1993 taper flange channels, BS 4-1:2005 parallel flange channels, BS EN 10056-1 equal and unequal angles, BS EN 10210-2 hot-finished SHS, RHS and CHS, EN 10365 IPE, HE A, HE B, HE M, UPE and UPN sections), typed from the openly published tables at https://www.roymech.org/Useful_Tables/Sections/chan_dim.html and https://www.roymech.org/Useful_Tables/Sections/chanA_dimprop.html (taper flange channels), https://www.steelforlifebluebook.co.uk (the other British families and the unequal angles), https://www.stad.fr/en/technical-data (IPE, HE and UPE) and https://orangebook.arcelormittal.com (UPN); no CAD product's library used | MIT OR Apache-2.0 |
 | assets/locales/pending/frame-standard-sizes.json | SolidCraft contributors | Original frame standard-size labels and translations | MIT OR Apache-2.0 |
 | crates/io/src/native_cad/fixtures/bracket.FCStd | SolidCraft contributors | original test part (a padded sketch, a pocketed hole and filleted edges) saved by FreeCAD 26.3 from conda-forge run as an external program (`make_bracket_fcstd.py` beside it); no third-party geometry | MIT OR Apache-2.0 |
 | crates/io/src/native_cad/fixtures/knob.FCStd | SolidCraft contributors | original test part (a revolved sketch, a groove and a chamfer in a placed body) saved by FreeCAD 26.3 from conda-forge run as an external program (`make_knob_fcstd.py` beside it); no third-party geometry | MIT OR Apache-2.0 |
@@ -939,7 +919,6 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | docs/design/drawing-ui/view-selected.png | SolidCraft contributors | original UI mockup of the Drawing workspace, rendered from an HTML mockup that uses the original SolidCraft drawing icons; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | docs/design/drawing-ui/views-by-part-type.png | SolidCraft contributors | original UI mockup of the Drawing workspace, rendered from an HTML mockup that uses the original SolidCraft drawing icons; no third-party artwork, and not a screenshot of any other CAD product | MIT OR Apache-2.0 |
 | `assets/locales/pending/note-alignment.json` | SolidCraft contributors | Original note alignment labels | MIT OR Apache-2.0 |
-| crates/look/icons/design/svg/flat/reload.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/reset.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/window_here.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/flat/window_other.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
@@ -1058,7 +1037,7 @@ Original SolidCraft drawings, Open for owner review; no runtime assignments.
 | assets/locales/pending/czech-translation-completion-5.json | SolidCraft contributors | Original Czech translations of existing UI messages | MIT OR Apache-2.0 |
 | crates/look/icons/design/svg/model/dogbone.svg | FORMA contributors | Original FORMA interface glyph | MIT OR Apache-2.0 |
 | assets/locales/pending/dogbone.json | SolidCraft contributors | Original Dogbone command strings and translations | MIT OR Apache-2.0 |
-| crates/sketch/assets/fonts/drawing-symbols/SolidCraftDrawingSymbols.ttf | The Adwaita Fonts and Iosevka authors, SolidCraft subset | https://github.com/GNOME/adwaita-fonts/blob/51.0/mono/AdwaitaMono-Regular.ttf, three-glyph subset U+21A7, U+2334 and U+2335, renamed for drawing text | SIL OFL 1.1 |
+| crates/sketch/assets/fonts/drawing-symbols/SolidCraftDrawingSymbols.ttf | The Adwaita Fonts and Iosevka authors, SolidCraft contributors | https://github.com/GNOME/adwaita-fonts/blob/51.0/mono/AdwaitaMono-Regular.ttf, subset U+21A7, U+2334 and U+2335 renamed for drawing text, with an original SolidCraft diameter sign U+2300 | SIL OFL 1.1 |
 | crates/sketch/assets/fonts/drawing-symbols/OFL.txt | The Adwaita Fonts authors | Unmodified accompanying licence from https://github.com/GNOME/adwaita-fonts/blob/51.0/LICENSE | SIL OFL 1.1 |
 | assets/locales/pending/forms-support-repair.json | SolidCraft contributors | Original retained Forms support repair labels, help and translations | MIT OR Apache-2.0 |
 | assets/locales/pending/forms-boundary-collapse.json | SolidCraft contributors | Original Forms boundary Collapse messages and translations | MIT OR Apache-2.0 |
@@ -1228,14 +1207,16 @@ into THIRD-PARTY-LICENSES.txt when `main` regenerates it.
 
 ## FreeCAD, Rhino and OpenUSD library
 
-FreeCAD `.FCStd` files are read, Rhino `.3dm` files are read and written, OpenUSD files read and written, and STEP and IGES
+FreeCAD `.FCStd` and Creo `.prt`/`.asm` files are read, Rhino `.3dm` files are read and written, OpenUSD files read and written, and STEP and IGES
 files read and written when that is asked for, with
-[cadmpeg](https://github.com/cadmpeg/cadmpeg) 0.7.3 (Apache-2.0), linked as the crates `cadmpeg-core`,
-`cadmpeg-ir`, `cadmpeg-derive`, `cadmpeg-registry`, `cadmpeg-container`, `cadmpeg-codec-freecad`, `cadmpeg-codec-iges`,
+[cadmpeg](https://github.com/cadmpeg/cadmpeg) 0.7.13 (Apache-2.0), linked as the crates `cadmpeg-core`,
+`cadmpeg-ir`, `cadmpeg-derive`, `cadmpeg-registry`, `cadmpeg-container`, `cadmpeg-codec-creo`, `cadmpeg-codec-freecad`, `cadmpeg-codec-iges`,
 `cadmpeg-codec-rhino`, `cadmpeg-codec-step`, `cadmpeg-codec-usd`, `cadmpeg-measure` and `cadmpeg-tessellate`
-in native and browser builds (`crates/io/src/native_cad.rs`). Only those open-format codecs are built: no
-default features, so cadmpeg's codecs for commercial CAD formats and its ShapeManager/ACIS
-codec are not compiled in. Its licence text is in THIRD-PARTY-LICENSES.txt; no code from it is
+in native and browser builds (`crates/io/src/native_cad.rs`). Only those codecs are built: no
+default features, so cadmpeg's other codecs for commercial CAD formats and its ShapeManager/ACIS
+codec are not compiled in. cadmpeg's Creo codec is clean-room, derived from files its
+contributors may possess and public information under its
+[LEGAL.md](https://github.com/cadmpeg/cadmpeg/blob/main/LEGAL.md). Its licence text is in THIRD-PARTY-LICENSES.txt; no code from it is
 copied into SolidCraft.
 
 ## Recovered contributions

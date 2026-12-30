@@ -34,3 +34,6 @@ test-support = []
 [dependencies]
 forma-engine = { workspace = true }
 forma-engine-cam = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

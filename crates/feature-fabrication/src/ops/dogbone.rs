@@ -240,7 +240,7 @@ impl<'a> Read<'a> {
             Exact::Body(b) => b.edge_exact(e),
             #[cfg(test)]
             Exact::Record(r) => {
-                r.edges.get(e).map(|x| forma_kernel::EdgeExact { curve: x.curve.clone(), form: x.nurbs.clone(), interval: x.interval })
+                r.edges.get(e).map(|x| forma_kernel::EdgeExact { curve: x.curve.clone(), form: x.nurbs.as_deref().cloned(), interval: x.interval })
             }
         }
     }
@@ -249,7 +249,7 @@ impl<'a> Read<'a> {
         match self.body {
             Exact::Body(b) => b.face_exact(f),
             #[cfg(test)]
-            Exact::Record(r) => r.faces.get(f).map(|x| forma_kernel::FaceExact { surface: x.surface.clone(), form: x.nurbs.clone() }),
+            Exact::Record(r) => r.faces.get(f).map(|x| forma_kernel::FaceExact { surface: x.surface.clone(), form: x.nurbs.as_deref().cloned() }),
         }
     }
 }

@@ -47,6 +47,10 @@ runs the app as the CLI, `FORMA --cli`). The places it looks: `/Applications` an
 `/usr/bin`, `/usr/local/bin`, `/snap/bin/forma-studio.cli`, `~/.local/bin` (the AppImage's
 wrapper) and `~/.nix-profile/bin` on Linux and FreeBSD; `Program Files\FORMA` and
 `%LocalAppData%\Programs\FORMA` on Windows. `FORMA_CLI` overrides all of them.
+To always run this package's own `forma-cli` version instead of a newer installed one, set
+`FORMA_CLI=package` (or `FORMA_CLI=pinned`), pass `cli="pinned"` to `sc.headless()` or
+`sc.connect()`, or call `sc.find_cli(pinned=True)` to get its file path (`sc.find_cli()` uses the
+default lookup order and returns a bare `FORMA_CLI` command name as set).
 Offline: `forma install-cli --from <archive>` puts a
 downloaded archive in the cache; `FORMA_NO_DOWNLOAD=1` turns the download off.
 `forma install-cli` also copies the CLI to `~/.local/bin` (it never edits `PATH`).
