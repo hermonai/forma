@@ -42,6 +42,7 @@ forma-feature-plastic = { path = "crates/feature-plastic", default-features = fa
 forma-feature-cam = { path = "crates/feature-cam" }
 forma-feature-forms = { path = "crates/feature-forms", default-features = false }
 forma-feature-contact = { path = "crates/feature-contact", default-features = false }
+forma-feature-tolerance = { path = "crates/feature-tolerance" }
 forma-sketch = { path = "crates/sketch", default-features = false }
 # The kernel router, and each crate that calls the kernel (the feature-*, sketch, io, exchange,
 # cadmpeg, doc, engine and mcp lines here), without their default `solidcore` feature: each app root
@@ -549,6 +550,8 @@ opt-level = 3
 [profile.web-release.package.forma-feature-plastic]
 opt-level = 3
 [profile.web-release.package.forma-feature-shaft-spline]
+opt-level = 3
+[profile.web-release.package.forma-feature-tolerance]
 opt-level = 3
 [profile.web-release.package.forma-feature-weld]
 opt-level = 3

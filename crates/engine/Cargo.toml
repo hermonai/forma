@@ -81,6 +81,7 @@ forma-feature-mesh-fit = { workspace = true }
 forma-feature-plastic = { workspace = true }
 forma-feature-drawing = { workspace = true }
 forma-feature-route = { workspace = true }
+forma-feature-tolerance = { workspace = true }
 craft-plugin = { workspace = true }
 forma-viewport = { workspace = true }
 # The printed look of an inserted circuit board (src/cmd/board_layers.rs): its layers drawn

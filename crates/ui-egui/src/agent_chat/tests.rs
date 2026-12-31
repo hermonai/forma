@@ -2000,7 +2000,7 @@ fn file_actions_wait_for_the_user() {
 
 /// #34299: a request from the bridged MCP server names its own folders (recovery, scratch), yet
 /// the Assistant may still save into a subfolder of its working folder; a save elsewhere is still
-/// refused, and the refusal names Preferences > Assistant > Allowed folders as well as the flag.
+/// refused, and the refusal names Preferences > Assistant > Allowed folders.
 #[test]
 fn a_bridged_request_may_save_in_the_chat_working_folder() {
     /// Removes the test's own folder even when an assertion fails.
@@ -2030,7 +2030,7 @@ fn a_bridged_request_may_save_in_the_chat_working_folder() {
     assert!(
         err.contains("outside the folders this agent may use")
             && err.contains("Preferences > Assistant > Allowed folders")
-            && err.contains("--allow-path"),
+            && !err.contains("--allow-path"),
         "{err}"
     );
     // Outside a chat turn the same folders refuse with the flag alone.
