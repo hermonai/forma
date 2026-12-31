@@ -426,6 +426,7 @@ mod open_saved_model_pass_tests;
 mod parting_draft;
 mod parts;
 pub mod pick_history;
+pub(crate) mod piece_axes;
 pub(crate) mod piece_names;
 mod round_names;
 pub use piece_names::{KEPT_AS_ONE, STEPS_TO_CHECK};
@@ -1152,6 +1153,7 @@ fn gather_command_specs() -> Vec<&'static CommandSpec> {
     v.extend(motion::COMMANDS.iter());
     v.extend(motion_simulate::COMMANDS.iter());
     v.extend(motion_simulate::load_case::COMMANDS.iter());
+    v.extend(motion_simulate::motor_check::COMMANDS.iter());
     v.extend(panels::COMMANDS.iter());
     v.extend(config::COMMANDS.iter());
     v.extend(gears::COMMANDS.iter());

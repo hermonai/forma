@@ -2095,6 +2095,19 @@ pub fn meeting_edges(
     refused("meeting edges")
 }
 
+/// One staying edge's pick and traversal direction on `body`'s old ruled edge chain (#43662).
+///
+/// # Errors
+/// Always, in the stub build.
+pub fn ruled_chain_edge_direction(
+    _body: &Body,
+    _old_edges: &[Vec3],
+    _old_chain_side: Option<(Vec3, Vec3)>,
+    _new_edges: &[Vec3],
+) -> Result<Option<(Vec3, Vec3)>> {
+    refused("ruled surface")
+}
+
 /// A ruled surface along the picked edges, with the interior control points of free strips' far
 /// curves given, with what the caller may want to say about the strips.
 ///
@@ -2841,6 +2854,19 @@ pub type BoundaryCurve<'a> = forma_kernel_api::op_values::BoundaryCurve<'a, Body
 /// Always, in the stub build.
 pub fn boundary_surface(_u: &[BoundaryCurve], _v: &[BoundaryCurve]) -> Result<Body> {
     refused("boundary surface")
+}
+
+/// How a boundary surface meets the faces beside `curve`'s edges.
+///
+/// # Errors
+/// Always, in the stub build.
+pub fn boundary_side_seams(
+    _made: &Body,
+    _curve: &BoundaryCurve,
+    _samples: usize,
+    _tolerances: crate::ContinuityTolerances,
+) -> Result<Option<crate::ContinuityReport>> {
+    refused("continuity")
 }
 
 /// [`boundary_surface`], with what the caller may want to say about it.

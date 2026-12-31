@@ -69,6 +69,8 @@ mod preview;
 mod profiling;
 mod recipe;
 mod render;
+#[cfg(all(test, feature = "kernel-scx", feature = "solidcore"))]
+mod scx_tests;
 // The STEP oracle's mesh comparisons, used by it alone.
 #[cfg(feature = "solidcore")]
 mod spatial;
@@ -1494,7 +1496,7 @@ fn cmd_run(args: &[String]) -> Result<(), String> {
     // The checks of what the script imported end before anything is checked, written or
     // measured, as those of the design it opened did (`load_with`).
     settle_import_checks(&mut s);
-    check_sketch_fonts(&s, args)?;
+    check_sketches(&s, args)?;
     // A feature that fails leaves the bodies as they were before it (a parameter change can
     // break a feature without failing the command that made it): writing them would hand out
     // the wrong part with success, so fail the run unless asked to write it anyway.
@@ -2115,9 +2117,14 @@ fn with_schemas(s: &mut Session, list: Value) -> Result<Value, String> {
     Ok(Value::Array(out))
 }
 
+/// Names on stderr, `--quiet` or not, each sketch whose solve failed in the finished design (#44693).
+/// Such a sketch stays as it was, in part or whole, or turns a side over, and its feature only warns,
+/// so what is built on it can be in the wrong place without any feature failing. A missing font is
+/// said and, when asked, stopped at.
+///
 /// Only recheck fonts on sketches with a warning. The same lookup as the sketch distinguishes
 /// a missing face from a missing glyph or a lost projection without parsing the warning text.
-fn check_sketch_fonts(s: &Session, args: &[String]) -> Result<(), String> {
+fn check_sketches(s: &Session, args: &[String]) -> Result<(), String> {
     use forma_engine::sketch::{LinkSource, font_data_saved};
 
     let state = s.model.state();
@@ -2129,10 +2136,16 @@ fn check_sketch_fonts(s: &Session, args: &[String]) -> Result<(), String> {
             let LinkSource::Text { font, style, .. } = &link.source else { return false };
             matches!(font_data_saved(font.as_deref(), style.bold, style.italic), Ok((_, Some(_))))
         });
-        if missing {
+        let stayed = !sketch.report.keeps_orientation() || !sketch.report.wires_ok();
+        if stayed {
+            forma_engine::note!(
+                "{}: warning: {warning}; the sketch did not follow as its constraints ask, so what is built on it may be in the wrong place",
+                result.name
+            );
+        } else if missing {
             forma_engine::note!("{}: warning: {warning}", result.name);
-            warned = true;
         }
+        warned |= missing;
     }
     if warned && args.iter().any(|a| a == "--fail-on-missing-fonts") {
         return Err("stopping on missing sketch fonts (--fail-on-missing-fonts)".into());
@@ -2206,7 +2219,7 @@ fn cmd_eval(args: &[String]) -> Result<(), String> {
     }
     // Asked to list the warnings too, a missing font doesn't end it before they are listed.
     let list_warnings = args.iter().any(|a| a == "--fail-on-warnings");
-    let fonts = match check_sketch_fonts(&s, args) {
+    let fonts = match check_sketches(&s, args) {
         Err(e) if !list_warnings => return Err(e),
         fonts => fonts.err(),
     };
@@ -2772,8 +2785,8 @@ fn parse_mcp_http_args(args: &[String]) -> Result<Option<McpHttpArgs>, String> {
 
 /// MCP server on stdio or local loopback Streamable HTTP (`--http`): headless (optionally starting
 /// from a design or script) or bridged to a running app's control port. On stdio, stdout carries
-/// only protocol messages. Files the agent's tool calls reach are confined to
-/// `forma_mcp::agent_scope` unless `--allow-any-path` is given.
+/// only protocol messages. Tool calls are confined to `forma_mcp::agent_scope` unless
+/// the user explicitly passes `--allow-any-path`.
 fn cmd_mcp(args: &[String]) -> Result<(), String> {
     if matches!(args.first().map(String::as_str), Some("setup" | "install")) {
         return cmd_mcp_setup(&args[1..]);
@@ -2802,6 +2815,11 @@ fn cmd_mcp(args: &[String]) -> Result<(), String> {
             return Err(format!("mcp: --connect only connects to this machine: {why}"));
         }
     }
+    let allowed: Vec<std::path::PathBuf> = flags(args, "--allow-path").into_iter().map(std::path::PathBuf::from).collect();
+    let any_path = args.iter().any(|a| a == "--allow-any-path");
+    if allowed.is_empty() && !any_path && args.iter().any(|a| a == "--require-allow-path") {
+        return Err("mcp: --require-allow-path needs at least one --allow-path DIR".into());
+    }
     install_renderer();
     let options = forma_mcp::Options::from_args_and_env(args).map_err(|e| format!("mcp: {e}"))?;
     if options.compact {
@@ -2813,8 +2831,7 @@ fn cmd_mcp(args: &[String]) -> Result<(), String> {
             "forma mcp: Conjure mode ({mode}: auto step delta, auto-rollback on broken solids, capture_views, cross_section, compare_picture, finalize_part)"
         );
     }
-    let allowed: Vec<std::path::PathBuf> = flags(args, "--allow-path").into_iter().map(std::path::PathBuf::from).collect();
-    let scope = (!args.iter().any(|a| a == "--allow-any-path")).then(|| forma_mcp::agent_scope(allowed.iter().cloned()));
+    let scope = (!any_path).then(|| forma_mcp::agent_scope(allowed.iter().cloned()));
     if let Some(s) = &scope {
         // A folder that was given but can't be used is said so (#16662); with --require-allow-path, one that leaves the
         // agent with nothing it asked for stops the start rather than serving a scope it didn't mean.
@@ -2822,10 +2839,7 @@ fn cmd_mcp(args: &[String]) -> Result<(), String> {
         for r in &ignored {
             forma_engine::note!("forma mcp: allow-path {} ignored: {}", r.path.display(), r.reason);
         }
-        if !allowed.is_empty()
-            && args.iter().any(|a| a == "--require-allow-path")
-            && ignored.len() == allowed.iter().collect::<std::collections::BTreeSet<_>>().len()
-        {
+        if args.iter().any(|a| a == "--require-allow-path") && ignored.len() == allowed.iter().collect::<std::collections::BTreeSet<_>>().len() {
             return Err(
                 "mcp: every --allow-path folder is missing or unusable (see above); create the folder or fix the path (without --require-allow-path the server starts with the other folders)"
                     .into(),
@@ -2844,6 +2858,8 @@ fn cmd_mcp(args: &[String]) -> Result<(), String> {
         if let Some(why) = design_dir.and_then(forma_engine::io::vfs::design_folder_refusal) {
             forma_engine::note!("forma mcp: the design's folder is left out because {why}; add it with --allow-path if you mean it");
         }
+    } else {
+        forma_engine::note!("forma mcp: --allow-any-path is enabled. The agent can use every folder you can.");
     }
     let fresh = || -> Result<forma_mcp::Headless, String> {
         let mut headless = forma_mcp::Headless::default();

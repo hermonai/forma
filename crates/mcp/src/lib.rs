@@ -101,7 +101,7 @@ pub fn agent_scope(allowed: impl IntoIterator<Item = PathBuf>) -> PathScope {
 /// [`agent_scope`] with the recovery folder given (tests).
 pub fn agent_scope_with(recovery: Option<PathBuf>, allowed: impl IntoIterator<Item = PathBuf>) -> PathScope {
     let allowed: Vec<PathBuf> = allowed.into_iter().collect();
-    // Only a server started without any explicit `--allow-path` follows whichever design is open
+    // Only a scope without any explicit `--allow-path` follows whichever design is open
     // in a bridged desktop app; naming `--allow-path` confines the session to those folders (#26031).
     let follow_open_design = allowed.is_empty();
     let (work, named) = forma_engine::recovery::own_and_named(allowed);
