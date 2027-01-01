@@ -2671,6 +2671,7 @@ fn theme_manifests_are_checked() {
 fn theme_files_must_be_theme_json() {
     let good = br#"{"format":"solidcraft-theme/1","name":"Night","base":"dark"}"#;
     assert!(theme::check_file("night", good).is_ok());
+    assert!(theme::check_file("night", br#"{"format":"forma-theme/2","name":"Night"}"#).is_err());
     assert!(theme::check_file("night", br#"{"format":"solidcraft-theme/2","name":"Night"}"#).is_err());
     assert!(theme::check_file("night", br#"{"format":"solidcraft-theme/1"}"#).is_err());
     assert!(theme::check_file("night", br#"["solidcraft-theme/1"]"#).is_err());

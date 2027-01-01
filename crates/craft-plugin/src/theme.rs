@@ -58,8 +58,8 @@ pub fn check_file(id: &str, bytes: &[u8]) -> Result<()> {
     }
     let value: Value =
         serde_json::from_slice(crate::without_byte_order_mark(bytes)).map_err(|error| invalid(&field, format!("not JSON: {error}")))?;
-    if !value.is_object() || value.get("format").and_then(Value::as_str) != Some(FORMAT) {
-        return Err(invalid(&field, format!("not a theme file: `format` must be \"{FORMAT}\"")));
+    if !value.is_object() || !matches!(value.get("format").and_then(Value::as_str), Some(FORMAT | "forma-theme/1")) {
+        return Err(invalid(&field, format!("not a theme file: `format` must be \"forma-theme/1\" or \"{FORMAT}\"")));
     }
     if value.get("name").and_then(Value::as_str).is_none_or(|name| name.trim().is_empty()) {
         return Err(invalid(&field, "a theme file needs a `name`"));

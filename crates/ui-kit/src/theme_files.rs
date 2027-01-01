@@ -606,8 +606,8 @@ enum UnknownTabs {
 }
 
 fn read_value(v: &Value, unknown: UnknownTabs) -> Result<ThemeFile, String> {
-    if v.get("format").and_then(Value::as_str) != Some(FORMAT) {
-        return Err(format!("not a theme file: `format` must be \"{FORMAT}\""));
+    if !matches!(v.get("format").and_then(Value::as_str), Some(FORMAT | "forma-theme/1")) {
+        return Err(format!("not a theme file: `format` must be \"forma-theme/1\" or \"{FORMAT}\""));
     }
     let name = v.get("name").and_then(Value::as_str).map(str::trim).unwrap_or_default();
     if name.is_empty() || name.chars().count() > MAX_NAME {

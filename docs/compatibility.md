@@ -2,6 +2,8 @@
 
 FORMA inherits the SolidCraft document readers, including the older SolveCraft tags. The [migration guide](migration/BACKWARD-COMPATIBILITY.md) covers FORMA executables, settings, shared command IDs and external clients. The sections below cover the legacy readers.
 
+The theme picker and plugin loader accept both `forma-theme/1` and `solidcraft-theme/1`. Exported themes retain the older tag for compatibility.
+
 ## 1. `.solidcraft` design files
 
 New designs are saved as `.sc`. Files saved before that as `.solidcraft` still open everywhere.
