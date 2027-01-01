@@ -52,7 +52,7 @@ pub(crate) fn describe() -> Value {
 
 /// A name for the design as it is: two designs with the same one are the same.
 pub(crate) fn digest(engine: &Engine) -> Result<String, Failure> {
-    let bytes = forma_engine::io::write_design(&engine.session.design()).map_err(|e| Failure::new("FORMA_REFUSED", e.to_string()))?;
+    let bytes = engine.design_file().map_err(|e| Failure::new("FORMA_REFUSED", e))?;
     Ok(Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect())
 }
 

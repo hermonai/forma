@@ -14,7 +14,7 @@ const MAX_VIEWS: usize = 8;
 const MIN_SIDE: usize = 16;
 const MAX_SIDE: usize = 2048;
 const MAX_EVENTS: usize = 1_000;
-const INPUT: &[&str] = &["orbit", "pan", "zoom", "click", "select", "frame", "reveal", "named", "transform"];
+const INPUT: &[&str] = &["orbit", "pan", "zoom", "click", "select", "frame", "named", "transform"];
 const NAMED: &[&str] = &["front", "back", "left", "right", "top", "bottom", "corner"];
 
 /// One open view.
@@ -183,12 +183,11 @@ pub(crate) fn input(engine: &mut Engine, args: &Value) -> Result<Value, Failure>
     }
     let mut view = engine.views.remove(id).ok_or_else(|| no_view(engine, id))?;
     let mut hit = None;
-    let mut revealed = Value::Null;
     let mut done = Ok(());
     for (at, event) in events.iter().enumerate() {
         // A drag is shown once for all of its steps that arrive together.
         let more = events.get(at + 1).is_some_and(|next| next["type"] == "transform");
-        done = one(engine, &mut view, event, more, &mut hit, &mut revealed);
+        done = one(engine, &mut view, event, more, &mut hit);
         if done.is_err() {
             break;
         }
@@ -201,13 +200,10 @@ pub(crate) fn input(engine: &mut Engine, args: &Value) -> Result<Value, Failure>
     if let Some(hit) = hit {
         out["hit"] = hit;
     }
-    if !revealed.is_null() {
-        out["revealed"] = revealed;
-    }
     Ok(out)
 }
 
-fn one(engine: &mut Engine, view: &mut View, event: &Value, more: bool, hit: &mut Option<Value>, revealed: &mut Value) -> Result<(), Failure> {
+fn one(engine: &mut Engine, view: &mut View, event: &Value, more: bool, hit: &mut Option<Value>) -> Result<(), Failure> {
     let (dx, dy) = (number(event, "dx", 0.0)?, number(event, "dy", 0.0)?);
     match event["type"].as_str().unwrap_or_default() {
         "orbit" => view.camera.orbit(dx, dy),
@@ -221,11 +217,6 @@ fn one(engine: &mut Engine, view: &mut View, event: &Value, more: bool, hit: &mu
         "frame" => {
             let selected = engine.selected_bodies();
             look_at(engine, view, &selected)?;
-        }
-        "reveal" => {
-            let names = texts(event, "objects", 2_000)?;
-            look_at(engine, view, &names)?;
-            *revealed = json!({"revealed": true});
         }
         "select" => {
             let items: Vec<Value> = texts(event, "objects", 2_000)?.iter().map(|name| json!({"type": "body", "name": name})).collect();

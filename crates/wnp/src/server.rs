@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::engine::{Engine, Failure, Reply};
+use crate::engine::{Engine, Failure, answer as answered, told};
 use crate::frame::{self, MAX_FRAME};
 
 /// The environment variable a host hands the token in.
@@ -133,42 +133,16 @@ fn close(stream: &UnixStream) {
 fn one(engine: &mut Engine, peer: &mut Peer, message: &Value, token: &str) -> (Value, bool) {
     let none = json!({});
     let (id, args) = (&message["id"], message.get("args").unwrap_or(&none));
-    let refused = |f: Failure| json!({"id": id, "ok": false, "error": {"code": f.code, "message": f.message, "details": f.details}});
-    let Some(op) = message["op"].as_str().filter(|_| id.is_number()) else {
-        return (refused(Failure::new("WNP_BAD_FRAME", "a request has a number `id` and an `op`")), peer.welcome);
-    };
+    let Some(op) = message["op"].as_str() else { return (answered(engine, message), peer.welcome) };
     if op == "hello" {
         peer.welcome = args["token"].as_str().is_some_and(|given| forma_control::auth::tokens_match(given, token));
     }
     if !peer.welcome {
-        return (refused(Failure::new("WNP_UNAUTHORIZED", "say hello with the token first")), false);
+        return (told(id, Err(Failure::new("WNP_UNAUTHORIZED", "say hello with the token first")), 0), false);
     }
-    let started = std::time::Instant::now();
-    let reply = match op {
-        "events.subscribe" | "events.unsubscribe" => follow(engine, peer, args, op == "events.subscribe"),
-        _ => engine.call(op, args),
-    };
-    let answer = match reply {
-        Ok(reply) => {
-            let mut result =
-                json!({"value": reply.value, "class": reply.class.word(), "revision": reply.revision, "elapsedMs": started.elapsed().as_millis()});
-            if let Some(undo) = reply.undo {
-                result["undo"] = json!(undo);
-            }
-            json!({"id": id, "ok": true, "result": result})
-        }
-        Err(failure) => refused(failure),
-    };
+    let answer = answered(engine, message);
+    if answer["ok"] == true && matches!(op, "events.subscribe" | "events.unsubscribe") {
+        peer.follows = op == "events.subscribe";
+    }
     (answer, true)
-}
-
-fn follow(engine: &mut Engine, peer: &mut Peer, args: &Value, on: bool) -> std::result::Result<Reply, Failure> {
-    let kinds = crate::args::texts(args, "kinds", 16)?;
-    if let Some(unknown) = kinds.iter().find(|kind| *kind != "state") {
-        return Err(crate::engine::bad(format!("FORMA has no events of the kind `{unknown}`")));
-    }
-    peer.follows = on;
-    let mut reply = engine.call("lifecycle.info", &Value::Null)?;
-    reply.value = json!({"subscriptions": if on { vec!["state"] } else { Vec::new() }, "revision": reply.revision});
-    Ok(reply)
 }

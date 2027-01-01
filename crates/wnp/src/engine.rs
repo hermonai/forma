@@ -176,6 +176,16 @@ impl Engine {
         self.events.drain(..).collect()
     }
 
+    /// How often the design or what is selected in it changed.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// The design as a file, as a checkpoint writes it.
+    pub fn design_file(&self) -> Result<Vec<u8>, String> {
+        forma_engine::io::write_design(&self.session.design()).map_err(|e| e.to_string())
+    }
+
     /// Answers one request. A request that fails changes nothing.
     pub fn call(&mut self, op: &str, args: &Value) -> Result<Reply, Failure> {
         if !args.is_object() && !args.is_null() {
@@ -189,10 +199,20 @@ impl Engine {
         value.map(|value| Reply { value, class, revision: self.revision, undo })
     }
 
+    /// Which events the one who asks gets from now on; whoever carries the messages sends them.
+    fn follow(&self, args: &Value, on: bool) -> Result<Value, Failure> {
+        let kinds = crate::args::texts(args, "kinds", 16)?;
+        if let Some(unknown) = kinds.iter().find(|kind| *kind != "state") {
+            return Err(bad(format!("FORMA has no events of the kind `{unknown}`")));
+        }
+        Ok(json!({"subscriptions": if on { vec!["state"] } else { Vec::new() }, "revision": self.revision}))
+    }
+
     fn answer(&mut self, op: &str, args: &Value) -> Result<Value, Failure> {
         match op {
             "hello" => Ok(self.hello()),
             "policy.classify" => Ok(json!({"class": class::op(text(args, "op")?, args.get("args").unwrap_or(&Value::Null)).word()})),
+            "events.subscribe" | "events.unsubscribe" => self.follow(args, op == "events.subscribe"),
             "catalog.search" => self.search(args),
             "catalog.describe" => self.describe(args),
             "catalog.stats" => Ok(json!({"commands": forma_engine::command_specs().len()})),
@@ -417,7 +437,7 @@ impl Engine {
         // The run folder outlives an engine: a checkpoint never takes the name of an earlier one's.
         let folder = self.run_dir.as_ref().map(|dir| dir.join("checkpoints"));
         let named = |n: u64| format!("checkpoint-{n:03}.json");
-        while folder.as_ref().is_some_and(|dir| dir.join(named(self.checkpoints_taken)).exists()) {
+        while folder.as_ref().is_some_and(|dir| forma_engine::io::vfs::exists(&dir.join(named(self.checkpoints_taken)).to_string_lossy())) {
             self.checkpoints_taken += 1;
         }
         let file = named(self.checkpoints_taken);
@@ -598,6 +618,31 @@ impl Engine {
         }
         let there: BTreeSet<&str> = doc.params.iter().map(|p| p.name.as_str()).collect();
         changes.extend(old.keys().filter(|name| !there.contains(*name)).map(|name| ("parameters", (*name).to_owned(), vec!["remove"])));
+    }
+}
+
+/// The answer to one request, as the contract writes both: `{id, op, args}`, and `{id, ok}` with
+/// `result` or `error`.
+pub fn answer(engine: &mut Engine, message: &Value) -> Value {
+    let id = &message["id"];
+    let Some(op) = message["op"].as_str().filter(|_| id.is_number()) else {
+        return told(id, Err(Failure::new("WNP_BAD_FRAME", "a request has a number `id` and an `op`")), 0);
+    };
+    let started = web_time::Instant::now();
+    let reply = engine.call(op, message.get("args").unwrap_or(&Value::Null));
+    told(id, reply, started.elapsed().as_millis())
+}
+
+pub(crate) fn told(id: &Value, reply: Result<Reply, Failure>, took: u128) -> Value {
+    match reply {
+        Ok(reply) => {
+            let mut result = json!({"value": reply.value, "class": reply.class.word(), "revision": reply.revision, "elapsedMs": took});
+            if let Some(undo) = reply.undo {
+                result["undo"] = json!(undo);
+            }
+            json!({"id": id, "ok": true, "result": result})
+        }
+        Err(f) => json!({"id": id, "ok": false, "error": {"code": f.code, "message": f.message, "details": f.details}}),
     }
 }
 

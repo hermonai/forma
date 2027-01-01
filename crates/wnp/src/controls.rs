@@ -29,21 +29,12 @@ pub(crate) fn describe(engine: &mut Engine) -> Result<Value, Failure> {
     let selected = engine.selected_bodies();
     let (any, pair) = (!selected.is_empty(), selected.len() >= 2);
     let (undo, redo) = (!engine.session.undo.is_empty(), !engine.session.redo.is_empty());
-    let has_bodies = !engine.session.world_state()?.bodies.is_empty();
-    let has_file = engine.session.path.is_some();
     let dirty = engine.session.is_dirty();
     let control = |id: &str, label: &str, enabled: bool| json!({"id": id, "label": label, "enabled": enabled});
     Ok(json!({
         "file": {"path": engine.session.path, "dirty": dirty, "extension": ".sc", "open": OPENS, "import": IMPORTS, "export": EXPORTS},
+        // The file's commands follow from `file`, and Wish Pro has a menu of its own for them.
         "groups": [
-            {"id": "file", "label": "File", "controls": [
-                control("file.new", "New", true),
-                control("file.open", "Open", true),
-                control("file.save", "Save", has_file && dirty),
-                control("file.saveAs", "Save As", true),
-                control("file.import", "Import", true),
-                control("file.export", "Export", has_bodies),
-            ]},
             {"id": "history", "label": "History", "controls": [control("history.undo", "Undo", undo), control("history.redo", "Redo", redo)]},
             {"id": "add", "label": "Add", "menu": true, "controls": ADD.iter().map(|(id, label)| control(id, label, true)).collect::<Vec<_>>()},
             {"id": "edit", "label": "Edit", "controls": [control("edit.duplicate", "Duplicate", any), control("edit.delete", "Delete", any)]},

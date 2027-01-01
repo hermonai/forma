@@ -1,7 +1,7 @@
 # Agent chat
 
-Agent chat is a side panel where you talk to a coding agent you already use (Claude Code,
-Codex, Google Antigravity, OpenCode, Grok Build and others), or to a model behind an
+Agent chat is a side panel where you talk to a coding agent you already use (Wish, Claude
+Code, Codex, Google Antigravity, OpenCode, Grok Build and others), or to a model behind an
 OpenAI-compatible or Anthropic-compatible endpoint you choose (Ollama or LM Studio on your
 computer, OpenAI, Anthropic, any other URL), and have it work on the design that's open. A
 coding agent runs on your computer under **your own account** with that agent: FORMA
@@ -324,6 +324,7 @@ doesn't change the last known login state.
 
 | Agent | What to install |
 |---|---|
+| Wish | `pnpm wish:acp:install` in a copy of Wish Pro (`wish-acp`). It answers with the models chosen in Wish, and its conversations are listed there too. |
 | Claude Code | `npm install -g @agentclientprotocol/claude-agent-acp` (the ACP adapter for Claude Code) |
 | Codex | `npm install -g @agentclientprotocol/codex-acp` |
 | Google Antigravity | Google's ACP server, a separate download from Google's `agy` command (which has no ACP mode): take the zip for your system from the [ACP registry](https://agentclientprotocol.com/registry), unzip it and put `agy_acp_server.par` (`agy_acp_server.exe` on Windows) on your `PATH`. The zip also holds `localharness_external`: leave the two together. It signs in itself (browser). |

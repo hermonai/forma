@@ -80,6 +80,19 @@ error; the reason is given and no value is made up. `margin` is negative when th
 that can't be converted is refused. Strength, stiffness and whether a part can be made are not measured,
 and `measure.describe` says so.
 
+## In a web page
+
+`apps/forma-wish` is the same engine as WebAssembly, without a window. Wish Pro's page runs it in a worker
+(`worker.js`) and sends requests as messages instead of frames: `{run, last}` once, the folder for
+checkpoints and the file that always holds the design as it is, and then
+`{request, files}` for each request, with the files it reads. The reply is `{answer, events, files}`, with the files
+the request wrote. Pictures come from the CPU rasterizer. There is no token, because only the page that made the
+worker can reach it.
+
+```sh
+cargo build -p forma-wish --profile web-release --target wasm32-unknown-unknown
+```
+
 ## Files
 
 `--run-dir` takes the checkpoints (`checkpoints/checkpoint-000.json`) and the pictures. A checkpoint is a

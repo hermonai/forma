@@ -151,6 +151,8 @@ fn the_controls_make_and_change_a_part() {
     let mut engine = engine();
     ask(&mut engine, "controls.run", json!({"id": "add.box"}));
     let shown = ask(&mut engine, "controls.describe", json!({})).value;
+    // The file commands follow from `file`; Wish Pro shows them in a menu of its own.
+    assert!(shown["groups"].as_array().unwrap().iter().all(|group| group["id"] != "file"), "{shown}");
     let fields = shown["selection"]["fields"].as_array().unwrap();
     assert!(fields.iter().any(|f| f["id"].as_str().unwrap().starts_with("own.parameter.") && f["value"] == 20.0), "{fields:?}");
     let length = fields

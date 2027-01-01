@@ -3691,6 +3691,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "forma-wish"
+version = "0.79.0"
+dependencies = [
+ "forma-engine",
+ "forma-engine-app",
+ "forma-viewport",
+ "forma-wnp",
+ "js-sys",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "forma-wnp"
 version = "0.79.0"
 dependencies = [

@@ -173,6 +173,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("cli", Class::Exempt),
     ("quicklook", Class::Exempt),
     ("web", Class::Exempt),
+    // the engine of Wish Pro in a worker of its web page: forma-wnp, with no window
+    ("wish", Class::Exempt),
     // the UI kit's component gallery (the kit path), desktop and browser
     ("ui-kit-gallery", Class::Exempt),
     ("xtask", Class::Exempt),

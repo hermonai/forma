@@ -31,6 +31,7 @@ pub use class::Class;
 pub use engine::Engine;
 pub use engine::Failure;
 pub use engine::Reply;
+pub use engine::answer;
 pub use frame::MAX_FRAME;
 #[cfg(unix)]
 pub use server::TOKEN_ENV;

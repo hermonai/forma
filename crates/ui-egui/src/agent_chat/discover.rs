@@ -34,6 +34,19 @@ pub struct Known {
 
 /// The agents shown in the picker. The first one found is the default.
 pub const KNOWN: &[Known] = &[
+    // Not `wish`: that is the name of Tcl/Tk's window shell, which macOS has in /usr/bin.
+    Known {
+        id: "wish",
+        name: "Wish",
+        programs: &["wish-acp"],
+        args: &[],
+        install: "pnpm wish:acp:install in a copy of Wish Pro",
+        credentials: None,
+        config_dir_var: None,
+        key_vars: &[],
+        retired: false,
+        reports_version: true,
+    },
     Known {
         id: "claude",
         name: "Claude Code",
@@ -865,7 +878,8 @@ mod tests {
         for k in KNOWN {
             assert!(!k.programs.is_empty() && !k.install.is_empty(), "{}", k.id);
         }
-        assert_eq!(KNOWN.first().map(|k| k.id), Some("claude"), "the Claude Code adapter is the default");
+        let first: Vec<_> = KNOWN.iter().take(2).map(|k| k.id).collect();
+        assert_eq!(first, ["wish", "claude"], "Wish is the default, and without it the Claude Code adapter");
     }
 
     #[test]

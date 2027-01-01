@@ -1,0 +1,28 @@
+[package]
+name = "forma-wish"
+description = "FORMA as an engine of Wish Pro in a web page: forma-wnp in a worker, with no window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = ["solidcore"]
+# solidcore, the kernel we ship (crates/kernel's `solidcore`); off in the kernel stub build
+# (`cargo xtask kernel-stub`, docs/design/kernel-layer.md §3).
+solidcore = ["forma-engine/solidcore", "forma-engine-app/solidcore", "forma-wnp/solidcore"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+forma-viewport = { workspace = true }
+js-sys = { workspace = true }
+serde_json = { workspace = true }
+wasm-bindgen = { workspace = true }
+web-sys = { workspace = true, features = ["DedicatedWorkerGlobalScope", "MessageEvent"] }
+
+[dependencies]
+forma-engine = { workspace = true }
+forma-engine-app = { workspace = true }
+forma-wnp = { workspace = true }
