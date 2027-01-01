@@ -1187,6 +1187,10 @@ mod imp {
                     KernelError::Invalid(format!("the {what}'s swept corner{at} is not built: {why}"))
                 }
                 SmError::TooLarge { size, kind, at, face, why, builds, below } => {
+                    if why == Some(forma_smlib::RoomReason::TooLargeForRoundFace) {
+                        use forma_kernel_api::fit::{CHAMFER_BUILD_LIMIT, TOO_LARGE_FOR_ROUND_FACE};
+                        return KernelError::TooLarge(format!("{CHAMFER_BUILD_LIMIT}{}", room_beside(at, None, Some(TOO_LARGE_FOR_ROUND_FACE))));
+                    }
                     if why == Some(forma_smlib::RoomReason::ChamferOffsetsUnavailable) {
                         use forma_kernel_api::fit::{CHAMFER_BUILD_LIMIT, chamfer_distance_note};
                         let mut message = format!("{CHAMFER_BUILD_LIMIT}{}", room_beside(at, None, None));

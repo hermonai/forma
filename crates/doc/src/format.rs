@@ -701,12 +701,14 @@ fn read_within(s: &str, shared: usize) -> Result<Document> {
         let mut d = typed(s)?;
         d.rounds_named_before |= DESIGN.predates_change(header.version, header.applied.as_deref(), ROUNDS_NAMED);
         mark_piece_names(&mut d, header.version, header.applied.as_deref());
+        mark_unstitch_names(&mut d, header.version, header.applied.as_deref());
         tell_rebuilt_welds(&mut d, header.version, header.applied.as_deref());
         d.tangents_estimated = DESIGN.predates_change(header.version, header.applied.as_deref(), TANGENTS_EXACT);
         keep_mesh_parts_apart(&mut d, header.version, header.applied.as_deref());
         keep_mesh_centres(&mut d, header.version, header.applied.as_deref());
         mark_sampled_sections(&mut d, header.version, header.applied.as_deref());
         keep_numbered_pieces(&mut d, header.version, header.applied.as_deref());
+        renumber_profiles(&mut d, header.version, header.applied.as_deref());
         keep_stitched_geometry_names(&mut d, header.version);
         if DESIGN.predates_change(header.version, header.applied.as_deref(), CAPS_NAMED_BY_END) {
             crate::old_cap_names::mark(&mut d);
@@ -724,12 +726,14 @@ fn read_within(s: &str, shared: usize) -> Result<Document> {
     let mut d = decode(v, version, applied.as_deref(), raw_drawings)?;
     d.rounds_named_before |= DESIGN.predates_change(version, applied.as_deref(), ROUNDS_NAMED);
     mark_piece_names(&mut d, version, applied.as_deref());
+    mark_unstitch_names(&mut d, version, applied.as_deref());
     tell_rebuilt_welds(&mut d, version, applied.as_deref());
     d.tangents_estimated = DESIGN.predates_change(version, applied.as_deref(), TANGENTS_EXACT);
     keep_mesh_parts_apart(&mut d, version, applied.as_deref());
     keep_mesh_centres(&mut d, version, applied.as_deref());
     mark_sampled_sections(&mut d, version, applied.as_deref());
     keep_numbered_pieces(&mut d, version, applied.as_deref());
+    renumber_profiles(&mut d, version, applied.as_deref());
     keep_stitched_geometry_names(&mut d, version);
     if DESIGN.predates_change(version, applied.as_deref(), CAPS_NAMED_BY_END) {
         crate::old_cap_names::mark(&mut d);
@@ -1204,6 +1208,9 @@ const PIECES_NAMED: &str = "join-piece-names-settled";
 const ROUNDS_NAMED: &str = "round-face-names-settled";
 /// The change since which a join made in a design stores which piece keeps the body's name.
 const PIECES_STORED: &str = "join-largest-piece-keeps-name";
+/// The change since which Unstitch orders its pieces by each piece itself rather than kernel face
+/// order: see [`Document::unstitch_names_unsettled`].
+const UNSTITCH_NAMED: &str = "unstitch-piece-order";
 
 /// Say in `d`, read from a file of format `version`, what an older build may have left open about the
 /// names of the pieces its joins split bodies into.
@@ -1212,6 +1219,19 @@ fn mark_piece_names(d: &mut Document, version: u32, applied: Option<&[String]>) 
     if before(PIECES_NAMED) {
         d.pieces_named_before = true;
         d.pieces_never_asked = !before(PIECES_STORED);
+    }
+}
+
+/// Record in `d`, when read from a format before [`UNSTITCH_NAMED`], the IDs of all Unstitch
+/// features without explicit face picks, so opening settles each active one once against the
+/// saved model and keeps suppressed or post-marker ones pending until brought back (#42831).
+fn mark_unstitch_names(d: &mut Document, version: u32, applied: Option<&[String]>) {
+    if DESIGN.predates_change(version, applied, UNSTITCH_NAMED) {
+        for f in &d.features {
+            if matches!(&f.kind, crate::FeatureKind::Unstitch { faces, .. } if faces.is_empty()) && !d.unstitch_names_unsettled.contains(&f.id) {
+                d.unstitch_names_unsettled.push(f.id);
+            }
+        }
     }
 }
 
@@ -1301,6 +1321,73 @@ fn mark_sampled_sections(d: &mut Document, version: u32, applied: Option<&[Strin
     if DESIGN.predates_change(version, applied, SECTIONS_READ_AS_MADE) {
         crate::project::mark_sampled_sections(d, version);
     }
+}
+
+/// The first change of 0.62.0 made after the areas of profiles were summed about a point of their
+/// loop (#29898), which saved nothing and has no change of its own.
+const PROFILES_LISTED_AS_NOW: &str = "extrude-to-sketch-point";
+
+/// Give each profile that a feature of `d` picks by its number the number it has today, for a design
+/// just read from before then: profiles of equal size could stand in another order in the list
+/// ([`forma_sketch::profile_numbers_up_to_0_61`]), and the feature took the other one (#16276).
+fn renumber_profiles(d: &mut Document, version: u32, applied: Option<&[String]>) {
+    if !DESIGN.predates_change(version, applied, PROFILES_LISTED_AS_NOW) {
+        return;
+    }
+    fn by_number(pick: &crate::ProfileSel) -> bool {
+        match pick {
+            crate::ProfileSel::Indices { indices } => !indices.is_empty(),
+            crate::ProfileSel::Mixed { picks } => picks.iter().any(by_number),
+            _ => false,
+        }
+    }
+    fn renumber(pick: &mut crate::ProfileSel, now: &[usize]) {
+        match pick {
+            crate::ProfileSel::Indices { indices } => indices.iter_mut().for_each(|n| *n = now.get(*n).copied().unwrap_or(*n)),
+            crate::ProfileSel::Mixed { picks } => picks.iter_mut().for_each(|pick| renumber(pick, now)),
+            _ => {}
+        }
+    }
+    // `profile_sels_mut` leaves out thin extrudes, whose wall can follow the picked profiles' outline.
+    fn picks(kind: &mut crate::FeatureKind) -> Vec<(u64, &mut crate::ProfileSel)> {
+        match kind {
+            crate::FeatureKind::Extrude { sketch, profiles, thin: Some(_), .. } => vec![(sketch.0, profiles)],
+            kind => kind.profile_sels_mut(),
+        }
+    }
+    let mut picked = std::collections::BTreeSet::new();
+    for f in &mut d.features {
+        picked.extend(picks(&mut f.kind).into_iter().filter(|(_, pick)| by_number(pick)).map(|(sketch, _)| sketch));
+    }
+    let numbers: std::collections::BTreeMap<u64, Vec<usize>> = d
+        .features
+        .iter()
+        .filter(|f| picked.contains(&f.id))
+        .filter_map(|f| match &f.kind {
+            crate::FeatureKind::Sketch { sketch, .. } => Some((f.id, forma_sketch::profile_numbers_up_to_0_61(sketch))),
+            _ => None,
+        })
+        .collect();
+    for (sketch, pick) in d.features.iter_mut().flat_map(|f| picks(&mut f.kind)) {
+        if let Some(now) = numbers.get(&sketch) {
+            renumber(pick, now);
+        }
+    }
+    let runs = d
+        .features
+        .iter()
+        .filter(|f| picked.contains(&f.id))
+        .filter_map(|f| match &f.kind {
+            crate::FeatureKind::Sketch { sketch, .. } => Some((f.id, crate::old_profile_places::unsure_runs(sketch, version))),
+            _ => None,
+        })
+        .collect();
+    let mut unsure = Vec::new();
+    for f in &mut d.features {
+        let id = f.id;
+        unsure.extend(crate::old_profile_places::unsure_picks(picks(&mut f.kind).into_iter().map(|(sketch, pick)| (id, sketch, &*pick)), &runs));
+    }
+    d.unsure_picks = unsure;
 }
 
 /// The change since which a two-sided extrude's caps are named by the end they close: see

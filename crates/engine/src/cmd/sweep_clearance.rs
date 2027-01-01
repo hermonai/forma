@@ -1077,7 +1077,7 @@ pub(super) fn shared_volume_floor(a: &forma_kernel::Body, b: &forma_kernel::Body
 
 /// Whether `a` and `b` share volume, as `inspect.interference` measures it. `Err`: it could not
 /// be told, with why.
-fn shares_volume(a: &forma_kernel::Body, b: &forma_kernel::Body) -> std::result::Result<bool, String> {
+pub(super) fn shares_volume(a: &forma_kernel::Body, b: &forma_kernel::Body) -> std::result::Result<bool, String> {
     parts_share_volume(std::slice::from_ref(a), b)
 }
 

@@ -343,7 +343,7 @@ mod tests {
     }
 
     fn app() -> forma_ui_egui::SolveApp {
-        forma_ui_egui::SolveApp::new(forma_engine::Session::default(), forma_ui_egui::Services::default())
+        forma_ui_egui::SolveApp::new(forma_engine_app::session(), forma_ui_egui::Services::default())
     }
 
     #[test]

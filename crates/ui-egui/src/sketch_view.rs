@@ -278,7 +278,7 @@ fn begin_refresh(session: &forma_engine::Session, quality: forma_engine::doc::di
         let _ = tx.send(result.map_err(|error| error.to_string()));
     };
     #[cfg(not(target_arch = "wasm32"))]
-    std::thread::Builder::new().name("sketch model".into()).spawn(compute).map_err(|error| error.to_string())?;
+    forma_engine::kernel::kernel_thread("sketch model").spawn(compute).map_err(|error| error.to_string())?;
     #[cfg(target_arch = "wasm32")]
     compute();
     Ok(ModelRefresh { done, started: crate::now_ms(), progress })

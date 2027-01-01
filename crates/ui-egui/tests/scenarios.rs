@@ -8,6 +8,9 @@ use forma_engine::geom::prelude::*;
 use forma_ui_egui::scenario::Harness;
 
 fn run(name: &str) {
+    // Every command family, before the first command lookup: this binary doesn't otherwise link
+    // engine-app, so its load-time install (`test-support`) would not run.
+    forma_engine_app::install();
     let path = format!("{}/tests/scenarios/{name}.json", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     let steps: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -24,6 +27,7 @@ include!(concat!(env!("OUT_DIR"), "/scenario_tests.rs"));
 #[test]
 #[ignore]
 fn adhoc() {
+    forma_engine_app::install();
     let Ok(path) = forma_engine::geom::env::var("SCENARIO_FILE").ok_or(()) else { return };
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     let steps: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"));

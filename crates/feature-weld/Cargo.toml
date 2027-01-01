@@ -19,6 +19,8 @@ thiserror = { workspace = true }
 forma-math = { workspace = true }
 cad-values = { workspace = true }
 serde = { workspace = true }
+# symbol_drawing: the commands that take a symbol publish its schema from the type they parse
+schemars = { workspace = true }
 forma-geom = { workspace = true }
 forma-profile = { workspace = true }
 # weld_stake: a stake path's crossings, as sheet metal routes them

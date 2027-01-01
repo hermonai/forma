@@ -682,11 +682,11 @@ pub fn native_cad_history(bytes: &[u8], file: &str) -> NativeHistory {
 impl NativeHistory {
     /// The history of `file` (`bytes`) rebuilt as features (sketches, Pad and Pocket, Revolution
     /// and Groove, Fillet and Chamfer), checked against the file's own solids: each rebuilt body
-    /// has the volume and extent of one of them. The error says why the history was not rebuilt;
-    /// the file's solids then import as before ([`native_cad_to_step`], or [`native_cad_records`]
-    /// with the cadmpeg reader). Rhino files carry no such history. The shapes the file stores for
-    /// the states of its design are let go of here, before its solids are read, so this runs once: a
-    /// second call is an error.
+    /// has the volume and extent of one of them, and its faces where that one has them. The error
+    /// says why the history was not rebuilt; the file's solids then import as before
+    /// ([`native_cad_to_step`], or [`native_cad_records`] with the cadmpeg reader). Rhino files
+    /// carry no such history. The shapes the file stores for the states of its design are let go of
+    /// here, before its solids are read, so this runs once: a second call is an error.
     pub fn design(&mut self, bytes: &[u8], file: &str) -> Result<NativeDesign, String> {
         let history = self.read.as_mut().map_err(|e| e.clone())?;
         if std::mem::replace(&mut self.rebuilt, true) {
@@ -705,7 +705,7 @@ impl NativeHistory {
             _ => Vec::new(),
         };
         let theirs: Vec<_> = file_solids.import.bodies.iter().zip(0u64..).filter(|(_, i)| !skip.contains(i)).map(|(b, _)| b.body.clone()).collect();
-        design::check_against(&rebuilt, &theirs)?;
+        design.warnings.extend(design::check_against(&rebuilt, &theirs)?);
         Ok(design)
     }
 
@@ -792,7 +792,10 @@ pub struct CadmpegOptions {
     pub omit_instance_suffix: bool,
 }
 
-pub use forma_cadmpeg::{CouplingForm, DecalPlan, OpticsPlan, Simulation, SurfaceMap, SurfacePlan};
+pub use forma_cadmpeg::{
+    CouplingForm, DecalPlan, Exported, FileJoint, FileSide, FileValue, JointSetting, OpticsPlan, Simulation, SurfaceMap, SurfacePlan, WrittenJoint,
+    match_joints, usd_joint_values,
+};
 
 impl CadmpegOptions {
     /// Whether an export of `bodies` (all when empty) of `doc` writes the physics
@@ -812,7 +815,8 @@ impl CadmpegOptions {
 /// as cadmpeg cannot write a new FreeCAD file yet. With no bodies chosen, a design with components
 /// keeps them where the format holds them: `model`, the model before placing, holds each
 /// component's bodies. `options` says what else is written. Meshes are made at `quality`. Returns
-/// the file's bytes and what it could not carry (`export` says what each format leaves out).
+/// the file's bytes, what it could not carry (`export` says what each format leaves out) and, of
+/// OpenUSD physics, the joints it holds.
 /// Panics inside cadmpeg become errors.
 #[allow(clippy::too_many_arguments)]
 pub fn cadmpeg_export(
@@ -824,7 +828,7 @@ pub fn cadmpeg_export(
     file: &str,
     quality: crate::MeshQuality,
     format: crate::Format,
-) -> Result<(Vec<u8>, Vec<String>), String> {
+) -> Result<forma_cadmpeg::Exported, String> {
     forma_kernel::guard("cadmpeg export", || {
         export::from_design(doc, model, world, bodies, options, file, quality, format).map_err(forma_kernel::KernelError::Invalid)
     })
@@ -844,7 +848,15 @@ pub fn usd_from_design(
     file: &str,
     quality: crate::MeshQuality,
 ) -> Result<(Vec<u8>, Vec<String>), String> {
-    cadmpeg_export(doc, model, world, bodies, options, file, quality, crate::Format::USD)
+    cadmpeg_export(doc, model, world, bodies, options, file, quality, crate::Format::USD).map(|e| (e.bytes, e.warnings))
+}
+
+/// The joints an OpenUSD file (`file` is its name) holds, read from its bytes with cadmpeg's
+/// reader, in the design's units.
+pub fn read_usd_joints(bytes: &[u8], file: &str) -> Result<Vec<FileJoint>, String> {
+    let name = file_name(file);
+    let limit = cadmpeg_options(&name).max_bytes;
+    forma_cadmpeg::read_usd_joints(bytes, &name, limit).map_err(|e| e.to_string())
 }
 
 /// An OpenUSD file (`file` is its name) read for an import of its exact geometry, kept as records

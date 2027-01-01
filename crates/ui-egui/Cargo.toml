@@ -16,7 +16,7 @@ workspace = true
 default = ["solidcore", "mesh-convert", "cadir"]
 # solidcore, the kernel we ship (crates/kernel's `solidcore`); off in the kernel stub build
 # (`cargo xtask kernel-stub`, docs/design/kernel-layer.md §3).
-solidcore = ["forma-kernel/solidcore", "forma-engine-app/solidcore"]
+solidcore = ["forma-kernel/solidcore", "forma-engine/solidcore"]
 # The engine's Convert Mesh Standard method and exact FreeCAD/Rhino/OpenUSD/IGES bodies, both
 # still on solidcore: defaults, so the UI's own build and tests have them (the workspace dependency
 # leaves them off, the app roots turn them on), and the kernel stub build's `--no-default-features
@@ -53,7 +53,6 @@ cad-values = { workspace = true }
 forma-kernel = { workspace = true }
 # plugins: the UI installs and runs plugins and starts their screens (`plugin_screens.rs`).
 forma-engine = { workspace = true, features = ["plugins"] }
-forma-engine-app = { workspace = true }
 forma-feature-forms = { workspace = true }
 forma-control = { workspace = true }
 forma-control-egui = { workspace = true }

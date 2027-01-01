@@ -1,5 +1,4 @@
 use forma_derive::json;
-use forma_geom::prelude::*;
 use forma_kernel::api::record::Vec2;
 use forma_render::VisualStyle::{Shaded, Visible, VisibleHidden};
 use serde_json::Value;

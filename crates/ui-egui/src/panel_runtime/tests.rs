@@ -14497,6 +14497,7 @@ fn plugin_table_snapshot() -> forma_engine::plugin::PanelSnapshot {
             zones: vec![DockZone::Bottom],
             initially_visible: true,
             default_height: None,
+            on_show: None,
             layout: forma_engine::plugin::ui::Layout {
                 root: 0,
                 nodes: vec![Node {

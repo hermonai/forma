@@ -771,7 +771,7 @@ mod tests {
 
     /// A focused app with a document open, the bridge on and a device app connected that reads `device`.
     fn connected_app(bridge: &NavBridge) -> (SolveApp, Context) {
-        let mut app = SolveApp::new(forma_engine::Session::default(), forma_ui_egui::Services::default());
+        let mut app = SolveApp::new(forma_engine_app::session(), forma_ui_egui::Services::default());
         app.home.open = false;
         app.preferences.nav_bridge_enabled = true;
         let ctx = Context::default();
@@ -982,7 +982,7 @@ mod tests {
 
     #[test]
     fn each_frame_hands_the_view_the_motion_and_passes_the_preferences_on() {
-        let mut app = SolveApp::new(forma_engine::Session::default(), forma_ui_egui::Services::default());
+        let mut app = SolveApp::new(forma_engine_app::session(), forma_ui_egui::Services::default());
         app.home.open = false;
         let ctx = Context::default();
         ctx.run_ui(egui::RawInput { focused: true, ..Default::default() }, |_| {}).textures_delta.clear();

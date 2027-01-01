@@ -3,7 +3,7 @@
 
 use forma_kernel_api::assembly::Assembly;
 use forma_kernel_api::{
-    Axis2, BoolOp, ChamferSide, ExtrudeSides, FilletTurn, FirstFace, Modelling, Primitive, RevolveSides, Taper, ThickWall, TrimKeep,
+    Axis2, BoolOp, ChamferSide, ExtrudeSides, FilletTurn, FirstFace, Modelling, Primitive, RevolveSides, ShellNotes, Taper, ThickWall, TrimKeep,
 };
 use forma_kernel_api::{Helix, PathSpan, PointPath, RailFit, SweepOptions};
 use solidcore_record::brep::history::FaceProv;
@@ -101,8 +101,8 @@ impl Modelling for Solidcore {
         crate::polyhedron::shell(body, open, thickness)
     }
 
-    fn shell_with_walls(&self, body: &Body, open: &[Vec3], thickness: f64) -> Result<(Body, Vec<ThickWall>)> {
-        crate::polyhedron::shell_with_walls(body, open, thickness)
+    fn shell_noted(&self, body: &Body, open: &[Vec3], thickness: f64) -> Result<(Body, ShellNotes)> {
+        crate::polyhedron::shell_noted(body, open, thickness)
     }
 
     fn shell_outward(&self, body: &Body, open: &[Vec3], thickness: f64) -> Result<Option<(Body, Vec<ThickWall>)>> {
