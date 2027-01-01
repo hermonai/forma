@@ -1,0 +1,38 @@
+[package]
+# Include the ignored inputs staged by scripts/package-inputs.py before cargo package/publish.
+include = ["**"]
+name = "forma-wnp"
+description = "FORMA as an engine of Wish Pro: the WNP/1 contract over the command registry, with no window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# det: the transcendental functions, the same bits on every platform (#13866).
+cad-geom = { workspace = true }
+craft-plugin = { workspace = true }
+forma-control = { workspace = true }
+forma-engine = { workspace = true }
+# The command search and the acceptance checks (`forma.requirements/1`) the MCP server already has.
+forma-mcp = { workspace = true }
+forma-mcp-server = { workspace = true }
+forma-viewport = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+# The clock, in a program and in a web page.
+web-time = { workspace = true }
+
+[dev-dependencies]
+# Every command family installed when a test binary loads (engine-app's `test-support`).
+forma-engine-app = { workspace = true, features = ["test-support"] }
+# A temporary folder per test, removed when the test ends, a failure included.
+tempfile = { workspace = true }
+
+[features]
+default = ["solidcore"]
+# solidcore, the kernel we ship (crates/kernel's `solidcore`); off in the kernel stub build
+# (`cargo xtask kernel-stub`, docs/design/kernel-layer.md §3).
+solidcore = ["forma-engine/solidcore"]

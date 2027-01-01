@@ -96,7 +96,7 @@ fn parse_fields(a: &Map<String, Value>) -> Result<Option<Vec<&'static str>>, Str
 /// `find_commands {query, limit?, detail?, fields?}`: the best matches in `specs`, each
 /// `{id, label, planned?, input?, types?, doc?}` (or only the requested `fields`), and how many
 /// commands matched at all.
-pub(crate) fn find_commands(specs: &[&CommandSpec], a: &Map<String, Value>) -> Result<Value, String> {
+pub fn find_commands(specs: &[&CommandSpec], a: &Map<String, Value>) -> Result<Value, String> {
     let query: String = a
         .get("query")
         .and_then(Value::as_str)
@@ -139,7 +139,7 @@ pub(crate) fn find_commands(specs: &[&CommandSpec], a: &Map<String, Value>) -> R
 
 /// One match: the id, the label, the parameters as a signature with the named types it uses,
 /// and the start of the parameter notes (all of them with `detail`).
-pub(crate) fn entry(spec: &CommandSpec, detail: bool) -> Value {
+pub fn entry(spec: &CommandSpec, detail: bool) -> Value {
     let mut e = json!({"id": spec.id, "label": spec.label});
     if spec.planned.is_some() {
         e["planned"] = json!(true);

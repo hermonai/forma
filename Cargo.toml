@@ -121,6 +121,7 @@ forma-window-gpu = { path = "crates/window-gpu" }
 forma-space-mouse = { path = "crates/space-mouse" }
 forma-mcp = { path = "crates/mcp", default-features = false }
 forma-mcp-server = { path = "crates/mcp-server" }
+forma-wnp = { path = "crates/wnp", default-features = false }
 forma-control = { path = "crates/control" }
 forma-control-egui = { path = "crates/control-egui" }
 forma-derive = { path = "crates/derive" }

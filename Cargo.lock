@@ -2600,6 +2600,7 @@ dependencies = [
  "forma-mcp",
  "forma-viewport",
  "forma-viewport-gpu",
+ "forma-wnp",
  "image",
  "log",
  "png",
@@ -3687,6 +3688,24 @@ dependencies = [
  "web-time",
  "wgpu",
  "winit",
+]
+
+[[package]]
+name = "forma-wnp"
+version = "0.79.0"
+dependencies = [
+ "cad-geom",
+ "craft-plugin",
+ "forma-control",
+ "forma-engine",
+ "forma-engine-app",
+ "forma-mcp",
+ "forma-mcp-server",
+ "forma-viewport",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "web-time",
 ]
 
 [[package]]

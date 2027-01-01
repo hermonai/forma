@@ -60,6 +60,7 @@ Open `bracket-review.html` locally to compare measured alternatives. Select a de
 | Web | `cd apps/forma-web && trunk serve` | Local browser session with the WebAssembly engine |
 | CLI | `forma --help` and `forma commands` | Headless modelling, measurement, rendering and conversion |
 | FORMA Agent | `forma mcp` | A stdio MCP server for a client of your choice |
+| Wish Pro engine | `forma wish` | One design served to [Wish Pro](docs/wish-engine.md), which starts it itself |
 | Python | [Typed Python client](docs/python-api.md) | Automation using the same command definitions |
 | Extensions | [Plugin runtime](docs/plugin-runtime.md) | WebAssembly plugins with declared capabilities |
 

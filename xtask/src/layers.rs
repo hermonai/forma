@@ -120,6 +120,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("ui-egui", Class::Layer(5)),
     ("gpu", Class::Layer(5)),
     ("mcp", Class::Layer(5)),
+    // FORMA as an engine of Wish Pro (docs/wish-engine.md)
+    ("wnp", Class::Layer(5)),
     ("testkit", Class::Testkit),
     // App-agnostic plugin contracts and the component runtime (RFC 0002 §6b).
     ("craft-plugin", Class::Shared),
@@ -189,6 +191,8 @@ pub const INTRA_LAYER_ORDER: &[&[&str]] = &[
     &["kernel-api", "kernel-services"],
     &["gpu", "ui-egui"],
     &["gpu", "mcp"],
+    // the command search and the acceptance checks are the MCP server's
+    &["mcp", "wnp"],
     // the adapter uses smlib and step; the router uses only the adapter
     &["smlib", "kernel-solidcore"],
     // the adapter's subdivision chart tests fit Form cages (dev only)

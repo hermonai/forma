@@ -35,7 +35,7 @@ path = "src/bundle_stub.rs"
 default = ["raytrace-cpu", "profile", "mesh-convert", "cadir", "solidcore"]
 # solidcore, the kernel we ship (crates/kernel's `solidcore`); off in the kernel stub build
 # (`cargo xtask kernel-stub`, docs/design/kernel-layer.md §3).
-solidcore = ["forma-engine/solidcore", "forma-engine-app/solidcore"]
+solidcore = ["forma-engine/solidcore", "forma-engine-app/solidcore", "forma-wnp/solidcore"]
 bundled-render-library = ["forma-engine/bundled-render-library"]
 raytrace-cpu = ["forma-engine/raytrace-cpu"]
 # The probe kernel (crates/kernel-probe) compiled in, chosen with FORMA_KERNEL=probe: for
@@ -81,6 +81,7 @@ forma-engine-app = { workspace = true }
 forma-exchange = { workspace = true }
 forma-gpu = { workspace = true }
 forma-mcp = { workspace = true }
+forma-wnp = { workspace = true }
 forma-kernel-probe = { workspace = true, optional = true }
 forma-kernel-scx = { workspace = true, optional = true }
 log = { workspace = true }

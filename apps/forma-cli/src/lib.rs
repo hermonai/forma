@@ -28,6 +28,8 @@
 //!                    [--param-check off|warn|strict] [--render-gpu] [--compact] [--structured] [--all-tools] [--step-mode] [--step-log FILE] [--conjure [--conjure-text-only]]
 //!                    [--http 127.0.0.1:PORT [--http-token-file FILE] [--http-info-file FILE] [--http-session-designs]]
 //!                                                             MCP server on stdio or local loopback Streamable HTTP (docs/mcp.md)
+//! forma wish --socket PATH [--run-dir DIR] [--in design|script] [--allow-path DIR]...
+//!                                                             one design served to Wish Pro (docs/wish-engine.md)
 //! forma mcp setup [--dry-run] [--client NAME] [--live] (alias: mcp install) add it to OpenCode, Claude Desktop, Claude Code, Cursor
 //! forma plugin check <folder|plugin.zip> [--json]    what Install and a call would refuse, with fixes
 //! forma plugin test <folder|plugin.zip> [--json] [--out DIR] [--require-cases]  run the plugin's tests/*.json on the real host
@@ -132,6 +134,9 @@ const USAGE_ORACLE: &str = "  forma oracle <case-dir>... [--json]\n";
 const USAGE_KERNEL_CASES: &str = "  forma kernel-cases <case-dir>... [--json] [--dumps=DIR] [--export=DIR] [--validation=each_step|each_feature|off] [--certify=on|off]\n      (the kernel regression rig, tests/kernel-cases, on SMLib; --dumps: each case's\n       failing SMLib calls leave their inputs for replay in DIR/<area>-<case>; --export: each case's\n       kernel operations, input records and expected values for solidcore's rig, in DIR/<area>/<case>.json; --validation: when SMLib's\n       full check runs (diagnostics.validation), default each_feature;\n       --certify=off: the cases built as designs with Certify Geometry off are, for comparison; default on)\n";
 /// `fuzz`'s lines in the usage.
 const USAGE_FUZZ: &str = "  forma fuzz [--from N] [--count N] [--jobs J] [--timeout S] [--steps N] [--minimise] [--out DIR] [--report FILE]\n";
+/// `wish`'s lines in the usage.
+const USAGE_WISH: &str = "  forma wish --socket PATH [--run-dir DIR] [--in design.sc|script.json] [--allow-path DIR]...\n      (serve one design to Wish Pro, which starts this itself: its engine contract WNP/1 on a Unix socket, docs/wish-engine.md.\n       The token comes in WISH_ENGINE_TOKEN; --run-dir takes checkpoints and pictures, by default the working folder;\n       with --allow-path, files outside those folders, the run folder and the folders of designs opened are refused)\n";
+
 /// `mcp`'s lines in the usage.
 const USAGE_MCP: &str = "  forma mcp [--headless] [--in design.sc|script.json] [--connect 127.0.0.1:PORT [--token T]] [--allow-path DIR]... [--allow-any-path] [--require-allow-path]\n                     [--param-check off|warn|strict] [--render-gpu] [--compact] [--structured] [--all-tools] [--step-mode] [--step-log FILE] [--conjure [--conjure-text-only]]\n                     [--http 127.0.0.1:PORT [--http-token-file FILE] [--http-info-file FILE] [--http-session-designs]]\n      (--http ADDR: serve MCP Streamable HTTP on a loopback address (127.0.0.1:PORT, 127.0.0.1:0, or [::1]:PORT;\n       non-loopback addresses are refused) so local clients share one warm session by default; requires Authorization:\n       Bearer <token> supplied via --http-token-file / FORMA_MCP_TOKEN, or generated from OS entropy and\n       written to --http-info-file FILE as {\"url\", \"token\", \"pid\"} (0600 on Unix; on Windows place it in a\n       user-private directory); generated tokens are never printed to stderr)\n      (--http-session-designs with --http and --headless: start each session with a blank design, up to 8.\n       Save before closing the session or leaving it idle for an hour. Cannot use --in or --connect.)\n      (--compact, FORMA_MCP_COMPACT=1 or the app's Preferences › AI (with --connect): compact tool output for\n       agents: inspect_design summarises sketches and takes `sketches` by name and a `bodies` filter, and tool JSON\n       is not pretty-printed; off by default)\n      (--structured: every tool result also carries its reply as data, structuredContent {result, notes?}, for\n       programs that call the tools, such as a Python client; chat clients leave it off; off by default)\n      (tools/list gives the core tools: find_commands and call_command, which reach every command, with batch, measure,\n       inspect_design, body_topology, screenshot, conjure_mode, skill_reference and pending (plus the six assistant_* tools when connected to the\n       desktop app for external clients); every other tool still answers by name. --all-tools or\n       FORMA_MCP_ALL_TOOLS=1 lists them all)\n      (--step-mode or FORMA_MCP_STEP_MODE=1: execute, call_command and batch add `delta`, what each command did\n       to the design, unless a call says delta: false; for local models, where checking every step costs time, not\n       tokens; off by default)\n      (--conjure: start in Conjure mode with automatic step deltas, isometric model\n       screenshots, invalid-solid rollback, and Conjure tools; add --conjure-text-only\n       alongside --conjure to omit automatic per-step screenshots)\n      (--step-log FILE or FORMA_MCP_STEP_LOG=FILE: append one JSON line per step that gets a delta, or that is\n       refused while one was asked: {tool, index?, command, params, delta or error, expect?, expectation?}; local only)\n  forma mcp setup [--dry-run] [--client opencode|claude-desktop|claude-code|cursor] [--live]\n      (adds a `forma` server, with this program's path, to each installed AI client; --live adds `forma-live` for the running app; alias: mcp install)\n";
 /// The plugin operations' lines in the usage. The macro holds one text for each operation, so
@@ -204,6 +209,7 @@ const COMMANDS: &[Command] = &[
     Command { name: "fuzz", usage: USAGE_FUZZ, listed: true },
     Command { name: "fuzz-one", usage: USAGE_FUZZ_ONE, listed: false },
     Command { name: "mcp", usage: USAGE_MCP, listed: true },
+    Command { name: "wish", usage: USAGE_WISH, listed: true },
     Command { name: "plugin", usage: USAGE_PLUGIN, listed: true },
     Command { name: "crashes", usage: USAGE_CRASHES, listed: true },
     Command { name: "licences", usage: USAGE_LICENCES, listed: true },
@@ -584,6 +590,7 @@ fn run_command(args: &[String]) -> Result<(), String> {
             forma_mcp::cleanup_scratch_dir();
             result
         }
+        Some("wish") => cmd_wish(&args[1..]),
         Some("plugin") => plugin::run(&args[1..]),
         Some("crashes") => crashes::run(&args[1..]),
         Some("icon") => cmd_icon(&args[1..]),
@@ -3012,6 +3019,31 @@ fn cmd_mcp(args: &[String]) -> Result<(), String> {
         }),
         None => serve_mcp(backend, scope, options, step_log),
     }
+}
+
+/// Serves one design to Wish Pro on a Unix socket (docs/wish-engine.md).
+#[cfg(unix)]
+fn cmd_wish(args: &[String]) -> Result<(), String> {
+    known_args("wish", args, &["--socket", "--run-dir", "--in", "--allow-path"], &[], false)?;
+    let socket = std::path::PathBuf::from(flag(args, "--socket").ok_or_else(usage)?);
+    let token = std::env::var(forma_wnp::TOKEN_ENV).ok().filter(|t| !t.is_empty());
+    let token = token.ok_or_else(|| format!("wish: {} holds no token; Wish Pro sets it when it starts this", forma_wnp::TOKEN_ENV))?;
+    let here = || std::env::current_dir().map_err(|e| format!("wish: {e}"));
+    let run_dir = flag(args, "--run-dir").map_or_else(here, |dir| Ok(std::path::PathBuf::from(dir)))?;
+    let allowed: Vec<std::path::PathBuf> = flags(args, "--allow-path").into_iter().map(std::path::PathBuf::from).collect();
+    install_renderer();
+    let session = match flag(args, "--in") {
+        Some(path) => load(path)?,
+        None => Session::new_design("Untitled"),
+    };
+    let scope = (!allowed.is_empty()).then(|| forma_mcp::agent_scope(allowed.into_iter().chain([run_dir.clone()])));
+    let mut engine = forma_wnp::Engine::new(session, Some(run_dir));
+    forma_engine::io::vfs::scoped(scope, || forma_wnp::serve(&mut engine, &socket, &token)).map_err(|e| format!("wish: {}: {e}", socket.display()))
+}
+
+#[cfg(not(unix))]
+fn cmd_wish(_args: &[String]) -> Result<(), String> {
+    Err("wish: this build has no Unix sockets, which Wish Pro drives an engine through".into())
 }
 
 fn serve_mcp(

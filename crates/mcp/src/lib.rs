@@ -16,7 +16,7 @@ mod backend;
 mod batch_report;
 mod code_mode;
 mod conjure;
-mod find;
+pub mod find;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod http;
 mod mesh_warnings;
